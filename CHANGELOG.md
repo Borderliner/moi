@@ -1,5 +1,18 @@
 # Release notes
 
+## 0.6.0 · 13 December 2026
+
+### Moi design system
+
+- [`(moi theme)`](docs/themes.md) provides immutable Night, Day and High Contrast presets. Derive custom colors, typography, spacing, radii, surfaces and motion curves. Check token contrast without SDL.
+- Apply `ui:themed` to a whole view or a subtree. Switching themes preserves the identities, focus, text composition and pointer capture of surviving controls. `ui:type-style` selects a type role. Layout accepts spacing tokens and motion modifiers accept named curves.
+- Wrap content in a solid or glass `ui:surface`. Glass uses an accelerated tint and rim, with opaque fallbacks for software rendering, a disabled transparency preference, High Contrast and inadequate estimated contrast. Backdrop blur remains future work.
+- Switch themes above the robot or run the [Theme studio](examples/themes.ss) to try a custom type scale and shape changes. New projects expose a theme in `main.ss`.
+
+### Upgrading from 0.5.0
+
+No breaking API changes. Existing views default to Night. Built-in controls have refreshed outlines, hover colors and checkbox marks. Custom painters can read `ui:node-theme`. Explicit dimensions, numeric spacing and motion curves remain supported. The Android demo keeps its signing key and package ID `org.moi.scheme` with version code 9.
+
 ## 0.5.0 · 13 December 2026
 
 ### Motion

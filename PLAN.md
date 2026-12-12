@@ -41,15 +41,19 @@ The public [Scheme libraries](scheme/moi.sls) link at build time. [State, events
 - [x] Respect reduced motion on Windows and Android. Stop requesting frames when motion ends.
 - [x] Test frame-rate independence, gesture interruption and the live UI scheduler on both platforms.
 
+## 0.6.0 · Moi design system
+
+- [x] Ship [Night, Day and High Contrast](docs/themes.md) with replaceable colors, typography, spacing, shapes and motion.
+- [x] Resolve themes by subtree and preserve control identity, focus, composition and pointer capture during live switches.
+- [x] Use the resolved font in text measurement, control drawing and caret positioning.
+- [x] Offer solid panels and opt-in tinted glass with opaque fallbacks for software rendering, disabled transparency and insufficient contrast.
+- [x] Exercise the [Theme studio](examples/themes.ss), Windows pixel tests and Android theme changes, including accessibility focus.
+
 ## UI direction
 
 Keep layout and behavior independent of appearance. The default should feel like moi, with the mint accent and pixel robot in the demo. Applications should be able to replace the entire theme and still use the same controls. Follow platform conventions for interaction, text input and accessibility.
 
-| Proposed milestone | Focus |
-| --- | --- |
-| 0.6.0 · Moi design system | Ship interchangeable themes for type, color, spacing, shape and motion. Limit glass effects to surfaces where contrast and performance permit them, with opaque fallbacks. |
-
-Automatic dependency tracking, durable state restoration and additional build hosts remain open.
+The current glass surface uses a translucent tint and rim. Backdrop blur, automatic dependency tracking, durable state restoration and additional build hosts remain open.
 
 ## Initial validation
 
