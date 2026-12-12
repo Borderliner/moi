@@ -2,6 +2,24 @@
 
 The maintainer confirmed the demo, vibration and sensors worked on a physical phone. All numbers below come from dedicated emulators.
 
+## 0.1.3 and 0.2.0 on Android 11 and 15
+
+Each row compares the signed 0.1.3 and 0.2.0 APKs using the [archived measurements](https://github.com/Borderliner/moi/releases/download/v0.2.0/moi-checks.zip) on the same x86-64 emulator. ARM64 ran through translation. Values are medians. First frame measures elapsed milliseconds from the launch marker through the first successful SDL presentation. PSS is the process's proportional set size in MiB one second after detecting that frame. Each APK ran five times per configuration, with seven runs in the repeat.
+
+| Android | ABI | 0.1.3 first frame | 0.2.0 first frame | 0.1.3 PSS | 0.2.0 PSS |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 11 · 4 KiB | x86-64 | 1,280 ms | 1,633 ms | 38.6 MiB | 39.2 MiB |
+| 11 · 4 KiB | x86-64 repeat | 1,142 ms | 1,079 ms | 38.5 MiB | 38.7 MiB |
+| 11 · 4 KiB | ARM64 | 3,886 ms | 3,121 ms | 112.9 MiB | 111.5 MiB |
+| 15 · 16 KiB | x86-64 | 3,333 ms | 1,760 ms | 34.4 MiB | 37.8 MiB |
+| 15 · 16 KiB | ARM64 | 3,410 ms | 2,775 ms | 113.1 MiB | 110.9 MiB |
+
+Android 11 x86-64 crossed the time thresholds before Chez initialization and at first frame. Unrelated background warnings had filled the log buffer during the earlier ARM64 run. We enlarged that emulator's log buffer and repeated the interrupted batch. To investigate the x86-64 result, we restarted the emulator and ran both x86-64 APKs again with the same logging capacity for both versions. The repeat passed all thresholds. The data do not isolate the cause of the first slowdown.
+
+Android 15 x86-64 used 3.4 MiB more PSS, just below the 10% regression threshold. Timing and memory include emulator overhead and depend on host load, filesystem caches and translation. These measurements do not establish native ARM64 performance.
+
+Each emulator and ABI passed three cold launches, two taps, five pause/resume cycles and switching to Motion and back. The Android 15 process recovery checks include a fresh process, a reset tap count and a working Motion view. The recovery reports use the heap-ready timing marker and are separate from the first-frame benchmarks.
+
 ## 0.1.2 and 0.1.3 on Android 11 and 15
 
 The [performance checks](performance.md) ran five cold process launches per signed APK on each emulator. Each emulator ran both 0.1.2 APKs before upgrading in place to 0.1.3. The table shows medians. PSS was sampled one second after detecting the first frame.
@@ -57,4 +75,4 @@ The Android 15 Google APIs image reported 16,384 bytes through `getconf PAGE_SIZ
 
 ## Repeat the checks
 
-Follow the [verification commands](../README.md#verification) for the emulator profiles. Run one architecture at a time because both demo packages share an application ID. Pass `--apk-dir dist/v0.1.3` to `tests/apks.py`, `tests/stability.py` and `tests/android.py` to check the archived APKs. The process tests write each sample, the APK digest and a screenshot to `build/stability/<avd>-<abi>/`. Copy the pause and resume results in `build/checks/<abi>/` before testing the same ABI on another Android version.
+Follow the [verification commands](../README.md#verification) for the emulator profiles. Run one architecture at a time because both demo packages share an application ID. Pass `--apk-dir dist/v0.2.0` to `tests/apks.py`, `tests/stability.py` and `tests/android.py` to check the archived APKs. The process tests write each sample, the APK digest and a screenshot to `build/stability/<avd>-<abi>/`. Copy the pause and resume results in `build/checks/<abi>/` before testing the same ABI on another Android version.
