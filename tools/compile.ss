@@ -1,0 +1,5 @@
+(import (chezscheme))
+(define args (command-line-arguments))
+(unless (string=? (car args) "host") (load (car args)))
+(compile-file (cadr args) (caddr args))
+(make-boot-file (cadddr args) '("petite") (caddr args))

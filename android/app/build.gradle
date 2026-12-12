@@ -1,0 +1,49 @@
+plugins {
+    id 'com.android.application' version '8.9.2'
+}
+
+def sdkRoot = file(System.getenv('MOI_SDK') ?: "${System.properties['user.home']}/Lab/SDK")
+def targetAbi = providers.gradleProperty('abi').getOrElse('arm64-v8a')
+def assetsDir = rootProject.file("../build/${targetAbi}/assets")
+
+android {
+    namespace 'org.moi.scheme'
+    compileSdk 35
+    ndkVersion '28.2.13676358'
+    defaultConfig {
+        applicationId 'org.moi.scheme'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '0.1.0'
+        ndk { abiFilters targetAbi }
+        externalNativeBuild {
+            cmake {
+                arguments "-DCHEZ_ROOT=${sdkRoot.absolutePath.replace('\\', '/')}/csv10.4.1"
+            }
+        }
+    }
+    buildFeatures { prefab true }
+    sourceSets.main.assets.srcDir assetsDir
+    externalNativeBuild {
+        cmake {
+            path file('../../native/CMakeLists.txt')
+            version '3.22.1'
+        }
+    }
+}
+
+tasks.register('verifySchemeAssets') {
+    doLast {
+        ['petite.boot', 'app.boot'].each { name ->
+            if (!new File(assetsDir, name).isFile()) {
+                throw new GradleException("Missing ${name}. Run python tools/moi.py build --target ${targetAbi} first.")
+            }
+        }
+    }
+}
+preBuild.dependsOn verifySchemeAssets
+
+dependencies {
+    implementation files(new File(sdkRoot, 'SDL3-3.4.22/android/SDL3-3.4.22.aar'))
+}

@@ -1,0 +1,63 @@
+# moi
+
+Write a small graphical app in Chez Scheme and run the same source on Android or Windows x64. The [demo](examples/hello.ss) displays a greeting, counts taps, asks Android for haptic feedback and plots the accelerometer's three axes. The battery indicator and motion view handle unavailable hardware.
+
+<p>
+  <img src="docs/greeting.png" width="270" alt="The Hello tab with a pixel mascot, Scheme greeting and tap counter">
+  <img src="docs/motion.png" width="270" alt="The Motion tab with three accelerometer readings">
+</p>
+
+## Set up Windows x64
+
+Install Python 3.11 or later and Visual Studio 2022 with the C++ desktop workload and Windows SDK. Run `python tools/setup.py` once from the project root in PowerShell. The script downloads and verifies pinned archives with Windows curl and tar. It leaves existing installation folders in place. Set `MOI_SDK` before running setup to change the default `$HOME\Lab\SDK` location.
+
+The build uses Chez 10.4.1, SDL 3.4.22, Corretto JDK 17, Gradle 8.11.1, Android Gradle Plugin 8.9.2, Android SDK 35, NDK r28c and CMake 3.22.1. The first build bootstraps the compiler from the portable boot files, generates target headers and boot images, then downloads Gradle dependencies. Subsequent builds reuse this work. Build one ABI at a time.
+
+## Edit, build and run
+
+Edit `greeting` in [examples/hello.ss](examples/hello.ss) and rebuild to change the text on screen. The build sets environment variables only for its child processes.
+
+```powershell
+python tools/moi.py doctor
+python tools/moi.py run --target windows
+python tools/moi.py build
+python tools/moi.py build --target x86_64
+```
+
+The default build creates `build/moi-arm64-v8a.apk`. The emulator build creates `build/moi-x86_64.apk`. Both require Android 8.0 or later. To install and launch on a connected ARM64 device, use `python tools/moi.py run --serial DEVICE_ID`. Substitute the ID printed by `doctor`. The command replaces an installed moi sample signed with the same debug key.
+
+The Windows build also creates `build/moi-windows-x64.zip`. Extract the bundle and run `moi.exe` with its DLLs and boot files in the same folder. Tap the mascot twice, open **Motion**, then return to **Hello**. The tap count should still be two.
+
+To start your own app, generate a Scheme entry file. The generator leaves any existing file intact.
+
+```powershell
+python tools/moi.py new examples/counter.ss
+python tools/moi.py run examples/counter.ss --target windows
+python tools/moi.py build examples/counter.ss
+```
+
+Each build replaces the output for that target. Omit the filename to build the original demo again. All examples share the same app ID. Use the Python entry point to refresh Scheme assets before packaging.
+
+## How it works
+
+1. [tools/moi.py](tools/moi.py) builds Windows Chez, then uses its cross-compiler patch for Android. It compiles [scheme/moi.ss](scheme/moi.ss) and the selected app into a single target-specific `app.boot`. The compiler stays on the host.
+2. [native/main.c](native/main.c) registers C functions and loads `petite.boot` and `app.boot` from the APK or from the executable directory. [CMake](native/CMakeLists.txt) builds the Android kernel from the matching Chez source. The Windows host links the Chez DLL.
+3. Scheme starts the event loop with `(run-app draw tap)`. The draw function receives elapsed seconds and returns the interval until the next redraw. Touch and mouse callbacks receive logical coordinates on a 360 × 640 canvas. The small built-in SDL font is for ASCII prototypes.
+4. [native/platform.c](native/platform.c) provides power and sensor readings. A JNI call posts haptic feedback to [MoiActivity](android/app/src/main/java/org/moi/scheme/MoiActivity.java). On Windows, haptics do nothing. Lifecycle callbacks record transitions without calling Scheme from a foreign thread.
+
+The demo needs no runtime permission. The optional `request-permission` procedure reports `granted`, `denied`, `busy` or `unavailable`. Declare any needed permission in the manifest of the app using it. One request may be pending. Results are delivered on the Scheme loop.
+
+## Verification
+
+Run `python tests/windows.py` to build and unpack the Windows ZIP, capture three software-rendered frames, test the starter generator and exercise sensor and permission logic with mocks. Android tests install the sample, force-stop it between cold launches and send taps on a dedicated 720 × 1280 Android 11 emulator. Let the emulator finish booting and unlock it first. Run the test in a second terminal.
+
+| Target | Start the emulator | Run the checks |
+| --- | --- | --- |
+| x86-64 | `python tools/emulator.py x86_64` | `python tests/android.py emulator-5580 x86_64` |
+| ARM64 with translation | `python tools/emulator.py arm64-v8a` | `python tests/android.py emulator-5582 arm64-v8a` |
+
+The optional emulator helper reuses the AVDs in the SDK directory or installs the corresponding Android 11 image on first use. Both profiles use x86-64 hardware virtualization. The Google APIs image runs the ARM64 binary through translation.
+
+The tests write screenshots and startup logs to `build/checks/<target>/`.
+
+Both APKs passed signature and ZIP alignment verification, three cold launches, garbage collection, five pause/resume cycles and two taps. These emulator runs used 4 KB pages. Real ARM64 hardware, 16 KB runtime behavior, physical vibration and system permission dialogs remain unverified. These are debug builds for development. Third-party notices ship in the APK assets and Windows ZIP.

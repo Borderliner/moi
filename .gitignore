@@ -1,0 +1,14 @@
+/build/
+/dist/
+.env
+.env.*
+*.jks
+*.keystore
+**/.gradle/
+**/.cxx/
+**/build/
+android/local.properties
+*.iml
+.idea/
+__pycache__/
+*.pyc

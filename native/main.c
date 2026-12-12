@@ -1,0 +1,195 @@
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_main.h>
+#include <scheme.h>
+#include <stdlib.h>
+#include <string.h>
+#include "platform.h"
+
+static SDL_Window *window;
+static SDL_Renderer *renderer;
+static SDL_AtomicInt suspended;
+static SDL_AtomicInt stopping;
+static SDL_AtomicInt transitions;
+static int handled;
+static int x, y;
+static bool smoke;
+static int frames;
+
+static void moi_log(const char *message) { SDL_Log("moi: %s", message); }
+static void moi_color(int rgb) {
+    SDL_SetRenderDrawColor(renderer, (rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, 255);
+}
+static void moi_clear(int rgb) {
+    moi_color(rgb);
+    SDL_RenderClear(renderer);
+}
+static void moi_rect(int left, int top, int width, int height, int rgb) {
+    SDL_FRect r = {(float)left, (float)top, (float)width, (float)height};
+    moi_color(rgb);
+    SDL_RenderFillRect(renderer, &r);
+}
+static void moi_text(int left, int top, int scale, int rgb, const char *s) {
+    moi_color(rgb);
+    SDL_SetRenderScale(renderer, (float)scale, (float)scale);
+    SDL_RenderDebugText(renderer, (float)left / scale, (float)top / scale, s);
+    SDL_SetRenderScale(renderer, 1, 1);
+}
+static int moi_x(void) { return x; }
+static int moi_y(void) { return y; }
+static double moi_seconds(void) { return SDL_GetTicks() / 1000.0; }
+static void moi_delay(int ms) { SDL_Delay(ms); }
+
+static bool SDLCALL lifecycle(void *data, SDL_Event *e) {
+    (void)data;
+    // Mobile lifecycle events may only reach this watch, outside the poll
+    // queue. Count each edge so a full pause/resume between polls survives.
+    if (e->type == SDL_EVENT_WILL_ENTER_BACKGROUND &&
+        SDL_CompareAndSwapAtomicInt(&suspended, 0, 1))
+        SDL_AddAtomicInt(&transitions, 1);
+    if (e->type == SDL_EVENT_DID_ENTER_FOREGROUND &&
+        SDL_CompareAndSwapAtomicInt(&suspended, 1, 0))
+        SDL_AddAtomicInt(&transitions, 1);
+    if (e->type == SDL_EVENT_TERMINATING) SDL_SetAtomicInt(&stopping, 1);
+    return true;
+}
+
+static int moi_active(void) { return !SDL_GetAtomicInt(&suspended); }
+
+static void moi_present(void) {
+    if (!moi_active()) return;
+    if (smoke) {
+        char filename[48];
+        SDL_snprintf(filename, sizeof(filename), "frame-%d.png", frames++);
+        SDL_Surface *pixels = SDL_RenderReadPixels(renderer, NULL);
+        if (!pixels || !SDL_SavePNG(pixels, filename)) SDL_Log("Capture failed: %s", SDL_GetError());
+        SDL_DestroySurface(pixels);
+    }
+    SDL_RenderPresent(renderer);
+}
+
+// Return normalized events to Scheme. Convert touch coordinates through the
+// same logical viewport as mouse clicks and ignore SDL's synthetic clicks.
+static int moi_next(void) {
+    if (SDL_GetAtomicInt(&stopping)) return 1;
+    if (handled != SDL_GetAtomicInt(&transitions)) return (++handled & 1) ? 3 : 4;
+    if (smoke) {
+        if (frames >= 3) return 1;
+        if (frames > 0) {
+            x = 180;
+            y = frames == 1 ? 300 : 560;
+            return 2;
+        }
+    }
+    SDL_Event e;
+    while (SDL_PollEvent(&e)) {
+        switch (e.type) {
+        case SDL_EVENT_QUIT: return 1;
+        case SDL_EVENT_KEY_DOWN:
+            if (e.key.key == SDLK_ESCAPE || e.key.key == SDLK_AC_BACK) return 1;
+            break;
+        case SDL_EVENT_MOUSE_BUTTON_DOWN:
+            if (e.button.which == SDL_TOUCH_MOUSEID || e.button.button != SDL_BUTTON_LEFT) break;
+            if (!SDL_ConvertEventToRenderCoordinates(renderer, &e)) break;
+            x = (int)e.button.x;
+            y = (int)e.button.y;
+            return 2;
+        case SDL_EVENT_FINGER_DOWN: {
+            if (e.tfinger.touchID == SDL_MOUSE_TOUCHID) break;
+            int w, h;
+            float lx, ly;
+            if (!SDL_GetWindowSize(window, &w, &h) ||
+                !SDL_RenderCoordinatesFromWindow(renderer, e.tfinger.x * w, e.tfinger.y * h, &lx, &ly))
+                break;
+            x = (int)lx;
+            y = (int)ly;
+            return 2;
+        }
+        case SDL_EVENT_RENDER_DEVICE_RESET:
+        case SDL_EVENT_RENDER_TARGETS_RESET:
+        case SDL_EVENT_WINDOW_EXPOSED:
+        case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED: return 5;
+        }
+    }
+    return 0;
+}
+
+static void register_api(void) {
+#define BIND(name) Sforeign_symbol(#name, (void *)name)
+    BIND(moi_log); BIND(moi_clear); BIND(moi_rect); BIND(moi_text); BIND(moi_present);
+    BIND(moi_x); BIND(moi_y); BIND(moi_next); BIND(moi_seconds); BIND(moi_delay);
+    BIND(moi_active); BIND(moi_haptic); BIND(moi_power); BIND(moi_sensor_open);
+    BIND(moi_sensor_axis); BIND(moi_sensor_close);
+    BIND(moi_request_permission); BIND(moi_permission_result);
+#undef BIND
+}
+
+static void fatal_chez(void) {
+    SDL_LogCritical(SDL_LOG_CATEGORY_APPLICATION, "moi: Chez initialization or execution failed");
+    abort();
+}
+
+static void *load_boot(const char *name, size_t *length) {
+#ifdef __ANDROID__
+    return SDL_LoadFile(name, length);
+#else
+    char *path = NULL;
+    if (SDL_asprintf(&path, "%s%s", SDL_GetBasePath(), name) < 0) return NULL;
+    void *bytes = SDL_LoadFile(path, length);
+    SDL_free(path);
+    return bytes;
+#endif
+}
+
+static int run_chez(void) {
+    if (strcmp(VERSION, Skernel_version()) != 0) {
+        SDL_Log("moi: Chez headers %s, kernel %s", VERSION, Skernel_version());
+        return 1;
+    }
+    size_t base_len = 0, app_len = 0;
+    void *base = load_boot("petite.boot", &base_len);
+    void *app = load_boot("app.boot", &app_len);
+    if (!base || !app || !base_len || !app_len) {
+        SDL_Log("moi: missing boot assets: %s", SDL_GetError());
+        SDL_free(base);
+        SDL_free(app);
+        return 1;
+    }
+    SDL_Log("moi: starting Chez %s (%s)", VERSION, MACHINE_TYPE);
+    Sscheme_init(fatal_chez);
+    Sregister_boot_file_bytes("petite.boot", base, (iptr)base_len);
+    Sregister_boot_file_bytes("app.boot", app, (iptr)app_len);
+    Sbuild_heap(NULL, register_api);
+    SDL_free(base);
+    SDL_free(app);
+    moi_log("heap ready");
+    const char *args[] = {"moi", NULL};
+    int status = Sscheme_start(1, args);
+    Sscheme_deinit();
+    return status;
+}
+
+int main(int argc, char **argv) {
+    smoke = argc > 1 && !SDL_strcmp(argv[1], "--smoke");
+    SDL_SetAtomicInt(&suspended, 0);
+    SDL_SetAtomicInt(&stopping, 0);
+    SDL_SetAtomicInt(&transitions, 0);
+    handled = 0;
+    if (!SDL_Init(SDL_INIT_VIDEO)) {
+        SDL_Log("SDL initialization failed: %s", SDL_GetError());
+        return 1;
+    }
+    if (!SDL_InitSubSystem(SDL_INIT_SENSOR)) SDL_Log("Sensors: %s", SDL_GetError());
+    SDL_AddEventWatch(lifecycle, NULL);
+    int status = 1;
+    if (SDL_CreateWindowAndRenderer("moi", 360, 640, smoke ? SDL_WINDOW_HIDDEN : 0, &window, &renderer)
+        && SDL_SetRenderLogicalPresentation(renderer, 360, 640, SDL_LOGICAL_PRESENTATION_LETTERBOX)) {
+        SDL_SetRenderVSync(renderer, 1);
+        status = run_chez();
+    } else SDL_Log("SDL display failed: %s", SDL_GetError());
+    SDL_RemoveEventWatch(lifecycle, NULL);
+    moi_sensor_close();
+    SDL_DestroyRenderer(renderer);
+    SDL_DestroyWindow(window);
+    SDL_Quit();
+    return status;
+}
