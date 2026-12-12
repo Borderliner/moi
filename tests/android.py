@@ -1,4 +1,4 @@
-"""Exercise the sample on a dedicated, unlocked 720x1280 API 30 emulator."""
+"""Exercise the sample on a dedicated, unlocked 720x1280 test emulator."""
 import argparse
 import os
 from pathlib import Path
@@ -8,6 +8,7 @@ import time
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("serial", help="Dedicated test emulator, e.g. emulator-5580")
 parser.add_argument("abi", choices=["arm64-v8a", "x86_64"])
+parser.add_argument("--apk-dir", type=Path, default=Path(__file__).resolve().parents[1] / "build")
 args = parser.parse_args()
 if not args.serial.startswith("emulator-"):
     parser.error("Use a test emulator. These tests install the sample and send taps.")
@@ -54,7 +55,7 @@ assert "720x1280" in adb("shell", "wm", "size")
 abis = adb("shell", "getprop", "ro.product.cpu.abilist")
 assert args.abi in abis.split(",")
 report = [f"ABI list {abis}", "Page size " + adb("shell", "getconf", "PAGE_SIZE")]
-print(adb("install", "-r", str(build / f"moi-{args.abi}.apk")), flush=True)
+print(adb("install", "-r", str(args.apk_dir / f"moi-{args.abi}.apk")), flush=True)
 for attempt in range(3):
     adb("shell", "am", "force-stop", package)
     start()

@@ -1,5 +1,21 @@
 # Release notes
 
+## 0.1.3 · 13 December 2026
+
+### Android startup and memory
+
+On Android 15 and later, moi skips SDL's duplicate request for windowed mode at startup. This avoids a 500 ms wait when the surface already fills the display and no resize occurs. Fullscreen transitions still go through SDL.
+
+The downloadable demo APKs now run with debugging disabled to reduce startup overhead and memory use. Local development commands still produce debuggable APKs.
+
+### Performance checks
+
+The [performance checks](docs/performance.md) now track time spent before Chez initialization separately and test the regression thresholds. Petite keeps gzip compression after comparisons on an emulator and native ARM64.
+
+### Compatibility
+
+The Scheme API and public commands are unchanged. Android keeps `org.moi.scheme` and advances `versionCode` from 3 to 4. The demo APKs use the same development signing key for in-place upgrades from 0.1.2. Use your own release key for store distribution.
+
 ## 0.1.2 · 12 December 2026
 
 ### Startup and package size

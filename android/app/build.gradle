@@ -14,13 +14,21 @@ android {
         applicationId 'org.moi.scheme'
         minSdk 26
         targetSdk 35
-        versionCode 3
-        versionName '0.1.2'
+        versionCode 4
+        versionName '0.1.3'
         ndk { abiFilters targetAbi }
         externalNativeBuild {
             cmake {
                 arguments "-DCHEZ_ROOT=${sdkRoot.absolutePath.replace('\\', '/')}/csv10.4.1"
             }
+        }
+    }
+    buildTypes {
+        release {
+            // These are demo downloads. Keep upgrades signed by the same
+            // local key as previous demos without enabling the debugger.
+            signingConfig signingConfigs.debug
+            debuggable false
         }
     }
     buildFeatures { prefab true }

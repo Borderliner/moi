@@ -2,7 +2,7 @@
 
 The [pixel robot](examples/hello.ss) is the moi mascot. Download the [SVG logo](assets/moi.svg), [PNG logo](assets/moi.png) or [Windows icon](assets/moi.ico).
 
-[Release notes for 0.1.2](CHANGELOG.md)
+[Release notes for 0.1.3](CHANGELOG.md)
 
 Write a small graphical app in Chez Scheme and run the same source on Android or Windows x64. The [demo](examples/hello.ss) displays a greeting, counts taps, asks Android for haptic feedback and plots the accelerometer's three axes. The battery indicator and motion view handle unavailable hardware.
 
@@ -91,15 +91,17 @@ See [Android performance checks](docs/performance.md) to compare cold launches, 
 
 Run `python tests/diagnostics.py emulator-5580` to check the Android error log. A separate `org.moi.scheme.failure` package raises an exception in its first draw callback. The test looks for exactly one Scheme error in that app's logcat output. Missing and empty boot assets are reported by filename on both platforms.
 
-Run `python tests/stability.py emulator-5580 x86_64 --pages 4096` on the dedicated Android 11 profile for five cold launches and a background process kill. The test checks that a new process boots Chez, accepts a tap and opens Motion. In-memory state resets after process death. Use `--apk-dir dist/v0.1.2` to test an archived build. The JSON report in `build/stability/` includes the APK hash, Android launch time, elapsed time to the Chez heap-ready log and proportional set size (PSS) one second later. Older reports used the post-GC marker for `scheme_ms`. Rerun both builds to compare identical milestones.
+Run `python tests/stability.py emulator-5580 x86_64 --pages 4096` on the dedicated Android 11 profile for five cold launches and a background process kill. The test checks that a new process boots Chez, accepts a tap and opens Motion. In-memory state resets after process death. Use `--apk-dir dist/v0.1.3` to test an archived build. The JSON report in `build/stability/` includes the APK hash, Android launch time, elapsed time to the Chez heap-ready log and proportional set size (PSS) one second later. Older reports used the post-GC marker for `scheme_ms`. Rerun both builds to compare identical milestones.
 
 Run `python tests/permissions.py emulator-5580` on the English Android 11 profile to test real system dialogs. The test builds a separate `org.moi.scheme.permission` APK that requests activity recognition without reading activity data. It checks interruption, denial, grant and repeat requests, then clears the disposable app's data and permission state. Android 11 can leave a system dialog open after the caller is killed. The test dismisses that prompt before relaunching the fixture.
 
-Run `python tests/apks.py` to check the signatures, ZIP and ELF alignment, boot images and package identity of both demo APKs. Use `--apk-dir dist` for archived builds. For runtime coverage, start `python tools/emulator.py 16k` and wait for Android 15 to finish booting. Run these checks one at a time in a second terminal. The test verifies the emulator reports 16,384-byte pages before launch.
+Run `python tests/apks.py` to check the signatures, ZIP and ELF alignment, boot images and package identity of both demo APKs. Use `--apk-dir dist/v0.1.3` for archived builds. For runtime coverage, start `python tools/emulator.py 16k` and wait for Android 15 to finish booting. Run these checks one at a time in a second terminal. The test verifies the emulator reports 16,384-byte pages before launch.
 
 ```powershell
 python tests/stability.py emulator-5584 x86_64 --pages 16384
 python tests/stability.py emulator-5584 arm64-v8a --pages 16384
 ```
 
-These are debug builds for development. Third-party notices ship in the APK assets and Windows ZIP.
+The CLI produces debuggable APKs for development. The Android demos attached to GitHub releases from 0.1.3 onward have debugging disabled. Both variants use the local Android debug key for demo upgrades. They are unsuitable for store distribution. Third-party notices ship in the APK assets and Windows ZIP.
+
+Maintainers can run `pwsh -NoProfile -File tools/package-demo.ps1` to build both variants and check their debugger flags, signing certificates and boot files. The script writes the non-debuggable demos to `build/distribution/`. Pass `--apk-dir build/distribution` to `tests/android.py` to exercise those exact APKs.

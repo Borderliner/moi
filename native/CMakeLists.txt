@@ -32,10 +32,9 @@ if(ANDROID)
         PRIVATE "${CHEZ_ROOT}/c" "${lz4}" android)
     target_link_libraries(chez PUBLIC z m dl)
     add_library(main SHARED main.c platform.c)
-    # Local Android packages use debug signing. Optimize the kernel and bridge
-    # even in that configuration while keeping symbols in the build tree.
+    # Keep both the development and distribution kernels optimized for size.
     foreach(target IN ITEMS chez main)
-        target_compile_options(${target} PRIVATE "$<$<CONFIG:Debug>:-Os>")
+        target_compile_options(${target} PRIVATE -Os)
     endforeach()
     target_link_options(main PRIVATE "-Wl,-z,max-page-size=16384")
     target_link_libraries(main PRIVATE log)
