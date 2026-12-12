@@ -1,4 +1,6 @@
-# moi
+# <img src="assets/moi.svg" alt="" width="44" height="44" align="center"> moi
+
+The [pixel robot](examples/hello.ss) is the moi mascot. Download the [SVG logo](assets/moi.svg), [PNG logo](assets/moi.png) or [Windows icon](assets/moi.ico).
 
 [Release notes for 0.1.1](CHANGELOG.md)
 

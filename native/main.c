@@ -185,6 +185,10 @@ int main(int argc, char **argv) {
     SDL_SetAtomicInt(&stopping, 0);
     SDL_SetAtomicInt(&transitions, 0);
     handled = 0;
+#ifdef _WIN32
+    SDL_SetHint(SDL_HINT_WINDOWS_INTRESOURCE_ICON, "1");
+    SDL_SetHint(SDL_HINT_WINDOWS_INTRESOURCE_ICON_SMALL, "1");
+#endif
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         SDL_Log("SDL initialization failed: %s", SDL_GetError());
         return 1;
