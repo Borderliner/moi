@@ -1,94 +1,113 @@
-(import (chezscheme) (prefix (moi) moi:) (demo model))
+(import (chezscheme) (prefix (moi) moi:) (prefix (moi canvas) c:)
+        (prefix (moi layout) l:) (demo model))
 
-;; Edit this greeting and rebuild. Both desktop and Android use this file.
-(define greeting "Hello from Chez Scheme!")
 (define night #x111b25)
-(define panel #x1d2c3a)
+(define panel #x1e2e3c)
 (define mint #x9bf1c9)
 (define frost #xeff8f6)
-(define slate #x9fb3c1)
+(define slate #xa5bbca)
 (define amber #xffbf72)
-(define (panel-box x y w h color)
-  (moi:rect (+ x 6) y (- w 12) h color)
-  (moi:rect (+ x 2) (+ y 2) (- w 4) (- h 4) color)
-  (moi:rect x (+ y 6) w (- h 12) color))
+(define sky #x86cdf6)
+(define accent (c:linear-gradient 'horizontal mint #x75decf))
 
-(define (sprite x y size color rows)
-  (do ([rows rows (cdr rows)] [top y (+ top size)]) ((null? rows))
-    (let ([row (car rows)])
-      (do ([i 0 (+ i 1)]) ((= i (string-length row)))
-        (when (char=? (string-ref row i) #\#)
-          (moi:rect (+ x (* i size)) top size size color))))))
+(define (page)
+  (let* ([area (c:safe-area)]
+         [edge (min 20 (* .06 (l:width area)) (* .045 (l:height area)))]
+         [inner (l:inset area edge)]
+         [content (l:bounds-of (l:stack inner 'center 'center
+                    (l:item 'content (l:flex 1 0 480) #f)) 'content)])
+    (l:column content 0 'center
+      (l:item 'header #f (min 44 (* .1 (l:height inner))))
+      (l:item 'body #f #f)
+      (l:item 'tabs #f (min 66 (* .16 (l:height inner)))))))
 
-(define (star x y)
-  (moi:rect (- x 4) y 10 2 mint)
-  (moi:rect x (- y 4) 2 10 mint))
+(define (tabs layout)
+  (l:row (l:bounds-of layout 'tabs) 0 'center
+    (l:item 'hello #f #f) (l:item 'motion #f #f)))
 
-(define (mascot raised?)
-  (let ([y (if raised? 103 118)])
-    (star 67 155) (star 284 125) (star 266 225)
-    (moi:rect 129 256 102 5 panel)
-    (sprite 108 y 8 mint
-      '("    ##      ##    "
-        "     ##    ##     "
-        "    ##########    "
-        "   ############   "
-        "  ##############  "
-        "  ###  ####  ###  "
-        "  ###  ####  ###  "
-        "  ##############  "
-        " ######    ###### "
-        " ################ "
-        "## ############ ##"
-        "##  ##########  ##"
-        "    ###    ###    "
-        "   ###      ###   "))
-    (moi:rect 132 (+ y 60) 14 6 amber)
-    (moi:rect 214 (+ y 60) 14 6 amber)))
+(define (dispatch state event)
+  (let ([tab (and (eq? (car event) 'tap)
+                  (l:hit-test (tabs (page)) (cadr event) (caddr event)))])
+    (update state (if tab (list tab) event))))
 
-(define (greet taps raised?)
-  (mascot raised?)
-  (let ([split (let loop ([i (min 13 (string-length greeting))])
-                 (cond [(zero? i) #f]
-                       [(char=? #\space (string-ref greeting (- i 1))) i]
-                       [else (loop (- i 1))]))])
-    (if (and split (> (string-length greeting) 13))
-        (begin (moi:center 307 3 frost (substring greeting 0 (- split 1)))
-               (moi:center 344 3 mint (substring greeting split (string-length greeting))))
-        (moi:center 324 (if (<= (string-length greeting) 13) 3 1) frost greeting)))
-  (moi:center 422 2 frost (format "Taps  ~a" taps))
-  (moi:center 461 1 slate "Tap anywhere to say hello"))
+(define (cx box) (+ (l:x box) (/ (l:width box) 2)))
+(define (cy box) (+ (l:y box) (/ (l:height box) 2)))
+(define (caption x y size color text)
+  (let ([b (c:measure-text size text)])
+    (c:label (- x (/ (l:width b) 2)) (- y (/ (l:height b) 2)) size color text)))
 
-(define (sensor-screen reading)
-  (moi:center 118 3 frost "Motion")
-  (moi:center 165 1 slate "ACCELERATION  /  M/S^2")
+(define (header area charge)
+  (let* ([left (+ (l:x area) 4)] [y (cy area)]
+         [right (- (+ (l:x area) (l:width area)) 6)]
+         [percent (if charge (format "~a%" charge) "—")])
+    (caption (+ left 22) y 26 mint "moi")
+    (caption (- right 52) y 14 slate percent)
+    (c:rounded-rect (l:bounds (- right 26) (- y 7) 24 14) 4 slate)
+    (c:rounded-rect (l:bounds (- right 24) (- y 5) 20 10) 2 night)
+    (c:rounded-rect (l:bounds right (- y 3) 2 6) 1 slate)
+    (when charge
+      (c:rounded-rect (l:bounds (- right 23) (- y 4) (* .18 charge) 8) 2 mint))))
+
+(define (sparkle x y r color)
+  (c:translate x y (lambda ()
+    (c:scale r r (lambda ()
+      (c:fill-path '((0 -1) (.25 -.25) (1 0) (.25 .25)
+                     (0 1) (-.25 .25) (-1 0) (-.25 -.25)) color))))))
+
+(define (greet state)
+  (define raised? (model-raised? state))
+  (define taps (model-taps state))
+  (c:image "moi.png" (l:bounds -96 (if raised? -206 -188) 192 192))
+  (c:rounded-rect (l:bounds -54 -19 108 6) 3 panel)
+  (sparkle -104 -122 11 mint)
+  (sparkle 95 -149 7 amber)
+  (sparkle 107 -65 12 sky)
+  (sparkle -98 -48 5 amber)
+  (caption 0 26 29 frost "Hello from")
+  (caption 0 64 34 mint "Chez Scheme!")
+  (c:rounded-rect (l:bounds -62 110 124 40) 20 panel)
+  (caption 0 130 17 frost (format "Taps   ~a" taps))
+  (caption 0 174 14 slate "Tap anywhere to say hello"))
+
+(define (motion reading)
+  (caption 0 -162 32 frost "Motion")
+  (caption 0 -119 15 slate "Acceleration  ·  m/s²")
   (if reading
-      (do ([i 0 (+ 1 i)]) ((= i 3))
+      (do ([i 0 (+ i 1)]) ((= i 3))
         (let* ([v (vector-ref reading i)]
-               [y (+ 226 (* 84 i))]
-               [length (max -142 (min 142 (exact (round (* 12 v)))))]
-               [ink (vector-ref (vector mint amber frost) i)])
-          (moi:text 33 y 2 ink (vector-ref '#("X" "Y" "Z") i))
-          (moi:text 207 y 2 frost (format "~8,2f" v))
-          (moi:rect 34 (+ y 34) 292 6 panel)
-          (moi:rect (+ 180 (min 0 length)) (+ y 34) (abs length) 6 ink)
-          (moi:rect 179 (+ y 30) 2 14 slate)))
-      (begin (moi:center 294 2 amber "No accelerometer")
-             (moi:center 333 1 slate "Unavailable on this device"))))
+               [y (+ -62 (* 92 i))]
+               [amount (max -125 (min 125 (* 12 v)))]
+               [color (vector-ref (vector mint amber sky) i)]
+               [value (format "~,2f" v)])
+          (c:rounded-rect (l:bounds -145 (- y 24) 290 78) 18 panel)
+          (caption -116 y 18 color (vector-ref '#("X" "Y" "Z") i))
+          (caption 95 y 18 frost value)
+          (c:rounded-rect (l:bounds -125 (+ y 23) 250 7) 4 night)
+          (c:rounded-rect (l:bounds (min 0 amount) (+ y 23) (abs amount) 7) 4 color)
+          (c:rectangle (l:bounds -1 (+ y 19) 2 15) slate)))
+      (begin (caption 0 0 20 amber "No accelerometer")
+             (caption 0 36 15 slate "Unavailable on this device"))))
+
+(define (navigation layout motion?)
+  (let ([bar (l:bounds-of layout 'tabs)] [items (tabs layout)])
+    (c:rounded-rect bar 24 panel)
+    (for-each
+      (lambda (key title)
+        (let ([b (l:bounds-of items key)] [active? (eq? key (if motion? 'motion 'hello))])
+          (when active? (c:rounded-rect (l:inset b 5) 19 accent))
+          (caption (cx b) (cy b) 18 (if active? night slate) title)))
+      '(hello motion) '("Hello" "Motion"))))
 
 (define (view state)
-  (define charge (model-charge state))
-  (define sensors? (model-motion? state))
-  (moi:clear night)
-  (moi:text 25 36 2 mint "moi")
-  (moi:text 262 40 1 slate (if charge (format "BAT ~a%" charge) "BAT --"))
-  (moi:rect 25 72 310 2 panel)
-  (panel-box 24 529 312 70 panel)
-  (panel-box (if sensors? 180 30) 535 150 58 mint)
-  (moi:text 65 556 2 (if sensors? slate night) "Hello")
-  (moi:text 207 556 2 (if sensors? night slate) "Motion")
-  (if sensors?
-      (sensor-screen (model-reading state))
-      (greet (model-taps state) (model-raised? state))))
+  (let* ([layout (page)] [area (l:bounds-of layout 'body)]
+         [factor (min 1 (/ (l:width area) 306) (/ (l:height area) 422))])
+    (moi:clear night)
+    (header (l:bounds-of layout 'header) (model-charge state))
+    (c:clip area (lambda ()
+      (c:translate (cx area) (cy area) (lambda ()
+        (c:scale factor factor (lambda ()
+          (if (model-motion? state) (motion (model-reading state)) (greet state))))))))
+    (navigation layout (model-motion? state))))
 
-(moi:run initial update view)
+(c:responsive!)
+(moi:run initial dispatch view)

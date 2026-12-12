@@ -38,7 +38,7 @@ The build uses Chez 10.4.1, SDL 3.4.22, Corretto JDK 17, Gradle 8.11.1, Android 
 
 Use `./moi.ps1 help` to see the commands. `./moi.ps1 check` compiles the program for Windows without packaging it. Pass `-Target arm64-v8a` or `-Target x86_64` to check cross-compilation. `./moi.ps1 test` runs the deterministic Scheme tests and performance comparison checks. These commands and builds run without Python. The emulator helper and integration suites still use Python 3.11 or later. Existing `python tools/setup.py` and `python tools/moi.py` commands work through PowerShell 7.
 
-Edit `greeting` in [examples/hello.ss](examples/hello.ss) and rebuild to change the text on screen. The build sets environment variables only for its child processes.
+Edit the two captions in `greet` in [examples/hello.ss](examples/hello.ss) and rebuild to change the text on screen. The build sets environment variables only for its child processes.
 
 ```powershell
 ./moi.ps1 doctor
@@ -49,7 +49,7 @@ Edit `greeting` in [examples/hello.ss](examples/hello.ss) and rebuild to change 
 
 The default build creates `build/moi-arm64-v8a.apk`. The emulator build creates `build/moi-x86_64.apk`. Both require Android 8.0 or later. To install and launch on a connected ARM64 device, use `./moi.ps1 run -Serial DEVICE_ID`. Substitute the ID printed by `doctor`. The command replaces an installed moi sample signed with the same debug key.
 
-The Windows build also creates `build/moi-windows-x64.zip`. Extract the bundle and run `moi.exe` with its DLLs and boot files in the same folder. Tap the mascot twice, open **Motion**, then return to **Hello**. The tap count should still be two.
+The Windows build also creates `build/moi-windows-x64.zip`. Extract the bundle and run `moi.exe` with its DLLs, boot files and `content` directory together. Tap the mascot twice, open **Motion**, then return to **Hello**. The tap count should still be two.
 
 ## Create a project
 
@@ -62,6 +62,8 @@ The Windows build also creates `build/moi-windows-x64.zip`. Extract the bundle a
 ```
 
 Open `Counter/main.ss` for the view, `Counter/app/model.sls` for state transitions, and `Counter/tests/model.ss` for the first test. The tests run in Chez without opening a window. Add more `.ss` files under `tests/` to run them in filename order, each in a fresh process. See the [runtime guide](docs/runtime.md) for effects and timers.
+
+Put images, fonts and other files for distribution in `Counter/assets/`. The builder packages that directory on both platforms. See the [asset guide](docs/canvas.md#project-assets) for loading files and the [Unicode example](docs/canvas.md#unicode-labels) for using a custom font.
 
 Edit `moi.json` to change the title and Android launcher label (`name`), Android application ID (`id`), Android PNG (`androidIcon`) or Windows ICO (`windowsIcon`). Icon paths are relative to the project. Replace the generated icons or omit their keys to use the framework defaults. The default generated ID is for development. Give each project a unique ID to install it separately. The APK uses the same internal Java activity class for every ID.
 
@@ -81,7 +83,7 @@ Each build replaces the output for that target. Omit the filename to build the o
 
 1. [tools/moi.ps1](tools/moi.ps1) builds Windows Chez, then uses its cross-compiler patch for Android. [Chez whole-program compilation](https://cisco.github.io/ChezScheme/csug/system.html) links the [moi libraries](scheme/moi.sls), the selected app and its local libraries into a target-specific `app.boot`. The compiler stays on the host.
 2. [native/main.c](native/main.c) registers C functions and loads `petite.boot` and `app.boot` from the APK or from the executable directory. [CMake](native/CMakeLists.txt) builds the Android kernel from the matching Chez source. The Windows host links the Chez DLL.
-3. [The demo model](examples/demo/model.sls) handles input, timers and device readings. `(moi:run initial update view)` redraws the view when the model changes. Touch and mouse events use logical coordinates on a 360 × 640 canvas. The small built-in SDL font is for ASCII prototypes.
+3. [The demo model](examples/demo/model.sls) handles input, timers and device readings. `(moi:run initial update view)` redraws the view when the model changes. The demo and new projects call `(c:responsive!)` before startup to use the available window. Touch and mouse events use the same logical coordinates as drawing. Existing apps keep their 360 × 640 canvas by default.
 4. [native/platform.c](native/platform.c) provides power and sensor readings. [Android services](native/android/services.c) use JNI to post haptic feedback to [MoiActivity](android/app/src/main/java/org/moi/scheme/MoiActivity.java). The [Windows adapter](native/windows/services.c) leaves haptics and Android permissions unavailable. Lifecycle callbacks record transitions without calling Scheme from a foreign thread.
 
 The demo needs no runtime permission. The optional `request-permission` procedure reports `granted`, `denied`, `busy` or `unavailable`. Declare any needed permission in the manifest of the app using it. One request may be pending. Results are delivered on the Scheme loop.
@@ -90,19 +92,21 @@ The demo needs no runtime permission. The optional `request-permission` procedur
 
 Start a program with `(import (chezscheme) (prefix (moi) moi:))`. The prefix is your choice. Use `(prefix (moi android) android:)` for `android:request-permission`. The narrower `(moi draw)` and `(moi device)` imports are also available. A project can keep `(counter model)` in `counter/model.sls` beside its entry file. Build outputs stay outside the source tree. Libraries under `(moi private ...)` are internal.
 
+Use `(prefix (moi canvas) c:)` and `(prefix (moi layout) l:)` for responsive apps. The [canvas guide](docs/canvas.md) covers rendering backends, safe areas, PNG images, Unicode text, gradients and transforms. The [layout guide](docs/layout.md) shows how to share keyed rows, columns and stacks between painting and hit testing.
+
 Scripts without an initial import use the 0.1 names in a local scope. To migrate, add the imports and qualify the calls.
 
 ## Versioning
 
 moi follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html), beginning with `0.1.0`. The `v` in Git tags such as `v0.1.0` is a tag prefix.
 
-The public interface covers the documented commands, project settings, [runtime contract](docs/runtime.md) and the following Scheme procedures in [(moi)](scheme/moi.sls) and [(moi android)](scheme/moi/android.sls).
+The public interface covers the documented commands, project settings, [runtime contract](docs/runtime.md), [canvas](docs/canvas.md), [layout](docs/layout.md) and the following Scheme procedures in [(moi)](scheme/moi.sls) and [(moi android)](scheme/moi/android.sls).
 
 | Procedures | Contract |
 | --- | --- |
 | `(run initial update view [on-error])` | Own an app model and render on change. See the [runtime contract](docs/runtime.md) for events, effects, timers and failure records. |
 | `(run-app draw tap)` | Calls `(draw elapsed-seconds)` for a frame and `(tap x y)` for input. Drawing returns the redraw interval in seconds. |
-| `(clear rgb)`, `(rect x y width height rgb)` | Clear or fill a rectangle on the 360 × 640 canvas using a packed RGB integer. |
+| `(clear rgb)`, `(rect x y width height rgb)` | Clear or fill a rectangle on the current canvas using a packed RGB integer. |
 | `(text x y scale rgb label)`, `(center y scale rgb label)` | Draw ASCII text at a position or centered horizontally. |
 | `(seconds)`, `(log-line message)` | Read elapsed seconds or send a string to the application log. |
 | `(battery)`, `(accelerometer)`, `(close-sensor)` | Return a percentage or an XYZ vector in m/s², respectively. Return `#f` when unavailable. Close the sensor when sampling ends. |
@@ -117,6 +121,8 @@ See the [stability report](docs/stability.md) for the archived v0.1.0 measuremen
 The [Stability workflow](.github/workflows/stability.yml) runs the Windows tests, builds both Android packages and verifies their signatures, assets and alignment on pushes and pull requests. The emulator checks below run separately. Use the same Android debug keystore when updating an installed demo. Android rejects updates signed with another key.
 
 Run `pwsh -NoProfile -File tests/projects.ps1` to generate a sample project, run its tests, check existing-file protection and verify its title and package metadata. It builds a Windows bundle and an x86-64 APK in the usual output locations.
+
+Run `pwsh -File tests/canvas.ps1` for pixel checks of clipping, gradients, paths, PNGs, multilingual labels and a local TrueType font. This Windows-only fixture uses Arial from the local Windows installation. The demo uses system fonts and ships no font files.
 
 Run `python tests/windows.py` to build and unpack the Windows ZIP, capture three software-rendered frames, test the starter generator and exercise sensor and permission logic with mocks. The test injects a missing boot file, an empty boot file and a Scheme exception in a temporary copy. It checks each diagnostic and exit code in turn.
 

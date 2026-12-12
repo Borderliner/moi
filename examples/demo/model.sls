@@ -33,22 +33,19 @@
          [(sample) (moi:with-effects state read-motion
                      (moi:after 'sample (if reading 0.08 1.0)))]
          [else state])]
+      [(motion)
+       (moi:with-effects (make-model taps #t #f charge #f)
+         (lambda (_) (moi:log-line "motion"))
+         read-motion (moi:after 'sample 0.08))]
+      [(hello)
+       (moi:with-effects (make-model taps #f #f charge #f)
+         (moi:cancel 'sample)
+         (lambda (_) (moi:close-sensor) (moi:log-line "hello")))]
       [(tap)
-       (let ([x (cadr event)] [y (caddr event)])
-         (cond
-           [(and (<= 24 x 335) (<= 529 y 598))
-            (if (>= x 180)
-                (moi:with-effects (make-model taps #t #f charge #f)
-                  (lambda (_) (moi:log-line "motion"))
-                  read-motion (moi:after 'sample 0.08))
-                (moi:with-effects (make-model taps #f #f charge #f)
-                  (moi:cancel 'sample)
-                  (lambda (_) (moi:close-sensor) (moi:log-line "hello"))))]
-           [motion? state]
-           [else
-            (moi:with-effects (make-model (+ 1 taps) #f #t charge #f)
-              (moi:after 'settle 0.22)
-              (lambda (_)
-                (moi:haptic)
-                (moi:log-line (format "taps: ~a" (+ 1 taps)))))]))]
+       (if motion? state
+           (moi:with-effects (make-model (+ 1 taps) #f #t charge #f)
+             (moi:after 'settle 0.22)
+             (lambda (_)
+               (moi:haptic)
+               (moi:log-line (format "taps: ~a" (+ 1 taps))))))]
       [else state])))
