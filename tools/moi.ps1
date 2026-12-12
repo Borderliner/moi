@@ -269,7 +269,7 @@ if ($Action -eq 'test') {
         }
         return
     }
-    foreach ($suite in 'services','runtime','layout') {
+    foreach ($suite in 'services','runtime','layout','ui') {
         Invoke-MoiTool $scheme --libdirs 'tests/mocks;scheme' --script "tests/$suite.ss"
     }
     Invoke-MoiTool pwsh -NoProfile -File tests/performance-regression.ps1
