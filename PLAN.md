@@ -33,13 +33,20 @@ The public [Scheme libraries](scheme/moi.sls) link at build time. [State, events
 - [x] Publish virtual Android accessibility nodes and Windows MSAA children. Queue assistive actions on the SDL thread.
 - [x] Exercise the model, tree, generated project, Windows accessibility interface and Android form.
 
+## 0.5.0 · Motion
+
+- [x] Sample [tweens and springs](docs/motion.md) using elapsed foreground time and carry velocity across spring interruptions.
+- [x] Animate the bounds of keyed controls. Use the same geometry for painting, pointer input, keyboard placement and accessibility.
+- [x] Bind scalar values to painters. Follow a drag immediately and spring back on release.
+- [x] Respect reduced motion on Windows and Android. Stop requesting frames when motion ends.
+- [x] Test frame-rate independence, gesture interruption and the live UI scheduler on both platforms.
+
 ## UI direction
 
 Keep layout and behavior independent of appearance. The default should feel like moi, with the mint accent and pixel robot in the demo. Applications should be able to replace the entire theme and still use the same controls. Follow platform conventions for interaction, text input and accessibility.
 
 | Proposed milestone | Focus |
 | --- | --- |
-| 0.5.0 · Motion | Use elapsed time to drive interruptible transitions and springs. Keep drawing and hit testing synchronized. Respect reduced motion. |
 | 0.6.0 · Moi design system | Ship interchangeable themes for type, color, spacing, shape and motion. Limit glass effects to surfaces where contrast and performance permit them, with opaque fallbacks. |
 
 Automatic dependency tracking, durable state restoration and additional build hosts remain open.

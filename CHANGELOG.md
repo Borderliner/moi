@@ -1,5 +1,18 @@
 # Release notes
 
+## 0.5.0 · 13 December 2026
+
+### Motion
+
+- [`(moi motion)`](docs/motion.md) provides immutable scalar tracks, four tween easings and damped springs. Retarget a spring mid-flight to keep its velocity, or supply the velocity from a gesture.
+- `ui:transition` animates the position and size of keyed controls. Hit testing, keyboard placement and accessibility follow the visible bounds. `ui:offset` adjusts a destination without moving siblings. `ui:animate` and `ui:animated` expose named values to custom painters.
+- `ui:run` advances motion on foreground time, reuses view descriptions between model changes and stops requesting frames at rest. Disabling animations in Windows or Android skips transitions. An application can also opt into reduced motion with `(ui:reduce-motion? #t)`.
+- The demo robot hops on tap and follows a drag. Release it to see it spring back. Switch tabs in quick succession to interrupt the moving highlight.
+
+### Upgrading from 0.4.0
+
+No breaking API changes. Existing elements keep their immediate layout behavior until you add a transition. A painter that transforms pixels independently of the layout still owns its own hit geometry. The Android demo retains the package ID `org.moi.scheme` and signing key, with version code 8.
+
 ## 0.4.0 · 13 December 2026
 
 ### Declarative UI
