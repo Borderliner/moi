@@ -12,7 +12,28 @@ The maintainer confirmed the demo, vibration and sensors on a physical phone. Th
 
 The public [Scheme libraries](scheme/moi.sls) link at build time. [State, events and effects](docs/runtime.md) defines the model lifecycle, queued dispatch, active-time timers and error reporting. The [project generator](README.md#create-a-project) includes a separate model library and its tests. The PowerShell CLI handles setup and builds on Windows.
 
-The renderer still uses the SDL canvas. Widget layout, automatic dependency tracking, durable state restoration and additional build hosts remain future work.
+## 0.3.0 · Rendering and layout
+
+- [x] SDL3 renderer selection, backend and texture capability queries, and a software fallback.
+- [x] Unicode text shaping and measurement with system fonts and project fonts.
+- [x] Rounded rectangles, single-contour polygon paths and two-stop gradients.
+- [x] Project asset packaging, PNG drawing and binary loading with a bounded texture cache.
+- [x] Responsive constraints, alignment, rows, columns and stacks in [pure Scheme](docs/layout.md).
+- [x] Scoped clipping, translation, scale, rotation and opacity on the [canvas](docs/canvas.md).
+- [x] Stable sibling keys for hit testing and interpolation across layout changes.
+- [x] Display scaling, safe-area queries and matching input coordinates.
+
+## UI direction
+
+Keep layout and behavior independent of appearance. The default should feel like moi, with the mint accent and pixel robot in the demo. Applications should be able to replace the entire theme and still use the same controls. Follow platform conventions for interaction, text input and accessibility.
+
+| Proposed milestone | Focus |
+| --- | --- |
+| 0.4.0 · Declarative UI | Build a tree of keyed elements over the model and update loop. Reconcile changes, retain focus, handle gestures and keyboard input, and expose accessibility semantics. |
+| 0.5.0 · Motion | Use elapsed time to drive interruptible transitions and springs. Keep drawing and hit testing synchronized. Respect reduced motion. |
+| 0.6.0 · Moi design system | Ship interchangeable themes for type, color, spacing, shape and motion. Limit glass effects to surfaces where contrast and performance permit them, with opaque fallbacks. |
+
+Automatic dependency tracking, durable state restoration and additional build hosts remain open.
 
 ## Initial validation
 
