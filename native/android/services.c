@@ -1,0 +1,43 @@
+#include <SDL3/SDL.h>
+#include "../platform.h"
+#include <jni.h>
+
+static SDL_AtomicInt permission;
+
+void moi_haptic(void) {
+    JNIEnv *env = (JNIEnv *)SDL_GetAndroidJNIEnv();
+    if (!env) return;
+    jobject activity = (jobject)SDL_GetAndroidActivity();
+    if (!activity) return;
+    jclass cls = (*env)->GetObjectClass(env, activity);
+    jmethodID tap = cls ? (*env)->GetMethodID(env, cls, "tapFeedback", "()V") : NULL;
+    if (tap) (*env)->CallVoidMethod(env, activity, tap);
+    if ((*env)->ExceptionCheck(env)) {
+        (*env)->ExceptionClear(env);
+        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "moi: haptics unavailable");
+    }
+    if (cls) (*env)->DeleteLocalRef(env, cls);
+    (*env)->DeleteLocalRef(env, activity);
+}
+
+// No callback crosses into Scheme. One outstanding request, including the
+// window between receiving a result and consuming it on the SDL thread.
+static void SDLCALL answered(void *data, const char *name, bool granted) {
+    (void)data;
+    (void)name;
+    SDL_SetAtomicInt(&permission, granted ? 2 : 3);
+}
+
+int moi_request_permission(const char *name) {
+    if (!SDL_CompareAndSwapAtomicInt(&permission, 0, 1)) return 0;
+    if (SDL_RequestAndroidPermission(name, answered, NULL)) return 1;
+    SDL_SetAtomicInt(&permission, 0);
+    return 0;
+}
+
+int moi_permission_result(void) {
+    int result = SDL_GetAtomicInt(&permission);
+    if (result < 2) return 0;
+    SDL_SetAtomicInt(&permission, 0);
+    return result == 2 ? 1 : -1;
+}

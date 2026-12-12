@@ -31,7 +31,7 @@ if(ANDROID)
     target_include_directories(chez PUBLIC "${CHEZ_ROOT}/boot/${machine}"
         PRIVATE "${CHEZ_ROOT}/c" "${lz4}" android)
     target_link_libraries(chez PUBLIC z m dl)
-    add_library(main SHARED main.c platform.c)
+    add_library(main SHARED main.c platform.c android/services.c)
     # Keep both the development and distribution kernels optimized for size.
     foreach(target IN ITEMS chez main)
         target_compile_options(${target} PRIVATE -Os)
@@ -46,7 +46,7 @@ elseif(WIN32)
         IMPORTED_LOCATION "${host}/bin/ta6nt/csv1041.dll"
         INTERFACE_INCLUDE_DIRECTORIES "${host}/boot/ta6nt")
     enable_language(RC)
-    add_executable(main main.c platform.c moi.rc)
+    add_executable(main main.c platform.c windows/services.c moi.rc)
     target_include_directories(main PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../assets")
     target_compile_definitions(main PRIVATE SCHEME_IMPORT)
     set_target_properties(main PROPERTIES OUTPUT_NAME moi)
