@@ -1,12 +1,14 @@
 (library (moi ui tree)
   (export row column stack inset size label button checkbox field canvas spacer
+          themed type-style surface node-theme node-type node-finish
           disabled selected paint gestures
           make-tree reconcile! nodes semantics focused hovered pressed composition cursor
           node-id node-key node-role node-name node-value node-bounds
           node-enabled? node-selected? node-painter
           transition offset animate animated advance! animating? reduced-motion? set-reduced-motion!
           input!)
-  (import (chezscheme) (prefix (moi layout) l:) (prefix (moi motion) m:))
+  (import (chezscheme) (prefix (moi layout) l:) (prefix (moi motion) m:)
+          (prefix (moi theme) t:))
 
   ;; Elements are values. Modifiers return a new description so a shared
   ;; subtree can be used in several places without sharing interaction state.
@@ -21,8 +23,20 @@
   (define (selected flag el) (with el 'selected flag))
   (define (paint painter el) (with el 'paint painter))
   (define (gestures handler el) (with el 'gestures handler))
+  (define (themed theme el)
+    (unless (t:theme? theme) (error 'themed "expected a theme" theme))
+    (with el 'theme theme))
+  (define (type-style name el)
+    (t:type-size t:night name)
+    (with el 'type name))
+  (define (surface key finish padding child)
+    (unless (memq finish '(solid glass)) (error 'surface "expected solid or glass" finish))
+    (with (group key 'surface (list padding) (list child)) 'finish finish))
   (define (check-curve who curve)
-    (when (and curve (not (m:curve? curve))) (error who "expected a curve or #f" curve)))
+    (cond [(symbol? curve) (t:motion t:night curve)]
+          [(and curve (not (m:curve? curve))) (error who "expected a motion token, curve or #f" curve)]))
+  (define (resolve-curve theme curve)
+    (if (symbol? curve) (t:motion theme curve) curve))
   (define (transition curve el)
     (check-curve 'transition curve)
     (with el 'transition curve))
@@ -45,25 +59,29 @@
       (error role "expected a nonempty accessible name" name))
     (make-element key role
       (list (cons 'name name) (cons 'value value) (cons 'action action)) '()))
-  (define (label key name) (size #f 32 (leaf key 'label name #f #f)))
-  (define (button key name message) (size #f 52 (leaf key 'button name #f message)))
+  (define (label key name) (leaf key 'label name #f #f))
+  (define (button key name message) (leaf key 'button name #f message))
   (define (checkbox key name checked? message)
     (unless (boolean? checked?) (error 'checkbox "expected a boolean" checked?))
-    (size #f 52 (leaf key 'checkbox name checked? message)))
+    (leaf key 'checkbox name checked? message))
   (define (field key name text on-change)
     (unless (and (string? text) (procedure? on-change))
       (error 'field "expected text and a message constructor"))
-    (size #f 56 (leaf key 'field name text on-change)))
+    (leaf key 'field name text on-change))
   (define (canvas key painter) (paint painter (leaf key 'canvas "" #f #f)))
   (define (spacer key) (leaf key 'spacer "" #f #f))
 
   (define-record-type node
-    (fields id el destination enabled? children curve
+    (fields id el destination enabled? children curve theme
             (mutable bounds) (mutable geometry) (mutable channels)))
   (define (animated n name)
     (let ([entry (assq name (node-channels n))])
       (unless entry (error 'animated "unknown channel" name))
       (m:value (cdr entry))))
+  (define (element-type el)
+    (option el 'type (if (eq? (element-kind el) 'label) 'body 'control)))
+  (define (node-type n) (element-type (node-el n)))
+  (define (node-finish n) (option (node-el n) 'finish #f))
   (define (node-key n) (element-key (node-el n)))
   (define (node-role n) (element-kind (node-el n)))
   (define (node-name n) (option (node-el n) 'name ""))
@@ -99,15 +117,29 @@
       (tree-cursor-set! tree
         (if (and n (eq? 'field (node-role n))) (string-length (node-value n)) 0))))
 
-  (define (constraint el)
-    (l:item (element-key el) (option el 'width #f) (option el 'height #f)))
-  (define (arrange el bounds)
-    (let ([args (option el 'args '())] [items (map constraint (element-children el))])
+  (define (spacing theme n) (if (symbol? n) (t:space theme n) n))
+  (define (default-height el theme)
+    (define (line-height) (ceiling (* 1.5 (t:type-size theme (element-type el)))))
+    (case (element-kind el)
+      [(label) (max 32 (line-height))]
+      [(button checkbox field)
+       (max (t:space theme (if (eq? (element-kind el) 'field) 'field 'control))
+            (+ (line-height) (* 2 (t:space theme 'ring))))]
+      [else #f]))
+  (define (constraint el inherited)
+    (let ([theme (option el 'theme inherited)] [height (assq 'height (element-options el))])
+      (l:item (element-key el) (option el 'width #f)
+              (if height (cdr height) (default-height el theme)))))
+  (define (arrange el bounds theme)
+    (let ([args (option el 'args '())]
+          [items (map (lambda (child) (constraint child theme)) (element-children el))])
       (case (element-kind el)
-        [(inset) (apply l:stack (l:inset bounds (car args)) 'center 'center items)]
-        [(row column stack)
-         (apply (case (element-kind el) [(row) l:row] [(column) l:column] [else l:stack])
-                bounds (car args) (cadr args) items)]
+        [(inset surface)
+         (apply l:stack (l:inset bounds (spacing theme (car args))) 'center 'center items)]
+        [(row column)
+         (apply (if (eq? (element-kind el) 'row) l:row l:column)
+                bounds (spacing theme (car args)) (cadr args) items)]
+        [(stack) (apply l:stack bounds (car args) (cadr args) items)]
         [else #f])))
 
   ;; The layout pass always computes destinations. Only the presentation
@@ -122,12 +154,12 @@
          (let* ([tracks (or (node-geometry same) (map m:at (components (node-bounds same))))]
                 [next (map (lambda (t goal) (m:retarget t goal curve)) tracks (components box))])
            (and (exists m:moving? next) next))))
-  (define (channels same el reduced?)
+  (define (channels same el reduced? theme)
     (map (lambda (spec)
            (let* ([name (car spec)] [goal (cadr spec)]
                   [prior (and same (assq name (node-channels same)))])
              (cons name (if (and prior (not reduced?))
-                            (m:retarget (cdr prior) goal (caddr spec))
+                            (m:retarget (cdr prior) goal (resolve-curve theme (caddr spec)))
                             (m:at goal)))))
          (option el 'channels '())))
   (define (in-flight? n)
@@ -169,33 +201,36 @@
          (= (l:width a) (l:width b)) (= (l:height a) (l:height b))))
   (define (reconcile! tree el area)
     (define serial (tree-serial tree))
-    (define (build el box old enabled? inherited)
+    (define (build el box old enabled? inherited parent-theme)
       (let* ([same (and old (equal? (node-key old) (element-key el))
                          (eq? (node-role old) (element-kind el)) old)]
+             [theme (option el 'theme parent-theme)]
              [curve (option el 'transition inherited)]
              [box (shift box (option el 'offset #f))]
              [enabled? (and enabled? (not (option el 'disabled #f)))])
         (if (and same (eq? el (node-el same)) (eq? enabled? (node-enabled? same))
-                 (eq? curve (node-curve same)) (same-box? (node-destination same) box))
+                 (eq? theme (node-theme same)) (eq? curve (node-curve same))
+                 (same-box? (node-destination same) box))
             same
-            (let ([layout (arrange el box)] [previous (make-hashtable equal-hash equal?)])
+            (let ([layout (arrange el box theme)] [previous (make-hashtable equal-hash equal?)])
               (when same
                 (for-each (lambda (n) (hashtable-set! previous (node-key n) n))
                           (node-children same)))
               (let ([id (if same (node-id same)
                             (begin (set! serial (+ 1 serial)) serial))]
-                    [tracks (geometry same box (and (not (reduced-motion? tree)) curve))])
+                    [tracks (geometry same box (and (not (reduced-motion? tree))
+                                                     (resolve-curve theme curve)))])
                 (make-node id el box enabled?
                   (map (lambda (child)
                          (let ([key (element-key child)])
                            (build child (l:bounds-of layout key)
-                                  (hashtable-ref previous key #f) enabled? curve)))
+                                  (hashtable-ref previous key #f) enabled? curve theme)))
                        (element-children el))
-                  curve (if tracks (node-bounds same) box) tracks
-                  (channels same el (reduced-motion? tree))))))))
+                  curve theme (if tracks (node-bounds same) box) tracks
+                  (channels same el (reduced-motion? tree) theme)))))))
     (define (flatten n rest) (cons n (fold-right flatten rest (node-children n))))
-    (constraint el)
-    (let ([root (build el area (tree-root tree) #t #f)])
+    (constraint el t:night)
+    (let ([root (build el area (tree-root tree) #t #f t:night)])
       (tree-root-set! tree root)
       (tree-flat-set! tree (flatten root '()))
       (tree-moving-set! tree (filter in-flight? (nodes tree)))

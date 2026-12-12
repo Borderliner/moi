@@ -37,3 +37,12 @@ Each override is a list of group, name and value. Later changes take precedence.
 ## Checking contrast
 
 `(t:contrast-ratio a b)` takes two packed RGB colors. `(t:contrast-issues theme)` returns a list of failing foreground/background token pairs. The automatic checks use [relative luminance](https://www.w3.org/TR/WCAG22/#dfn-relative-luminance) and target [4.5 to 1 for text](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) and [3 to 1 for outlines and focus](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html). Check custom painters, gradients, disabled states and text over images separately. Deriving a theme never silently changes your colors.
+
+## Theme inheritance
+
+Import `(prefix (moi ui tree) ui:)` for headless tests. The default theme is Night. Apply `(ui:themed garden element)` at the root or on any subtree. A nested theme replaces the inherited theme for that branch. Use `t:derive` when you only need a few local changes. The modifier adds no node. A new theme recalculates inherited sizes and movement while preserving the identities, focus, editing state and capture of surviving controls.
+
+- Supply a spacing token such as `'md` in place of a numeric row or column gap or inset padding. The container resolves it against its theme.
+- `(ui:type-style 'title element)` sets the element's type role. Labels default to body. Controls default to control. Their default heights grow with type size. Explicit `ui:size` constraints take priority, including #f for flexible space.
+- Pass `'move`, `'quick` or `'bounce` in place of a curve in `ui:transition` or `ui:animate`. Each node resolves inherited motion names in its own theme. System reduced motion still takes priority.
+- `(ui:surface key finish padding child)` centers its child inside a padded container. Choose `'solid` or `'glass`. Inspect the resolved theme, type role and surface treatment with `ui:node-theme`, `ui:node-type` and `ui:node-finish`.
