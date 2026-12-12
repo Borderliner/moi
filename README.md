@@ -66,7 +66,9 @@ During initial development (`0.y.z`), the API is unstable. Compatible fixes incr
 
 ## Verification
 
-Run `python tests/windows.py` to build and unpack the Windows ZIP, capture three software-rendered frames, test the starter generator and exercise sensor and permission logic with mocks. Android tests install the sample, force-stop it between cold launches and send taps on a dedicated 720 × 1280 Android 11 emulator. Let the emulator finish booting and unlock it first. Run the test in a second terminal.
+Run `python tests/windows.py` to build and unpack the Windows ZIP, capture three software-rendered frames, test the starter generator and exercise sensor and permission logic with mocks. The test injects a missing boot file, an empty boot file and a Scheme exception in a temporary copy. It checks each diagnostic and exit code in turn.
+
+Android tests install the sample, force-stop it between cold launches and send taps on a dedicated 720 × 1280 emulator. Let the emulator finish booting and unlock it first. Run the test in a second terminal.
 
 | Target | Start the emulator | Run the checks |
 | --- | --- | --- |
