@@ -128,7 +128,7 @@ static void fatal_chez(void) {
     abort();
 }
 
-static void *load_boot(const char *name, size_t *length) {
+static void *read_boot(const char *name, size_t *length) {
 #ifdef __ANDROID__
     return SDL_LoadFile(name, length);
 #else
@@ -140,6 +140,18 @@ static void *load_boot(const char *name, size_t *length) {
 #endif
 }
 
+static void *load_boot(const char *name, size_t *length) {
+    void *bytes = read_boot(name, length);
+    if (!bytes) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "moi: cannot read %s: %s", name, SDL_GetError());
+    } else if (*length == 0) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "moi: empty boot asset: %s", name);
+        SDL_free(bytes);
+        return NULL;
+    }
+    return bytes;
+}
+
 static int run_chez(void) {
     if (strcmp(VERSION, Skernel_version()) != 0) {
         SDL_Log("moi: Chez headers %s, kernel %s", VERSION, Skernel_version());
@@ -147,11 +159,10 @@ static int run_chez(void) {
     }
     size_t base_len = 0, app_len = 0;
     void *base = load_boot("petite.boot", &base_len);
+    if (!base) return 1;
     void *app = load_boot("app.boot", &app_len);
-    if (!base || !app || !base_len || !app_len) {
-        SDL_Log("moi: missing boot assets: %s", SDL_GetError());
+    if (!app) {
         SDL_free(base);
-        SDL_free(app);
         return 1;
     }
     SDL_Log("moi: starting Chez %s (%s)", VERSION, MACHINE_TYPE);

@@ -66,7 +66,9 @@ During initial development (`0.y.z`), the API is unstable. Compatible fixes incr
 
 ## Verification
 
-Run `python tests/windows.py` to build and unpack the Windows ZIP, capture three software-rendered frames, test the starter generator and exercise sensor and permission logic with mocks. Android tests install the sample, force-stop it between cold launches and send taps on a dedicated 720 × 1280 Android 11 emulator. Let the emulator finish booting and unlock it first. Run the test in a second terminal.
+Run `python tests/windows.py` to build and unpack the Windows ZIP, capture three software-rendered frames, test the starter generator and exercise sensor and permission logic with mocks. The test injects a missing boot file, an empty boot file and a Scheme exception in a temporary copy. It checks each diagnostic and exit code in turn.
+
+Android tests install the sample, force-stop it between cold launches and send taps on a dedicated 720 × 1280 emulator. Let the emulator finish booting and unlock it first. Run the test in a second terminal.
 
 | Target | Start the emulator | Run the checks |
 | --- | --- | --- |
@@ -76,6 +78,8 @@ Run `python tests/windows.py` to build and unpack the Windows ZIP, capture three
 The optional emulator helper reuses the AVDs in the SDK directory or installs the corresponding image on first use. The profiles use x86-64 hardware virtualization. The Google APIs images run the ARM64 binary through translation. Add `--headless` to run without an emulator window.
 
 The tests write screenshots and startup logs to `build/checks/<target>/`.
+
+Run `python tests/diagnostics.py emulator-5580` to check the Android error log. A separate `org.moi.scheme.failure` package raises an exception in its first draw callback. The test looks for exactly one Scheme error in that app's logcat output. Missing and empty boot assets are reported by filename on both platforms.
 
 Run `python tests/stability.py emulator-5580 x86_64 --pages 4096` on the dedicated Android 11 profile for five cold launches and a background process kill. The test checks that a new process boots Chez, accepts a tap and opens Motion. In-memory state resets after process death. Use `--apk-dir dist` to test an archived build. The JSON report in `build/stability/` includes the APK hash, Android launch time, elapsed time to the post-GC Scheme log and proportional set size (PSS) one second later.
 

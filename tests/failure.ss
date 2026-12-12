@@ -1,0 +1,3 @@
+;; Exercise the runtime's exception guard without crashing the native process.
+(run-app (lambda (now) (error 'draw "draw probe failed"))
+         (lambda (x y) (void)))
