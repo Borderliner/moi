@@ -22,3 +22,16 @@ Every element has a key unique among its siblings. Keep keys stable when sorting
 ## Headless inspection
 
 Use `(ui:make-tree)` for a new independent tree and `(ui:reconcile! tree (view model) bounds)` to update it. `(ui:nodes tree)` lists nodes in paint order. `(ui:semantics tree)` lists labels and controls in reading order. Inspect them with `node-id`, `node-key`, `node-role`, `node-name`, `node-value`, `node-bounds`, `node-enabled?` and `node-selected?`. Disabled containers disable their descendants. The tree owns interaction state. The application owns the values displayed by fields and checkboxes.
+
+## Controls and editing
+
+- `(ui:button key name message)` sends the message once on release inside the button, keyboard activation or an accessibility action. Use `(ui:selected flag element)` for a selected option and `(ui:disabled flag element)` to disable interaction.
+- `(ui:checkbox key name checked? message)` sends a message on activation. Update the boolean in your model to change the check.
+- `(ui:field key name text on-change)` is a controlled single-line field. The name is its accessible label. The procedure receives the proposed string and returns an event, for example `(lambda (s) (list 'rename s))`. Store the string in your model. Composing text stays local until committed. Left, Right, Home, End, Backspace and Delete operate on Scheme characters. Selection, clipboard shortcuts, grapheme-aware editing and visual bidi cursor movement are outside this first implementation.
+- Tab and Shift+Tab traverse enabled controls in tree order and wrap. Enter or Space activates a focused button or checkbox. Removing or disabling the focused element releases focus.
+
+## Pointer gestures and tests
+
+Wrap an element in `(ui:gestures handler element)` to receive gesture data. Return an application event or `#f`. A movement of more than eight logical units starts a drag. The original element keeps capture outside its bounds. The handler receives `(drag x y dx dy)` and `(drag-end x y dx dy)` with total displacement. A release after at least half a second produces `(long-press x y)`. A short tap on a custom canvas produces `(tap x y)`. Buttons and checkboxes use their regular activation message for taps. Native cancellation sends `(cancel)`. Removing a captured element drops the capture.
+
+In tests, `(ui:input! tree event)` returns a message or `#f`. Pass `(down x y time)`, `(move x y time)`, `(up x y time)` with seconds, `(hover x y)`, `(cancel)`, `(key tab)`, `(key backtab)`, `(text "…")`, `(compose "…")`, `(focus id)` or `(activate id)`. Inspect `focused`, `hovered`, `pressed`, `composition` and `cursor` on the same tree. Reconcile again after applying a message to the model.

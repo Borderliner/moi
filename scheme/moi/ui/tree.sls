@@ -3,7 +3,8 @@
           disabled selected paint gestures
           make-tree reconcile! nodes semantics focused hovered pressed composition cursor
           node-id node-key node-role node-name node-value node-bounds
-          node-enabled? node-selected? node-painter)
+          node-enabled? node-selected? node-painter
+          input!)
   (import (chezscheme) (prefix (moi layout) l:))
 
   ;; Elements are values. Modifiers return a new description so a shared
@@ -131,4 +132,120 @@
       (when (and p (not (available? (find-id tree (car p)))))
         (tree-capture-set! tree #f))
       (unless (available? (hovered tree)) (tree-hover-set! tree #f)))
-    tree))
+    tree)
+
+  (define (target tree x y)
+    ;; A disabled control still blocks hits on controls underneath it.
+    (fold-left
+      (lambda (hit n)
+        (if (and (or (control? n) (option (node-el n) 'gestures #f))
+                 (l:contains? (node-bounds n) x y))
+            (and (node-enabled? n) n)
+            hit))
+      #f (nodes tree)))
+
+  (define (traverse! tree backwards?)
+    (let* ([items (filter (lambda (n) (and (control? n) (available? n))) (nodes tree))]
+           [items (if backwards? (reverse items) items)]
+           [tail (memq (focused tree) items)])
+      (focus! tree (cond [(and tail (pair? (cdr tail))) (cadr tail)]
+                         [(pair? items) (car items)] [else #f]))))
+  (define (activate n)
+    (and (available? n) (memq (node-role n) '(button checkbox))
+         (option (node-el n) 'action #f)))
+  (define (gesture n event)
+    (let ([handler (and n (option (node-el n) 'gestures #f))])
+      (and handler (handler event))))
+
+  (define (edit! tree n kind value)
+    (define text (node-value n))
+    (define end (string-length text))
+    (define pos (cursor tree))
+    (define (move! at) (tree-cursor-set! tree at) #f)
+    (define (replace! start stop insert)
+      (let ([next (string-append (substring text 0 start) insert (substring text stop end))])
+        (and (not (string=? next text))
+             (begin
+               (move! (+ start (string-length insert)))
+               ((option (node-el n) 'action #f) next)))))
+    (case kind
+      [(compose) (tree-composition-set! tree value) #f]
+      [(text)
+       (tree-composition-set! tree "")
+       (replace! pos pos
+         (list->string (filter (lambda (ch) (char>=? ch #\space)) (string->list value))))]
+      [(key)
+       (case value
+         [(enter) (focus! tree #f) #f]
+         [(left) (move! (max 0 (- pos 1)))]
+         [(right) (move! (min end (+ pos 1)))]
+         [(home) (move! 0)]
+         [(end) (move! end)]
+         [(backspace) (and (> pos 0) (replace! (- pos 1) pos ""))]
+         [(delete) (and (< pos end) (replace! pos (+ pos 1) ""))]
+         [else #f])]
+      [else #f]))
+
+  (define (pointer! tree kind x y time)
+    (define hit (target tree x y))
+    (define p (tree-capture tree))
+    (case kind
+      [(down)
+       (unless p
+         (focus! tree (and hit (control? hit) hit))
+         (when hit (tree-capture-set! tree (list (node-id hit) x y #f time))))
+       #f]
+      [(move up)
+       (and p
+         (let* ([n (find-id tree (car p))]
+                [dx (- x (cadr p))] [dy (- y (caddr p))]
+                [drag? (or (cadddr p) (> (+ (* dx dx) (* dy dy)) 64))]
+                [held? (>= (- time (list-ref p 4)) .5)])
+           (cond
+             [(eq? kind 'move)
+              (and drag?
+                   (begin
+                     (tree-capture-set! tree (list (car p) (cadr p) (caddr p) #t (list-ref p 4)))
+                     (gesture n (list 'drag x y dx dy))))]
+             [else
+              (tree-capture-set! tree #f)
+              (cond [drag? (gesture n (list 'drag-end x y dx dy))]
+                    [(not (eq? n hit)) #f]
+                    [(and held? (option (node-el n) 'gestures #f))
+                     (gesture n (list 'long-press x y))]
+                    [else (or (activate n) (gesture n (list 'tap x y)))])])))]
+      [else #f]))
+
+  ;; Consume normalized input. Return a single application message or #f.
+  ;; The host compares interaction state to decide whether to repaint.
+  (define (input! tree event)
+    (define kind (car event))
+    (define n (focused tree))
+    (define p (tree-capture tree))
+    (case kind
+      [(down move up) (apply pointer! tree kind (cdr event))]
+      [(hover)
+       (let ([hit (apply target tree (cdr event))])
+         (tree-hover-set! tree (and hit (node-id hit))) #f)]
+      [(cancel blur)
+       (tree-capture-set! tree #f)
+       (tree-hover-set! tree #f)
+       (tree-composition-set! tree "")
+       (and p (gesture (find-id tree (car p)) '(cancel)))]
+      [(activate focus)
+       (let ([item (find-id tree (cadr event))])
+         (and (available? item) (control? item)
+              (begin (focus! tree item)
+                     (and (eq? kind 'activate) (activate item)))))]
+      [(key)
+       (case (cadr event)
+         [(tab backtab) (traverse! tree (eq? 'backtab (cadr event))) #f]
+         [(escape) (focus! tree #f) #f]
+         [else
+          (cond [(not n) #f]
+                [(eq? (node-role n) 'field) (edit! tree n kind (cadr event))]
+                [(memq (cadr event) '(enter space)) (activate n)]
+                [else #f])])]
+      [(compose text)
+       (and n (eq? (node-role n) 'field) (edit! tree n kind (cadr event)))]
+      [else (error 'input! "unknown UI event" event)])))
