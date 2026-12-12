@@ -1,0 +1,48 @@
+(import (chezscheme) (prefix (moi) moi:) (prefix (moi ui) ui:)
+        (prefix (moi layout) l:) (prefix (moi motion) m:) (prefix (moi canvas) c:))
+
+;; Observe real render passes. The middle frames must arrive without model
+;; invalidations, and a forced reduction must finish the return trip.
+(define builds 0)
+(define middle 0)
+(define reached? #f)
+(define done? #f)
+(define (update stage event)
+  (case (car event)
+    [(start) (moi:with-effects stage (moi:after 'go .25))]
+    [(timer)
+     (case (cadr event)
+       [(go) (moi:with-effects 'forward (moi:after 'back 1.5))]
+       [(back)
+        (assert reached?)
+        (ui:reduce-motion? #t)
+        'back])]
+    [else stage]))
+
+(define (view stage)
+  (define (draw tree node)
+    (let* ([b (ui:node-bounds node)] [x (ui:animated node 'distance)]
+           [parent (ui:node-bounds (car (ui:nodes tree)))])
+      (assert (< (abs (- (l:x b) (l:x parent) x)) .001))
+      (c:rounded-rect b 10 #x9bf1c9)
+      (case stage
+        [(forward)
+         (when (< 0 x 100) (set! middle (+ 1 middle)))
+         (when (= x 100)
+           (assert (or (ui:reduced-motion? tree) (> middle 0)))
+           (set! reached? #t))]
+        [(back)
+         (assert (and (= x 0) (= builds 3) (ui:reduced-motion? tree)
+                      (not (ui:animating? tree))))
+         (unless done?
+           (set! done? #t)
+           (moi:log-line (format "PASS motion host, ~a intermediate frames, reduced return" middle)))])))
+  (define goal (if (eq? stage 'forward) 100 0))
+  (define curve (m:tween .75))
+  (set! builds (+ 1 builds))
+  (ui:stack 'root 'start 'center
+    (ui:transition curve
+      (ui:offset goal 0
+        (ui:animate 'distance goal curve (ui:size 40 40 (ui:canvas 'sample draw)))))))
+
+(ui:run 'ready update view)

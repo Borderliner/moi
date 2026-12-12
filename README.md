@@ -127,6 +127,8 @@ The [Stability workflow](.github/workflows/stability.yml) runs the Windows tests
 
 Run `pwsh -NoProfile -File tests/projects.ps1` to generate a sample project, run its tests, check existing-file protection and verify its title and package metadata. It builds a Windows bundle and an x86-64 APK in the usual output locations.
 
+Use `pwsh -File tests/animation.ps1` on Windows or append `-Serial emulator-5582` for the Android 11 test emulator. The app checks that painted values and geometry agree, only model changes rebuild the view, and enabling reduced motion snaps to the destination.
+
 Use `pwsh -File tests/access.ps1` for Windows accessibility and keyboard checks. Use `pwsh -File tests/ui-android.ps1 -Serial emulator-5582 -ExpectKeyboard` for the Android 11 form test. See the [UI guide](docs/ui.md#accessibility) for the controls each bridge exposes and the limits of these checks.
 
 Run `pwsh -File tests/canvas.ps1` for pixel checks of clipping, gradients, paths, PNGs, multilingual labels and a local TrueType font. This Windows-only fixture uses Arial from the local Windows installation. The demo uses system fonts and ships no font files.
