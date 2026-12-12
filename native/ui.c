@@ -1,4 +1,5 @@
 #include "ui.h"
+#include "platform.h"
 #include "access.h"
 #include <scheme.h>
 
@@ -33,6 +34,11 @@ static int target;
 static MoiItem *items;
 static int count, capacity;
 static bool failed;
+
+static double moi_ui_interval(void) {
+    int vsync = 0;
+    return SDL_GetRenderVSync(renderer, &vsync) && vsync ? 0.0 : 1.0 / 60.0;
+}
 
 static int moi_ui_target(void) { return target; }
 
@@ -231,6 +237,7 @@ int moi_ui_event(SDL_Event *event) {
 
 void moi_ui_register(void) {
 #define BIND(name) Sforeign_symbol(#name, (void *)name)
+    BIND(moi_ui_reduced); BIND(moi_ui_interval);
     BIND(moi_ui_target); BIND(moi_ui_item); BIND(moi_ui_publish);
     BIND(moi_ui_enable); BIND(moi_ui_kind); BIND(moi_ui_text);
     BIND(moi_ui_x); BIND(moi_ui_y); BIND(moi_ui_keyboard);

@@ -1,6 +1,8 @@
 (library (moi ui)
   (export run row column stack inset size label button checkbox field canvas spacer
           disabled selected paint gestures default-paint
+          transition offset animate animated advance! animating? reduced-motion? set-reduced-motion!
+          reduce-motion?
           make-tree reconcile! nodes semantics focused hovered pressed composition cursor input!
           node-id node-key node-role node-name node-value node-bounds
           node-enabled? node-selected? node-painter)
@@ -8,6 +10,12 @@
           (only (moi private native) clear pointer-x pointer-y)
           (prefix (moi layout) l:) (prefix (moi canvas) c:))
 
+  (define frame-interval (foreign-procedure "moi_ui_interval" () double))
+  (define system-reduced (foreign-procedure "moi_ui_reduced" () int))
+  (define reduce-motion? (make-parameter #f
+    (lambda (flag)
+      (unless (boolean? flag) (error 'reduce-motion? "expected a boolean" flag))
+      flag)))
   (define enable! (foreign-procedure "moi_ui_enable" () void))
   (define kind (foreign-procedure "moi_ui_kind" () string))
   (define input-text (foreign-procedure "moi_ui_text" () string))
@@ -119,7 +127,13 @@
     (define description #f)
     (define area #f)
     (define previous #f)
-    (define (display-view model)
+    (define last-frame #f)
+    (define (display-view model now)
+      (set-reduced-motion! tree (or (reduce-motion?) (not (zero? (system-reduced)))))
+      ;; Advance the previous targets first. A new transition must never
+      ;; inherit the time spent idle before its initiating event.
+      (when last-frame (advance! tree (- now last-frame)))
+      (set! last-frame now)
       (let ([next (c:safe-area)])
         (unless (and description (eq? model current))
           (set! description (view model))
@@ -135,7 +149,8 @@
           (publish!)
           (set! previous next)))
       (sync-keyboard tree)
-      (draw tree))
+      (draw tree)
+      (and (animating? tree) (frame-interval)))
     (define (interaction)
       (list (focused tree) (hovered tree) (pressed tree) (cursor tree) (composition tree)))
     (define (route code now)

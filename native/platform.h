@@ -1,6 +1,7 @@
 #pragma once
 
 void moi_haptic(void);
+int moi_ui_reduced(void);
 int moi_power(void);
 int moi_sensor_open(void);
 double moi_sensor_axis(int axis);

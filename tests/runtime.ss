@@ -93,9 +93,22 @@
   (lambda (state event)
     (set! events (cons event events))
     (if (eq? (car event) 'pressed) (+ state 1) state))
-  (lambda (state) (set! views (cons state views))) #f
+  (lambda (state now) (set! views (cons state views)) #f) #f
   (lambda (code now) (values #t (and (= code 2) '(pressed)))))
 (assert (zero? ((scheme-start))))
 (assert (equal? (reverse events) '((start) (pressed) (pause) (resume) (stop))))
 (assert (equal? (reverse views) '(0 0 1 1)))
 (display "PASS UI invalidation and message delivery\n")
+
+;; A view can request more frames without updating the model. Pause must
+;; not consume time, and the final frame cancels all further redraws.
+(set! views '())
+(set! input '((0 0) (.125 0) (.25 0) (.25 3) (20 4) (20.125 0) (20.5 0) (21 0) (22 1)))
+(run-ui 0 (lambda (state event) state)
+  (lambda (state now)
+    (set! views (cons now views))
+    (and (< now .75) .25))
+  #f (lambda (code now) (values #f #f)))
+(assert (zero? ((scheme-start))))
+(assert (equal? (reverse views) '(0.0 0.25 0.25 0.75)))
+(display "PASS frame scheduling, background freeze and idle suspension\n")

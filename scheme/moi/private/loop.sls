@@ -94,11 +94,14 @@
         (tick)
         (drain)
         (cond
-          [(or dirty? (= code 5) (and legacy? (or (= code 2) (>= now redraw))))
+          [(or dirty? (= code 5) (>= now redraw) (and legacy? (= code 2)))
            (set! phase 'view)
-           (if legacy?
-               (set! redraw (+ now (view time)))
-               (view model))
+           (cond
+             [legacy? (set! redraw (+ now (view time)))]
+             [input
+              (let ([interval (view model now)])
+                (set! redraw (if interval (+ now interval) +inf.0)))]
+             [else (view model)])
            (set! phase 'present)
            (present)
            (set! dirty? #f)]

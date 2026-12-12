@@ -42,6 +42,10 @@ Import `(prefix (moi ui) ui:)` and use `(ui:run initial update view)`. An option
 
 A new model builds a new description. Resizing reuses the description and recalculates bounds. Changes to focus, hover, pressed state and composition repaint the current tree. Use immutable models and return the same object for an unchanged model. One primary pointer is captured at a time. Pausing cancels capture, closes the software keyboard and preserves valid focus for resume. The original `moi:run` still receives a tap on pointer down.
 
+## Motion
+
+Use [transitions, springs and scalar animations](motion.md) to move controls or animate a custom painter. The UI runner handles frame timing, interruption and reduced motion.
+
 ## Styling
 
 `(ui:paint painter element)` replaces the element's drawing while keeping layout, interaction and semantics. The procedure takes the tree and arranged node. Call `(ui:default-paint tree node)` to retain the built-in appearance. `(ui:canvas key painter)` adds a decorative drawing with no control role. Use a button with custom paint for an interactive illustration. Painters draw with absolute [canvas coordinates](canvas.md), clipped to the node bounds. Children paint after their parent. Disabled controls draw at half opacity. Provide a visible focus indicator and pressed state in custom control painters.

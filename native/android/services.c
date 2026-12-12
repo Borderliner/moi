@@ -4,6 +4,20 @@
 
 static SDL_AtomicInt permission;
 
+int moi_ui_reduced(void) {
+    JNIEnv *env = (JNIEnv *)SDL_GetAndroidJNIEnv();
+    if (!env) return 0;
+    jclass cls = (*env)->FindClass(env, "android/animation/ValueAnimator");
+    jmethodID method = cls ? (*env)->GetStaticMethodID(env, cls, "areAnimatorsEnabled", "()Z") : NULL;
+    jboolean enabled = method ? (*env)->CallStaticBooleanMethod(env, cls, method) : JNI_TRUE;
+    if ((*env)->ExceptionCheck(env)) {
+        (*env)->ExceptionClear(env);
+        enabled = JNI_TRUE;
+    }
+    if (cls) (*env)->DeleteLocalRef(env, cls);
+    return !enabled;
+}
+
 void moi_haptic(void) {
     JNIEnv *env = (JNIEnv *)SDL_GetAndroidJNIEnv();
     if (!env) return;
