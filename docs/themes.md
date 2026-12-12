@@ -54,3 +54,7 @@ Import `(prefix (moi ui tree) ui:)` for headless tests. The default theme is Nig
 Solid surfaces use the surface color and panel radius. A glass surface adds a translucent tint and a fine rim. It uses existing SDL drawing operations, with no background capture or blur. Call `(ui:transparency? #f)` to force opaque surfaces. Software rendering and the High Contrast preset also use opaque surfaces.
 
 `(t:glass-opacity theme accelerated? allowed?)` returns the requested opacity only if text, muted, accent and focus clear the contrast thresholds over the full estimated sRGB backdrop range. Otherwise it returns 1. This safeguard assumes standard alpha compositing. Keep content inside the rim with padding. Supply a suitable opaque color if you change the theme, and check custom text separately.
+
+## Try the mascot demo
+
+Use the button above the robot to cycle through Night, Day and High Contrast. The active tab, counter and sensor data stay in the model. The switch is local to this run. The [view](../examples/hello.ss) uses the resolved palette for its painters, a glass navigation surface, and named motion curves for the highlight and robot.
