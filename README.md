@@ -1,5 +1,7 @@
 # moi
 
+[Release notes for 0.1.1](CHANGELOG.md)
+
 Write a small graphical app in Chez Scheme and run the same source on Android or Windows x64. The [demo](examples/hello.ss) displays a greeting, counts taps, asks Android for haptic feedback and plots the accelerometer's three axes. The battery indicator and motion view handle unavailable hardware.
 
 <p>
@@ -79,4 +81,4 @@ The optional emulator helper reuses the AVDs in the SDK directory or installs th
 
 The tests write screenshots and startup logs to `build/checks/<target>/`.
 
-Both APKs passed signature and ZIP alignment verification, three cold launches, garbage collection, five pause/resume cycles and two taps. These emulator runs used 4 KB pages. Real ARM64 hardware, 16 KB runtime behavior, physical vibration and system permission dialogs remain unverified. These are debug builds for development. Third-party notices ship in the APK assets and Windows ZIP.
+These are debug builds for development. Third-party notices ship in the APK assets and Windows ZIP.

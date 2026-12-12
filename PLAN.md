@@ -6,7 +6,7 @@
 
 The first milestone passed on Android 11 emulators on 12 December 2026. The ARM64 APK ran with ARM translation. The x86-64 build ran directly on the emulator. Both survived repeated cold starts and pause/resume tests. [Build instructions and results](README.md) include a Windows version and the starter generator.
 
-The remaining checks are a physical ARM64 device, actual haptics, 16 KB runtime behavior and real permission dialogs. The permission callback tests currently simulate platform responses.
+The maintainer confirmed the demo, vibration and sensors on a physical phone. Stability testing covered process death, real permission dialogs and 16 KiB emulation. The physical phone's page size was not recorded.
 
 ## Initial validation
 
