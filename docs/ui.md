@@ -48,6 +48,8 @@ Use [transitions, springs and scalar animations](motion.md) to move controls or 
 
 ## Styling
 
+The [design system](themes.md) provides Night, Day and High Contrast. Wrap an element with `(ui:themed theme element)` to replace the appearance of an entire branch. `ui:type-style` changes its type role. Use `ui:surface` for a padded panel.
+
 `(ui:paint painter element)` replaces the element's drawing while keeping layout, interaction and semantics. The procedure takes the tree and arranged node. Call `(ui:default-paint tree node)` to retain the built-in appearance. `(ui:canvas key painter)` adds a decorative drawing with no control role. Use a button with custom paint for an interactive illustration. Painters draw with absolute [canvas coordinates](canvas.md), clipped to the node bounds. Children paint after their parent. Disabled controls draw at half opacity. Provide a visible focus indicator and pressed state in custom control painters.
 
 ## Accessibility

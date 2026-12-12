@@ -2,19 +2,24 @@
   (export run row column stack inset size label button checkbox field canvas spacer
           disabled selected paint gestures default-paint
           transition offset animate animated advance! animating? reduced-motion? set-reduced-motion!
-          reduce-motion?
+          reduce-motion? transparency?
+          themed type-style surface node-theme node-type node-finish
           make-tree reconcile! nodes semantics focused hovered pressed composition cursor input!
           node-id node-key node-role node-name node-value node-bounds
           node-enabled? node-selected? node-painter)
   (import (chezscheme) (moi ui tree) (only (moi private loop) run-ui)
           (only (moi private native) clear pointer-x pointer-y)
-          (prefix (moi layout) l:) (prefix (moi canvas) c:))
+          (prefix (moi layout) l:) (prefix (moi canvas) c:) (prefix (moi theme) t:))
 
   (define frame-interval (foreign-procedure "moi_ui_interval" () double))
   (define system-reduced (foreign-procedure "moi_ui_reduced" () int))
   (define reduce-motion? (make-parameter #f
     (lambda (flag)
       (unless (boolean? flag) (error 'reduce-motion? "expected a boolean" flag))
+      flag)))
+  (define transparency? (make-parameter #t
+    (lambda (flag)
+      (unless (boolean? flag) (error 'transparency? "expected a boolean" flag))
       flag)))
   (define enable! (foreign-procedure "moi_ui_enable" () void))
   (define kind (foreign-procedure "moi_ui_kind" () string))
@@ -49,18 +54,23 @@
         [(cancel blur) (list tag)]
         [else (list 'key tag)])))
 
-  (define (line box left size color text)
-    (let ([metrics (c:measure-text size text)])
+  (define (text-size n) (t:type-size (node-theme n) (node-type n)))
+  (define (measure n text) (c:measure-text (text-size n) text (t:font (node-theme n))))
+  (define (line n box left color text)
+    (let ([metrics (measure n text)])
       (c:label (or left (+ (l:x box) (/ (- (l:width box) (l:width metrics)) 2)))
                (+ (l:y box) (/ (- (l:height box) (l:height metrics)) 2))
-               size color text)))
+               (text-size n) color text (t:font (node-theme n)))))
 
   (define (field-layout tree n)
-    (let* ([text (node-value n)] [b (l:inset (node-bounds n) 12 2 12 2)]
+    (let* ([text (node-value n)] [theme (node-theme n)]
+           [edge (+ (t:space theme 'ring) 1)]
+           [pad (max edge (t:space theme 'md))]
+           [b (l:inset (node-bounds n) pad edge pad edge)]
            [editing? (eq? n (focused tree))]
            [pos (if editing? (cursor tree) 0)]
            [before (string-append (substring text 0 pos) (if editing? (composition tree) ""))]
-           [caret (if (string=? before "") 0 (l:width (c:measure-text 17 before)))]
+           [caret (if (string=? before "") 0 (l:width (measure n before)))]
            [scroll (max 0 (- (+ caret 3) (l:width b)))])
       (values b (- (l:x b) scroll) (- caret scroll)
               (string-append before (substring text pos (string-length text))))))
@@ -73,51 +83,79 @@
                       (inexact (l:width b)) (inexact (l:height b)) (inexact caret)))
           (keyboard 0.0 0.0 0.0 0.0 0.0))))
 
-  (define mint #x9bf1c9)
-  (define ink #x111b25)
-  (define frost #xeff8f6)
   (define (paint-field tree n)
+    (define theme (node-theme n))
     (let-values ([(b left offset text) (field-layout tree n)])
       (c:clip b (lambda ()
         (if (string=? text "")
-            (line b left 17 #xa5bbca (node-name n))
-            (line b left 17 frost text))
+            (line n b left (t:color theme 'muted) (node-name n))
+            (line n b left (t:color theme 'text) text))
         (when (eq? n (focused tree))
-          (c:rectangle (l:bounds (+ (l:x b) offset)
-                         (+ (l:y b) (/ (l:height b) 2) -11) 2 22) mint))))))
+          (let* ([h (min (l:height b) (* 1.3 (text-size n)))]
+                 [y (+ (l:y b) (/ (- (l:height b) h) 2))])
+            (c:rectangle (l:bounds (+ (l:x b) offset) y 2 h) (t:color theme 'accent))))))))
+
+  (define (paint-surface n)
+    (let* ([theme (node-theme n)] [b (node-bounds n)] [r (t:radius theme 'panel)]
+           [alpha (if (eq? (node-finish n) 'glass)
+                      (t:glass-opacity theme (c:accelerated?) (transparency?)) 1)])
+      (when (< alpha 1)
+        (c:opacity .4 (lambda () (c:rounded-rect b r (t:color theme 'outline)))))
+      (c:opacity alpha (lambda ()
+        (let ([edge (if (< alpha 1) 1 0)])
+          (c:rounded-rect (l:inset b edge) (max 0 (- r edge)) (t:color theme 'surface)))))))
+
+  (define (paint-check n b)
+    (define theme (node-theme n))
+    (define side (max 18 (+ 3 (text-size n))))
+    (define x (+ (l:x b) (t:space theme 'lg)))
+    (define y (+ (l:y b) (/ (- (l:height b) side) 2)))
+    (define mark (l:bounds x y side side))
+    (define r (t:radius theme 'mark))
+    (c:rounded-rect mark r (t:color theme (if (node-value n) 'accent 'outline)))
+    (if (node-value n)
+        ;; Use a vector tick so a custom font may omit the checkmark glyph.
+        (c:translate x y (lambda ()
+          (c:scale side side (lambda ()
+            (c:fill-path '((.17 .50) (.27 .40) (.43 .56) (.73 .24) (.83 .34) (.43 .77))
+                         (t:color theme 'on-accent))))))
+        (c:rounded-rect (l:inset mark 2) (max 0 (- r 2)) (t:color theme 'control)))
+    (line n b (+ x side (t:space theme 'sm)) (t:color theme 'text) (node-name n)))
 
   (define (default-paint tree n)
+    (define theme (node-theme n))
+    (define (color key) (t:color theme key))
     (let* ([b (node-bounds n)] [name (node-name n)] [role (node-role n)]
            [focus? (eq? (focused tree) n)] [active? (eq? (pressed tree) n)]
            [over? (eq? (hovered tree) n)]
-           [fill (cond [active? #x34546a] [over? #x2a4154] [else #x1e2e3c])])
+           [primary? (and (eq? role 'button) (node-selected? n))])
       (case role
-        [(label) (line b #f 18 frost name)]
+        [(surface) (paint-surface n)]
+        [(label) (line n b #f (color (if (eq? (node-type n) 'caption) 'muted 'text)) name)]
         [(button checkbox field)
-         (when focus? (c:rounded-rect b 16 #xffbf72))
-         (c:rounded-rect (l:inset b 3) 13
-           (if (and (eq? role 'button) (node-selected? n))
-               (cond [active? #x71ccab] [over? #xb4ffdc] [else mint]) fill))
+         (let* ([ring (t:space theme 'ring)] [r (t:radius theme 'control)]
+                [face (l:inset b ring)] [border (if primary? 0 1)]
+                [fill (if primary?
+                          (cond [active? 'accent-pressed] [over? 'accent-hover] [else 'accent])
+                          (cond [active? 'pressed] [over? 'hover] [else 'control]))])
+           (when focus? (c:rounded-rect b (+ r ring) (color 'focus)))
+           (when (and (not primary?) (node-enabled? n))
+             (c:rounded-rect face r (color 'outline)))
+           (c:rounded-rect (l:inset face border) (max 0 (- r border)) (color fill)))
          (case role
-           [(button) (line b #f 17 (if (node-selected? n) ink frost) name)]
-           [(checkbox)
-            (let* ([x (+ (l:x b) 16)] [y (+ (l:y b) (/ (l:height b) 2) -10)]
-                   [mark (l:bounds x y 20 20)])
-              (c:rounded-rect mark 6 (if (node-value n) mint #xa5bbca))
-              (if (node-value n) (line mark #f 14 ink "✓")
-                  (c:rounded-rect (l:inset mark 2) 4 ink))
-              (line b (+ x 30) 17 frost name))]
+           [(button) (line n b #f (color (if primary? 'on-accent 'text)) name)]
+           [(checkbox) (paint-check n b)]
            [(field) (paint-field tree n)])])))
 
   (define (draw tree)
-    (clear ink)
+    (clear (t:color (node-theme (car (nodes tree))) 'background))
     (for-each
       (lambda (n)
         (let ([box (node-bounds n)])
           (when (and (positive? (l:width box)) (positive? (l:height box))
-                     (or (node-painter n) (memq (node-role n) '(label button field checkbox))))
+                     (or (node-painter n) (memq (node-role n) '(label button field checkbox surface))))
             (c:clip box (lambda ()
-              (c:opacity (if (node-enabled? n) 1 .5)
+              (c:opacity (if (or (node-enabled? n) (eq? (node-role n) 'surface)) 1 .5)
                 (lambda () ((or (node-painter n) default-paint) tree n))))))))
       (nodes tree)))
 
