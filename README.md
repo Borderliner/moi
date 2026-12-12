@@ -44,18 +44,24 @@ Each build replaces the output for that target. Omit the filename to build the o
 
 ## How it works
 
-1. [tools/moi.py](tools/moi.py) builds Windows Chez, then uses its cross-compiler patch for Android. It compiles [scheme/moi.ss](scheme/moi.ss) and the selected app into a single target-specific `app.boot`. The compiler stays on the host.
+1. [tools/moi.py](tools/moi.py) builds Windows Chez, then uses its cross-compiler patch for Android. [Chez whole-program compilation](https://cisco.github.io/ChezScheme/csug/system.html) links the [moi libraries](scheme/moi.sls), the selected app and its local libraries into a target-specific `app.boot`. The compiler stays on the host.
 2. [native/main.c](native/main.c) registers C functions and loads `petite.boot` and `app.boot` from the APK or from the executable directory. [CMake](native/CMakeLists.txt) builds the Android kernel from the matching Chez source. The Windows host links the Chez DLL.
 3. Scheme starts the event loop with `(run-app draw tap)`. The draw function receives elapsed seconds and returns the interval until the next redraw. Touch and mouse callbacks receive logical coordinates on a 360 × 640 canvas. The small built-in SDL font is for ASCII prototypes.
 4. [native/platform.c](native/platform.c) provides power and sensor readings. A JNI call posts haptic feedback to [MoiActivity](android/app/src/main/java/org/moi/scheme/MoiActivity.java). On Windows, haptics do nothing. Lifecycle callbacks record transitions without calling Scheme from a foreign thread.
 
 The demo needs no runtime permission. The optional `request-permission` procedure reports `granted`, `denied`, `busy` or `unavailable`. Declare any needed permission in the manifest of the app using it. One request may be pending. Results are delivered on the Scheme loop.
 
+## Libraries
+
+Start a program with `(import (chezscheme) (prefix (moi) moi:))`. The prefix is your choice. Use `(prefix (moi android) android:)` for `android:request-permission`. The narrower `(moi draw)` and `(moi device)` imports are also available. A project can keep `(counter model)` in `counter/model.sls` beside its entry file. Build outputs stay outside the source tree. Libraries under `(moi private ...)` are internal.
+
+Scripts without an initial import use the 0.1 names in a local scope. To migrate, add the imports and qualify the calls.
+
 ## Versioning
 
 moi follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html), beginning with `0.1.0`. The `v` in Git tags such as `v0.1.0` is a tag prefix.
 
-The public interface covers the documented commands and options in this README and the following Scheme procedures in [scheme/moi.ss](scheme/moi.ss).
+The public interface covers the documented commands and options in this README and the following Scheme procedures in [(moi)](scheme/moi.sls) and [(moi android)](scheme/moi/android.sls).
 
 | Procedures | Contract |
 | --- | --- |

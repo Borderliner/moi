@@ -1,4 +1,5 @@
 ;; Test APK only. Ask the OS for a result without accessing activity data.
+(import (chezscheme) (moi) (prefix (moi android) android:))
 (define status 'ready)
 (define (draw time)
   (clear #x111b25)
@@ -8,7 +9,7 @@
 (define (tap x y)
   (set! status 'pending)
   (log-line "permission requested")
-  (request-permission "android.permission.ACTIVITY_RECOGNITION"
+  (android:request-permission "android.permission.ACTIVITY_RECOGNITION"
     (lambda (answer)
       (set! status answer)
       (log-line (format "permission result: ~a" answer)))))

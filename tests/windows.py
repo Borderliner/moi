@@ -45,10 +45,7 @@ def diagnostics(folder):
     missing = run_bundle(folder, 1)
     assert "cannot read app.boot" in missing, missing
 
-    unit = folder / "failure.ss"
-    unit.write_bytes((root / "scheme/moi.ss").read_bytes() + b"\n" +
-                     (root / "tests/failure.ss").read_bytes())
-    subprocess.run([chez, "--script", root / "tools/compile.ss", "host", unit,
+    subprocess.run([chez, "--script", root / "tools/compile.ss", "host", root / "tests/failure.ss",
                     folder / "failure.so", app], check=True, cwd=root)
     exception = run_bundle(folder, 1)
     assert "Unhandled Scheme error" in exception and "draw probe failed" in exception, exception
@@ -68,5 +65,5 @@ with tempfile.TemporaryDirectory(dir=dest) as work:
     assert example.read_bytes().replace(b"\r\n", b"\n") == (root / "examples/minimal.ss").read_bytes().replace(b"\r\n", b"\n")
     smoke(Path(work))
     diagnostics(Path(work))
-subprocess.run([chez, "--script", "tests/services.ss"], check=True, cwd=root)
+subprocess.run([chez, "--libdirs", "tests/mocks;scheme", "--script", "tests/services.ss"], check=True, cwd=root)
 print("PASS", dest)
