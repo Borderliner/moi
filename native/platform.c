@@ -2,6 +2,7 @@
 #include "platform.h"
 
 static SDL_Sensor *accelerometer;
+static bool sensor_init_failed;
 static float axes[3];
 static SDL_AtomicInt permission;
 
@@ -13,6 +14,12 @@ int moi_power(void) {
 
 int moi_sensor_open(void) {
     if (accelerometer) return 1;
+    if (sensor_init_failed) return 0;
+    if (!SDL_WasInit(SDL_INIT_SENSOR) && !SDL_InitSubSystem(SDL_INIT_SENSOR)) {
+        SDL_Log("Sensors: %s", SDL_GetError());
+        sensor_init_failed = true;
+        return 0;
+    }
     int count = 0;
     SDL_SensorID *ids = SDL_GetSensors(&count);
     for (int i = 0; i < count && !accelerometer; i++) {
@@ -33,6 +40,7 @@ double moi_sensor_axis(int axis) {
 void moi_sensor_close(void) {
     if (accelerometer) SDL_CloseSensor(accelerometer);
     accelerometer = NULL;
+    sensor_init_failed = false;
 }
 
 #ifdef __ANDROID__

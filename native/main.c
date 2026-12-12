@@ -199,7 +199,6 @@ int main(int argc, char **argv) {
         SDL_Log("SDL initialization failed: %s", SDL_GetError());
         return 1;
     }
-    if (!SDL_InitSubSystem(SDL_INIT_SENSOR)) SDL_Log("Sensors: %s", SDL_GetError());
     SDL_AddEventWatch(lifecycle, NULL);
     int status = 1;
     if (SDL_CreateWindowAndRenderer("moi", 360, 640, smoke ? SDL_WINDOW_HIDDEN : 0, &window, &renderer)
