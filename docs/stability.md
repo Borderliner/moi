@@ -2,6 +2,23 @@
 
 The maintainer confirmed the demo, vibration and sensors worked on a physical phone. All numbers below come from dedicated emulators.
 
+## 0.3.0 and 0.4.0 on Android 11 and 15
+
+The [0.4.0 checks archive](https://github.com/Borderliner/moi/releases/download/v0.4.0/moi-checks.zip) contains the launch samples, APK hashes, screenshots and test reports. Each cell below shows the median of five cold process launches on a dedicated emulator. First frame measures elapsed time from the launch marker through the first successful SDL presentation. PSS is the process's proportional set size one second after detecting that frame. Both emulators are x86-64 and use translation for ARM64.
+
+| Android | ABI | 0.3.0 first frame | 0.4.0 first frame | 0.3.0 PSS | 0.4.0 PSS |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 11 · 4 KiB | x86-64 | 1,021 ms | 1,172 ms | 37.7 MiB | 38.1 MiB |
+| 11 · 4 KiB | ARM64 | 3,290 ms | 3,510 ms | 116.6 MiB | 117.8 MiB |
+| 15 · 16 KiB | x86-64 | 1,712 ms | 1,455 ms | 37.8 MiB | 38.2 MiB |
+| 15 · 16 KiB | ARM64 | 2,440 ms | 2,407 ms | 114.2 MiB | 115.5 MiB |
+
+All four comparisons passed the [regression checks](performance.md). Android 11 first-frame medians increased by 151 ms on x86-64 and 220 ms on translated ARM64. Android 15 medians decreased by 257 ms and 33 ms respectively. Median PSS increased by approximately 0.5–1.3 MiB. These runs include emulator scheduling, cache effects and translation overhead. No physical phone was benchmarked for this release.
+
+Each Android version and ABI completed three launches, five pause/resume cycles, two taps and switching to Motion and back. On Android 15, after Android reclaimed a background process, the new process started with a fresh tap counter and opened Motion. The separate `recovery.json` reports use the heap-ready timing marker.
+
+The [form](../examples/form.ss) tests used a separate process on Windows and a disposable Android 11 emulator package. Windows MSAA reported names, roles, focus, checked and disabled states. Activating controls, entering text and traversing with Tab changed the tree. Android's virtual nodes reflected the software keyboard area, text, focus, checkbox and reset state. Dragging off Reset left the model intact. These tests cover platform APIs. Manual screen-reader usability has yet to be evaluated.
+
 ## 0.2.0 and 0.3.0 on Android 11 and 15
 
 The [0.3.0 checks archive](https://github.com/Borderliner/moi/releases/download/v0.3.0/moi-checks.zip) contains the APK hashes, samples, screenshots and logs. Each result below is the median of five cold process launches on a dedicated x86-64 emulator. The Android 11 image used 4 KiB pages. The Android 15 image reported 16 KiB pages. Both used translation to run ARM64 code. First frame measures elapsed time from the launch marker through SDL presentation. PSS is the process's proportional set size one second after first frame detection.
@@ -94,4 +111,4 @@ The Android 15 Google APIs image reported 16,384 bytes through `getconf PAGE_SIZ
 
 ## Repeat the checks
 
-Follow the [verification commands](../README.md#verification) for the emulator profiles. Run one architecture at a time because both demo packages share an application ID. Pass `--apk-dir dist/v0.3.0` to `tests/apks.py`, `tests/stability.py` and `tests/android.py` to check the archived APKs. The process tests write each sample, the APK digest and a screenshot to `build/stability/<avd>-<abi>/`. Copy the pause and resume results in `build/checks/<abi>/` before testing the same ABI on another Android version.
+Follow the [verification commands](../README.md#verification) for the emulator profiles. Run one architecture at a time because both demo packages share an application ID. Pass `--apk-dir dist/v0.4.0` to `tests/apks.py`, `tests/stability.py` and `tests/android.py` to check the archived APKs. The process tests write each sample, the APK digest and a screenshot to `build/stability/<avd>-<abi>/`. Copy the pause and resume results in `build/checks/<abi>/` before testing the same ABI on another Android version.
