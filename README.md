@@ -66,6 +66,8 @@ The Windows build also creates `build/moi-windows-x64.zip`. Extract the bundle a
 ./moi.ps1 build Counter
 ```
 
+Set `appearance` in `Counter/main.ss` to `t:night`, `t:day`, `t:high-contrast` or a [custom theme](docs/themes.md). The starter resolves spacing, title size and control colors from this value.
+
 Open `Counter/main.ss` for the declarative view, `Counter/app/model.sls` for state transitions, and `Counter/tests/model.ss` for the first test. The tests run in Chez without opening a window. Add more `.ss` files under `tests/` to run them in filename order, each in a fresh process. See the [runtime guide](docs/runtime.md) for effects and timers.
 
 Put images, fonts and other files for distribution in `Counter/assets/`. The builder packages that directory on both platforms. See the [asset guide](docs/canvas.md#project-assets) for loading files and the [Unicode example](docs/canvas.md#unicode-labels) for using a custom font.
