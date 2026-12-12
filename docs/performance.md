@@ -1,11 +1,11 @@
 # Android startup and memory checks
 
-Use PowerShell 7 from the repository root. Start a dedicated moi emulator and let it finish booting. Use the same device, ABI, Android build and system load for both runs. The example uses the Android 11 `moiarm` profile and compares the 0.1.3 release with the new distribution build.
+Use PowerShell 7 from the repository root. Start a dedicated moi emulator and let it finish booting. Use the same device, ABI, Android build and system load for both runs. The example uses the Android 11 `moiarm` profile and compares the 0.2.0 release with the new distribution build.
 
 ```powershell
 pwsh -NoProfile -File tools/package-demo.ps1
 $device = @{ Serial = 'emulator-5582'; Abi = 'arm64-v8a' }
-./tests/performance.ps1 @device -ApkDir dist/v0.1.3 -OutFile build/before.json
+./tests/performance.ps1 @device -ApkDir dist/v0.2.0 -OutFile build/before.json
 ./tests/performance.ps1 @device -ApkDir build/distribution -OutFile build/after.json
 ./tests/compare-performance.ps1 -Baseline build/before.json -Candidate build/after.json
 ```

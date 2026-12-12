@@ -2,6 +2,25 @@
 
 The maintainer confirmed the demo, vibration and sensors worked on a physical phone. All numbers below come from dedicated emulators.
 
+## 0.2.0 and 0.3.0 on Android 11 and 15
+
+The [0.3.0 checks archive](https://github.com/Borderliner/moi/releases/download/v0.3.0/moi-checks.zip) contains the APK hashes, samples, screenshots and logs. Each result below is the median of five cold process launches on a dedicated x86-64 emulator. The Android 11 image used 4 KiB pages. The Android 15 image reported 16 KiB pages. Both used translation to run ARM64 code. First frame measures elapsed time from the launch marker through SDL presentation. PSS is the process's proportional set size one second after first frame detection.
+
+| Android | ABI | 0.2.0 first frame | 0.3.0 first frame | 0.2.0 PSS | 0.3.0 PSS |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 11 | x86-64 | 1,107 ms | 1,037 ms | 38.6 MiB | 38.2 MiB |
+| 11 | ARM64 | 2,856 ms | 3,199 ms | 111.1 MiB | 117.4 MiB |
+| 15 | x86-64 | 1,774 ms | 1,616 ms | 36.7 MiB | 37.3 MiB |
+| 15 | ARM64 | 2,297 ms | 2,526 ms | 109.6 MiB | 115.0 MiB |
+
+All four comparisons passed the [existing regression checks](performance.md). The translated ARM64 demo used about 5–6 MiB more memory and took 10–12% longer to present its first frame. The x86-64 runs had lower median first-frame times. These results include host load, OS caches and a different demo workload. They cannot establish a speedup or predict native ARM64 phone performance. No physical device was measured for 0.3.0.
+
+Android reported system timeouts during the first Android 15 baseline. A system dialog then intercepted the first interaction test. We restarted the emulator and repeated both builds and architectures before testing interaction again. The table uses the complete session. Reports from the initial session have the suffix `-interrupted.json`. Its x86-64 baseline reached first frame in 3,291 ms at the median, compared with 1,774 ms in the repeat. This variation makes a direct attribution to rendering changes unreliable.
+
+Each Android version and ABI completed three launches, five pause/resume cycles, two taps and switching to Motion and back. On Android 15 each APK also recovered after Android reclaimed the background process. The fresh process accepted a tap with the counter reset and opened Motion. The separate `recovery.json` reports use the heap-ready timing marker.
+
+The Windows demo ran with Direct3D 11 and SDL software rendering. The software-renderer pixel test also verified clipping, rotation, alpha, gradients, cache eviction, Unicode shaping and loading a font from project assets.
+
 ## 0.1.3 and 0.2.0 on Android 11 and 15
 
 Each row compares the signed 0.1.3 and 0.2.0 APKs using the [archived measurements](https://github.com/Borderliner/moi/releases/download/v0.2.0/moi-checks.zip) on the same x86-64 emulator. ARM64 ran through translation. Values are medians. First frame measures elapsed milliseconds from the launch marker through the first successful SDL presentation. PSS is the process's proportional set size in MiB one second after detecting that frame. Each APK ran five times per configuration, with seven runs in the repeat.
@@ -75,4 +94,4 @@ The Android 15 Google APIs image reported 16,384 bytes through `getconf PAGE_SIZ
 
 ## Repeat the checks
 
-Follow the [verification commands](../README.md#verification) for the emulator profiles. Run one architecture at a time because both demo packages share an application ID. Pass `--apk-dir dist/v0.2.0` to `tests/apks.py`, `tests/stability.py` and `tests/android.py` to check the archived APKs. The process tests write each sample, the APK digest and a screenshot to `build/stability/<avd>-<abi>/`. Copy the pause and resume results in `build/checks/<abi>/` before testing the same ABI on another Android version.
+Follow the [verification commands](../README.md#verification) for the emulator profiles. Run one architecture at a time because both demo packages share an application ID. Pass `--apk-dir dist/v0.3.0` to `tests/apks.py`, `tests/stability.py` and `tests/android.py` to check the archived APKs. The process tests write each sample, the APK digest and a screenshot to `build/stability/<avd>-<abi>/`. Copy the pause and resume results in `build/checks/<abi>/` before testing the same ABI on another Android version.
