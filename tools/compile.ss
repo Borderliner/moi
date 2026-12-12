@@ -21,7 +21,7 @@
 
 (unless (string=? (car args) "host") (load (car args)))
 (parameterize ([fasl-compressed #t] [compress-format 'gzip] [compress-level 'maximum]
-               [compile-imported-libraries #t] [generate-wpo-files #t]
+               [compile-file-message #f] [compile-imported-libraries #t] [generate-wpo-files #t]
                [library-directories
                 (list (cons "scheme" (output "framework"))
                       (cons (path-parent source) (output "app")))])

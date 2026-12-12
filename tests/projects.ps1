@@ -1,0 +1,61 @@
+#Requires -Version 7.0
+# Build from a path with spaces. Leave demo builds to the following suites.
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot
+$work = Join-Path $root 'build/checks'
+$sdk = if ($env:MOI_SDK) { $env:MOI_SDK } else { "$HOME/Lab/SDK" }
+$aapt = "$sdk/android/build-tools/35.0.0/aapt2.exe"
+$project = Join-Path $work ("Starter " + [guid]::NewGuid().ToString('N'))
+
+function Invoke-MoiCheck {
+    & "$root/moi.ps1" @args
+    if ($LASTEXITCODE) { throw "Failed moi command $args" }
+}
+
+try {
+    Invoke-MoiCheck new $project -Name 'Taps & Time' -Id com.example.counter
+    $file = "$project/moi.json"
+    $original = Get-Content -LiteralPath $file -Raw
+    & "$root/moi.ps1" new $project *> $null
+    if (!$LASTEXITCODE -or (Get-Content -LiteralPath $file -Raw) -cne $original) {
+        throw 'Overwrote an existing project'
+    }
+    $original.Replace('com.example.counter', 'not-an-id') | Set-Content -LiteralPath $file
+    & "$root/moi.ps1" check $project *> $null
+    if (!$LASTEXITCODE) { throw 'Accepted an invalid app ID' }
+    [IO.File]::WriteAllText($file, $original)
+    Invoke-MoiCheck test $project
+    Invoke-MoiCheck check $project
+    Invoke-MoiCheck build $project -Target windows
+    $exe = "$root/build/windows/native/moi.exe"
+    if (![Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($exe)).Contains('Taps & Time')) {
+        throw 'Wrong Windows title'
+    }
+    Push-Location -LiteralPath $project
+    try {
+        $env:SDL_VIDEODRIVER = 'dummy'
+        $env:SDL_RENDER_DRIVER = 'software'
+        & $exe --smoke
+        if ($LASTEXITCODE -or !(Test-Path frame-2.png)) { throw 'Windows starter failed' }
+    } finally { Pop-Location }
+
+    Invoke-MoiCheck build "$project/main.ss" -Target x86_64
+    $metadata = & $aapt dump badging "$root/build/moi-x86_64.apk"
+    if ($LASTEXITCODE -or $metadata[0] -notlike "*name='com.example.counter'*" -or
+        $metadata -notcontains "application-label:'Taps & Time'" -or
+        !($metadata -match 'application-icon-.*moi_project.png') -or
+        !($metadata -match "launchable-activity: name='org.moi.scheme.MoiActivity'")) {
+        throw 'Incorrect starter APK metadata'
+    }
+    if (Get-ChildItem -LiteralPath $project -Recurse -File -Include '*.so','*.wpo') {
+        throw 'Compiler outputs leaked into project'
+    }
+    'PASS project generation, model tests, configuration and packaging'
+} finally {
+    if (Test-Path -LiteralPath $project) {
+        $actual = (Resolve-Path -LiteralPath $project).Path
+        if ((Split-Path $actual) -eq $work -and (Split-Path $actual -Leaf) -match '^Starter [a-f0-9]{32}$') {
+            Remove-Item -LiteralPath $actual -Recurse -Force
+        }
+    }
+}

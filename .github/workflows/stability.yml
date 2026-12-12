@@ -25,6 +25,8 @@ jobs:
         run: ./moi.ps1 setup
       - name: Check the toolchain
         run: ./moi.ps1 doctor
+      - name: Verify the generated project on Windows and Android
+        run: pwsh -NoProfile -File tests/projects.ps1
       - name: Test Windows bundle and Scheme services
         run: python tests/windows.py
       - name: Build both ABIs and verify non-debuggable distribution APKs

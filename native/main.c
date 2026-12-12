@@ -4,6 +4,11 @@
 #include <stdlib.h>
 #include <string.h>
 #include "platform.h"
+#ifdef _WIN32
+#include "moi-title.h"
+#else
+#define MOI_TITLE "moi"
+#endif
 
 static SDL_Window *window;
 static SDL_Renderer *renderer;
@@ -201,7 +206,7 @@ int main(int argc, char **argv) {
     }
     SDL_AddEventWatch(lifecycle, NULL);
     int status = 1;
-    if (SDL_CreateWindowAndRenderer("moi", 360, 640, smoke ? SDL_WINDOW_HIDDEN : 0, &window, &renderer)
+    if (SDL_CreateWindowAndRenderer(MOI_TITLE, 360, 640, smoke ? SDL_WINDOW_HIDDEN : 0, &window, &renderer)
         && SDL_SetRenderLogicalPresentation(renderer, 360, 640, SDL_LOGICAL_PRESENTATION_LETTERBOX)) {
         SDL_SetRenderVSync(renderer, 1);
         status = run_chez();

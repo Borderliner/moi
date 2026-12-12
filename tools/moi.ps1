@@ -7,7 +7,9 @@ param(
     [string]$Action = 'help',
     [Parameter(Position=1)][string]$Path,
     [ValidateSet('windows','arm64-v8a','x86_64')][string]$Target = 'arm64-v8a',
-    [string]$Serial
+    [string]$Serial,
+    [string]$Name,
+    [string]$Id
 )
 $ErrorActionPreference = 'Stop'
 if ($Action -eq 'help') {
@@ -16,11 +18,12 @@ moi • Chez Scheme and SDL3
 
   ./moi.ps1 setup
   ./moi.ps1 doctor
+  ./moi.ps1 new Counter [-Name "Tap Counter"] [-Id com.example.counter]
   ./moi.ps1 new counter.ss
-  ./moi.ps1 check [entry.ss]
-  ./moi.ps1 test
-  ./moi.ps1 build [entry.ss] [-Target windows|arm64-v8a|x86_64]
-  ./moi.ps1 run [entry.ss] [-Target ...] [-Serial DEVICE_ID]
+  ./moi.ps1 check [project|entry.ss] [-Target ...]
+  ./moi.ps1 test [project]
+  ./moi.ps1 build [project|entry.ss] [-Target windows|arm64-v8a|x86_64]
+  ./moi.ps1 run [project|entry.ss] [-Target ...] [-Serial DEVICE_ID]
 
 The default target is arm64-v8a. Omit the entry file for the mascot demo.
 '@
@@ -28,6 +31,8 @@ The default target is arm64-v8a. Omit the entry file for the mascot demo.
 }
 
 $root = Split-Path $PSScriptRoot
+. "$PSScriptRoot/project.ps1"
+if ($Action -ne 'new' -and ($Name -or $Id)) { throw 'Edit moi.json to change an existing project.' }
 $target = $Target.ToLowerInvariant()
 $sdk = if ($env:MOI_SDK) { [IO.Path]::GetFullPath($env:MOI_SDK, $PWD.Path) } else { "$HOME/Lab/SDK" }
 $android = "$sdk/android"
@@ -124,6 +129,7 @@ function Build-MoiScheme {
 function Build-MoiWindows {
     Initialize-MoiVisualStudio
     $native = "$work/native"
+    Write-MoiWindowsResources $config "$work/resources"
     Invoke-MoiTool "$cmake/cmake.exe" -S "$root/native" -B $native -G Ninja '-DCMAKE_BUILD_TYPE=Release' `
         "-DCHEZ_ROOT=$($chez.Replace('\','/'))" "-DSDL3_DIR=$($sdl.Replace('\','/'))/cmake"
     Invoke-MoiTool "$cmake/cmake.exe" --build $native
@@ -143,7 +149,12 @@ function Build-MoiWindows {
 function Build-MoiAndroid {
     $gradle = "$sdk/gradle-8.11.1/bin/gradle.bat"
     if (!(Test-Path $gradle)) { $gradle = "$root/android/gradlew.bat" }
-    Invoke-MoiTool $gradle -p "$root/android" "-Pabi=$target" :app:assembleDebug --console=plain
+    $options = @("-Pabi=$target")
+    if ($project) {
+        Write-MoiAndroidResources $config "$work/resources"
+        $options += '-PmoiProject=true'
+    }
+    Invoke-MoiTool $gradle -p "$root/android" @options :app:assembleDebug --console=plain
     $apk = "$root/android/app/build/outputs/apk/debug/app-debug.apk"
     $zip = [IO.Compression.ZipFile]::OpenRead($apk)
     try {
@@ -168,22 +179,41 @@ function Build-MoiAndroid {
         $flags = @()
         if ($Serial) { $flags = @('-s', $Serial) }
         Invoke-MoiTool $adb @flags install -r $output
-        Invoke-MoiTool $adb @flags shell am start -W -n org.moi.scheme/.MoiActivity
+        Invoke-MoiTool $adb @flags shell am start -W -n "$($config.id)/org.moi.scheme.MoiActivity"
     }
 }
 
-if ($Path) { $Path = [IO.Path]::GetFullPath($Path, $PWD.Path) }
+if ($Path) { $Path = [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetFullPath($Path, $PWD.Path)) }
 Set-Location -LiteralPath $root
 if ($Action -eq 'setup') { Invoke-MoiTool pwsh -NoProfile -File "$PSScriptRoot/setup.ps1"; return }
 if ($Action -eq 'doctor') { Test-MoiSetup; return }
 if ($Action -eq 'new') {
-    if (!$Path) { throw 'Provide a new file path, e.g. ./moi.ps1 new counter.ss' }
+    if (!$Path) { throw 'Provide a destination, e.g. ./moi.ps1 new Counter' }
+    if ([IO.Path]::GetExtension($Path) -notin @('.ss','.scm','.sps')) {
+        New-MoiProject $Path $Name $Id
+        return
+    }
+    if ($Name -or $Id) { throw 'Use a directory to create a project with an app name and ID.' }
+    if (Test-Path -LiteralPath $Path) { throw "Already exists, leaving it untouched. $Path" }
     $null = [IO.Directory]::CreateDirectory((Split-Path $Path))
     [IO.File]::Copy("$root/examples/minimal.ss", $Path, $false)
     "Created $Path"
     return
 }
 
+$project = $null
+if ($Path -and (Test-Path -LiteralPath $Path -PathType Container)) {
+    $project = $Path
+} elseif ($Path -and (Split-Path $Path -Leaf) -eq 'main.ss' -and
+          (Test-Path -LiteralPath (Join-Path (Split-Path $Path) 'moi.json'))) {
+    $project = Split-Path $Path
+}
+if ($project) {
+    $config = Read-MoiProject $project
+    $Path = Join-Path $project 'main.ss'
+} else {
+    $config = @{name='moi'; id='org.moi.scheme'}
+}
 if ($Action -eq 'test' -or ($Action -eq 'check' -and !$PSBoundParameters.ContainsKey('Target'))) {
     $target = 'windows'
 }
@@ -193,6 +223,15 @@ $patch = if ($target -eq 'windows') { 'host' } else { "$chez/xc-$machine/s/xpatc
 Initialize-MoiChez
 if ($Action -eq 'prepare') { "Ready $boot"; return }
 if ($Action -eq 'test') {
+    if ($Path) {
+        if (!$project) { throw 'Pass a project directory to test.' }
+        $suites = @(Get-ChildItem -LiteralPath "$project/tests" -File -Filter '*.ss' | Sort-Object Name)
+        if (!$suites) { throw "No Scheme tests in $project/tests" }
+        foreach ($suite in $suites) {
+            Invoke-MoiTool $scheme --libdirs "scheme;$project" --script $suite.FullName
+        }
+        return
+    }
     foreach ($suite in 'services','runtime') {
         Invoke-MoiTool $scheme --libdirs 'tests/mocks;scheme' --script "tests/$suite.ss"
     }
@@ -203,6 +242,7 @@ $source = if ($Path) { $Path } else { "$root/examples/hello.ss" }
 if (!(Test-Path -LiteralPath $source -PathType Leaf)) { throw "Missing Scheme entry file $source" }
 $work = Join-Path $root "build/$target"
 $assets = "$work/assets"
+"Compiling $source ($target)"
 Build-MoiScheme
 if ($Action -eq 'check') { return }
 if ($target -eq 'windows') { Build-MoiWindows } else { Build-MoiAndroid }

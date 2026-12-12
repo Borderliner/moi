@@ -34,7 +34,23 @@ The default build creates `build/moi-arm64-v8a.apk`. The emulator build creates 
 
 The Windows build also creates `build/moi-windows-x64.zip`. Extract the bundle and run `moi.exe` with its DLLs and boot files in the same folder. Tap the mascot twice, open **Motion**, then return to **Hello**. The tap count should still be two.
 
-To start your own app, generate a Scheme entry file. The generator leaves any existing file intact.
+## Create a project
+
+```powershell
+./moi.ps1 new Counter -Name "Tap Counter" -Id com.example.counter
+./moi.ps1 test Counter
+./moi.ps1 check Counter
+./moi.ps1 run Counter -Target windows
+./moi.ps1 build Counter
+```
+
+Open `Counter/main.ss` for the view, `Counter/app/model.sls` for state transitions, and `Counter/tests/model.ss` for the first test. The tests run in Chez without opening a window. Add more `.ss` files under `tests/` to run them in filename order, each in a fresh process. See the [runtime guide](docs/runtime.md) for effects and timers.
+
+Edit `moi.json` to change the title and Android launcher label (`name`), Android application ID (`id`), Android PNG (`androidIcon`) or Windows ICO (`windowsIcon`). Icon paths are relative to the project. Replace the generated icons or omit their keys to use the framework defaults. The default generated ID is for development. Give each project a unique ID to install it separately. The APK uses the same internal Java activity class for every ID.
+
+Pass the directory or its `main.ss` to check, build or run. Output files use the same paths as the demo. The generator refuses to overwrite an existing destination.
+
+For a single-file experiment, use a Scheme extension.
 
 ```powershell
 ./moi.ps1 new examples/counter.ss
@@ -42,7 +58,7 @@ To start your own app, generate a Scheme entry file. The generator leaves any ex
 ./moi.ps1 build examples/counter.ss
 ```
 
-Each build replaces the output for that target. Omit the filename to build the original demo again. All examples share the same app ID. Use the CLI to refresh Scheme assets before packaging.
+Each build replaces the output for that target. Omit the filename to build the original demo again. Standalone files use the demo ID. Use the CLI to refresh Scheme assets before packaging.
 
 ## How it works
 
@@ -84,6 +100,8 @@ During initial development (`0.y.z`), the API is unstable. Compatible fixes incr
 See the [stability report](docs/stability.md) for the archived v0.1.0 measurements and the results after the diagnostics fix.
 
 The [Stability workflow](.github/workflows/stability.yml) runs the Windows tests, builds both Android packages and verifies their signatures, assets and alignment on pushes and pull requests. The emulator checks below run separately. Use the same Android debug keystore when updating an installed demo. Android rejects updates signed with another key.
+
+Run `pwsh -NoProfile -File tests/projects.ps1` to generate a sample project, run its tests, check existing-file protection and verify its title and package metadata. It builds a Windows bundle and an x86-64 APK in the usual output locations.
 
 Run `python tests/windows.py` to build and unpack the Windows ZIP, capture three software-rendered frames, test the starter generator and exercise sensor and permission logic with mocks. The test injects a missing boot file, an empty boot file and a Scheme exception in a temporary copy. It checks each diagnostic and exit code in turn.
 

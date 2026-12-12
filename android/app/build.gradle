@@ -6,12 +6,20 @@ def sdkRoot = file(System.getenv('MOI_SDK') ?: "${System.properties['user.home']
 def targetAbi = providers.gradleProperty('abi').getOrElse('arm64-v8a')
 def assetsDir = rootProject.file("../build/${targetAbi}/assets")
 
+// Only opt in for a project build. A previous app must never brand the demo.
+def resourcesDir = rootProject.file("../build/${targetAbi}/resources")
+def custom = providers.gradleProperty('moiProject').getOrElse('false') == 'true'
+def metadata = custom ? new groovy.json.JsonSlurper().parse(new File(resourcesDir, 'app.json'), 'UTF-8') : null
+
 android {
     namespace 'org.moi.scheme'
     compileSdk 35
     ndkVersion '28.2.13676358'
     defaultConfig {
         applicationId 'org.moi.scheme'
+        if (custom) applicationId metadata.id
+        manifestPlaceholders = [moiName: custom ? metadata.name : 'moi',
+                                moiIcon: metadata?.customIcon ? '@mipmap/moi_project' : '@mipmap/moi']
         minSdk 26
         targetSdk 35
         versionCode 4
@@ -33,6 +41,7 @@ android {
     }
     buildFeatures { prefab true }
     sourceSets.main.assets.srcDir assetsDir
+    if (metadata?.customIcon) sourceSets.main.res.srcDir new File(resourcesDir, 'res')
     externalNativeBuild {
         cmake {
             path file('../../native/CMakeLists.txt')
@@ -45,7 +54,7 @@ tasks.register('verifySchemeAssets') {
     doLast {
         ['petite.boot', 'app.boot'].each { name ->
             if (!new File(assetsDir, name).isFile()) {
-                throw new GradleException("Missing ${name}. Run python tools/moi.py build --target ${targetAbi} first.")
+                throw new GradleException("Missing ${name}. Run ./moi.ps1 build -Target ${targetAbi} first.")
             }
         }
     }
