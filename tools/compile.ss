@@ -1,5 +1,10 @@
 (import (chezscheme))
 (define args (command-line-arguments))
 (unless (string=? (car args) "host") (load (car args)))
-(compile-file (cadr args) (caddr args))
-(make-boot-file (cadddr args) '("petite") (caddr args))
+(parameterize ([fasl-compressed #t] [compress-format 'gzip] [compress-level 'maximum])
+  (compile-file (cadr args) (caddr args))
+  (make-boot-file (cadddr args) '("petite") (caddr args))
+  ;; The standalone failure test reuses the already packaged runtime.
+  (when (= (length args) 6)
+    (strip-fasl-file (list-ref args 4) (list-ref args 5)
+      (fasl-strip-options inspector-source profile-source source-annotations))))

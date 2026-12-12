@@ -31,7 +31,7 @@ def test(d, apk):
     wait_until(lambda: "draw probe failed" in log(), "Scheme failure diagnostic")
     time.sleep(1)
     output = log()
-    if (output.count("Unhandled Scheme error") != 1 or "after GC: 42" not in output
+    if (output.count("Unhandled Scheme error") != 1 or "moi: heap ready" not in output
             or "FATAL EXCEPTION" in output or "Fatal signal" in output):
         raise RuntimeError(output)
     (OUT / f"{d.name}-diagnostics.log").write_text(output, encoding="utf-8")

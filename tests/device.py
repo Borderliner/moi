@@ -63,7 +63,7 @@ class Device:
         if "Status: ok" not in result:
             raise RuntimeError(result)
         pid = wait_until(self.pid, "process")
-        self.expect(pid, "after GC: 42")
+        self.expect(pid, "moi: heap ready")
         return pid
 
     def capture(self, path):

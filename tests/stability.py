@@ -18,12 +18,12 @@ def measure(device, machine):
     if "Status: ok" not in start or "LaunchState: COLD" not in start:
         raise RuntimeError(start)
     pid = wait_until(device.pid, "new PID")
-    log = device.expect(pid, "after GC: 42")
-    if f"({machine})" not in log or "before GC: 42" not in log:
+    log = device.expect(pid, "moi: heap ready")
+    if f"({machine})" not in log or "moi: starting Chez" not in log:
         raise RuntimeError(log)
     markers = device.adb("logcat", "-d", "-v", "epoch", "MoiBench:I", "*:S")
     t0 = float(re.findall(r"(\d+\.\d+)\s+.*MoiBench\s*: start", markers)[-1])
-    ready = float(re.findall(r"(\d+\.\d+)\s+.*after GC: 42", log)[-1])
+    ready = float(re.findall(r"(\d+\.\d+)\s+.*moi: heap ready", log)[-1])
     if ready < t0:
         raise RuntimeError("Invalid launch timestamps")
     time.sleep(1)
@@ -80,11 +80,11 @@ def main():
     apk = args.apk_dir / f"moi-{args.abi}.apk"
     folder = OUT / f"{d.name}-{args.abi}"
     folder.mkdir(parents=True, exist_ok=True)
-    result = dict(avd=d.name, abi=args.abi, page_bytes=actual,
+    result = dict(avd=d.name, abi=args.abi, page_bytes=actual, scheme_marker="heap ready",
                   android=d.adb("shell", "getprop", "ro.build.version.release"),
                   apk_bytes=apk.stat().st_size, sha256=hashlib.sha256(apk.read_bytes()).hexdigest())
     print(result, flush=True)
-    print(d.adb("install", "-r", str(apk)), flush=True)
+    print(d.adb("install", "-r", "-d", str(apk)), flush=True)
     machine = "ta6le" if args.abi == "x86_64" else "tarm64le"
     samples = [measure(d, machine) for _ in range(5)]
     result["samples"] = samples

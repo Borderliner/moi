@@ -32,6 +32,11 @@ if(ANDROID)
         PRIVATE "${CHEZ_ROOT}/c" "${lz4}" android)
     target_link_libraries(chez PUBLIC z m dl)
     add_library(main SHARED main.c platform.c)
+    # Local Android packages use debug signing. Optimize the kernel and bridge
+    # even in that configuration while keeping symbols in the build tree.
+    foreach(target IN ITEMS chez main)
+        target_compile_options(${target} PRIVATE "$<$<CONFIG:Debug>:-Os>")
+    endforeach()
     target_link_options(main PRIVATE "-Wl,-z,max-page-size=16384")
     target_link_libraries(main PRIVATE log)
 elseif(WIN32)
@@ -41,7 +46,9 @@ elseif(WIN32)
         IMPORTED_IMPLIB "${host}/bin/ta6nt/csv1041.lib"
         IMPORTED_LOCATION "${host}/bin/ta6nt/csv1041.dll"
         INTERFACE_INCLUDE_DIRECTORIES "${host}/boot/ta6nt")
-    add_executable(main main.c platform.c)
+    enable_language(RC)
+    add_executable(main main.c platform.c moi.rc)
+    target_include_directories(main PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../assets")
     target_compile_definitions(main PRIVATE SCHEME_IMPORT)
     set_target_properties(main PROPERTIES OUTPUT_NAME moi)
     foreach(dep IN ITEMS chez SDL3::SDL3)

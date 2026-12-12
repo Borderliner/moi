@@ -13,6 +13,7 @@ static SDL_AtomicInt transitions;
 static int handled;
 static int x, y;
 static bool smoke;
+static bool presented;
 static int frames;
 
 static void moi_log(const char *message) { SDL_Log("moi: %s", message); }
@@ -64,7 +65,10 @@ static void moi_present(void) {
         if (!pixels || !SDL_SavePNG(pixels, filename)) SDL_Log("Capture failed: %s", SDL_GetError());
         SDL_DestroySurface(pixels);
     }
-    SDL_RenderPresent(renderer);
+    if (SDL_RenderPresent(renderer) && !presented) {
+        presented = true;
+        moi_log("first frame");
+    }
 }
 
 // Return normalized events to Scheme. Convert touch coordinates through the
@@ -173,23 +177,28 @@ static int run_chez(void) {
     SDL_free(base);
     SDL_free(app);
     moi_log("heap ready");
-    const char *args[] = {"moi", NULL};
-    int status = Sscheme_start(1, args);
+    const char *args[] = {"moi", smoke ? "--smoke" : NULL, NULL};
+    int status = Sscheme_start(smoke ? 2 : 1, args);
     Sscheme_deinit();
     return status;
 }
 
 int main(int argc, char **argv) {
     smoke = argc > 1 && !SDL_strcmp(argv[1], "--smoke");
+    presented = false;
+    frames = 0;
     SDL_SetAtomicInt(&suspended, 0);
     SDL_SetAtomicInt(&stopping, 0);
     SDL_SetAtomicInt(&transitions, 0);
     handled = 0;
+#ifdef _WIN32
+    SDL_SetHint(SDL_HINT_WINDOWS_INTRESOURCE_ICON, "1");
+    SDL_SetHint(SDL_HINT_WINDOWS_INTRESOURCE_ICON_SMALL, "1");
+#endif
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         SDL_Log("SDL initialization failed: %s", SDL_GetError());
         return 1;
     }
-    if (!SDL_InitSubSystem(SDL_INIT_SENSOR)) SDL_Log("Sensors: %s", SDL_GetError());
     SDL_AddEventWatch(lifecycle, NULL);
     int status = 1;
     if (SDL_CreateWindowAndRenderer("moi", 360, 640, smoke ? SDL_WINDOW_HIDDEN : 0, &window, &renderer)

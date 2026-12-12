@@ -59,8 +59,8 @@ for attempt in range(3):
     adb("shell", "am", "force-stop", package)
     start()
     pid = adb("shell", "pidof", package)
-    expect("after GC: 42", timeout=30)
-    assert "before GC: 42" in log()
+    expect("moi: first frame", timeout=30)
+    assert "before GC:" not in log() and "after GC:" not in log()
     assert ("tarm64le" if args.abi == "arm64-v8a" else "ta6le") in log()
     if attempt != 2:
         report.append(log())
