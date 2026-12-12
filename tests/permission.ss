@@ -1,0 +1,15 @@
+;; Test APK only. Ask the OS for a result without accessing activity data.
+(define status 'ready)
+(define (draw time)
+  (clear #x111b25)
+  (center 264 2 #x9bf1c9 "Permission test")
+  (center 320 2 #xeff8f6 (symbol->string status))
+  0.1)
+(define (tap x y)
+  (set! status 'pending)
+  (log-line "permission requested")
+  (request-permission "android.permission.ACTIVITY_RECOGNITION"
+    (lambda (answer)
+      (set! status answer)
+      (log-line (format "permission result: ~a" answer)))))
+(run-app draw tap)
