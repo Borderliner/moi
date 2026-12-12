@@ -23,3 +23,7 @@ Use `rectangle`, `rounded-rect` and `fill-path` with an RGB integer or a two-sto
 `translate x y`, `scale sx sy`, `rotate radians`, `opacity amount` and `clip bounds` each take a final zero-argument procedure. Nested transforms compose in local space. Positive rotation is clockwise. Clip rectangles intersect in canvas space and stay fixed when the content moves. Opacity multiplies each draw's alpha in the range 0–1. All scopes unwind on exceptions. These settings apply to canvas operations. The original drawing functions in `(moi)` keep their own behavior.
 
 Run `pwsh -File tests/canvas.ps1` for a Windows software-renderer pixel test.
+
+## Project assets
+
+Put files for distribution in the project's `assets/` directory. A build copies them into `content/` beside the Windows executable or `assets/content/` inside the APK, preserving subdirectories. Keep private data outside this directory. Links are rejected. Use ordinary filenames without a leading dot. The builder checks packaged Android files against their inputs. Rebuilding replaces the target's generated content directory. Standalone scripts do not collect nearby files.

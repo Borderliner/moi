@@ -21,6 +21,7 @@ function New-MoiProject($directory, $name, $id) {
     $config = [ordered]@{name=$name; id=$id; androidIcon='icon.png'; windowsIcon='icon.ico'}
     $null = [IO.Directory]::CreateDirectory((Split-Path $directory))
     Copy-Item -LiteralPath "$PSScriptRoot/starter" -Destination $directory -Recurse
+    $null = [IO.Directory]::CreateDirectory("$directory/assets")
     foreach ($ext in 'png','ico') {
         [IO.File]::Copy("$root/assets/moi.$ext", "$directory/icon.$ext", $false)
     }

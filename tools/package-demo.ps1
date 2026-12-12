@@ -39,7 +39,7 @@ foreach ($abi in 'arm64-v8a','x86_64') {
     }
     $zip = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $apk))
     try {
-        foreach ($asset in 'app.boot','petite.boot','NOTICES.txt') {
+        foreach ($asset in 'app.boot','petite.boot','NOTICES.txt','content/moi.png') {
             $stream = $zip.GetEntry("assets/$asset").Open()
             try {
                 if ((Get-FileHash -InputStream $stream).Hash -ne (Get-FileHash "build/$abi/assets/$asset").Hash) {

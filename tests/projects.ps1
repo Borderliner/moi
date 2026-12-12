@@ -26,7 +26,13 @@ try {
     [IO.File]::WriteAllText($file, $original)
     Invoke-MoiCheck test $project
     Invoke-MoiCheck check $project
+    $null = [IO.Directory]::CreateDirectory("$project/assets/art")
+    Copy-Item -LiteralPath "$project/icon.png" -Destination "$project/assets/art/robot.png"
     Invoke-MoiCheck build $project -Target windows
+    $zip = [IO.Compression.ZipFile]::OpenRead("$root/build/moi-windows-x64.zip")
+    try {
+        if (!$zip.GetEntry('content/art/robot.png')) { throw 'Missing Windows project image' }
+    } finally { $zip.Dispose() }
     $exe = "$root/build/windows/native/moi.exe"
     if (![Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($exe)).Contains('Taps & Time')) {
         throw 'Wrong Windows title'

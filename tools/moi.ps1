@@ -126,6 +126,41 @@ function Build-MoiScheme {
     }
 }
 
+# Only project assets are public. Keep them separate from boot files and
+# replace the complete generated tree when switching projects or ABIs.
+function Copy-MoiContent($output) {
+    $directory = [IO.Path]::GetFullPath("$work/$output/content")
+    $expected = [IO.Path]::GetFullPath("$root/build/$target/$output/content")
+    if ($output -notin 'assets','native' -or $directory -ne $expected) { throw 'Invalid content path' }
+    foreach ($path in "$root/build",$work,"$work/$output",$directory) {
+        if ((Test-Path -LiteralPath $path) -and
+            ((Get-Item -LiteralPath $path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw "Refusing linked output directory $path"
+        }
+    }
+    if (Test-Path -LiteralPath $directory) {
+        if ((Resolve-Path -LiteralPath $directory).Path -ne $expected) { throw 'Unexpected content directory' }
+        Remove-Item -LiteralPath $directory -Recurse -Force
+    }
+    if ($project -and (Test-Path -LiteralPath "$project/assets" -PathType Container)) {
+        $base = (Get-Item -LiteralPath "$project/assets")
+        if ($base.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Linked assets directory' }
+        foreach ($entry in Get-ChildItem -LiteralPath $base.FullName -Recurse) {
+            if ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Linked asset $entry" }
+            if ($entry.PSIsContainer) { continue }
+            $name = [IO.Path]::GetRelativePath($base.FullName, $entry.FullName).Replace('\','/')
+            if ($name -match '(^|/)\.') { continue }
+            $null = [IO.Directory]::CreateDirectory((Split-Path "$directory/$name"))
+            [IO.File]::Copy($entry.FullName, "$directory/$name")
+            "content/$name"
+        }
+    } elseif (!$project -and [IO.Path]::GetFullPath($source) -eq [IO.Path]::GetFullPath("$root/examples/hello.ss")) {
+        $null = [IO.Directory]::CreateDirectory($directory)
+        [IO.File]::Copy("$root/assets/moi.png", "$directory/moi.png")
+        'content/moi.png'
+    }
+}
+
 function Build-MoiWindows {
     Initialize-MoiVisualStudio
     $native = "$work/native"
@@ -135,6 +170,7 @@ function Build-MoiWindows {
     Invoke-MoiTool "$cmake/cmake.exe" --build $native
     $files = 'app.boot','petite.boot','NOTICES.txt'
     foreach ($file in $files) { [IO.File]::Copy("$assets/$file", "$native/$file", $true) }
+    $files += @(Copy-MoiContent 'native')
     $zip = [IO.Compression.ZipArchive]::new(
         [IO.File]::Create("$root/build/moi-windows-x64.zip"), 'Create')
     try {
@@ -147,6 +183,7 @@ function Build-MoiWindows {
 }
 
 function Build-MoiAndroid {
+    $content = @(Copy-MoiContent 'assets')
     $gradle = "$sdk/gradle-8.11.1/bin/gradle.bat"
     if (!(Test-Path $gradle)) { $gradle = "$root/android/gradlew.bat" }
     $options = @("-Pabi=$target")
@@ -158,7 +195,7 @@ function Build-MoiAndroid {
     $apk = "$root/android/app/build/outputs/apk/debug/app-debug.apk"
     $zip = [IO.Compression.ZipFile]::OpenRead($apk)
     try {
-        foreach ($file in 'app.boot','petite.boot','NOTICES.txt') {
+        foreach ($file in @('app.boot','petite.boot','NOTICES.txt') + $content) {
             $stream = $zip.GetEntry("assets/$file").Open()
             try {
                 if ((Get-FileHash -InputStream $stream).Hash -ne (Get-FileHash -LiteralPath "$assets/$file").Hash) {
