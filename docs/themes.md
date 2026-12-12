@@ -58,3 +58,20 @@ Solid surfaces use the surface color and panel radius. A glass surface adds a tr
 ## Try the mascot demo
 
 Use the button above the robot to cycle through Night, Day and High Contrast. The active tab, counter and sensor data stay in the model. The switch is local to this run. The [view](../examples/hello.ss) uses the resolved palette for its painters, a glass navigation surface, and named motion curves for the highlight and robot.
+
+## Theme studio
+
+Run `./moi.ps1 run examples/themes.ss -Target windows` or build the same [example](../examples/themes.ss) for Android. Type a name, choose a palette, then toggle Square corners and Larger type. The preview derives its appearance from those settings. Changing the palette leaves the text and other options intact. Reset preview restores the initial configuration.
+
+This view uses Day for the page and Night for the button.
+
+```scheme
+(import (chezscheme) (prefix (moi ui) ui:) (prefix (moi theme) t:))
+(define (view count)
+  (ui:themed t:day
+    (ui:inset 'page 'xl
+      (ui:column 'main 'md 'center
+        (ui:type-style 'title (ui:label 'value (format "Count  ~a" count)))
+        (ui:themed t:night (ui:button 'add "Add one" '(add)))))))
+(ui:run 0 (lambda (n event) (if (eq? (car event) 'add) (+ n 1) n)) view)
+```
