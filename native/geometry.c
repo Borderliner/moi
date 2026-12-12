@@ -1,0 +1,171 @@
+#include "geometry.h"
+#include <scheme.h>
+#include <float.h>
+
+static SDL_Renderer *renderer;
+
+void moi_geometry_init(SDL_Renderer *ren) {
+    renderer = ren;
+    SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
+}
+
+static SDL_FColor color(int rgb, float alpha) {
+    SDL_FColor value = {((rgb >> 16) & 255) / 255.f, ((rgb >> 8) & 255) / 255.f,
+                        (rgb & 255) / 255.f, alpha};
+    return value;
+}
+
+// All shapes, images and shaped text share this submission path. Keep the
+// clip fixed in canvas space, independent of subsequent transforms.
+static bool submit(const MoiPaint *p, SDL_Texture *texture, SDL_Vertex *v, int n,
+                   const int *indices, int count) {
+    if (p->alpha <= 0) return true;
+    for (int i = 0; i < n; ++i) {
+        float x = v[i].position.x, y = v[i].position.y;
+        v[i].position.x = (float)(p->a * x + p->c * y + p->tx);
+        v[i].position.y = (float)(p->b * x + p->d * y + p->ty);
+        v[i].color.a *= (float)p->alpha;
+    }
+    bool clipped = p->right >= 0;
+    SDL_Rect old;
+    bool had_clip = SDL_RenderClipEnabled(renderer);
+    if (clipped) {
+        if (p->left >= p->right || p->top >= p->bottom) return true;
+        SDL_Rect r = {(int)SDL_floor(p->left), (int)SDL_floor(p->top), 0, 0};
+        r.w = (int)SDL_ceil(p->right) - r.x;
+        r.h = (int)SDL_ceil(p->bottom) - r.y;
+        if (had_clip) SDL_GetRenderClipRect(renderer, &old);
+        if (!SDL_SetRenderClipRect(renderer, &r)) return false;
+    }
+    bool ok = SDL_RenderGeometry(renderer, texture, v, n, indices, count);
+    if (clipped) SDL_SetRenderClipRect(renderer, had_clip ? &old : NULL);
+    return ok;
+}
+
+bool moi_blit(const MoiPaint *p, SDL_Texture *texture, float x, float y,
+              float width, float height, int tint) {
+    SDL_FColor ink = color(tint, 1);
+    SDL_Vertex v[] = {{{x,y}, ink, {0,0}}, {{x+width,y}, ink, {1,0}},
+                      {{x+width,y+height}, ink, {1,1}}, {{x,y+height}, ink, {0,1}}};
+    const int indices[] = {0,1,2, 0,2,3};
+    return submit(p, texture, v, 4, indices, 6);
+}
+
+static float cross(SDL_FPoint a, SDL_FPoint b, SDL_FPoint c) {
+    return (b.x-a.x)*(c.y-a.y) - (b.y-a.y)*(c.x-a.x);
+}
+
+// Ear clipping for a single simple contour. Accept either winding.
+static int triangulate(SDL_Vertex *v, int n, int *out) {
+    int ids[512], count = 0;
+    double area = 0;
+    for (int i = 0; i < n; ++i) {
+        SDL_FPoint a = v[i].position, b = v[(i+1)%n].position;
+        area += (double)a.x*b.y - (double)a.y*b.x;
+    }
+    for (int i = 0; i < n; ++i) ids[i] = area > 0 ? i : n-1-i;
+    while (n > 2) {
+        int i;
+        for (i = 0; i < n; ++i) {
+            int a = ids[(i+n-1)%n], b = ids[i], c = ids[(i+1)%n];
+            SDL_FPoint u = v[a].position, w = v[b].position, z = v[c].position;
+            if (cross(u,w,z) <= 0) continue;
+            bool blocked = false;
+            for (int j = 0; j < n; ++j) {
+                int k = ids[j];
+                if (k == a || k == b || k == c) continue;
+                SDL_FPoint p = v[k].position;
+                if (cross(u,w,p) >= 0 && cross(w,z,p) >= 0 && cross(z,u,p) >= 0) {
+                    blocked = true;
+                    break;
+                }
+            }
+            if (!blocked) {
+                out[count++] = a; out[count++] = b; out[count++] = c;
+                SDL_memmove(ids+i, ids+i+1, (n-i-1)*sizeof(int));
+                break;
+            }
+        }
+        if (i == n) return 0;
+        --n;
+    }
+    return count;
+}
+
+static void shade(SDL_Vertex *v, int n, int start, int end, int horizontal) {
+    SDL_FColor a = color(start, 1), b = color(end, 1);
+    float low = FLT_MAX, high = -FLT_MAX;
+    for (int i = 0; i < n; ++i) {
+        float x = horizontal ? v[i].position.x : v[i].position.y;
+        low = SDL_min(x, low);
+        high = SDL_max(x, high);
+    }
+    for (int i = 0; i < n; ++i) {
+        float x = horizontal ? v[i].position.x : v[i].position.y;
+        float t = high > low ? (x-low)/(high-low) : 0;
+        v[i].color.r = a.r + (b.r-a.r)*t;
+        v[i].color.g = a.g + (b.g-a.g)*t;
+        v[i].color.b = a.b + (b.b-a.b)*t;
+        v[i].color.a = 1;
+    }
+}
+
+static int moi_path(const MoiPaint *p, const double *points, int n, int a, int b, int axis) {
+    if (n < 3 || n > 512) return SDL_SetError("Expected 3 to 512 points");
+    SDL_Vertex v[512] = {0};
+    int indices[3*512];
+    for (int i = 0; i < n; ++i) {
+        v[i].position.x = (float)points[2*i];
+        v[i].position.y = (float)points[2*i+1];
+    }
+    int count = triangulate(v, n, indices);
+    if (!count) return SDL_SetError("Degenerate or intersecting path");
+    shade(v, n, a, b, axis);
+    return submit(p, NULL, v, n, indices, count);
+}
+
+static int moi_round(const MoiPaint *p, const double *box, int a, int b, int axis) {
+    float x = (float)box[0], y = (float)box[1], w = (float)box[2], h = (float)box[3];
+    float r = SDL_min((float)box[4], SDL_min(w,h)*0.5f);
+    if (w <= 0 || h <= 0) return 1;
+    SDL_Vertex v[2*4*25] = {0};
+    int indices[9*4*25], n = 0, count = 0;
+    int steps = r > 0 ? (int)SDL_clamp(SDL_ceilf(SDL_sqrtf(r)*2), 3, 24) : 0;
+    for (int corner = 0; corner < 4; ++corner) {
+        float cx = (corner == 0 || corner == 3) ? x+r : x+w-r;
+        float cy = corner < 2 ? y+r : y+h-r;
+        for (int j = 0; j <= steps; ++j) {
+            float angle = SDL_PI_F + (corner + j/(float)SDL_max(steps,1))*(SDL_PI_F/2);
+            v[n].position.x = cx + r*SDL_cosf(angle);
+            v[n++].position.y = cy + r*SDL_sinf(angle);
+        }
+    }
+    shade(v, n, a, b, axis);
+    for (int i = 2; i < n; ++i) {
+        indices[count++] = 0; indices[count++] = i-1; indices[count++] = i;
+    }
+    // Fade the last physical pixel at curved edges.
+    if (r > 0) {
+        float sx, sy;
+        SDL_GetRenderScale(renderer, &sx, &sy);
+        float fringe = 0.8f / SDL_max(sx, 0.1f);
+        for (int i = 0; i < n; ++i) {
+            int j = (i+1)%n;
+            float angle = SDL_PI_F + (i/(steps+1) + (i%(steps+1))/(float)steps)*(SDL_PI_F/2);
+            v[i+n] = v[i];
+            v[i+n].position.x += fringe*SDL_cosf(angle);
+            v[i+n].position.y += fringe*SDL_sinf(angle);
+            v[i+n].color.a = 0;
+            indices[count++] = i; indices[count++] = j; indices[count++] = j+n;
+            indices[count++] = i; indices[count++] = j+n; indices[count++] = i+n;
+        }
+    }
+    return submit(p, NULL, v, r > 0 ? n*2 : n, indices, count);
+}
+
+static const char *moi_render_error(void) { return SDL_GetError(); }
+void moi_geometry_register(void) {
+    Sforeign_symbol("moi_round", (void *)moi_round);
+    Sforeign_symbol("moi_path", (void *)moi_path);
+    Sforeign_symbol("moi_render_error", (void *)moi_render_error);
+}

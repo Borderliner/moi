@@ -1,4 +1,5 @@
 #include "canvas.h"
+#include "geometry.h"
 #include <scheme.h>
 
 static SDL_Window *window;
@@ -9,6 +10,7 @@ static float scale, width, height;
 void moi_canvas_init(SDL_Window *win, SDL_Renderer *ren) {
     window = win;
     renderer = ren;
+    moi_geometry_init(ren);
     responsive = false;
     width = 360;
     height = 640;
@@ -71,6 +73,7 @@ static int moi_texture_limit(void) {
 }
 
 void moi_canvas_register(void) {
+    moi_geometry_register();
 #define BIND(name) Sforeign_symbol(#name, (void *)name)
     BIND(moi_responsive); BIND(moi_viewport); BIND(moi_backend); BIND(moi_texture_limit);
 #undef BIND
