@@ -44,3 +44,28 @@
         (lambda () (m:advance zero -1)) (lambda () (m:advance zero +inf.0))
         (lambda () (m:at +nan.0)) (lambda () (m:retarget zero 1 'wrong))))
 (display "PASS motion\n")
+
+;; Compare the analytic velocity to a centered difference on both sides
+;; of critical damping, including gestures released with an initial speed.
+(define checks 0)
+(define (check hz ratio speed time)
+  (define t (m:retarget (m:at -15) 20 (m:spring hz ratio) speed))
+  (define h 1e-6)
+  (define sample (m:advance t time))
+  (define numerical
+    (/ (- (m:value (m:advance t (+ time h))) (m:value (m:advance t (- time h)))) (* 2 h)))
+  (when (m:moving? sample)
+    (assert (< (abs (- numerical (m:velocity sample))) .001))
+    (let ([next (m:retarget sample -20 (m:spring hz ratio))])
+      (assert (= (m:velocity next) (m:velocity sample)))
+      (assert (= (m:value next) (m:value sample))))
+    (set! checks (+ checks 1))))
+(for-each (lambda (freq)
+  (for-each (lambda (ratio)
+    (for-each (lambda (speed)
+      (for-each (lambda (time) (check freq ratio speed time))
+        '(.01 .03 .125 .35 .6 1.0)))
+      '(-30 0 50)))
+    '(.3 .78 .999999 1.0 1.000001 2.0 9.0))) '(.5 1.5 3.0 6.2))
+(assert (> checks 400))
+(printf "PASS ~a spring velocities and reversals\n" checks)
