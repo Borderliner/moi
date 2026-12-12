@@ -11,22 +11,26 @@ Write a reactive graphical app in Chez Scheme and run the same source on Android
   <img src="docs/motion.png" width="270" alt="The Motion tab with three accelerometer readings">
 </p>
 
-## A counter in Scheme
+## A declarative counter in Scheme
 
 ```scheme
-(import (chezscheme) (prefix (moi) moi:))
+(import (chezscheme) (prefix (moi ui) ui:))
 
 (define (update count event)
-  (if (eq? (car event) 'tap) (+ count 1) count))
+  (if (eq? (car event) 'increment) (+ count 1) count))
 
 (define (view count)
-  (moi:clear #x111b25)
-  (moi:center 300 2 #x9bf1c9 (format "Taps  ~a" count)))
+  (ui:inset 'page 20
+    (ui:column 'counter 12 'center
+      (ui:spacer 'top)
+      (ui:label 'value (format "Count  ~a" count))
+      (ui:button 'add "Add one" '(increment))
+      (ui:spacer 'bottom))))
 
-(moi:run 0 update view)
+(ui:run 0 update view)
 ```
 
-The loop passes events to `update` and redraws when the model changes. See [State, events and effects](docs/runtime.md) for timers, lifecycle and device callbacks.
+The view returns a tree of keyed elements. Mouse, touch, keyboard and accessibility activation can all send the same message to `update`. The [UI guide](docs/ui.md) covers controls, focus, gestures, painting and headless tests. See [State, events and effects](docs/runtime.md) for timers, lifecycle and device callbacks.
 
 ## Set up Windows x64
 
@@ -43,6 +47,7 @@ Edit the two captions in `greet` in [examples/hello.ss](examples/hello.ss) and r
 ```powershell
 ./moi.ps1 doctor
 ./moi.ps1 run -Target windows
+./moi.ps1 run examples/form.ss -Target windows
 ./moi.ps1 build
 ./moi.ps1 build -Target x86_64
 ```
@@ -61,7 +66,7 @@ The Windows build also creates `build/moi-windows-x64.zip`. Extract the bundle a
 ./moi.ps1 build Counter
 ```
 
-Open `Counter/main.ss` for the view, `Counter/app/model.sls` for state transitions, and `Counter/tests/model.ss` for the first test. The tests run in Chez without opening a window. Add more `.ss` files under `tests/` to run them in filename order, each in a fresh process. See the [runtime guide](docs/runtime.md) for effects and timers.
+Open `Counter/main.ss` for the declarative view, `Counter/app/model.sls` for state transitions, and `Counter/tests/model.ss` for the first test. The tests run in Chez without opening a window. Add more `.ss` files under `tests/` to run them in filename order, each in a fresh process. See the [runtime guide](docs/runtime.md) for effects and timers.
 
 Put images, fonts and other files for distribution in `Counter/assets/`. The builder packages that directory on both platforms. See the [asset guide](docs/canvas.md#project-assets) for loading files and the [Unicode example](docs/canvas.md#unicode-labels) for using a custom font.
 
@@ -83,14 +88,14 @@ Each build replaces the output for that target. Omit the filename to build the o
 
 1. [tools/moi.ps1](tools/moi.ps1) builds Windows Chez, then uses its cross-compiler patch for Android. [Chez whole-program compilation](https://cisco.github.io/ChezScheme/csug/system.html) links the [moi libraries](scheme/moi.sls), the selected app and its local libraries into a target-specific `app.boot`. The compiler stays on the host.
 2. [native/main.c](native/main.c) registers C functions and loads `petite.boot` and `app.boot` from the APK or from the executable directory. [CMake](native/CMakeLists.txt) builds the Android kernel from the matching Chez source. The Windows host links the Chez DLL.
-3. [The demo model](examples/demo/model.sls) handles input, timers and device readings. `(moi:run initial update view)` redraws the view when the model changes. The demo and new projects call `(c:responsive!)` before startup to use the available window. Touch and mouse events use the same logical coordinates as drawing. Existing apps keep their 360 × 640 canvas by default.
+3. [The demo model](examples/demo/model.sls) handles input, timers and device readings. `(ui:run initial update view)` reconciles the element tree when the model changes and uses the responsive canvas automatically. Touch and mouse events use the same logical coordinates as drawing. Existing apps keep their 360 × 640 canvas by default.
 4. [native/platform.c](native/platform.c) provides power and sensor readings. [Android services](native/android/services.c) use JNI to post haptic feedback to [MoiActivity](android/app/src/main/java/org/moi/scheme/MoiActivity.java). The [Windows adapter](native/windows/services.c) leaves haptics and Android permissions unavailable. Lifecycle callbacks record transitions without calling Scheme from a foreign thread.
 
 The demo needs no runtime permission. The optional `request-permission` procedure reports `granted`, `denied`, `busy` or `unavailable`. Declare any needed permission in the manifest of the app using it. One request may be pending. Results are delivered on the Scheme loop.
 
 ## Libraries
 
-Start a program with `(import (chezscheme) (prefix (moi) moi:))`. The prefix is your choice. Use `(prefix (moi android) android:)` for `android:request-permission`. The narrower `(moi draw)` and `(moi device)` imports are also available. A project can keep `(counter model)` in `counter/model.sls` beside its entry file. Build outputs stay outside the source tree. Libraries under `(moi private ...)` are internal.
+Use `(prefix (moi ui) ui:)` for declarative views or `(prefix (moi ui tree) ui:)` for headless control tests. Use `(prefix (moi) moi:)` for drawing directly, timers and device services. The prefix is your choice. Use `(prefix (moi android) android:)` for `android:request-permission`. The narrower `(moi draw)` and `(moi device)` imports are also available. A project can keep `(counter model)` in `counter/model.sls` beside its entry file. Build outputs stay outside the source tree. Libraries under `(moi private ...)` are internal.
 
 Use `(prefix (moi canvas) c:)` and `(prefix (moi layout) l:)` for responsive apps. The [canvas guide](docs/canvas.md) covers rendering backends, safe areas, PNG images, Unicode text, gradients and transforms. The [layout guide](docs/layout.md) shows how to share keyed rows, columns and stacks between painting and hit testing.
 
@@ -100,7 +105,7 @@ Scripts without an initial import use the 0.1 names in a local scope. To migrate
 
 moi follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html), beginning with `0.1.0`. The `v` in Git tags such as `v0.1.0` is a tag prefix.
 
-The public interface covers the documented commands, project settings, [runtime contract](docs/runtime.md), [canvas](docs/canvas.md), [layout](docs/layout.md) and the following Scheme procedures in [(moi)](scheme/moi.sls) and [(moi android)](scheme/moi/android.sls).
+The public interface covers the documented commands, project settings, [runtime contract](docs/runtime.md), [canvas](docs/canvas.md), [layout](docs/layout.md), [UI controls](docs/ui.md) and the following Scheme procedures in [(moi)](scheme/moi.sls) and [(moi android)](scheme/moi/android.sls).
 
 | Procedures | Contract |
 | --- | --- |
@@ -121,6 +126,8 @@ See the [stability report](docs/stability.md) for the archived v0.1.0 measuremen
 The [Stability workflow](.github/workflows/stability.yml) runs the Windows tests, builds both Android packages and verifies their signatures, assets and alignment on pushes and pull requests. The emulator checks below run separately. Use the same Android debug keystore when updating an installed demo. Android rejects updates signed with another key.
 
 Run `pwsh -NoProfile -File tests/projects.ps1` to generate a sample project, run its tests, check existing-file protection and verify its title and package metadata. It builds a Windows bundle and an x86-64 APK in the usual output locations.
+
+Use `pwsh -File tests/access.ps1` for Windows accessibility and keyboard checks. Use `pwsh -File tests/ui-android.ps1 -Serial emulator-5582 -ExpectKeyboard` for the Android 11 form test. See the [UI guide](docs/ui.md#accessibility) for the controls each bridge exposes and the limits of these checks.
 
 Run `pwsh -File tests/canvas.ps1` for pixel checks of clipping, gradients, paths, PNGs, multilingual labels and a local TrueType font. This Windows-only fixture uses Arial from the local Windows installation. The demo uses system fonts and ships no font files.
 

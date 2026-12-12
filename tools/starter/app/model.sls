@@ -5,5 +5,6 @@
   (define initial 0)
   (define (update count event)
     (case (car event)
-      [(tap) (+ count 1)]
+      [(increment) (+ count 1)]
+      [(reset) 0]
       [else count])))

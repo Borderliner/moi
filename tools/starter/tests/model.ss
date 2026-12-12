@@ -1,5 +1,6 @@
 (import (chezscheme) (app model))
 
-(assert (= 1 (update initial '(tap 100 200))))
+(assert (= 1 (update initial '(increment))))
 (assert (= 2 (update 2 '(resume))))
+(assert (= 0 (update 3 '(reset))))
 (display "PASS counter model\n")

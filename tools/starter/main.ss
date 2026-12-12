@@ -1,16 +1,13 @@
-(import (chezscheme) (prefix (moi) moi:) (prefix (moi canvas) c:)
-        (prefix (moi layout) l:) (app model))
+(import (chezscheme) (prefix (moi ui) ui:) (app model))
 
 (define (view count)
-  (define area (c:safe-area))
-  (define (line offset size color text)
-    (let ([box (c:measure-text size text)])
-      (c:label (+ (l:x area) (/ (- (l:width area) (l:width box)) 2))
-               (+ (l:y area) (/ (- (l:height area) (l:height box)) 2) offset)
-               size color text)))
-  (moi:clear #x111b25)
-  (line -26 28 #x9bf1c9 "Hello, moi!")
-  (line 26 20 #xeff8f6 (format "Taps  ~a" count)))
+  (ui:inset 'page 20
+    (ui:column 'counter 12 'center
+      (ui:spacer 'top)
+      (ui:label 'hello "Hello, moi!")
+      (ui:label 'count (format "Taps  ~a" count))
+      (ui:button 'add "Add one" '(increment))
+      (ui:disabled (zero? count) (ui:button 'reset "Reset" '(reset)))
+      (ui:spacer 'bottom))))
 
-(c:responsive!)
-(moi:run initial update view)
+(ui:run initial update view)

@@ -1,4 +1,4 @@
-(import (chezscheme) (prefix (moi) moi:) (prefix (moi canvas) c:)
+(import (chezscheme) (prefix (moi ui) ui:) (prefix (moi canvas) c:)
         (prefix (moi layout) l:) (demo model))
 
 (define night #x111b25)
@@ -9,26 +9,6 @@
 (define amber #xffbf72)
 (define sky #x86cdf6)
 (define accent (c:linear-gradient 'horizontal mint #x75decf))
-
-(define (page)
-  (let* ([area (c:safe-area)]
-         [edge (min 20 (* .06 (l:width area)) (* .045 (l:height area)))]
-         [inner (l:inset area edge)]
-         [content (l:bounds-of (l:stack inner 'center 'center
-                    (l:item 'content (l:flex 1 0 480) #f)) 'content)])
-    (l:column content 0 'center
-      (l:item 'header #f (min 44 (* .1 (l:height inner))))
-      (l:item 'body #f #f)
-      (l:item 'tabs #f (min 66 (* .16 (l:height inner)))))))
-
-(define (tabs layout)
-  (l:row (l:bounds-of layout 'tabs) 0 'center
-    (l:item 'hello #f #f) (l:item 'motion #f #f)))
-
-(define (dispatch state event)
-  (let ([tab (and (eq? (car event) 'tap)
-                  (l:hit-test (tabs (page)) (cadr event) (caddr event)))])
-    (update state (if tab (list tab) event))))
 
 (define (cx box) (+ (l:x box) (/ (l:width box) 2)))
 (define (cy box) (+ (l:y box) (/ (l:height box) 2)))
@@ -54,8 +34,8 @@
       (c:fill-path '((0 -1) (.25 -.25) (1 0) (.25 .25)
                      (0 1) (-.25 .25) (-1 0) (-.25 -.25)) color))))))
 
-(define (greet state)
-  (define raised? (model-raised? state))
+(define (greet state pressed?)
+  (define raised? (or pressed? (model-raised? state)))
   (define taps (model-taps state))
   (c:image "moi.png" (l:bounds -96 (if raised? -206 -188) 192 192))
   (c:rounded-rect (l:bounds -54 -19 108 6) 3 panel)
@@ -88,26 +68,67 @@
       (begin (caption 0 0 20 amber "No accelerometer")
              (caption 0 36 15 slate "Unavailable on this device"))))
 
-(define (navigation layout motion?)
-  (let ([bar (l:bounds-of layout 'tabs)] [items (tabs layout)])
-    (c:rounded-rect bar 24 panel)
-    (for-each
-      (lambda (key title)
-        (let ([b (l:bounds-of items key)] [active? (eq? key (if motion? 'motion 'hello))])
-          (when active? (c:rounded-rect (l:inset b 5) 19 accent))
-          (caption (cx b) (cy b) 18 (if active? night slate) title)))
-      '(hello motion) '("Hello" "Motion"))))
+(define (focus-ring tree node)
+  (when (eq? node (ui:focused tree))
+    (let ([b (ui:node-bounds node)])
+      (c:rounded-rect b 21 amber)
+      (c:rounded-rect (l:inset b 2) 19 night))))
 
-(define (view state)
-  (let* ([layout (page)] [area (l:bounds-of layout 'body)]
-         [factor (min 1 (/ (l:width area) 306) (/ (l:height area) 422))])
-    (moi:clear night)
-    (header (l:bounds-of layout 'header) (model-charge state))
-    (c:clip area (lambda ()
+(define (tab key title active?)
+  (ui:paint
+    (lambda (tree node)
+      (let ([b (ui:node-bounds node)])
+        (focus-ring tree node)
+        (let ([fill (cond [(eq? node (ui:pressed tree)) #x70c7a6]
+                          [active? accent]
+                          [(eq? node (ui:hovered tree)) #x30485c]
+                          [else panel])])
+          (c:rounded-rect (l:inset b 5) 19 fill))
+        (caption (cx b) (cy b) 18
+          (if (or active? (eq? node (ui:pressed tree))) night frost) title)))
+    (ui:size #f #f (ui:selected active? (ui:button key title (list key))))))
+
+(define (navigation motion?)
+  (ui:size #f 66
+    (ui:stack 'tabs 'center 'center
+      (ui:canvas 'bar (lambda (_ n) (c:rounded-rect (ui:node-bounds n) 24 panel)))
+      (ui:row 'options 0 'center
+        (tab 'hello "Hello" (not motion?))
+        (tab 'motion "Motion" motion?)))))
+
+(define (body state)
+  (define sample (model-reading state))
+  (define (draw tree node)
+    (let* ([area (ui:node-bounds node)]
+           [factor (min 1 (/ (l:width area) 306) (/ (l:height area) 422))])
+      (focus-ring tree node)
       (c:translate (cx area) (cy area) (lambda ()
         (c:scale factor factor (lambda ()
-          (if (model-motion? state) (motion (model-reading state)) (greet state))))))))
-    (navigation layout (model-motion? state))))
+          (if (model-motion? state)
+              (motion sample)
+              (greet state (eq? node (ui:pressed tree))))))))))
+  (ui:paint draw
+    (ui:size #f #f
+      (if (model-motion? state)
+          (ui:label 'readings
+            (if sample
+                (apply format "Acceleration in meters per second squared. X ~,2f Y ~,2f Z ~,2f"
+                       (vector->list sample))
+                "No accelerometer"))
+          (ui:button 'greeting
+            (format "Say hello to Chez Scheme. Taps ~a" (model-taps state)) '(tap))))))
 
-(c:responsive!)
-(moi:run initial dispatch view)
+(define (view state)
+  (define charge (model-charge state))
+  (ui:inset 'page 20
+    (ui:stack 'frame 'center 'center
+      (ui:size (l:flex 1 0 480) #f
+        (ui:column 'content 0 'center
+          (ui:paint
+            (lambda (_ n) (header (ui:node-bounds n) charge))
+            (ui:size #f 44 (ui:label 'battery
+              (if charge (format "moi. Battery ~a percent" charge) "moi. Battery unavailable"))))
+          (body state)
+          (navigation (model-motion? state)))))))
+
+(ui:run initial update view)
