@@ -77,8 +77,8 @@ def compile_app(target, source):
     assets.mkdir(parents=True, exist_ok=True)
     unit = work / "program.ss"
     unit.write_bytes((ROOT / "scheme/moi.ss").read_bytes() + b"\n" + source.read_bytes())
-    run(HOST, "--script", ROOT / "tools/compile.ss", patch, unit, work / "program.so", assets / "app.boot")
-    shutil.copyfile(boot / "petite.boot", assets / "petite.boot")
+    run(HOST, "--script", ROOT / "tools/compile.ss", patch, unit, work / "program.so",
+        assets / "app.boot", boot / "petite.boot", assets / "petite.boot")
     notices = [CHEZ / "NOTICE", CHEZ / "LICENSE", SDL / "LICENSE.txt",
                CHEZ / "lz4/lib/LICENSE", CHEZ / "zlib/LICENSE"]
     (assets / "NOTICES.txt").write_bytes(b"\n\n".join(f.read_bytes() for f in notices))
