@@ -66,6 +66,8 @@ During initial development (`0.y.z`), the API is unstable. Compatible fixes incr
 
 ## Verification
 
+The [Stability workflow](.github/workflows/stability.yml) runs the Windows tests, builds both Android packages and verifies their signatures, assets and alignment on pushes and pull requests. The emulator checks below run separately. Use the same Android debug keystore when updating an installed demo. Android rejects updates signed with another key.
+
 Run `python tests/windows.py` to build and unpack the Windows ZIP, capture three software-rendered frames, test the starter generator and exercise sensor and permission logic with mocks. The test injects a missing boot file, an empty boot file and a Scheme exception in a temporary copy. It checks each diagnostic and exit code in turn.
 
 Android tests install the sample, force-stop it between cold launches and send taps on a dedicated 720 × 1280 emulator. Let the emulator finish booting and unlock it first. Run the test in a second terminal.
