@@ -1,6 +1,19 @@
 # Android stability checks · 12 December 2026
 
-The maintainer confirmed the demo, vibration and sensors worked on a physical phone. The device model, page size and timing measurements were not recorded. All numbers below come from dedicated emulators.
+The maintainer confirmed the demo, vibration and sensors worked on a physical phone. All numbers below come from dedicated emulators.
+
+## 0.1.1 and 0.1.2 on Android 11
+
+The [performance checks](performance.md) ran each signed APK five times on the same 4 KiB Google APIs emulator. The table shows medians. Time to heap ready includes activity startup, SDL setup, asset loading and Chez initialization. Only 0.1.2 reported the first successful frame presentation.
+
+| APK | Version | To heap ready | First frame | PSS |
+| --- | --- | ---: | ---: | ---: |
+| x86-64 | 0.1.1 | 1,092 ms | unavailable | 46.2 MiB |
+| x86-64 | 0.1.2 | 792 ms | 1,022 ms | 47.2 MiB |
+| ARM64 translated | 0.1.1 | 4,429 ms | unavailable | 121.9 MiB |
+| ARM64 translated | 0.1.2 | 2,564 ms | 2,778 ms | 120.5 MiB |
+
+Both architectures reached the heap-ready marker sooner in the 0.1.2 runs. Memory moved by about 1 MiB in opposite directions. Host load, warm caches and ARM translation affect these measurements. The original 0.1.0 report below used a different timing marker.
 
 ## Archived v0.1.0
 
@@ -25,7 +38,7 @@ The Android 15 Google APIs image reported 16,384 bytes through `getconf PAGE_SIZ
 - **Permission dialogs.** On Android 11 and 15, a separate x86-64 test package requested physical activity permission without reading any activity data. Scheme received exactly one callback per completed request. Denial and grant agreed with the OS state. A repeat request returned the existing grant. Terminating the caller mid-dialog and relaunching produced no stale callback. The test dismissed a leftover Android 11 system prompt before continuing. The demo retained its original manifest.
 - **Diagnostics.** With an empty `petite.boot`, the archived Windows bundle returned status 1 and logged a generic missing-assets message with no detail. The shared loader now identifies the file and distinguishes unreadable and empty assets. Windows regression tests checked a missing `app.boot`, an empty `petite.boot` and an exception in the draw callback. Each returned status 1. The Android test package logged the deliberate draw exception once on each of Android 11 and 15.
 - **Rebuilt demo.** After the loader change, both Android architectures passed three cold launches and five Home/resume cycles per image. The tap count survived every resume. Each run opened Motion and returned to Hello. The Windows ZIP passed the three-frame smoke test, starter generation and mocked service checks.
-- **Build checks.** The [GitHub Actions workflow](../.github/workflows/stability.yml) passed `actionlint`. All six Python steps passed locally on Windows with an existing SDK. A hosted run remains unverified.
+- **Build checks.** The [GitHub Actions workflow](../.github/workflows/stability.yml) passed `actionlint` and the [hosted v0.1.1 run](https://github.com/Borderliner/moi/actions/runs/49018091331). All six build and verification steps also passed locally for 0.1.2.
 
 ## Repeat the checks
 
