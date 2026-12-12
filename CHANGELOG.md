@@ -1,5 +1,25 @@
 # Release notes
 
+## 0.2.0 · 13 December 2026
+
+### Core framework
+
+- Chez libraries replace source concatenation. The host links the app and its imported libraries into one boot file. Import `(prefix (moi) moi:)` and, for permissions, `(prefix (moi android) android:)`.
+- [The reactive runtime](docs/runtime.md) keeps one model per app. Updates receive lifecycle, input, timer and application events. Effects queue messages. Views redraw when the model changes or SDL needs the frame restored.
+- One-shot and recurring timers report elapsed active time and pause in the background. The error hook receives the phase, event and original Scheme condition.
+- Android and Windows use separate adapters. The [demo](examples/hello.ss) and generated counter use the new model API.
+
+### Developer tools
+
+- PowerShell handles setup, project generation, checking, testing, building and launching on Windows. The emulator helper and integration suites still use Python.
+- `./moi.ps1 new Counter` generates a project with an editable name, icons and package ID, a standalone model library and a test. Use `./moi.ps1 test Counter` to run it and `./moi.ps1 check Counter` to compile without packaging.
+
+### Compatibility and migration
+
+PowerShell 7 is now required, including for the existing Python CLI wrappers. Use a `.ss`, `.scm` or `.sps` extension with `new` to generate a single file. Other destinations now create directories. Programs compile as lexical Scheme programs. Code relying on implicit top-level rebinding or private framework globals may need changes.
+
+The documented 0.1 callbacks remain available to scripts without imports. New programs use explicit imports. Android keeps `org.moi.scheme` for the demo, increments `versionCode` to 5 and uses the same development signing key for upgrades. Downloadable demos keep debugging disabled.
+
 ## 0.1.3 · 13 December 2026
 
 ### Android startup and memory

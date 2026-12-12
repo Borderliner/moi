@@ -8,6 +8,12 @@ The first milestone passed on Android 11 emulators on 12 December 2026. The ARM6
 
 The maintainer confirmed the demo, vibration and sensors on a physical phone. The [stability report](docs/stability.md) covers cold starts, memory, process death, real permission dialogs, hosted builds and 16 KiB emulator tests. Physical 16 KiB hardware remains unverified.
 
+## 0.2.0 · Core framework
+
+The public [Scheme libraries](scheme/moi.sls) link at build time. [State, events and effects](docs/runtime.md) defines the model lifecycle, queued dispatch, active-time timers and error reporting. The [project generator](README.md#create-a-project) includes a separate model library and its tests. The PowerShell CLI handles setup and builds on Windows.
+
+The renderer still uses the SDL canvas. Widget layout, automatic dependency tracking, durable state restoration and additional build hosts remain future work.
+
 ## Initial validation
 
 [Chez lists Android AArch64 support](https://github.com/cisco/ChezScheme#readme). The prototype boots a matching runtime and compiled Scheme application, allocates memory and calls C inside the APK.
@@ -41,11 +47,11 @@ Use the [Chez cross-compilation instructions](https://github.com/cisco/ChezSchem
 - [x] Handle urgent lifecycle events in native callbacks. Suspend drawing in the background, recover on resume and handle renderer resets. Keep Scheme execution on the SDL main thread.
 - [x] Provide one documented command that builds the debug APK from a clean checkout after setup. Run the greeting-change test above, then background and resume five times. Save the APK, device details, startup log and screenshots for both greetings.
 
-## Follow-up work
+## Completed prototype work
 
-1. **Touch and haptics.** Count taps in Scheme. Each tap increments once and requests one [Android haptic effect](https://developer.android.com/develop/ui/views/haptics/haptic-feedback) through a C function, [JNI](https://wiki.libsdl.org/SDL3/SDL_GetAndroidJNIEnv) and a Java method. Keep counting when haptics are disabled or unavailable.
-2. **Device services.** Try [SDL battery information](https://wiki.libsdl.org/SDL3/SDL_GetPowerInfo) and an accelerometer example. Show an unavailable state if a reading is missing. For the first feature needing [runtime permission](https://wiki.libsdl.org/SDL3/SDL_RequestAndroidPermission), queue results back to the Scheme loop. Test grant, denial and closing the app mid-request.
-3. **Reusable libraries.** Extract shared procedures from the greeting and sensor examples. Run the same greeting on one desktop platform with a substitute for Android haptics. Use those examples to decide the public API before adding a project generator, more device integrations or a widget toolkit.
+1. **Touch and haptics.** The demo counts taps in Scheme. Each tap increments once and requests one [Android haptic effect](https://developer.android.com/develop/ui/views/haptics/haptic-feedback) through a C function, [JNI](https://wiki.libsdl.org/SDL3/SDL_GetAndroidJNIEnv) and a Java method. The counter works even when haptics are disabled or unavailable.
+2. **Device services.** The demo uses [SDL battery information](https://wiki.libsdl.org/SDL3/SDL_GetPowerInfo) and accelerometer readings, with an unavailable state for missing data. The [permission test](tests/permissions.py) covers grant, denial and closing the app mid-request. Scheme receives the result on its event loop.
+3. **Reusable libraries.** The same greeting runs on Android and Windows. Each target provides a separate adapter for haptics and permissions.
 
 ## Source layout
 
