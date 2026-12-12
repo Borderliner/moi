@@ -1,0 +1,32 @@
+# Android stability checks · 12 December 2026
+
+The maintainer confirmed the demo, vibration and sensors worked on a physical phone. The device model, page size and timing measurements were not recorded. All numbers below come from dedicated emulators.
+
+## Archived v0.1.0
+
+The original ARM64 APK is **6,046,138 bytes** and the x86-64 APK is **6,542,076 bytes**. Both matched the archived SHA-256 checksums. Both passed signature verification, ZIP alignment with 16 KiB native library alignment, and ELF load segment checks for SDL3 and the application library.
+
+Each row summarizes five cold process starts with the same APK. The app ran the Scheme calculation before and after garbage collection on each launch. Each row also passed a separate process recovery check.
+
+| Android | Page size | APK | Median Android launch | Median to Scheme check | Median PSS |
+| --- | ---: | --- | ---: | ---: | ---: |
+| 11 | 4 KiB | x86-64 | 537 ms | 889 ms | 46.0 MiB |
+| 11 | 4 KiB | ARM64 translated | 1,899 ms | 6,720 ms | 120.7 MiB |
+| 15 | 16 KiB | x86-64 | 1,098 ms | 2,347 ms | 48.8 MiB |
+| 15 | 16 KiB | ARM64 translated | 2,399 ms | 5,236 ms | 127.4 MiB |
+
+[Android launch time](https://developer.android.com/topic/performance/issues/launch-time) uses `TotalTime` from `am start -W` with a cold launch. The Scheme measurement starts at a device log marker just before launch and ends at `after GC: 42`. It includes shell and startup overhead and ends before the first Scheme draw. [Proportional set size](https://developer.android.com/tools/dumpsys) (PSS) comes from `dumpsys meminfo -s` about one second after the Scheme check.
+
+The Android 15 Google APIs image reported 16,384 bytes through `getconf PAGE_SIZE`. The emulator [simulates 16 KiB pages](https://developer.android.com/guide/practices/page-sizes) on x86-64. Both Android versions use translation for ARM64. The results include emulator load and translation overhead. Comparing these rows cannot isolate the cost of page size or predict phone performance.
+
+## What passed
+
+- **Process death.** The test tapped the demo, sent it to the background, waited for the pause event and asked Android to reclaim the process with `am kill`. It verified that the old process disappeared and the next launch had a new process ID. The in-memory tap count started fresh. The new process accepted a tap, opened Motion and returned to Hello.
+- **Permission dialogs.** On Android 11 and 15, a separate x86-64 test package requested physical activity permission without reading any activity data. Scheme received exactly one callback per completed request. Denial and grant agreed with the OS state. A repeat request returned the existing grant. Terminating the caller mid-dialog and relaunching produced no stale callback. The test dismissed a leftover Android 11 system prompt before continuing. The demo retained its original manifest.
+- **Diagnostics.** With an empty `petite.boot`, the archived Windows bundle returned status 1 and logged a generic missing-assets message with no detail. The shared loader now identifies the file and distinguishes unreadable and empty assets. Windows regression tests checked a missing `app.boot`, an empty `petite.boot` and an exception in the draw callback. Each returned status 1. The Android test package logged the deliberate draw exception once on each of Android 11 and 15.
+- **Rebuilt demo.** After the loader change, both Android architectures passed three cold launches and five Home/resume cycles per image. The tap count survived every resume. Each run opened Motion and returned to Hello. The Windows ZIP passed the three-frame smoke test, starter generation and mocked service checks.
+- **Build checks.** The [GitHub Actions workflow](../.github/workflows/stability.yml) passed `actionlint`. All six Python steps passed locally on Windows with an existing SDK. A hosted run remains unverified.
+
+## Repeat the checks
+
+Follow the [verification commands](../README.md#verification) for the emulator profiles. Run one architecture at a time because both demo packages share an application ID. Use `--apk-dir dist` with `tests/apks.py` and `tests/stability.py` to check the archived APKs if available. The process tests write each sample, the APK digest and a screenshot to `build/stability/<avd>-<abi>/`. Run `tests/android.py` on rebuilt packages to check pause and resume. Copy the results in `build/checks/<abi>/` before testing the same ABI on another Android version.
