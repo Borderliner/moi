@@ -50,10 +50,11 @@
                                      (with-output-to-string
                                        (lambda () (display-condition condition)))))
                     1])
-        (let ([probe (map (lambda (x) (* x 7)) '(4 5 6))])
-          (log-line (format "before GC: ~a" (car (reverse probe))))
-          (collect)
-          (log-line (format "after GC: ~a" (car (reverse probe)))))
+        (when (member "--smoke" args)
+          (let ([probe (map (lambda (x) (* x 7)) '(4 5 6))])
+            (log-line (format "before GC: ~a" (car (reverse probe))))
+            (collect)
+            (log-line (format "after GC: ~a" (car (reverse probe))))))
         (let loop ([deadline 0.0])
           (let ([event (poll)])
             (case event

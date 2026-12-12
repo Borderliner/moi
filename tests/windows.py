@@ -29,7 +29,7 @@ def smoke(folder):
         bundle.extractall(folder)
     log = run_bundle(folder, 0)
     print(log)
-    for line in ["heap ready", "before GC: 42", "after GC: 42", "taps: 1", "motion", "stopped"]:
+    for line in ["heap ready", "before GC: 42", "after GC: 42", "first frame", "taps: 1", "motion", "stopped"]:
         assert log.count("moi: " + line) == 1, line
     frames = [(folder / f"frame-{n}.png").read_bytes() for n in range(3)]
     assert len(set(frames)) == 3 and all(f.startswith(b"\x89PNG") for f in frames)
