@@ -1,0 +1,77 @@
+#include "canvas.h"
+#include <scheme.h>
+
+static SDL_Window *window;
+static SDL_Renderer *renderer;
+static bool responsive;
+static float scale, width, height;
+
+void moi_canvas_init(SDL_Window *win, SDL_Renderer *ren) {
+    window = win;
+    renderer = ren;
+    responsive = false;
+    width = 360;
+    height = 640;
+    scale = 1;
+    SDL_Log("moi: renderer %s", SDL_GetRendererName(ren));
+}
+
+void moi_canvas_resize(void) {
+    if (!responsive) return;
+    int w, h;
+    if (!SDL_GetRenderOutputSize(renderer, &w, &h) || w <= 0 || h <= 0) return;
+    float dpi = SDL_GetWindowDisplayScale(window);
+    scale = dpi > 0 ? dpi : 1;
+    width = w / scale;
+    height = h / scale;
+    SDL_SetRenderScale(renderer, scale, scale);
+}
+
+static int moi_responsive(void) {
+    if (responsive) return 1;
+    if (!SDL_SetRenderLogicalPresentation(renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED))
+        return 0;
+    responsive = true;
+#ifdef _WIN32
+    SDL_SetWindowResizable(window, true);
+    float dpi = SDL_GetWindowDisplayScale(window);
+    if (dpi > 1) SDL_SetWindowSize(window, (int)(360 * dpi), (int)(640 * dpi));
+#endif
+    moi_canvas_resize();
+    return 1;
+}
+
+bool moi_canvas_contains(float x, float y) {
+    return x >= 0 && x < width && y >= 0 && y < height;
+}
+
+// Window insets arrive in window coordinates. Use the same conversion as
+// input, including the letterbox on the compatibility canvas.
+static void moi_viewport(float *out) {
+    out[0] = width;
+    out[1] = height;
+    out[2] = scale;
+    float x0 = 0, y0 = 0, x1 = width, y1 = height;
+    SDL_Rect safe;
+    if (SDL_GetWindowSafeArea(window, &safe)) {
+        SDL_RenderCoordinatesFromWindow(renderer, (float)safe.x, (float)safe.y, &x0, &y0);
+        SDL_RenderCoordinatesFromWindow(renderer, (float)(safe.x + safe.w),
+                                        (float)(safe.y + safe.h), &x1, &y1);
+    }
+    out[3] = SDL_clamp(x0, 0, width);
+    out[4] = SDL_clamp(y0, 0, height);
+    out[5] = SDL_max(0, SDL_min(width, x1) - out[3]);
+    out[6] = SDL_max(0, SDL_min(height, y1) - out[4]);
+}
+
+static const char *moi_backend(void) { return SDL_GetRendererName(renderer); }
+static int moi_texture_limit(void) {
+    return (int)SDL_GetNumberProperty(SDL_GetRendererProperties(renderer),
+                                    SDL_PROP_RENDERER_MAX_TEXTURE_SIZE_NUMBER, 0);
+}
+
+void moi_canvas_register(void) {
+#define BIND(name) Sforeign_symbol(#name, (void *)name)
+    BIND(moi_responsive); BIND(moi_viewport); BIND(moi_backend); BIND(moi_texture_limit);
+#undef BIND
+}

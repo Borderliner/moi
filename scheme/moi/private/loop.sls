@@ -84,9 +84,8 @@
         (set! phase 'permission)
         (when (and (deliver-permission) legacy?) (set! dirty? #t))
         (when (= code 2)
-          (let ([x (pointer-x)] [y (pointer-y)])
-            (when (and (<= 0 x 359) (<= 0 y 639))
-              (handle (list 'tap x y)))))
+          ;; Native input is clipped against the current logical viewport.
+          (handle (list 'tap (pointer-x) (pointer-y))))
         (tick)
         (drain)
         (cond

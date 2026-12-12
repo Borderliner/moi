@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "platform.h"
+#include "canvas.h"
 #ifdef _WIN32
 #include "moi-title.h"
 #else
@@ -36,9 +37,11 @@ static void moi_rect(int left, int top, int width, int height, int rgb) {
 }
 static void moi_text(int left, int top, int scale, int rgb, const char *s) {
     moi_color(rgb);
-    SDL_SetRenderScale(renderer, (float)scale, (float)scale);
+    float sx, sy;
+    SDL_GetRenderScale(renderer, &sx, &sy);
+    SDL_SetRenderScale(renderer, sx * scale, sy * scale);
     SDL_RenderDebugText(renderer, (float)left / scale, (float)top / scale, s);
-    SDL_SetRenderScale(renderer, 1, 1);
+    SDL_SetRenderScale(renderer, sx, sy);
 }
 static int moi_x(void) { return x; }
 static int moi_y(void) { return y; }
@@ -99,6 +102,7 @@ static int moi_next(void) {
         case SDL_EVENT_MOUSE_BUTTON_DOWN:
             if (e.button.which == SDL_TOUCH_MOUSEID || e.button.button != SDL_BUTTON_LEFT) break;
             if (!SDL_ConvertEventToRenderCoordinates(renderer, &e)) break;
+            if (!moi_canvas_contains(e.button.x, e.button.y)) break;
             x = (int)e.button.x;
             y = (int)e.button.y;
             return 2;
@@ -109,6 +113,7 @@ static int moi_next(void) {
             if (!SDL_GetWindowSize(window, &w, &h) ||
                 !SDL_RenderCoordinatesFromWindow(renderer, e.tfinger.x * w, e.tfinger.y * h, &lx, &ly))
                 break;
+            if (!moi_canvas_contains(lx, ly)) break;
             x = (int)lx;
             y = (int)ly;
             return 2;
@@ -116,13 +121,18 @@ static int moi_next(void) {
         case SDL_EVENT_RENDER_DEVICE_RESET:
         case SDL_EVENT_RENDER_TARGETS_RESET:
         case SDL_EVENT_WINDOW_EXPOSED:
-        case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED: return 5;
+        case SDL_EVENT_WINDOW_SAFE_AREA_CHANGED:
+        case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
+        case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+            moi_canvas_resize();
+            return 5;
         }
     }
     return 0;
 }
 
 static void register_api(void) {
+    moi_canvas_register();
 #define BIND(name) Sforeign_symbol(#name, (void *)name)
     BIND(moi_log); BIND(moi_clear); BIND(moi_rect); BIND(moi_text); BIND(moi_present);
     BIND(moi_x); BIND(moi_y); BIND(moi_next); BIND(moi_seconds); BIND(moi_delay);
@@ -208,6 +218,7 @@ int main(int argc, char **argv) {
     int status = 1;
     if (SDL_CreateWindowAndRenderer(MOI_TITLE, 360, 640, smoke ? SDL_WINDOW_HIDDEN : 0, &window, &renderer)
         && SDL_SetRenderLogicalPresentation(renderer, 360, 640, SDL_LOGICAL_PRESENTATION_LETTERBOX)) {
+        moi_canvas_init(window, renderer);
         SDL_SetRenderVSync(renderer, 1);
         status = run_chez();
     } else SDL_Log("SDL display failed: %s", SDL_GetError());
