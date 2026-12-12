@@ -1,6 +1,21 @@
-# Android stability checks · 12 December 2026
+# Android stability checks · 13 December 2026
 
 The maintainer confirmed the demo, vibration and sensors worked on a physical phone. All numbers below come from dedicated emulators.
+
+## 0.1.2 and 0.1.3 on Android 11 and 15
+
+The [performance checks](performance.md) ran five cold process launches per signed APK on each emulator. Each emulator ran both 0.1.2 APKs before upgrading in place to 0.1.3. The table shows medians. PSS was sampled one second after detecting the first frame.
+
+| Android | APK | 0.1.2 first frame | 0.1.3 first frame | 0.1.2 PSS | 0.1.3 PSS |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 11 · 4 KiB | x86-64 | 1,032 ms | 956 ms | 46.5 MiB | 39.0 MiB |
+| 11 · 4 KiB | ARM64 translated | 3,268 ms | 3,152 ms | 120.0 MiB | 113.5 MiB |
+| 15 · 16 KiB | x86-64 | 3,712 ms | 1,672 ms | 48.0 MiB | 34.9 MiB |
+| 15 · 16 KiB | ARM64 translated | 3,582 ms | 2,257 ms | 124.7 MiB | 112.4 MiB |
+
+All four comparisons passed the regression thresholds. Android 15 showed the largest drop in time before Chez started. The window change applies only to Android 15 and later. Both Android versions used the new non-debuggable demo APKs. Host load, warm caches and ARM translation affect the results. The [release checks](https://github.com/Borderliner/moi/releases/download/v0.1.3/moi-checks.zip) include the samples and APK hashes.
+
+Both APKs passed three cold launches and five pause/resume cycles on each emulator. On Android 15, both also recovered after Android reclaimed the background process. The new process accepted a tap, opened Motion and returned to Hello.
 
 ## 0.1.1 and 0.1.2 on Android 11
 
@@ -42,4 +57,4 @@ The Android 15 Google APIs image reported 16,384 bytes through `getconf PAGE_SIZ
 
 ## Repeat the checks
 
-Follow the [verification commands](../README.md#verification) for the emulator profiles. Run one architecture at a time because both demo packages share an application ID. Use `--apk-dir dist` with `tests/apks.py` and `tests/stability.py` to check the archived APKs if available. The process tests write each sample, the APK digest and a screenshot to `build/stability/<avd>-<abi>/`. Run `tests/android.py` on rebuilt packages to check pause and resume. Copy the results in `build/checks/<abi>/` before testing the same ABI on another Android version.
+Follow the [verification commands](../README.md#verification) for the emulator profiles. Run one architecture at a time because both demo packages share an application ID. Pass `--apk-dir dist/v0.1.3` to `tests/apks.py`, `tests/stability.py` and `tests/android.py` to check the archived APKs. The process tests write each sample, the APK digest and a screenshot to `build/stability/<avd>-<abi>/`. Copy the pause and resume results in `build/checks/<abi>/` before testing the same ABI on another Android version.
