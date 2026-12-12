@@ -23,13 +23,22 @@ The public [Scheme libraries](scheme/moi.sls) link at build time. [State, events
 - [x] Stable sibling keys for hit testing and interpolation across layout changes.
 - [x] Display scaling, safe-area queries and matching input coordinates.
 
+## 0.4.0 · Declarative UI
+
+- [x] Compose [views](docs/ui.md) from Scheme functions and immutable element descriptions.
+- [x] Reconcile by parent, key and kind. Preserve interaction state when siblings move.
+- [x] Provide labels, buttons, checkboxes, controlled single-line fields and custom canvas painting.
+- [x] Route primary-pointer presses, drag, cancellation and long press through the existing update loop.
+- [x] Traverse controls with Tab and Shift+Tab. Commit Unicode text and display IME composition.
+- [x] Publish virtual Android accessibility nodes and Windows MSAA children. Queue assistive actions on the SDL thread.
+- [x] Exercise the model, tree, generated project, Windows accessibility interface and Android form.
+
 ## UI direction
 
 Keep layout and behavior independent of appearance. The default should feel like moi, with the mint accent and pixel robot in the demo. Applications should be able to replace the entire theme and still use the same controls. Follow platform conventions for interaction, text input and accessibility.
 
 | Proposed milestone | Focus |
 | --- | --- |
-| 0.4.0 · Declarative UI | Build a tree of keyed elements over the model and update loop. Reconcile changes, retain focus, handle gestures and keyboard input, and expose accessibility semantics. |
 | 0.5.0 · Motion | Use elapsed time to drive interruptible transitions and springs. Keep drawing and hit testing synchronized. Respect reduced motion. |
 | 0.6.0 · Moi design system | Ship interchangeable themes for type, color, spacing, shape and motion. Limit glass effects to surfaces where contrast and performance permit them, with opaque fallbacks. |
 
