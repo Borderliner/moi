@@ -13,38 +13,40 @@ Write a small graphical app in Chez Scheme and run the same source on Android or
 
 ## Set up Windows x64
 
-Install Python 3.11 or later and Visual Studio 2022 with the C++ desktop workload and Windows SDK. Run `python tools/setup.py` once from the project root in PowerShell. The script downloads and verifies pinned archives with Windows curl and tar. It leaves existing installation folders in place. Set `MOI_SDK` before running setup to change the default `$HOME\Lab\SDK` location.
+Install PowerShell 7, Python 3.11 or later and Visual Studio 2022 with the C++ desktop workload and Windows SDK. Run `python tools/setup.py` once from the project root in PowerShell. The script downloads and verifies pinned archives with Windows curl and tar. It leaves existing installation folders in place. Set `MOI_SDK` before running setup to change the default `$HOME\Lab\SDK` location.
 
 The build uses Chez 10.4.1, SDL 3.4.22, Corretto JDK 17, Gradle 8.11.1, Android Gradle Plugin 8.9.2, Android SDK 35, NDK r28c and CMake 3.22.1. The first build bootstraps the compiler from the portable boot files, generates target headers and boot images, then downloads Gradle dependencies. Subsequent builds reuse this work. Build one ABI at a time.
 
 ## Edit, build and run
 
+Use `./moi.ps1 help` to see the commands. `./moi.ps1 check` compiles the program for Windows without packaging it. Pass `-Target arm64-v8a` or `-Target x86_64` to check cross-compilation. `./moi.ps1 test` runs the deterministic Scheme tests and performance comparison checks. These commands and builds run without Python. Existing `python tools/moi.py` commands still work through PowerShell 7.
+
 Edit `greeting` in [examples/hello.ss](examples/hello.ss) and rebuild to change the text on screen. The build sets environment variables only for its child processes.
 
 ```powershell
-python tools/moi.py doctor
-python tools/moi.py run --target windows
-python tools/moi.py build
-python tools/moi.py build --target x86_64
+./moi.ps1 doctor
+./moi.ps1 run -Target windows
+./moi.ps1 build
+./moi.ps1 build -Target x86_64
 ```
 
-The default build creates `build/moi-arm64-v8a.apk`. The emulator build creates `build/moi-x86_64.apk`. Both require Android 8.0 or later. To install and launch on a connected ARM64 device, use `python tools/moi.py run --serial DEVICE_ID`. Substitute the ID printed by `doctor`. The command replaces an installed moi sample signed with the same debug key.
+The default build creates `build/moi-arm64-v8a.apk`. The emulator build creates `build/moi-x86_64.apk`. Both require Android 8.0 or later. To install and launch on a connected ARM64 device, use `./moi.ps1 run -Serial DEVICE_ID`. Substitute the ID printed by `doctor`. The command replaces an installed moi sample signed with the same debug key.
 
 The Windows build also creates `build/moi-windows-x64.zip`. Extract the bundle and run `moi.exe` with its DLLs and boot files in the same folder. Tap the mascot twice, open **Motion**, then return to **Hello**. The tap count should still be two.
 
 To start your own app, generate a Scheme entry file. The generator leaves any existing file intact.
 
 ```powershell
-python tools/moi.py new examples/counter.ss
-python tools/moi.py run examples/counter.ss --target windows
-python tools/moi.py build examples/counter.ss
+./moi.ps1 new examples/counter.ss
+./moi.ps1 run examples/counter.ss -Target windows
+./moi.ps1 build examples/counter.ss
 ```
 
-Each build replaces the output for that target. Omit the filename to build the original demo again. All examples share the same app ID. Use the Python entry point to refresh Scheme assets before packaging.
+Each build replaces the output for that target. Omit the filename to build the original demo again. All examples share the same app ID. Use the CLI to refresh Scheme assets before packaging.
 
 ## How it works
 
-1. [tools/moi.py](tools/moi.py) builds Windows Chez, then uses its cross-compiler patch for Android. [Chez whole-program compilation](https://cisco.github.io/ChezScheme/csug/system.html) links the [moi libraries](scheme/moi.sls), the selected app and its local libraries into a target-specific `app.boot`. The compiler stays on the host.
+1. [tools/moi.ps1](tools/moi.ps1) builds Windows Chez, then uses its cross-compiler patch for Android. [Chez whole-program compilation](https://cisco.github.io/ChezScheme/csug/system.html) links the [moi libraries](scheme/moi.sls), the selected app and its local libraries into a target-specific `app.boot`. The compiler stays on the host.
 2. [native/main.c](native/main.c) registers C functions and loads `petite.boot` and `app.boot` from the APK or from the executable directory. [CMake](native/CMakeLists.txt) builds the Android kernel from the matching Chez source. The Windows host links the Chez DLL.
 3. [The demo model](examples/demo/model.sls) handles input, timers and device readings. `(moi:run initial update view)` redraws the view when the model changes. Touch and mouse events use logical coordinates on a 360 × 640 canvas. The small built-in SDL font is for ASCII prototypes.
 4. [native/platform.c](native/platform.c) provides power and sensor readings. [Android services](native/android/services.c) use JNI to post haptic feedback to [MoiActivity](android/app/src/main/java/org/moi/scheme/MoiActivity.java). The [Windows adapter](native/windows/services.c) leaves haptics and Android permissions unavailable. Lifecycle callbacks record transitions without calling Scheme from a foreign thread.

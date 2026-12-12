@@ -27,7 +27,7 @@ New-Item $out -ItemType Directory -Force | Out-Null
 $signer = $null
 foreach ($abi in 'arm64-v8a','x86_64') {
     # Refresh the Scheme assets for this ABI before packaging either variant.
-    python tools/moi.py build --target $abi
+    pwsh -NoProfile -File tools/moi.ps1 build -Target $abi
     if ($LASTEXITCODE) { throw "Development build failed for $abi" }
     $debug = Get-MoiSigner "build/moi-$abi.apk" $true
     if (!$signer) { $signer = $debug }
