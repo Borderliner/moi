@@ -83,4 +83,6 @@ The optional emulator helper reuses the AVDs in the SDK directory or installs th
 
 The tests write screenshots and startup logs to `build/checks/<target>/`.
 
+See [Android performance checks](docs/performance.md) to compare cold launches, memory and APK size across builds.
+
 These are debug builds for development. Third-party notices ship in the APK assets and Windows ZIP.
