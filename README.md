@@ -2,7 +2,7 @@
 
 The [pixel robot](examples/hello.ss) is the moi mascot. Download the [SVG logo](assets/moi.svg), [PNG logo](assets/moi.png) or [Windows icon](assets/moi.ico).
 
-[Release notes for 0.1.2](CHANGELOG.md)
+[Release notes for 0.1.3](CHANGELOG.md)
 
 Write a small graphical app in Chez Scheme and run the same source on Android or Windows x64. The [demo](examples/hello.ss) displays a greeting, counts taps, asks Android for haptic feedback and plots the accelerometer's three axes. The battery indicator and motion view handle unavailable hardware.
 
