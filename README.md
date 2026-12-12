@@ -129,6 +129,8 @@ The [Stability workflow](.github/workflows/stability.yml) runs the Windows tests
 
 Run `pwsh -NoProfile -File tests/projects.ps1` to generate a sample project, run its tests, check existing-file protection and verify its title and package metadata. It builds a Windows bundle and an x86-64 APK in the usual output locations.
 
+Use `pwsh -File tests/themes.ps1` for Windows pixel checks of the three palettes, nested themes and opaque fallback. Starting with the installed demo on Hello in Night mode, run `pwsh -File tests/theme-demo.ps1 -Serial emulator-5582` with PowerShell 7.4 or newer to cycle all three presets and check focus, the tap count and the rendered background on a dedicated Android emulator.
+
 Use `pwsh -File tests/animation.ps1` on Windows or append `-Serial emulator-5582` for the Android 11 test emulator. The app checks that painted values and geometry agree, only model changes rebuild the view, and enabling reduced motion snaps to the destination.
 
 Use `pwsh -File tests/access.ps1` for Windows accessibility and keyboard checks. Use `pwsh -File tests/ui-android.ps1 -Serial emulator-5582 -ExpectKeyboard` for the Android 11 form test. See the [UI guide](docs/ui.md#accessibility) for the controls each bridge exposes and the limits of these checks.
