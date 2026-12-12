@@ -1,13 +1,13 @@
-(define count 0)
+(import (chezscheme) (prefix (moi) moi:))
 
-(define (draw time)
-  (clear #x111b25)
-  (center 281 2 #x9bf1c9 "Hello, moi!")
-  (center 340 2 #xeff8f6 (format "Taps  ~a" count))
-  1.0)
+(define (update count event)
+  (case (car event)
+    [(tap) (+ count 1)]
+    [else count]))
 
-(define (tap x y)
-  (set! count (+ count 1))
-  (haptic))
+(define (view count)
+  (moi:clear #x111b25)
+  (moi:center 281 2 #x9bf1c9 "Hello, moi!")
+  (moi:center 340 2 #xeff8f6 (format "Taps  ~a" count)))
 
-(run-app draw tap)
+(moi:run 0 update view)
