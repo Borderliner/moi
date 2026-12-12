@@ -1,36 +1,145 @@
 (library (moi private loop)
-  (export run-app)
-  (import (chezscheme) (moi private native) (moi private permissions))
+  (export run run-app failure? failure-phase failure-event failure-condition)
+  (import (chezscheme) (moi private native) (moi private permissions)
+          (moi private timers))
 
+  (define-record-type failure (fields phase event condition))
+
+  (define (report issue)
+    (log-line
+      (format "Unhandled Scheme error: ~a [~a ~s]"
+        (with-output-to-string (lambda () (display-condition (failure-condition issue))))
+        (failure-phase issue) (failure-event issue))))
+
+  (define (smoke-check)
+    (let ([probe (map (lambda (x) (* x 7)) '(4 5 6))])
+      (log-line (format "before GC: ~a" (car (reverse probe))))
+      (collect)
+      (log-line (format "after GC: ~a" (car (reverse probe))))))
+
+  ;; Each invocation owns its model, queue and timers. Effects may enqueue
+  ;; messages, but only the SDL thread enters update and view.
+  (define (drive args initial update view on-error legacy?)
+    (define model initial)
+    (define dirty? #t)
+    (define phase 'start)
+    (define current '(start))
+    (define front '())
+    (define back '())
+    (define alarms '())
+    (define now 0.0)
+    (define previous #f)
+    (define redraw +inf.0)
+    (define paused? #f)
+    (define stopped? #f)
+
+    (define (send! message)
+      (unless (and (list? message) (pair? message) (symbol? (car message))
+                   (not (memq (car message) '(start stop pause resume tap timer))))
+        (error 'dispatch "expected a nonempty list with an application event tag" message))
+      (unless stopped? (set! back (cons message back))))
+
+    (define (apply-effect effect)
+      (cond [(timer? effect) (set! alarms (schedule alarms now effect))]
+            [(procedure? effect) (effect send!)]
+            [else (error 'with-effects "expected a timer command or procedure" effect)]))
+
+    (define (commit! next)
+      (unless (eq? model next) (set! dirty? #t))
+      (set! model next))
+
+    (define (handle event)
+      (set! current event)
+      (set! phase 'update)
+      (call-with-values (lambda () (update model event))
+        (case-lambda
+          [(next) (commit! next)]
+          [(next effects)
+           (commit! next)
+           (set! phase 'effect)
+           (for-each apply-effect effects)])))
+
+    ;; Bound each batch so a self-dispatching app cannot starve quit or input.
+    (define (drain)
+      (let loop ([budget 64])
+        (unless (zero? budget)
+          (when (null? front) (set! front (reverse back)) (set! back '()))
+          (unless (null? front)
+            (let ([event (car front)])
+              (set! front (cdr front))
+              (handle event)
+              (loop (- budget 1)))))))
+
+    (define (tick)
+      (let-values ([(event remaining) (pop-due alarms now)])
+        (when event
+          (set! alarms remaining)
+          (handle event)
+          (tick))))
+
+    (define (frame code)
+      (let ([time (seconds)])
+        (when previous (set! now (+ now (max 0 (- time previous)))))
+        (set! previous time)
+        (set! phase 'permission)
+        (when (and (deliver-permission) legacy?) (set! dirty? #t))
+        (when (= code 2)
+          (let ([x (pointer-x)] [y (pointer-y)])
+            (when (and (<= 0 x 359) (<= 0 y 639))
+              (handle (list 'tap x y)))))
+        (tick)
+        (drain)
+        (cond
+          [(or dirty? (= code 5) (and legacy? (or (= code 2) (>= now redraw))))
+           (set! phase 'view)
+           (if legacy?
+               (set! redraw (+ now (view time)))
+               (view model))
+           (set! phase 'present)
+           (present)
+           (set! dirty? #f)]
+          [(and (null? front) (null? back))
+           (let ([wait (- (min redraw (next-deadline alarms)) now)])
+             (delay-ms (exact (ceiling (min 12.0 (* 1000 wait))))))])))
+
+    (guard (condition
+            [else
+             (set! stopped? #t)
+             (close-sensor)
+             (let ([issue (make-failure phase current condition)])
+               (report issue)
+               (when on-error
+                 (guard (e [else (report (make-failure 'on-error current e))])
+                   (on-error issue))))
+             1])
+      (when (member "--smoke" args) (smoke-check))
+      (handle '(start))
+      (let loop ()
+        (set! phase 'poll)
+        (let ([code (poll)])
+          (case code
+            [(1) (set! stopped? #t) (handle '(stop))
+                 (close-sensor) (log-line "stopped") 0]
+            [(3) (set! paused? #t) (set! previous #f)
+                 (handle '(pause)) (close-sensor) (log-line "paused") (loop)]
+            [else
+             (when (= code 4)
+               (set! paused? #f) (set! dirty? #t)
+               (handle '(resume)) (log-line "resumed"))
+             (if (or paused? (zero? (active)))
+                 (begin (set! previous #f) (delay-ms 50))
+                 (frame code))
+             (loop)])))))
+
+  (define run
+    (case-lambda
+      [(initial update view) (run initial update view #f)]
+      [(initial update view on-error)
+       (scheme-start (lambda args (drive args initial update view on-error #f)))]))
+
+  ;; Compatibility adapter for 0.1 applications that return a redraw interval.
   (define (run-app draw tap)
-    (scheme-start
-      (lambda args
-        (guard (condition
-                [else (log-line (format "Unhandled Scheme error: ~a"
-                                       (with-output-to-string
-                                         (lambda () (display-condition condition)))))
-                      1])
-          (when (member "--smoke" args)
-            (let ([probe (map (lambda (x) (* x 7)) '(4 5 6))])
-              (log-line (format "before GC: ~a" (car (reverse probe))))
-              (collect)
-              (log-line (format "after GC: ~a" (car (reverse probe))))))
-          (let loop ([deadline 0.0])
-            (let ([event (poll)])
-              (case event
-                [(1) (close-sensor) (log-line "stopped") 0]
-                [(3) (close-sensor) (log-line "paused") (loop 0.0)]
-                [else
-                 (when (= event 4) (log-line "resumed"))
-                 (deliver-permission)
-                 (cond [(zero? (active)) (delay-ms 50) (loop 0.0)]
-                       [else
-                        (when (= event 2)
-                          (let ([x (pointer-x)] [y (pointer-y)])
-                            (when (and (<= 0 x 359) (<= 0 y 639)) (tap x y))))
-                        (let ([now (seconds)])
-                          (if (or (> event 0) (>= now deadline))
-                              (let ([interval (draw now)])
-                                (present)
-                                (loop (+ now interval)))
-                              (begin (delay-ms 12) (loop deadline))))])]))))))))
+    (define (update model event)
+      (when (eq? (car event) 'tap) (apply tap (cdr event)))
+      model)
+    (scheme-start (lambda args (drive args #f update draw #f #t)))))

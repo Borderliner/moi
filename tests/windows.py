@@ -65,5 +65,7 @@ with tempfile.TemporaryDirectory(dir=dest) as work:
     assert example.read_bytes().replace(b"\r\n", b"\n") == (root / "examples/minimal.ss").read_bytes().replace(b"\r\n", b"\n")
     smoke(Path(work))
     diagnostics(Path(work))
-subprocess.run([chez, "--libdirs", "tests/mocks;scheme", "--script", "tests/services.ss"], check=True, cwd=root)
+for suite in ("services", "runtime"):
+    subprocess.run([chez, "--libdirs", "tests/mocks;scheme", "--script", f"tests/{suite}.ss"],
+                   check=True, cwd=root)
 print("PASS", dest)

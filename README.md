@@ -57,6 +57,8 @@ Start a program with `(import (chezscheme) (prefix (moi) moi:))`. The prefix is 
 
 Scripts without an initial import use the 0.1 names in a local scope. To migrate, add the imports and qualify the calls.
 
+See [State, events and effects](docs/runtime.md) for the reactive API, lifecycle, timers and error handling.
+
 ## Versioning
 
 moi follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html), beginning with `0.1.0`. The `v` in Git tags such as `v0.1.0` is a tag prefix.
@@ -65,6 +67,7 @@ The public interface covers the documented commands and options in this README a
 
 | Procedures | Contract |
 | --- | --- |
+| `(run initial update view [on-error])` | Own an app model and render on change. See the [runtime contract](docs/runtime.md) for events, effects, timers and failure records. |
 | `(run-app draw tap)` | Calls `(draw elapsed-seconds)` for a frame and `(tap x y)` for input. Drawing returns the redraw interval in seconds. |
 | `(clear rgb)`, `(rect x y width height rgb)` | Clear or fill a rectangle on the 360 × 640 canvas using a packed RGB integer. |
 | `(text x y scale rgb label)`, `(center y scale rgb label)` | Draw ASCII text at a position or centered horizontally. |

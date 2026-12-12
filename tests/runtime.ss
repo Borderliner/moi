@@ -1,0 +1,85 @@
+(import (chezscheme) (prefix (moi) moi:) (moi private timers)
+        (only (moi private native) mock!))
+
+;; Equal deadlines preserve insertion order. Late ticks coalesce and still
+;; carry the full elapsed time. Replacement and cancellation share a key.
+(let* ([alarms (schedule '() 0 (every 'motion 1/10))]
+       [alarms (schedule alarms 0 (after 'reset 1/10))])
+  (let-values ([(event rest) (pop-due alarms 7/20)])
+    (assert (equal? event '(timer motion 7/20)))
+    (let-values ([(event rest) (pop-due rest 7/20)])
+      (assert (equal? event '(timer reset 7/20)))
+      (assert (= (next-deadline rest) 2/5))
+      (let ([new (schedule rest 1 (after 'motion 2))])
+        (assert (= (next-deadline new) 3))
+        (assert (null? (schedule new 1 (cancel 'motion))))))))
+(for-each
+  (lambda (n) (assert (guard (e [else #t]) (every 'bad n) #f)))
+  '(0 -1 +inf.0 +nan.0 0.0001))
+
+(define clock 0)
+(define events '())
+(define views '())
+(define closed 0)
+(define frames 0)
+(define messages '())
+(define input '())
+(define (record! message) (set! messages (cons message messages)))
+(mock! 'poll
+  (lambda ()
+    (let ([step (car input)])
+      (set! input (cdr input))
+      (set! clock (car step))
+      (cadr step))))
+(mock! 'seconds (lambda () clock))
+(mock! 'active (lambda () 1))
+(mock! 'pointer-x (lambda () 15))
+(mock! 'pointer-y (lambda () 32))
+(mock! 'log-line record!)
+(mock! 'delay-ms (lambda (n) (assert (<= 0 n 50))))
+(mock! 'close-sensor (lambda () (set! closed (+ closed 1))))
+(mock! 'present (lambda () (set! frames (+ frames 1))))
+
+(define (update model event)
+  (set! events (cons event events))
+  (case (car event)
+    [(start) (moi:with-effects model (moi:every 'clock 1.0))]
+    [(tap) (moi:with-effects (+ model 1)
+             (lambda (send!)
+               (send! '(a)) (send! '(b))
+               (assert (eq? (caar events) 'tap))))]
+    [(a) (moi:with-effects (+ model 1) (moi:dispatch '(c)))]
+    [(b c timer) (+ model 1)]
+    [else model]))
+(set! input '((0 0) (0.25 0) (0.5 2) (0.5 3) (20 2) (40 4)
+              (40.5 0) (40.75 5) (40.8 1)))
+(moi:run 0 update (lambda (model) (set! views (cons model views))))
+(assert (zero? ((scheme-start))))
+(assert (equal? (reverse events)
+                '((start) (tap 15 32) (a) (b) (c) (pause) (resume)
+                  (timer clock 1.0) (stop))))
+(assert (equal? (reverse views) '(0 4 4 5 5)))
+(assert (= frames 5))
+(assert (= closed 2))
+
+;; Failures report the phase, originating event and original condition.
+(for-each
+  (lambda (phase)
+    (define issue #f)
+    (define before closed)
+    (define (fail at) (when (eq? at phase) (error 'fixture "test failure")))
+    (set! input '((0 0) (1 1)))
+    (moi:run #f
+      (lambda (model event)
+        (fail 'update)
+        (moi:with-effects model (lambda (send!) (fail 'effect))))
+      (lambda (model) (fail 'view))
+      (lambda (failure) (set! issue failure)))
+    (assert (= 1 ((scheme-start))))
+    (assert (= closed (+ 1 before)))
+    (assert (moi:failure? issue))
+    (assert (eq? (moi:failure-phase issue) phase))
+    (assert (equal? (moi:failure-event issue) '(start)))
+    (assert (condition? (moi:failure-condition issue))))
+  '(update effect view))
+(display "PASS model, event order, timers, lifecycle, redraws and callback errors\n")

@@ -9,8 +9,10 @@
           [else (set! permission-handler callback)]))
 
   (define (deliver-permission)
-    (when permission-handler
-      (let ([result (permission-result)] [callback permission-handler])
-        (unless (zero? result)
-          (set! permission-handler #f)
-          (callback (if (positive? result) 'granted 'denied)))))))
+    (and permission-handler
+         (let ([result (permission-result)] [callback permission-handler])
+           (and (not (zero? result))
+                (begin
+                  (set! permission-handler #f)
+                  (callback (if (positive? result) 'granted 'denied))
+                  #t))))))
