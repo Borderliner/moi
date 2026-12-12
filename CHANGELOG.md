@@ -1,5 +1,20 @@
 # Release notes
 
+## 0.3.0 · 13 December 2026
+
+### Rendering and layout
+
+- [`(moi layout)`](docs/layout.md) adds constrained rows, columns, stacks and alignment. Sibling keys carry identity across reorders. One set of rectangles supports painting, hit testing and interpolation.
+- [`(moi canvas)`](docs/canvas.md) adds a density-aware viewport, safe bounds, SDL renderer capability queries, scoped clipping, affine transforms and opacity. Shapes include rounded rectangles, filled polygons and horizontal or vertical gradients.
+- Draw and measure Unicode labels with DirectWrite on Windows and StaticLayout on Android. Use the system font or a bundled font. PNGs and labels share a bounded texture cache.
+- Directory projects package files under `assets/` on Windows and Android. The demo and generated projects use the responsive canvas.
+
+### Upgrading from 0.2.0
+
+Existing drawing calls and the default 360 × 640 canvas remain available. Opt in with `(c:responsive!)` before `moi:run` after importing `(prefix (moi canvas) c:)`. Check the contents of any existing project `assets/` directory before distribution. The builder will now include those files. Keep the Windows bundle's `content/` folder beside the executable.
+
+The Android demo keeps `org.moi.scheme` and the same development signing key. Version code 6 upgrades version code 5. The download APKs have debugging disabled. These demo builds are for testing, and publishing your own app requires your own signing key.
+
 ## 0.2.0 · 13 December 2026
 
 ### Core framework
