@@ -6,6 +6,7 @@
 #include "platform.h"
 #include "canvas.h"
 #include "media.h"
+#include "ui.h"
 #ifdef _WIN32
 #include "moi-title.h"
 #else
@@ -84,7 +85,10 @@ static void moi_present(void) {
 // same logical viewport as mouse clicks and ignore SDL's synthetic clicks.
 static int moi_next(void) {
     if (SDL_GetAtomicInt(&stopping)) return 1;
-    if (handled != SDL_GetAtomicInt(&transitions)) return (++handled & 1) ? 3 : 4;
+    if (handled != SDL_GetAtomicInt(&transitions)) {
+        if (++handled & 1) { moi_ui_suspend(); return 3; }
+        return 4;
+    }
     if (smoke) {
         if (frames >= 3) return 1;
         if (frames > 0) {
@@ -95,6 +99,9 @@ static int moi_next(void) {
     }
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
+        int input = moi_ui_event(&e);
+        if (input > 0) return input;
+        if (!input) continue;
         switch (e.type) {
         case SDL_EVENT_QUIT: return 1;
         case SDL_EVENT_KEY_DOWN:
@@ -138,6 +145,7 @@ static int moi_next(void) {
 static void register_api(void) {
     moi_canvas_register();
     moi_media_register();
+    moi_ui_register();
 #define BIND(name) Sforeign_symbol(#name, (void *)name)
     BIND(moi_log); BIND(moi_clear); BIND(moi_rect); BIND(moi_text); BIND(moi_present);
     BIND(moi_x); BIND(moi_y); BIND(moi_next); BIND(moi_seconds); BIND(moi_delay);
@@ -225,11 +233,13 @@ int main(int argc, char **argv) {
         && SDL_SetRenderLogicalPresentation(renderer, 360, 640, SDL_LOGICAL_PRESENTATION_LETTERBOX)) {
         moi_canvas_init(window, renderer);
         moi_media_init(renderer);
+        moi_ui_init(window, renderer);
         SDL_SetRenderVSync(renderer, 1);
         status = run_chez();
     } else SDL_Log("SDL display failed: %s", SDL_GetError());
     SDL_RemoveEventWatch(lifecycle, NULL);
     moi_sensor_close();
+    moi_ui_destroy();
     moi_media_clear();
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);

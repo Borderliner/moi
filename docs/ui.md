@@ -35,3 +35,13 @@ Use `(ui:make-tree)` for a new independent tree and `(ui:reconcile! tree (view m
 Wrap an element in `(ui:gestures handler element)` to receive gesture data. Return an application event or `#f`. A movement of more than eight logical units starts a drag. The original element keeps capture outside its bounds. The handler receives `(drag x y dx dy)` and `(drag-end x y dx dy)` with total displacement. A release after at least half a second produces `(long-press x y)`. A short tap on a custom canvas produces `(tap x y)`. Buttons and checkboxes use their regular activation message for taps. Native cancellation sends `(cancel)`. Removing a captured element drops the capture.
 
 In tests, `(ui:input! tree event)` returns a message or `#f`. Pass `(down x y time)`, `(move x y time)`, `(up x y time)` with seconds, `(hover x y)`, `(cancel)`, `(key tab)`, `(key backtab)`, `(text "…")`, `(compose "…")`, `(focus id)` or `(activate id)`. Inspect `focused`, `hovered`, `pressed`, `composition` and `cursor` on the same tree. Reconcile again after applying a message to the model.
+
+## Running a view
+
+Import `(prefix (moi ui) ui:)` and use `(ui:run initial update view)`. An optional fourth procedure receives the same failure record as `moi:run`. Input processing can report the phase `input`. The [form example](../examples/form.ss) runs with `./moi.ps1 run examples/form.ss -Target windows`. The UI uses the responsive canvas and fits the root into the safe area.
+
+A new model builds a new description. Resizing reuses the description and recalculates bounds. Changes to focus, hover, pressed state and composition repaint the current tree. Use immutable models and return the same object for an unchanged model. One primary pointer is captured at a time. Pausing cancels capture, closes the software keyboard and preserves valid focus for resume. The original `moi:run` still receives a tap on pointer down.
+
+## Styling
+
+`(ui:paint painter element)` replaces the element's drawing while keeping layout, interaction and semantics. The procedure takes the tree and arranged node. Call `(ui:default-paint tree node)` to retain the built-in appearance. `(ui:canvas key painter)` adds a decorative drawing with no control role. Use a button with custom paint for an interactive illustration. Painters draw with absolute [canvas coordinates](canvas.md), clipped to the node bounds. Children paint after their parent. Disabled controls draw at half opacity. Provide a visible focus indicator and pressed state in custom control painters.

@@ -1,0 +1,147 @@
+#include "ui.h"
+#include <scheme.h>
+
+static SDL_Window *window;
+static SDL_Renderer *renderer;
+static bool enabled;
+static enum { NONE, MOUSE, FINGER } capture;
+static SDL_FingerID finger;
+static SDL_TouchID touch;
+static const char *kind;
+static char *text;
+static float px, py;
+
+void moi_ui_init(SDL_Window *win, SDL_Renderer *ren) {
+    window = win;
+    renderer = ren;
+    enabled = false;
+    capture = NONE;
+}
+
+void moi_ui_suspend(void) {
+    capture = NONE;
+    if (enabled && SDL_TextInputActive(window)) SDL_StopTextInput(window);
+}
+
+void moi_ui_destroy(void) {
+    moi_ui_suspend();
+    SDL_free(text);
+    text = NULL;
+}
+
+static void moi_ui_enable(void) { enabled = true; }
+static const char *moi_ui_kind(void) { return kind; }
+static const char *moi_ui_text(void) { return text ? text : ""; }
+static double moi_ui_x(void) { return px; }
+static double moi_ui_y(void) { return py; }
+
+static void moi_ui_keyboard(double x, double y, double w, double h, double caret) {
+    if (w <= 0 || h <= 0) {
+        if (SDL_TextInputActive(window)) SDL_StopTextInput(window);
+        return;
+    }
+    float left, top, right, bottom;
+    if (!SDL_RenderCoordinatesToWindow(renderer, (float)x, (float)y, &left, &top) ||
+        !SDL_RenderCoordinatesToWindow(renderer, (float)(x+w), (float)(y+h), &right, &bottom)) return;
+    SDL_Rect area = {(int)left, (int)top, (int)(right-left), (int)(bottom-top)};
+    SDL_SetTextInputArea(window, &area, (int)(SDL_clamp(caret/w, 0., 1.) * area.w));
+    if (!SDL_TextInputActive(window)) SDL_StartTextInput(window);
+}
+
+static int emit(const char *event) {
+    kind = event;
+    return 6;
+}
+
+static int key(const SDL_KeyboardEvent *e) {
+    if (e->repeat && e->key != SDLK_BACKSPACE && e->key != SDLK_DELETE &&
+        e->key != SDLK_LEFT && e->key != SDLK_RIGHT) return 0;
+    switch (e->key) {
+    case SDLK_TAB: return emit((e->mod & SDL_KMOD_SHIFT) ? "backtab" : "tab");
+    case SDLK_RETURN: case SDLK_KP_ENTER: return emit("enter");
+    case SDLK_SPACE: return emit("space");
+    case SDLK_BACKSPACE: return emit("backspace");
+    case SDLK_DELETE: return emit("delete");
+    case SDLK_LEFT: return emit("left");
+    case SDLK_RIGHT: return emit("right");
+    case SDLK_HOME: return emit("home");
+    case SDLK_END: return emit("end");
+    case SDLK_ESCAPE: case SDLK_AC_BACK:
+        return SDL_TextInputActive(window) ? emit("escape") : 1;
+    default: return 0; // Printable characters arrive through SDL_EVENT_TEXT_INPUT.
+    }
+}
+
+// Code 6 is consumed only by the UI hook. -1 leaves common window events
+// and the original canvas application's press-to-tap path to main.c.
+int moi_ui_event(SDL_Event *event) {
+    if (!enabled) return -1;
+    switch (event->type) {
+    case SDL_EVENT_WINDOW_FOCUS_LOST:
+        capture = NONE;
+        return emit("blur");
+    case SDL_EVENT_WINDOW_MOUSE_LEAVE:
+        px = py = -1;
+        return emit("hover");
+    case SDL_EVENT_KEY_DOWN:
+        return key(&event->key);
+    case SDL_EVENT_TEXT_INPUT:
+    case SDL_EVENT_TEXT_EDITING: {
+        bool editing = event->type == SDL_EVENT_TEXT_EDITING;
+        const char *value = editing ? event->edit.text : event->text.text;
+        SDL_free(text);
+        text = SDL_strdup(value ? value : "");
+        return emit(editing ? "compose" : "text");
+    }
+    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+    case SDL_EVENT_MOUSE_BUTTON_UP: {
+        bool down = event->type == SDL_EVENT_MOUSE_BUTTON_DOWN;
+        if (event->button.which == SDL_TOUCH_MOUSEID || event->button.button != SDL_BUTTON_LEFT ||
+            capture != (down ? NONE : MOUSE)) return 0;
+        if (!SDL_ConvertEventToRenderCoordinates(renderer, event)) return 0;
+        px = event->button.x;
+        py = event->button.y;
+        capture = down ? MOUSE : NONE;
+        return emit(down ? "down" : "up");
+    }
+    case SDL_EVENT_MOUSE_MOTION:
+        if (event->motion.which == SDL_TOUCH_MOUSEID || capture == FINGER ||
+            !SDL_ConvertEventToRenderCoordinates(renderer, event)) return 0;
+        px = event->motion.x;
+        py = event->motion.y;
+        return emit(capture == MOUSE ? "move" : "hover");
+    case SDL_EVENT_FINGER_DOWN:
+    case SDL_EVENT_FINGER_UP:
+    case SDL_EVENT_FINGER_CANCELED:
+    case SDL_EVENT_FINGER_MOTION: {
+        SDL_TouchFingerEvent *f = &event->tfinger;
+        bool down = event->type == SDL_EVENT_FINGER_DOWN;
+        if (f->touchID == SDL_MOUSE_TOUCHID || (down ? capture != NONE :
+            capture != FINGER || finger != f->fingerID || touch != f->touchID)) return 0;
+        if (event->type == SDL_EVENT_FINGER_CANCELED) {
+            capture = NONE;
+            return emit("cancel");
+        }
+        int w, h;
+        if (!SDL_GetWindowSize(window, &w, &h) ||
+            !SDL_RenderCoordinatesFromWindow(renderer, f->x*w, f->y*h, &px, &py)) return 0;
+        if (down) {
+            capture = FINGER;
+            finger = f->fingerID;
+            touch = f->touchID;
+            return emit("down");
+        }
+        if (event->type == SDL_EVENT_FINGER_MOTION) return emit("move");
+        capture = NONE;
+        return emit("up");
+    }
+    default: return -1;
+    }
+}
+
+void moi_ui_register(void) {
+#define BIND(name) Sforeign_symbol(#name, (void *)name)
+    BIND(moi_ui_enable); BIND(moi_ui_kind); BIND(moi_ui_text);
+    BIND(moi_ui_x); BIND(moi_ui_y); BIND(moi_ui_keyboard);
+#undef BIND
+}

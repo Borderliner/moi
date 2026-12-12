@@ -1,5 +1,5 @@
 (library (moi private loop)
-  (export run run-app failure? failure-phase failure-event failure-condition)
+  (export run run-app run-ui failure? failure-phase failure-event failure-condition)
   (import (chezscheme) (moi private native) (moi private permissions)
           (moi private timers))
 
@@ -19,7 +19,7 @@
 
   ;; Each invocation owns its model, queue and timers. Effects may enqueue
   ;; messages, but only the SDL thread enters update and view.
-  (define (drive args initial update view on-error legacy?)
+  (define (drive args initial update view on-error legacy? input)
     (define model initial)
     (define dirty? #t)
     (define phase 'start)
@@ -77,15 +77,20 @@
           (handle event)
           (tick))))
 
+    (define (route code)
+      (set! phase 'input)
+      (let-values ([(changed? event) (input code now)])
+        (when changed? (set! dirty? #t))
+        (when event (handle event))))
+
     (define (frame code)
       (let ([time (seconds)])
         (when previous (set! now (+ now (max 0 (- time previous)))))
         (set! previous time)
         (set! phase 'permission)
         (when (and (deliver-permission) legacy?) (set! dirty? #t))
-        (when (= code 2)
-          ;; Native input is clipped against the current logical viewport.
-          (handle (list 'tap (pointer-x) (pointer-y))))
+        (cond [(and input (memv code '(2 6))) (route code)]
+              [(= code 2) (handle (list 'tap (pointer-x) (pointer-y)))])
         (tick)
         (drain)
         (cond
@@ -120,6 +125,7 @@
             [(1) (set! stopped? #t) (handle '(stop))
                  (close-sensor) (log-line "stopped") 0]
             [(3) (set! paused? #t) (set! previous #f)
+                 (when input (route code))
                  (handle '(pause)) (close-sensor) (log-line "paused") (loop)]
             [else
              (when (= code 4)
@@ -130,15 +136,18 @@
                  (frame code))
              (loop)])))))
 
+  (define (run-ui initial update view on-error input)
+    (scheme-start (lambda args (drive args initial update view on-error #f input))))
+
   (define run
     (case-lambda
       [(initial update view) (run initial update view #f)]
       [(initial update view on-error)
-       (scheme-start (lambda args (drive args initial update view on-error #f)))]))
+       (scheme-start (lambda args (drive args initial update view on-error #f #f)))]))
 
   ;; Compatibility adapter for 0.1 applications that return a redraw interval.
   (define (run-app draw tap)
     (define (update model event)
       (when (eq? (car event) 'tap) (apply tap (cdr event)))
       model)
-    (scheme-start (lambda args (drive args #f update draw #f #t)))))
+    (scheme-start (lambda args (drive args #f update draw #f #t #f)))))

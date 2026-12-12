@@ -1,5 +1,5 @@
 (import (chezscheme) (prefix (moi) moi:) (moi private timers)
-        (only (moi private native) mock!))
+        (only (moi private native) mock!) (only (moi private loop) run-ui))
 
 ;; Equal deadlines preserve insertion order. Late ticks coalesce and still
 ;; carry the full elapsed time. Replacement and cancellation share a key.
@@ -83,3 +83,19 @@
     (assert (condition? (moi:failure-condition issue))))
   '(update effect view))
 (display "PASS model, event order, timers, lifecycle, redraws and callback errors\n")
+
+;; UI-only input can invalidate a view without replacing the app model.
+;; A regular app receives only its legacy tap events.
+(set! events '())
+(set! views '())
+(set! input '((0 0) (0.25 6) (0.5 2) (0.6 3) (4 4) (5 1)))
+(run-ui 0
+  (lambda (state event)
+    (set! events (cons event events))
+    (if (eq? (car event) 'pressed) (+ state 1) state))
+  (lambda (state) (set! views (cons state views))) #f
+  (lambda (code now) (values #t (and (= code 2) '(pressed)))))
+(assert (zero? ((scheme-start))))
+(assert (equal? (reverse events) '((start) (pressed) (pause) (resume) (stop))))
+(assert (equal? (reverse views) '(0 0 1 1)))
+(display "PASS UI invalidation and message delivery\n")
