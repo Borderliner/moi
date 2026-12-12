@@ -25,9 +25,7 @@ jobs:
         run: python tools/moi.py doctor
       - name: Test Windows bundle and Scheme services
         run: python tests/windows.py
-      - name: Build ARM64 demo
-        run: python tools/moi.py build
-      - name: Build x86-64 demo
-        run: python tools/moi.py build --target x86_64
-      - name: Verify APKs and 16 KiB alignment
+      - name: Build both ABIs and verify non-debuggable distribution APKs
+        run: pwsh -NoProfile -File tools/package-demo.ps1
+      - name: Verify development APKs and 16 KiB alignment
         run: python tests/apks.py

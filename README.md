@@ -85,4 +85,6 @@ The tests write screenshots and startup logs to `build/checks/<target>/`.
 
 See [Android performance checks](docs/performance.md) to compare cold launches, memory and APK size across builds.
 
-These are debug builds for development. Third-party notices ship in the APK assets and Windows ZIP.
+The CLI produces debuggable APKs for development. The Android demos attached to GitHub releases from 0.1.3 onward have debugging disabled. Both variants use the local Android debug key for demo upgrades. They are unsuitable for store distribution. Third-party notices ship in the APK assets and Windows ZIP.
+
+Maintainers can run `pwsh -NoProfile -File tools/package-demo.ps1` to build both variants and check their debugger flags, signing certificates and boot files. The script writes the non-debuggable demos to `build/distribution/`. Pass `--apk-dir build/distribution` to `tests/android.py` to exercise those exact APKs.

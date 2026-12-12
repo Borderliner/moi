@@ -23,6 +23,14 @@ android {
             }
         }
     }
+    buildTypes {
+        release {
+            // These are demo downloads. Keep upgrades signed by the same
+            // local key as previous demos without enabling the debugger.
+            signingConfig signingConfigs.debug
+            debuggable false
+        }
+    }
     buildFeatures { prefab true }
     sourceSets.main.assets.srcDir assetsDir
     externalNativeBuild {
