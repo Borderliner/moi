@@ -5,6 +5,7 @@
 #include <string.h>
 #include "platform.h"
 #include "canvas.h"
+#include "media.h"
 #ifdef _WIN32
 #include "moi-title.h"
 #else
@@ -120,6 +121,9 @@ static int moi_next(void) {
         }
         case SDL_EVENT_RENDER_DEVICE_RESET:
         case SDL_EVENT_RENDER_TARGETS_RESET:
+            moi_media_clear();
+            moi_canvas_resize();
+            return 5;
         case SDL_EVENT_WINDOW_EXPOSED:
         case SDL_EVENT_WINDOW_SAFE_AREA_CHANGED:
         case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
@@ -133,6 +137,7 @@ static int moi_next(void) {
 
 static void register_api(void) {
     moi_canvas_register();
+    moi_media_register();
 #define BIND(name) Sforeign_symbol(#name, (void *)name)
     BIND(moi_log); BIND(moi_clear); BIND(moi_rect); BIND(moi_text); BIND(moi_present);
     BIND(moi_x); BIND(moi_y); BIND(moi_next); BIND(moi_seconds); BIND(moi_delay);
@@ -219,11 +224,13 @@ int main(int argc, char **argv) {
     if (SDL_CreateWindowAndRenderer(MOI_TITLE, 360, 640, smoke ? SDL_WINDOW_HIDDEN : 0, &window, &renderer)
         && SDL_SetRenderLogicalPresentation(renderer, 360, 640, SDL_LOGICAL_PRESENTATION_LETTERBOX)) {
         moi_canvas_init(window, renderer);
+        moi_media_init(renderer);
         SDL_SetRenderVSync(renderer, 1);
         status = run_chez();
     } else SDL_Log("SDL display failed: %s", SDL_GetError());
     SDL_RemoveEventWatch(lifecycle, NULL);
     moi_sensor_close();
+    moi_media_clear();
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     SDL_Quit();

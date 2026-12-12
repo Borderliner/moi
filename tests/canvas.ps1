@@ -3,7 +3,11 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $work = Join-Path $root 'build/checks/canvas'
 $null = [IO.Directory]::CreateDirectory($work)
-& "$root/moi.ps1" build "$root/tests/viewport.ss" -Target windows
+[IO.File]::WriteAllText("$work/moi.json", '{"name":"Canvas","id":"org.moi.canvas"}')
+$null = [IO.Directory]::CreateDirectory("$work/assets/art")
+Copy-Item -LiteralPath "$root/assets/moi.png" -Destination "$work/assets/art/robot.png"
+Copy-Item -LiteralPath "$root/tests/viewport.ss" -Destination "$work/main.ss"
+& "$root/moi.ps1" build $work -Target windows
 if ($LASTEXITCODE) { throw 'Canvas build failed' }
 Add-Type -AssemblyName System.Drawing
 Push-Location $work
@@ -22,6 +26,7 @@ try {
         if ($frame.GetPixel(170,140) -ne $background -or $frame.GetPixel(170,100).G -lt 253) {
             throw 'Concave path or state restoration'
         }
+        if ($frame.GetPixel(88,234).G -lt 200) { throw 'PNG' }
     } finally { $frame.Dispose() }
     'PASS canvas pixels'
 } finally { Pop-Location }
