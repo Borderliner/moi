@@ -1,5 +1,20 @@
 # Release notes
 
+## 0.4.0 · 13 December 2026
+
+### Declarative UI
+
+- [`(moi ui)`](docs/ui.md) adds keyed, composable views, buttons, labels, checkboxes and single-line fields. Your update function still owns the model. Reordering siblings preserves the identity and focus of surviving controls.
+- Use touch, mouse, Tab, Shift+Tab, Enter and Space for interaction. Gesture handlers receive taps, long presses, drags and cancellations. Custom painters can replace a control's drawing while keeping its input and semantics.
+- Android exposes virtual accessibility nodes. Windows exposes Microsoft Active Accessibility children. Both can request focus and activation. The Android UI accommodates the reported software keyboard area.
+- [`(moi ui tree)`](scheme/moi/ui/tree.sls) runs without SDL for headless tests. The generated counter and mascot demo use declarative views. Try the [editable form](examples/form.ss) with `./moi.ps1 run examples/form.ss -Target windows`.
+
+### Upgrading from 0.3.0
+
+Existing `moi:run`, canvas and layout programs remain supported. To adopt the UI, import `(prefix (moi ui) ui:)`, return an element from the view and use `ui:run`. Buttons activate on release. The original drawing API still reports taps on press. The new directory starter uses application messages for Add one and Reset. Single-file starters keep the canvas example.
+
+Fields provide basic single-line editing and composition. Selection, full grapheme navigation and assistive text editing are future work. The native bridges expose a flat reading order. The Android demo remains `org.moi.scheme` with version code 7, debugging disabled and the existing demo signing key.
+
 ## 0.3.0 · 13 December 2026
 
 ### Rendering and layout
