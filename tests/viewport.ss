@@ -14,6 +14,10 @@
     (assert (= 137 (bytevector-u8-ref (c:asset-bytes "art/robot.png") 0)))
     (assert (guard (e [else #t]) (c:asset-bytes "../app.boot") #f))
     (c:image "art/robot.png" (l:bounds 24 170 128 128))
+    (assert (> (l:width (c:measure-text 26 "سلام دنیا")) 40))
+    (c:label 16 302 26 #x9bf1c9 "سلام دنیا")
+    (c:label 16 360 23 #xffbf72 "Chez • café — 42" "test.ttf")
+    (c:label 16 410 24 #xddddff "Moi 🤖   שלום   ffi")
     (c:rounded-rect (l:bounds 10 10 200 60) 20
                     (c:linear-gradient 'horizontal #xff0000 #x0000ff))
     (c:clip (l:bounds 15 90 60 60)

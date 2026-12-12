@@ -7,6 +7,7 @@ $null = [IO.Directory]::CreateDirectory($work)
 $null = [IO.Directory]::CreateDirectory("$work/assets/art")
 Copy-Item -LiteralPath "$root/assets/moi.png" -Destination "$work/assets/art/robot.png"
 Copy-Item -LiteralPath "$root/tests/viewport.ss" -Destination "$work/main.ss"
+Copy-Item -LiteralPath "$env:WINDIR/Fonts/arial.ttf" -Destination "$work/assets/test.ttf"
 & "$root/moi.ps1" build $work -Target windows
 if ($LASTEXITCODE) { throw 'Canvas build failed' }
 Add-Type -AssemblyName System.Drawing
@@ -27,6 +28,15 @@ try {
             throw 'Concave path or state restoration'
         }
         if ($frame.GetPixel(88,234).G -lt 200) { throw 'PNG' }
+        foreach ($y in 302,360,410) {
+            $count = 0
+            for ($i = 16; $i -lt 240; ++$i) {
+                for ($j = $y; $j -lt $y + 46; ++$j) {
+                    if ($frame.GetPixel($i,$j).G -gt 110) { ++$count }
+                }
+            }
+            if ($count -lt 100) { throw "Missing shaped text at $y" }
+        }
     } finally { $frame.Dispose() }
     'PASS canvas pixels'
 } finally { Pop-Location }

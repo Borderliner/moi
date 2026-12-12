@@ -29,3 +29,16 @@ Run `pwsh -File tests/canvas.ps1` for a Windows software-renderer pixel test.
 Put files for distribution in the project's `assets/` directory. A build copies them into `content/` beside the Windows executable or `assets/content/` inside the APK, preserving subdirectories. Keep private data outside this directory. Links are rejected. Use ordinary filenames without a leading dot. The builder checks packaged Android files against their inputs. Rebuilding replaces the target's generated content directory. Standalone scripts do not collect nearby files.
 
 Use `(c:image "art/robot.png" box)` to draw a PNG into a layout rectangle. `(c:image-size "art/robot.png")` returns a rectangle rooted at zero with the original pixel dimensions. Textures load on demand. The renderer keeps up to 64 recently used textures totaling at most 2,097,152 pixels (about 8 MiB at four bytes per pixel, excluding decoding, driver and upload overhead). A larger single image raises a Scheme error. Use `(c:asset-bytes "data/info.json")` for raw files up to 32 MiB. Names use forward slashes relative to the project assets directory. Absolute paths, empty segments and dot-prefixed segments are invalid.
+
+## Unicode labels
+
+```scheme
+(define hello "سلام دنیا")
+(define box (c:measure-text 24 hello))
+(c:label (- 180 (/ (l:width box) 2)) 48 24 #x9bf1c9 hello)
+(c:label 16 104 18 #xffffff "Custom type" "fonts/regular.ttf")
+```
+
+`label` takes the top-left position, size in logical units, RGB tint, text and optional font asset path. `measure-text` takes the size, text and the same optional font. It returns a layout rectangle at zero including the rasterizer's padding. Center with these dimensions and remeasure on display changes.
+
+Shaping and font fallback use DirectWrite on Windows and Android's StaticLayout. Metrics and available glyphs vary by device. Supply a TTF or OTF asset for a specific typeface. Use one face per file. Labels are tinted masks, including emoji. These operations target short labels. They do not provide paragraph editing or configurable wrapping. The 8192-character limit, maximum raster font size of 1024 pixels and texture budget apply. Measuring and drawing reuse the same cached mask at the current pixel scale, even when the tint or position changes.

@@ -1,0 +1,115 @@
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <dwrite_3.h>
+#include <d2d1.h>
+#include <wincodec.h>
+#include <wrl/client.h>
+#include "../text.h"
+
+using Microsoft::WRL::ComPtr;
+
+namespace {
+struct Apartment {
+    HRESULT status = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    ~Apartment() { if (SUCCEEDED(status)) CoUninitialize(); }
+};
+
+struct Wide {
+    WCHAR *value;
+    explicit Wide(const char *s)
+        : value((WCHAR *)SDL_iconv_string("UTF-16LE", "UTF-8", s, SDL_strlen(s)+1)) {}
+    ~Wide() { SDL_free(value); }
+};
+
+#define CHECK(expr) do { HRESULT hr_ = (expr); if (FAILED(hr_)) return hr_; } while (0)
+
+HRESULT rasterize(const char *utf8, const char *file, int size, SDL_Surface **result) {
+    Apartment com;
+    if (FAILED(com.status) && com.status != RPC_E_CHANGED_MODE) return com.status;
+    Wide text(utf8);
+    if (!text.value) return E_OUTOFMEMORY;
+    ComPtr<IDWriteFactory> write;
+    CHECK(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory),
+                              reinterpret_cast<IUnknown **>(write.GetAddressOf())));
+    WCHAR family[256] = L"Segoe UI";
+    ComPtr<IDWriteFontCollection1> fonts;
+    if (*file) {
+        Wide path(file);
+        if (!path.value) return E_OUTOFMEMORY;
+        ComPtr<IDWriteFactory5> factory;
+        ComPtr<IDWriteFontFile> font;
+        ComPtr<IDWriteFontSetBuilder1> builder;
+        ComPtr<IDWriteFontSet> set;
+        ComPtr<IDWriteFontFamily> first;
+        ComPtr<IDWriteLocalizedStrings> names;
+        CHECK(write.As(&factory));
+        CHECK(write->CreateFontFileReference(path.value, nullptr, &font));
+        CHECK(factory->CreateFontSetBuilder(&builder));
+        CHECK(builder->AddFontFile(font.Get()));
+        CHECK(builder->CreateFontSet(&set));
+        CHECK(factory->CreateFontCollectionFromFontSet(set.Get(), &fonts));
+        CHECK(fonts->GetFontFamily(0, &first));
+        CHECK(first->GetFamilyNames(&names));
+        CHECK(names->GetString(0, family, ARRAYSIZE(family)));
+    }
+
+    ComPtr<IDWriteTextFormat> format;
+    ComPtr<IDWriteTextLayout> layout;
+    CHECK(write->CreateTextFormat(family, fonts.Get(), DWRITE_FONT_WEIGHT_NORMAL,
+          DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, (float)size, L"", &format));
+    CHECK(format->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP));
+    // Resolve the paragraph's base direction from its first strong character.
+    for (const WCHAR *p = text.value; *p; ++p) {
+        WORD type;
+        if (!GetStringTypeW(CT_CTYPE2, p, 1, &type)) break;
+        if (type == C2_LEFTTORIGHT) break;
+        if (type == C2_RIGHTTOLEFT) {
+            CHECK(format->SetReadingDirection(DWRITE_READING_DIRECTION_RIGHT_TO_LEFT));
+            CHECK(format->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_TRAILING));
+            break;
+        }
+    }
+    CHECK(write->CreateTextLayout(text.value, (UINT32)lstrlenW(text.value),
+                                  format.Get(), 8192, 4096, &layout));
+    DWRITE_TEXT_METRICS m;
+    CHECK(layout->GetMetrics(&m));
+    if (m.widthIncludingTrailingWhitespace > 8192 || m.height > 4096) return E_INVALIDARG;
+    int pad = 1 + size / 8;
+    int w = (int)SDL_ceilf(m.widthIncludingTrailingWhitespace) + 2*pad;
+    int h = (int)SDL_ceilf(m.height) + 2*pad;
+    if (w*h > 2097152) return E_INVALIDARG;
+
+    ComPtr<IWICImagingFactory> wic;
+    ComPtr<IWICBitmap> bitmap;
+    ComPtr<ID2D1Factory> d2d;
+    ComPtr<ID2D1RenderTarget> target;
+    ComPtr<ID2D1SolidColorBrush> brush;
+    CHECK(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&wic)));
+    CHECK(wic->CreateBitmap(w, h, GUID_WICPixelFormat32bppPBGRA, WICBitmapCacheOnLoad, &bitmap));
+    CHECK(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, d2d.GetAddressOf()));
+    CHECK(d2d->CreateWicBitmapRenderTarget(bitmap.Get(), D2D1::RenderTargetProperties(
+          D2D1_RENDER_TARGET_TYPE_SOFTWARE, D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM,
+          D2D1_ALPHA_MODE_PREMULTIPLIED), 96, 96), &target));
+    CHECK(target->CreateSolidColorBrush(D2D1::ColorF(D2D1::ColorF::White), &brush));
+    target->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
+    target->BeginDraw();
+    target->Clear(D2D1::ColorF(0.f, 0.f, 0.f, 0.f));
+    target->DrawTextLayout(D2D1::Point2F((float)pad, (float)pad), layout.Get(), brush.Get());
+    CHECK(target->EndDraw());
+    *result = SDL_CreateSurface(w, h, SDL_PIXELFORMAT_ARGB8888);
+    if (!*result) return E_OUTOFMEMORY;
+    return bitmap->CopyPixels(nullptr, (*result)->pitch, (*result)->pitch*h, (BYTE *)(*result)->pixels);
+}
+} // namespace
+
+SDL_Surface *moi_render_text(const char *utf8, const char *file, int pixels) {
+    SDL_Surface *surface = nullptr;
+    HRESULT hr = rasterize(utf8, file, pixels, &surface);
+    if (FAILED(hr)) {
+        SDL_DestroySurface(surface);
+        SDL_SetError("DirectWrite text rendering failed (0x%08lx)", (unsigned long)hr);
+        return nullptr;
+    }
+    return surface;
+}

@@ -1,5 +1,11 @@
 package org.moi.scheme;
 
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Typeface;
+import android.text.Layout;
+import android.text.StaticLayout;
+import android.text.TextPaint;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.HapticFeedbackConstants;
@@ -25,6 +31,36 @@ public final class MoiActivity extends SDLActivity {
             if (Integer.valueOf(0).equals(data) && !mFullscreenModeActive) return true;
         }
         return super.sendCommand(command, data);
+    }
+
+    // Only private offscreen resources are touched by the SDL thread.
+    public int[] renderText(String text, String font, int pixels) {
+        TextPaint paint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG | TextPaint.SUBPIXEL_TEXT_FLAG);
+        paint.setColor(0xffffffff);
+        paint.setTextSize(pixels);
+        if (!font.isEmpty()) paint.setTypeface(Typeface.createFromAsset(getAssets(), font));
+        int pad = 1 + pixels / 8;
+        int line = Math.max(1, (int)Math.ceil(Layout.getDesiredWidth(text, paint)));
+        if (line > 8192) return null;
+        StaticLayout layout = StaticLayout.Builder.obtain(text, 0, text.length(), paint, line)
+                .setIncludePad(true).build();
+        if (layout.getHeight() > 4096) return null;
+        int w = line + 2 * pad;
+        int h = layout.getHeight() + 2 * pad;
+        if (w * h > 2097152) return null;
+        Bitmap image = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        try {
+            Canvas canvas = new Canvas(image);
+            canvas.translate(pad, pad);
+            layout.draw(canvas);
+            int[] data = new int[w * h + 2];
+            data[0] = w;
+            data[1] = h;
+            image.getPixels(data, 2, w, 0, 0, w, h);
+            return data;
+        } finally {
+            image.recycle();
+        }
     }
 
     // Called via JNI on SDL's thread. Android owns view access on the UI thread.

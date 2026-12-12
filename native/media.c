@@ -1,5 +1,6 @@
 #include "media.h"
 #include "geometry.h"
+#include "text.h"
 #include <scheme.h>
 
 enum { SLOTS = 64, MAX_PIXELS = 2 * 1024 * 1024 };
@@ -134,10 +135,57 @@ static int moi_image(const MoiPaint *p, const char *name, const double *box) {
                               (float)box[2], (float)box[3], 0xffffff);
 }
 
+// Cache a white coverage mask independent of tint and position. A leading
+// colon cannot occur in image keys. The font path cannot contain one either.
+static SDL_Texture *label(const char *text, const char *font, double size, double *scale) {
+    float sx, sy;
+    if (!SDL_GetRenderScale(renderer, &sx, &sy)) return NULL;
+    int px = SDL_max(1, (int)SDL_round(size * sy));
+    if (px > 1024) {
+        SDL_SetError("Font exceeds 1024 pixels");
+        return NULL;
+    }
+    *scale = px / size;
+    char *key = NULL;
+    if (SDL_asprintf(&key, ":%d:%s:%s", px, font, text) < 0) return NULL;
+    SDL_Texture *texture = lookup(key);
+    if (!texture) {
+        char *path = *font ? asset_path(font) : SDL_strdup("");
+        SDL_Surface *surface = path ? moi_render_text(text, path, px) : NULL;
+        SDL_free(path);
+        if (surface) {
+            for (int y = 0; y < surface->h; ++y) {
+                Uint32 *row = (Uint32 *)((Uint8 *)surface->pixels + y*surface->pitch);
+                for (int x = 0; x < surface->w; ++x) row[x] |= 0xffffff;
+            }
+            texture = upload(key, surface);
+        }
+    }
+    SDL_free(key);
+    return texture;
+}
+
+static int moi_measure(const char *text, const char *font, double size, double *out) {
+    double scale;
+    SDL_Texture *t = label(text, font, size, &scale);
+    if (!t) return 0;
+    out[0] = t->w / scale;
+    out[1] = t->h / scale;
+    return 1;
+}
+
+static int moi_label(const MoiPaint *p, const char *text, const char *font,
+                     double size, double x, double y, int tint) {
+    double scale;
+    SDL_Texture *t = label(text, font, size, &scale);
+    return t && moi_blit(p, t, (float)x, (float)y, (float)(t->w/scale), (float)(t->h/scale), tint);
+}
+
 void moi_media_init(SDL_Renderer *ren) { renderer = ren; }
 
 void moi_media_register(void) {
 #define BIND(name) Sforeign_symbol(#name, (void *)name)
+    BIND(moi_label); BIND(moi_measure);
     BIND(moi_asset); BIND(moi_image_size); BIND(moi_image);
 #undef BIND
 }

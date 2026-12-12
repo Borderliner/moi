@@ -2,7 +2,8 @@
   (export responsive! viewport safe-area display-scale backend accelerated? texture-limit
           translate rotate scale opacity clip
           rectangle rounded-rect linear-gradient fill-path
-          asset-bytes image image-size)
+          asset-bytes image image-size
+          label measure-text)
   (import (chezscheme) (prefix (moi layout) l:))
 
   (define enable (foreign-procedure "moi_responsive" () int))
@@ -122,4 +123,27 @@
     (measure 'image-size (lambda (out) (png-size (asset-name path) out))))
   (define (image path box)
     (check 'image (draw-image (pack-state) (asset-name path)
-                              (pack (list (l:x box) (l:y box) (l:width box) (l:height box)))))))
+                              (pack (list (l:x box) (l:y box) (l:width box) (l:height box))))))
+
+  (define text-size (foreign-procedure "moi_measure" (string string double u8*) int))
+  (define draw-label
+    (foreign-procedure "moi_label" (u8* string string double double double int) int))
+  (define (font-name font) (if font (asset-name font) ""))
+  (define (label-size size text)
+    (unless (and (real? size) (< 0 size 1025)
+                 (string? text) (<= (string-length text) 8192)
+                 (not (memv #\nul (string->list text))))
+      (error 'canvas "invalid label size or text" size))
+    (inexact size))
+  (define measure-text
+    (case-lambda
+      [(size text) (measure-text size text #f)]
+      [(size text font)
+       (measure 'measure-text
+         (lambda (out) (text-size text (font-name font) (label-size size text) out)))]))
+  (define label
+    (case-lambda
+      [(x y size color text) (label x y size color text #f)]
+      [(x y size color text font)
+       (check 'label (draw-label (pack-state) text (font-name font) (label-size size text)
+                                 (coordinate x) (coordinate y) (rgb color)))])))
