@@ -73,7 +73,7 @@ Run `python tests/windows.py` to build and unpack the Windows ZIP, capture three
 | x86-64 | `python tools/emulator.py x86_64` | `python tests/android.py emulator-5580 x86_64` |
 | ARM64 with translation | `python tools/emulator.py arm64-v8a` | `python tests/android.py emulator-5582 arm64-v8a` |
 
-The optional emulator helper reuses the AVDs in the SDK directory or installs the corresponding Android 11 image on first use. Both profiles use x86-64 hardware virtualization. The Google APIs image runs the ARM64 binary through translation.
+The optional emulator helper reuses the AVDs in the SDK directory or installs the corresponding image on first use. The profiles use x86-64 hardware virtualization. The Google APIs images run the ARM64 binary through translation. Add `--headless` to run without an emulator window.
 
 The tests write screenshots and startup logs to `build/checks/<target>/`.
 
@@ -81,4 +81,11 @@ Run `python tests/stability.py emulator-5580 x86_64 --pages 4096` on the dedicat
 
 Run `python tests/permissions.py emulator-5580` on the English Android 11 profile to test real system dialogs. The test builds a separate `org.moi.scheme.permission` APK that requests activity recognition without reading activity data. It checks interruption, denial, grant and repeat requests, then clears the disposable app's data and permission state. Android 11 can leave a system dialog open after the caller is killed. The test dismisses that prompt before relaunching the fixture.
 
-Both APKs passed signature and ZIP alignment verification, three cold launches, garbage collection, five pause/resume cycles and two taps. These emulator runs used 4 KB pages. Real ARM64 hardware, 16 KB runtime behavior, physical vibration and system permission dialogs remain unverified. These are debug builds for development. Third-party notices ship in the APK assets and Windows ZIP.
+Run `python tests/apks.py` to check the signatures, ZIP and ELF alignment, boot images and package identity of both demo APKs. Use `--apk-dir dist` for archived builds. For runtime coverage, start `python tools/emulator.py 16k` and wait for Android 15 to finish booting. Run these checks one at a time in a second terminal. The test verifies the emulator reports 16,384-byte pages before launch.
+
+```powershell
+python tests/stability.py emulator-5584 x86_64 --pages 16384
+python tests/stability.py emulator-5584 arm64-v8a --pages 16384
+```
+
+These are debug builds for development. Third-party notices ship in the APK assets and Windows ZIP.

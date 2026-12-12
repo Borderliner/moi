@@ -51,11 +51,12 @@ def recover(device, pid, folder):
     time.sleep(0.75)
     device.adb("shell", "input", "tap", "360", "555")
     device.expect(new_pid, "moi: taps: 1")
-    device.adb("shell", "input", "tap", "491", "1045")
+    # This row falls inside both Android 11's inset and Android 15's edge-to-edge tabs.
+    device.adb("shell", "input", "tap", "491", "1080")
     device.expect(new_pid, "moi: motion")
     time.sleep(0.7)
     device.capture(folder / "motion-after-restart.png")
-    device.adb("shell", "input", "tap", "209", "1045")
+    device.adb("shell", "input", "tap", "209", "1080")
     log = device.expect(new_pid, "moi: hello")
     if device.pid() != new_pid or "Unhandled Scheme error" in log:
         raise RuntimeError(log)
