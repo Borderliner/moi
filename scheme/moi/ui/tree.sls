@@ -4,8 +4,9 @@
           make-tree reconcile! nodes semantics focused hovered pressed composition cursor
           node-id node-key node-role node-name node-value node-bounds
           node-enabled? node-selected? node-painter
+          transition offset animate animated advance! animating? reduced-motion? set-reduced-motion!
           input!)
-  (import (chezscheme) (prefix (moi layout) l:))
+  (import (chezscheme) (prefix (moi layout) l:) (prefix (moi motion) m:))
 
   ;; Elements are values. Modifiers return a new description so a shared
   ;; subtree can be used in several places without sharing interaction state.
@@ -20,6 +21,18 @@
   (define (selected flag el) (with el 'selected flag))
   (define (paint painter el) (with el 'paint painter))
   (define (gestures handler el) (with el 'gestures handler))
+  (define (check-curve who curve)
+    (when (and curve (not (m:curve? curve))) (error who "expected a curve or #f" curve)))
+  (define (transition curve el)
+    (check-curve 'transition curve)
+    (with el 'transition curve))
+  (define (offset dx dy el) (with el 'offset (cons dx dy)))
+  (define (animate name goal curve el)
+    (check-curve 'animate curve)
+    (unless (symbol? name) (error 'animate "expected a channel name" name))
+    (let ([channels (option el 'channels '())])
+      (when (assq name channels) (error 'animate "duplicate channel" name))
+      (with el 'channels (cons (list name goal curve) channels))))
   (define (group key role args children)
     (make-element key role (list (cons 'args args)) children))
   (define (row key gap align . children) (group key 'row (list gap align) children))
@@ -44,7 +57,13 @@
   (define (canvas key painter) (paint painter (leaf key 'canvas "" #f #f)))
   (define (spacer key) (leaf key 'spacer "" #f #f))
 
-  (define-record-type node (fields id el bounds enabled? children))
+  (define-record-type node
+    (fields id el destination enabled? children curve
+            (mutable bounds) (mutable geometry) (mutable channels)))
+  (define (animated n name)
+    (let ([entry (assq name (node-channels n))])
+      (unless entry (error 'animated "unknown channel" name))
+      (m:value (cdr entry))))
   (define (node-key n) (element-key (node-el n)))
   (define (node-role n) (element-kind (node-el n)))
   (define (node-name n) (option (node-el n) 'name ""))
@@ -58,8 +77,9 @@
   (define-record-type (tree new-tree tree?)
     (fields (mutable root) (mutable flat) (mutable serial)
             (mutable focus) (mutable hover) (mutable capture)
-            (mutable cursor) (mutable composition)))
-  (define (make-tree) (new-tree #f '() 0 #f #f #f 0 ""))
+            (mutable cursor) (mutable composition) (mutable pointer)
+            (mutable moving) (mutable reduced?)))
+  (define (make-tree) (new-tree #f '() 0 #f #f #f 0 "" #f '() #f))
   (define nodes tree-flat)
   (define cursor tree-cursor)
   (define composition tree-composition)
@@ -90,6 +110,58 @@
                 bounds (car args) (cadr args) items)]
         [else #f])))
 
+  ;; The layout pass always computes destinations. Only the presentation
+  ;; bounds are sampled per frame, shared by painting, semantics and input.
+  (define (shift box delta)
+    (if delta (l:bounds (+ (l:x box) (car delta)) (+ (l:y box) (cdr delta))
+                        (l:width box) (l:height box))
+        box))
+  (define (components b) (list (l:x b) (l:y b) (l:width b) (l:height b)))
+  (define (geometry same box curve)
+    (and same curve
+         (let* ([tracks (or (node-geometry same) (map m:at (components (node-bounds same))))]
+                [next (map (lambda (t goal) (m:retarget t goal curve)) tracks (components box))])
+           (and (exists m:moving? next) next))))
+  (define (channels same el reduced?)
+    (map (lambda (spec)
+           (let* ([name (car spec)] [goal (cadr spec)]
+                  [prior (and same (assq name (node-channels same)))])
+             (cons name (if (and prior (not reduced?))
+                            (m:retarget (cdr prior) goal (caddr spec))
+                            (m:at goal)))))
+         (option el 'channels '())))
+  (define (in-flight? n)
+    (or (node-geometry n) (exists (lambda (entry) (m:moving? (cdr entry))) (node-channels n))))
+  (define reduced-motion? tree-reduced?)
+  (define (animating? tree) (pair? (tree-moving tree)))
+  (define (sample! tree step)
+    (define (sample-node! n)
+      (when (node-geometry n)
+        (let* ([next (map step (node-geometry n))]
+               [moving (and (exists m:moving? next) next)])
+          (node-geometry-set! n moving)
+          (node-bounds-set! n
+            (if moving
+                (l:bounds (m:value (car next)) (m:value (cadr next))
+                          (max 0 (m:value (caddr next))) (max 0 (m:value (cadddr next))))
+                (node-destination n)))))
+      (node-channels-set! n
+        (map (lambda (entry) (cons (car entry) (step (cdr entry)))) (node-channels n))))
+    (for-each sample-node! (tree-moving tree))
+    (tree-moving-set! tree (filter in-flight? (tree-moving tree)))
+    (refresh-hover! tree)
+    (animating? tree))
+  (define (advance! tree dt)
+    (unless (and (real? dt) (finite? dt) (>= dt 0))
+      (error 'advance! "expected a nonnegative finite interval" dt))
+    (if (and (animating? tree) (> dt 0))
+        (sample! tree (lambda (t) (m:advance t dt)))
+        (animating? tree)))
+  (define (set-reduced-motion! tree flag)
+    (unless (boolean? flag) (error 'set-reduced-motion! "expected a boolean" flag))
+    (tree-reduced?-set! tree flag)
+    (when (and flag (animating? tree)) (sample! tree m:finish)))
+
   ;; Match only children under the same surviving parent. Every incarnation
   ;; has a unique ID, including a key removed and later reinserted.
   (define (same-box? a b)
@@ -97,30 +169,36 @@
          (= (l:width a) (l:width b)) (= (l:height a) (l:height b))))
   (define (reconcile! tree el area)
     (define serial (tree-serial tree))
-    (define (build el box old enabled?)
+    (define (build el box old enabled? inherited)
       (let* ([same (and old (equal? (node-key old) (element-key el))
                          (eq? (node-role old) (element-kind el)) old)]
+             [curve (option el 'transition inherited)]
+             [box (shift box (option el 'offset #f))]
              [enabled? (and enabled? (not (option el 'disabled #f)))])
         (if (and same (eq? el (node-el same)) (eq? enabled? (node-enabled? same))
-                 (same-box? (node-bounds same) box))
+                 (eq? curve (node-curve same)) (same-box? (node-destination same) box))
             same
             (let ([layout (arrange el box)] [previous (make-hashtable equal-hash equal?)])
               (when same
                 (for-each (lambda (n) (hashtable-set! previous (node-key n) n))
                           (node-children same)))
               (let ([id (if same (node-id same)
-                            (begin (set! serial (+ 1 serial)) serial))])
+                            (begin (set! serial (+ 1 serial)) serial))]
+                    [tracks (geometry same box (and (not (reduced-motion? tree)) curve))])
                 (make-node id el box enabled?
                   (map (lambda (child)
                          (let ([key (element-key child)])
                            (build child (l:bounds-of layout key)
-                                  (hashtable-ref previous key #f) enabled?)))
-                       (element-children el))))))))
+                                  (hashtable-ref previous key #f) enabled? curve)))
+                       (element-children el))
+                  curve (if tracks (node-bounds same) box) tracks
+                  (channels same el (reduced-motion? tree))))))))
     (define (flatten n rest) (cons n (fold-right flatten rest (node-children n))))
     (constraint el)
-    (let ([root (build el area (tree-root tree) #t)])
+    (let ([root (build el area (tree-root tree) #t #f)])
       (tree-root-set! tree root)
       (tree-flat-set! tree (flatten root '()))
+      (tree-moving-set! tree (filter in-flight? (nodes tree)))
       (tree-serial-set! tree serial))
     (let ([n (focused tree)] [p (tree-capture tree)])
       (unless (available? n)
@@ -131,7 +209,7 @@
         (tree-cursor-set! tree (min (cursor tree) (string-length (node-value n)))))
       (when (and p (not (available? (find-id tree (car p)))))
         (tree-capture-set! tree #f))
-      (unless (available? (hovered tree)) (tree-hover-set! tree #f)))
+      (refresh-hover! tree))
     tree)
 
   (define (target tree x y)
@@ -143,6 +221,12 @@
             (and (node-enabled? n) n)
             hit))
       #f (nodes tree)))
+
+  (define (refresh-hover! tree)
+    (let ([point (tree-pointer tree)])
+      (when point
+        (let ([hit (apply target tree point)])
+          (tree-hover-set! tree (and hit (node-id hit)))))))
 
   (define (traverse! tree backwards?)
     (let* ([items (filter (lambda (n) (and (control? n) (available? n))) (nodes tree))]
@@ -225,9 +309,10 @@
     (case kind
       [(down move up) (apply pointer! tree kind (cdr event))]
       [(hover)
-       (let ([hit (apply target tree (cdr event))])
-         (tree-hover-set! tree (and hit (node-id hit))) #f)]
+       (tree-pointer-set! tree (cdr event))
+       (refresh-hover! tree) #f]
       [(cancel blur)
+       (tree-pointer-set! tree #f)
        (tree-capture-set! tree #f)
        (tree-hover-set! tree #f)
        (tree-composition-set! tree "")

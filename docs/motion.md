@@ -16,3 +16,18 @@ Import `(prefix (moi motion) m:)` to sample a scalar in pure Scheme. A track is 
 - `(m:tween seconds)` uses cubic smoothstep. An optional second argument selects `'linear`, `'ease-in`, `'ease-out` or `'ease-in-out`. A tween starts its own easing when interrupted. Zero duration snaps. `curve?` recognizes both kinds of curve.
 
 Use finite real values and nonnegative time intervals. Clamp samples for properties with hard limits such as opacity. A spring may cross its target several times before settling.
+
+## Keyed elements
+
+Use `(prefix (moi ui tree) ui:)` for a headless tree. Layout calculates the destination. The current `node-bounds` is the box used by painters, accessible nodes, keyboard placement and pointer input.
+
+```scheme
+(define (chip x dragging?)
+  (ui:transition (and (not dragging?) (m:spring))
+    (ui:offset x 0 (ui:size 96 48 (ui:button 'chip "Slide" '(slide))))))
+```
+
+- `transition` applies a curve to changes in position and size. Descendants inherit the curve unless they specify their own. Use `#f` while dragging and restore a spring on release. `offset` shifts an element and its contents after space has been allocated, leaving siblings in place. Size is clamped at zero during overshoot.
+- `(ui:animate 'angle degrees curve element)` adds a scalar for a custom painter to read with `(ui:animated node 'angle)`. Names are unique symbols per element. A painted transform only changes pixels. Use a layout transition to move a control's hit area.
+- On first appearance an element starts at its destination. Keep the parent, key and kind stable to animate later changes. Removing the element drops its animation. Replacement and reparenting create fresh nodes.
+- In headless tests call `(ui:advance! tree elapsed-seconds)` between reconciliations. It returns the new `(ui:animating? tree)` state. Draw the final sample even when this returns `#f`. `(ui:set-reduced-motion! tree #t)` finishes active tracks and snaps future changes until disabled. Read the setting with `(ui:reduced-motion? tree)`.
