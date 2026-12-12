@@ -47,6 +47,23 @@ Each build replaces the output for that target. Omit the filename to build the o
 
 The demo needs no runtime permission. The optional `request-permission` procedure reports `granted`, `denied`, `busy` or `unavailable`. Declare any needed permission in the manifest of the app using it. One request may be pending. Results are delivered on the Scheme loop.
 
+## Versioning
+
+moi follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html), beginning with `0.1.0`. The `v` in Git tags such as `v0.1.0` is a tag prefix.
+
+The public interface covers the documented commands and options in this README and the following Scheme procedures in [scheme/moi.ss](scheme/moi.ss).
+
+| Procedures | Contract |
+| --- | --- |
+| `(run-app draw tap)` | Calls `(draw elapsed-seconds)` for a frame and `(tap x y)` for input. Drawing returns the redraw interval in seconds. |
+| `(clear rgb)`, `(rect x y width height rgb)` | Clear or fill a rectangle on the 360 × 640 canvas using a packed RGB integer. |
+| `(text x y scale rgb label)`, `(center y scale rgb label)` | Draw ASCII text at a position or centered horizontally. |
+| `(seconds)`, `(log-line message)` | Read elapsed seconds or send a string to the application log. |
+| `(battery)`, `(accelerometer)` | Return a percentage or an XYZ vector in m/s², respectively. Return `#f` when unavailable. |
+| `(haptic)`, `(request-permission name callback)` | Request tap feedback or deliver a permission result as described above. |
+
+During initial development (`0.y.z`), the API is unstable. Compatible fixes increment the patch number. Features, deprecations and breaking changes increment the minor number and reset the patch to zero. Release notes must identify breaking changes. Version `1.0.0` marks the first stable API. From then on, incompatible changes require a major release, compatible features and deprecations require a minor release, and compatible fixes require a patch release.
+
 ## Verification
 
 Run `python tests/windows.py` to build and unpack the Windows ZIP, capture three software-rendered frames, test the starter generator and exercise sensor and permission logic with mocks. Android tests install the sample, force-stop it between cold launches and send taps on a dedicated 720 × 1280 Android 11 emulator. Let the emulator finish booting and unlock it first. Run the test in a second terminal.
