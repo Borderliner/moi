@@ -2,6 +2,28 @@
 
 The maintainer confirmed the demo, vibration and sensors worked on a physical phone. All numbers below come from dedicated emulators.
 
+## 0.5.0 and 0.6.0 on Android 11 and 15
+
+The [0.6.0 checks archive](https://github.com/Borderliner/moi/releases/download/v0.6.0/moi-checks.zip) includes the raw reports, package digests, screenshots and logs. These are medians of cold process launches. First frame measures elapsed time from the launch marker to the first successful SDL presentation. PSS is the process's proportional set size one second after detecting that frame. Both emulators ran x86-64 directly and ARM64 through translation.
+
+| Android | ABI | Launches per build | 0.5.0 first frame | 0.6.0 first frame | 0.5.0 PSS | 0.6.0 PSS |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 11 · 4 KiB | x86-64 · initial | 5 | 984 ms | 1,421 ms | 37.9 MiB | 38.4 MiB |
+| 11 · 4 KiB | x86-64 · pooled | 15 | 984 ms | 1,010 ms | 38.1 MiB | 38.4 MiB |
+| 11 · 4 KiB | ARM64 | 5 | 3,091 ms | 2,921 ms | 118.6 MiB | 120.3 MiB |
+| 15 · 16 KiB | x86-64 | 5 | 1,574 ms | 1,451 ms | 36.7 MiB | 37.0 MiB |
+| 15 · 16 KiB | ARM64 | 5 | 2,326 ms | 2,291 ms | 116.4 MiB | 117.8 MiB |
+
+The first Android 11 x86-64 batch flagged a startup regression. First frame went from 984 to 1,421 ms, including 188 ms of additional time before Chez started. To check for an order effect, four more five-launch blocks ran in the order 0.6.0, 0.5.0, 0.5.0, 0.6.0. Their median first-frame times were 985.5 ms for 0.5.0 and 993 ms for 0.6.0. Pooling all 15 launches per version gives 984 and 1,010 ms. Both the repeat and pooled comparisons passed the [existing thresholds](performance.md). The archive retains the initial measurements in `moiarm/x86_64` and the individual blocks, repeat and pooled reports in its `repeat` subdirectory. In those filenames, old means 0.5.0 and new means 0.6.0. The variability prevents attributing the initial spike to a single cause.
+
+On Android 15, the emulator's `system_server` crashed while collecting the previous version's ARM64 baseline, before testing 0.6.0. After Android recovered, both baselines were collected again before testing the new APKs. The table uses the complete comparison. The interrupted run's x86-64 report is archived separately.
+
+Both Android 15 comparisons and the Android 11 ARM64 comparison passed. The two APKs grew by about 23–24 KiB each. Median PSS increased by up to 1,695 KiB. No physical phone was benchmarked for this release.
+
+The [theme tests](../tests/themes.ps1) checked color, nested styling, focus and opaque glass fallback on Windows software rendering. The Windows demo also ran with Direct3D 11. The [studio](../examples/themes.ss) retained entered text while switching presets, corner shape and type size through MSAA, then reset to Night. The Android 11 [theme switch test](../tests/theme-demo.ps1) read the visible controls, switched through all three themes and checked rendered colors, focus and the tap count. A separate swipe moved the robot about 94 pixels before it returned to its original position. The form, live motion and reduced motion tests passed on Windows and Android 11.
+
+On each Android version, both APKs completed three cold launches, two taps, five pause/resume cycles and switching to Motion and back. On Android 15, after background process reclamation each app restarted in a new process with a reset counter and accepted taps and tab changes. The separate recovery reports use the heap-ready timing marker.
+
 ## 0.4.0 and 0.5.0 on Android 11 and 15
 
 The [0.5.0 checks archive](https://github.com/Borderliner/moi/releases/download/v0.5.0/moi-checks.zip) includes the raw samples, package hashes, screenshots and logs. Each entry is the median of five cold process launches. The emulators ran x86-64 directly and ARM64 through translation. First frame measures elapsed time from the launch marker to the first successful SDL presentation. PSS is the process's proportional set size one second after detecting that frame.
@@ -130,4 +152,4 @@ The Android 15 Google APIs image reported 16,384 bytes through `getconf PAGE_SIZ
 
 ## Repeat the checks
 
-Follow the [verification commands](../README.md#verification) for the emulator profiles. Run one architecture at a time because both demo packages share an application ID. Pass `--apk-dir dist/v0.5.0` to `tests/apks.py`, `tests/stability.py` and `tests/android.py` to check the archived APKs. The process tests write each sample, the APK digest and a screenshot to `build/stability/<avd>-<abi>/`. Copy the pause and resume results in `build/checks/<abi>/` before testing the same ABI on another Android version.
+Follow the [verification commands](../README.md#verification) for the emulator profiles. Run one architecture at a time because both demo packages share an application ID. Pass `--apk-dir dist/v0.6.0` to `tests/apks.py`, `tests/stability.py` and `tests/android.py` to check the archived APKs. The process tests write each sample, the APK digest and a screenshot to `build/stability/<avd>-<abi>/`. Copy the pause and resume results in `build/checks/<abi>/` before testing the same ABI on another Android version.
