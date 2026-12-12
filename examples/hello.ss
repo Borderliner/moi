@@ -1,5 +1,5 @@
 (import (chezscheme) (prefix (moi ui) ui:) (prefix (moi canvas) c:)
-        (prefix (moi layout) l:) (demo model))
+        (prefix (moi motion) m:) (prefix (moi layout) l:) (demo model))
 
 (define night #x111b25)
 (define panel #x1e2e3c)
@@ -34,20 +34,23 @@
       (c:fill-path '((0 -1) (.25 -.25) (1 0) (.25 .25)
                      (0 1) (-.25 .25) (-1 0) (-.25 -.25)) color))))))
 
-(define (greet state pressed?)
-  (define raised? (or pressed? (model-raised? state)))
+(define (greet state node)
   (define taps (model-taps state))
-  (c:image "moi.png" (l:bounds -96 (if raised? -206 -188) 192 192))
-  (c:rounded-rect (l:bounds -54 -19 108 6) 3 panel)
-  (sparkle -104 -122 11 mint)
-  (sparkle 95 -149 7 amber)
-  (sparkle 107 -65 12 sky)
-  (sparkle -98 -48 5 amber)
+  (define x (ui:animated node 'x))
+  (define lift (ui:animated node 'lift))
+  (define radius (max 30 (- 54 (* .45 lift))))
+  (c:image "moi.png" (l:bounds (- x 96) (- -188 lift) 192 192))
+  (c:rounded-rect (l:bounds (- (* .4 x) radius) -19 (* 2 radius) 6) 3 panel)
+  (c:translate (* .55 x) (* -.4 lift) (lambda ()
+    (sparkle -104 -122 (+ 11 (* .1 lift)) mint)
+    (sparkle 95 -149 7 amber)
+    (sparkle 107 -65 (+ 12 (* .12 lift)) sky)
+    (sparkle -98 -48 5 amber)))
   (caption 0 26 29 frost "Hello from")
   (caption 0 64 34 mint "Chez Scheme!")
   (c:rounded-rect (l:bounds -62 110 124 40) 20 panel)
   (caption 0 130 17 frost (format "Taps   ~a" taps))
-  (caption 0 174 14 slate "Tap anywhere to say hello"))
+  (caption 0 174 14 slate "Tap to say hello  ·  Drag to play"))
 
 (define (motion reading)
   (caption 0 -162 32 frost "Motion")
@@ -78,23 +81,51 @@
   (ui:paint
     (lambda (tree node)
       (let ([b (ui:node-bounds node)])
-        (focus-ring tree node)
-        (let ([fill (cond [(eq? node (ui:pressed tree)) #x70c7a6]
-                          [active? accent]
-                          [(eq? node (ui:hovered tree)) #x30485c]
-                          [else panel])])
-          (c:rounded-rect (l:inset b 5) 19 fill))
-        (caption (cx b) (cy b) 18
-          (if (or active? (eq? node (ui:pressed tree))) night frost) title)))
+        (when (or (eq? node (ui:pressed tree)) (eq? node (ui:hovered tree)))
+          (c:opacity (if (eq? node (ui:pressed tree)) .16 .07)
+            (lambda () (c:rounded-rect (l:inset b 5) 19 frost))))
+        (when (eq? node (ui:focused tree))
+          (c:rounded-rect (l:bounds (- (cx b) 16) (+ (cy b) 17) 32 3) 1.5
+            (if active? night amber)))))
     (ui:size #f #f (ui:selected active? (ui:button key title (list key))))))
 
 (define (navigation motion?)
+  ;; The same two captions appear under the moving highlight, clipped to
+  ;; its current bounds. The semantic buttons stay in their original slots.
+  (define (captions b color)
+    (let ([quarter (/ (l:width b) 4)])
+      (caption (- (cx b) quarter) (cy b) 18 color "Hello")
+      (caption (+ (cx b) quarter) (cy b) 18 color "Motion")))
+  (define (background _ node)
+    (let ([b (ui:node-bounds node)])
+      (c:rounded-rect b 24 panel)
+      (captions b frost)))
+  (define (highlight tree node)
+    (let ([b (ui:node-bounds node)]
+          [bar (find (lambda (n) (eq? (ui:node-key n) 'bar)) (ui:nodes tree))])
+      (c:rounded-rect (l:inset b 5) 19 accent)
+      (c:clip (l:inset b 5) (lambda () (captions (ui:node-bounds bar) night)))))
+  (define pill (ui:transition (m:tween .24) (ui:canvas 'pill highlight)))
+  (define gap (ui:spacer 'gap))
   (ui:size #f 66
     (ui:stack 'tabs 'center 'center
-      (ui:canvas 'bar (lambda (_ n) (c:rounded-rect (ui:node-bounds n) 24 panel)))
+      (ui:canvas 'bar background)
+      (ui:row 'selection 0 'center (if motion? gap pill) (if motion? pill gap))
       (ui:row 'options 0 'center
         (tab 'hello "Hello" (not motion?))
         (tab 'motion "Motion" motion?)))))
+
+(define (mascot state)
+  (define drag (model-drag state))
+  (define bounce (and (not drag) (m:spring 3.4 .52)))
+  (define x (if drag (max -48 (min 48 (car drag))) 0))
+  (define lift (cond [drag (max -12 (min 32 (- (cdr drag))))]
+                     [(model-raised? state) 22] [else 0]))
+  (ui:gestures (lambda (event) (and (memq (car event) '(drag drag-end cancel)) event))
+    (ui:animate 'x x bounce
+      (ui:animate 'lift lift bounce
+        (ui:button 'greeting
+          (format "Say hello to Chez Scheme. Taps ~a" (model-taps state)) '(tap))))))
 
 (define (body state)
   (define sample (model-reading state))
@@ -106,7 +137,7 @@
         (c:scale factor factor (lambda ()
           (if (model-motion? state)
               (motion sample)
-              (greet state (eq? node (ui:pressed tree))))))))))
+              (greet state node))))))))
   (ui:paint draw
     (ui:size #f #f
       (if (model-motion? state)
@@ -115,8 +146,7 @@
                 (apply format "Acceleration in meters per second squared. X ~,2f Y ~,2f Z ~,2f"
                        (vector->list sample))
                 "No accelerometer"))
-          (ui:button 'greeting
-            (format "Say hello to Chez Scheme. Taps ~a" (model-taps state)) '(tap))))))
+          (mascot state)))))
 
 (define (view state)
   (define charge (model-charge state))
