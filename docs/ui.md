@@ -45,3 +45,9 @@ A new model builds a new description. Resizing reuses the description and recalc
 ## Styling
 
 `(ui:paint painter element)` replaces the element's drawing while keeping layout, interaction and semantics. The procedure takes the tree and arranged node. Call `(ui:default-paint tree node)` to retain the built-in appearance. `(ui:canvas key painter)` adds a decorative drawing with no control role. Use a button with custom paint for an interactive illustration. Painters draw with absolute [canvas coordinates](canvas.md), clipped to the node bounds. Children paint after their parent. Disabled controls draw at half opacity. Provide a visible focus indicator and pressed state in custom control painters.
+
+## Accessibility
+
+On Windows the SDL window exposes simple [Microsoft Active Accessibility children](https://learn.microsoft.com/en-us/windows/win32/winauto/how-to-handle-wm-getobject). On Android the surface exposes virtual children through [AccessibilityNodeProvider](https://developer.android.com/reference/android/view/accessibility/AccessibilityNodeProvider). Labels, buttons, checkboxes and fields supply names, roles, positions and states. The OS can request focus or activation. Both operations resolve a stable node ID on the SDL thread. Disabled or removed nodes ignore queued actions. The bridges expose a flat reading order. Group navigation, accessibility text ranges, dictation and direct replacement of field contents by assistive services are outside this version.
+
+Use `pwsh -File tests/access.ps1` on Windows to exercise accessible names, roles, focus, checked state, text input and activation against a separate build of the form. It runs only the test executable it builds. The checks exercise platform APIs. Manual testing with screen readers remains important.

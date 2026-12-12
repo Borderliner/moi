@@ -14,10 +14,28 @@
   (define px (foreign-procedure "moi_ui_x" () double))
   (define py (foreign-procedure "moi_ui_y" () double))
   (define keyboard (foreign-procedure "moi_ui_keyboard" (double double double double double) void))
+  (define target-id (foreign-procedure "moi_ui_target" () int))
+  (define item! (foreign-procedure "moi_ui_item"
+                  (int int int string string double double double double) void))
+  (define publish! (foreign-procedure "moi_ui_publish" () void))
+  (define (snapshot tree)
+    (map (lambda (n)
+           (let ([b (node-bounds n)] [value (node-value n)])
+             (list (node-id n)
+                   (case (node-role n) [(label) 0] [(button) 1] [(checkbox) 2] [(field) 3])
+                   (+ (if (node-enabled? n) 1 0) (if (eq? n (focused tree)) 2 0)
+                      (if (node-selected? n) 4 0) (if (eq? value #t) 8 0))
+                   (node-name n) (if (string? value) value "")
+                   (inexact (l:x b)) (inexact (l:y b))
+                   (inexact (l:width b)) (inexact (l:height b)))))
+         (filter (lambda (n) (let ([b (node-bounds n)])
+                               (and (positive? (l:width b)) (positive? (l:height b)))))
+                 (semantics tree))))
   (define (read-event now)
     (let ([tag (string->symbol (kind))])
       (case tag
         [(down move up) (list tag (px) (py) now)]
+        [(focus activate) (list tag (target-id))]
         [(hover) (list tag (px) (py))]
         [(text compose) (list tag (input-text))]
         [(cancel blur) (list tag)]
@@ -100,6 +118,7 @@
     (define current #f)
     (define description #f)
     (define area #f)
+    (define previous #f)
     (define (display-view model)
       (let ([next (c:safe-area)])
         (unless (and description (eq? model current))
@@ -110,6 +129,11 @@
           (unless (equal? area dimensions)
             (reconcile! tree description next)
             (set! area dimensions))))
+      (let ([next (cons (c:display-scale) (snapshot tree))])
+        (unless (equal? previous next)
+          (for-each (lambda (entry) (apply item! entry)) (cdr next))
+          (publish!)
+          (set! previous next)))
       (sync-keyboard tree)
       (draw tree))
     (define (interaction)

@@ -14,6 +14,17 @@ import org.libsdl.app.SDLActivity;
 
 public final class MoiActivity extends SDLActivity {
     private volatile boolean initialWindowedStyle;
+    private MoiAccessibility accessibility;
+
+    static native boolean controlAction(int id, boolean activate);
+
+    public void publishControls(int[] data, String[] strings) {
+        runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed() || mSurface == null) return;
+            if (accessibility == null) accessibility = new MoiAccessibility(mSurface);
+            accessibility.replace(data, strings);
+        });
+    }
 
     @Override
     protected void onCreate(Bundle state) {

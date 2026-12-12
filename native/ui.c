@@ -1,4 +1,5 @@
 #include "ui.h"
+#include "access.h"
 #include <scheme.h>
 
 static SDL_Window *window;
@@ -10,6 +11,61 @@ static SDL_TouchID touch;
 static const char *kind;
 static char *text;
 static float px, py;
+static Uint32 action_event;
+static int target;
+static MoiItem *items;
+static int count, capacity;
+static bool failed;
+
+static int moi_ui_target(void) { return target; }
+
+bool moi_access_action(int id, bool activate) {
+    SDL_Event e;
+    SDL_zero(e);
+    e.type = action_event;
+    e.user.code = activate ? id : -id;
+    return action_event && SDL_PushEvent(&e);
+}
+
+static void moi_ui_item(int id, int role, int flags, const char *name, const char *value,
+                        double x, double y, double w, double h) {
+    if (failed) return;
+    if (count == capacity) {
+        int next = capacity ? capacity*2 : 16;
+        MoiItem *p = SDL_realloc(items, sizeof(MoiItem)*next);
+        if (!p) { failed = true; return; }
+        items = p;
+        capacity = next;
+    }
+    float left, top, right, bottom;
+    if (!SDL_RenderCoordinatesToWindow(renderer, (float)x, (float)y, &left, &top) ||
+        !SDL_RenderCoordinatesToWindow(renderer, (float)(x+w), (float)(y+h), &right, &bottom)) return;
+    MoiItem *item = &items[count++];
+    item->id = id;
+    item->role = role;
+    item->flags = flags;
+    item->bounds.x = (int)left;
+    item->bounds.y = (int)top;
+    item->bounds.w = (int)SDL_ceilf(right) - item->bounds.x;
+    item->bounds.h = (int)SDL_ceilf(bottom) - item->bounds.y;
+    item->name = SDL_strdup(name);
+    item->value = SDL_strdup(value);
+    if (!item->name || !item->value) failed = true;
+}
+
+static void discard(void) {
+    while (count > 0) {
+        --count;
+        SDL_free(items[count].name);
+        SDL_free(items[count].value);
+    }
+    failed = false;
+}
+
+static void moi_ui_publish(void) {
+    if (!failed) moi_access_publish(window, items, count);
+    discard();
+}
 
 void moi_ui_init(SDL_Window *win, SDL_Renderer *ren) {
     window = win;
@@ -25,11 +81,19 @@ void moi_ui_suspend(void) {
 
 void moi_ui_destroy(void) {
     moi_ui_suspend();
+    if (enabled) moi_access_close();
+    discard();
+    SDL_free(items);
+    items = NULL;
+    capacity = 0;
     SDL_free(text);
     text = NULL;
 }
 
-static void moi_ui_enable(void) { enabled = true; }
+static void moi_ui_enable(void) {
+    action_event = SDL_RegisterEvents(1);
+    enabled = true;
+}
 static const char *moi_ui_kind(void) { return kind; }
 static const char *moi_ui_text(void) { return text ? text : ""; }
 static double moi_ui_x(void) { return px; }
@@ -76,6 +140,10 @@ static int key(const SDL_KeyboardEvent *e) {
 // and the original canvas application's press-to-tap path to main.c.
 int moi_ui_event(SDL_Event *event) {
     if (!enabled) return -1;
+    if (action_event && event->type == action_event) {
+        target = SDL_abs(event->user.code);
+        return emit(event->user.code > 0 ? "activate" : "focus");
+    }
     switch (event->type) {
     case SDL_EVENT_WINDOW_FOCUS_LOST:
         capture = NONE;
@@ -141,6 +209,7 @@ int moi_ui_event(SDL_Event *event) {
 
 void moi_ui_register(void) {
 #define BIND(name) Sforeign_symbol(#name, (void *)name)
+    BIND(moi_ui_target); BIND(moi_ui_item); BIND(moi_ui_publish);
     BIND(moi_ui_enable); BIND(moi_ui_kind); BIND(moi_ui_text);
     BIND(moi_ui_x); BIND(moi_ui_y); BIND(moi_ui_keyboard);
 #undef BIND
