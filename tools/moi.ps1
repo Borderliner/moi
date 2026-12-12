@@ -3,7 +3,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Position=0)]
-    [ValidateSet('help','doctor','prepare','new','check','build','run','test')]
+    [ValidateSet('help','setup','doctor','prepare','new','check','build','run','test')]
     [string]$Action = 'help',
     [Parameter(Position=1)][string]$Path,
     [ValidateSet('windows','arm64-v8a','x86_64')][string]$Target = 'arm64-v8a',
@@ -14,6 +14,7 @@ if ($Action -eq 'help') {
     @'
 moi • Chez Scheme and SDL3
 
+  ./moi.ps1 setup
   ./moi.ps1 doctor
   ./moi.ps1 new counter.ss
   ./moi.ps1 check [entry.ss]
@@ -173,6 +174,7 @@ function Build-MoiAndroid {
 
 if ($Path) { $Path = [IO.Path]::GetFullPath($Path, $PWD.Path) }
 Set-Location -LiteralPath $root
+if ($Action -eq 'setup') { Invoke-MoiTool pwsh -NoProfile -File "$PSScriptRoot/setup.ps1"; return }
 if ($Action -eq 'doctor') { Test-MoiSetup; return }
 if ($Action -eq 'new') {
     if (!$Path) { throw 'Provide a new file path, e.g. ./moi.ps1 new counter.ss' }

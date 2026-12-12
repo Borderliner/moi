@@ -13,13 +13,13 @@ Write a small graphical app in Chez Scheme and run the same source on Android or
 
 ## Set up Windows x64
 
-Install PowerShell 7, Python 3.11 or later and Visual Studio 2022 with the C++ desktop workload and Windows SDK. Run `python tools/setup.py` once from the project root in PowerShell. The script downloads and verifies pinned archives with Windows curl and tar. It leaves existing installation folders in place. Set `MOI_SDK` before running setup to change the default `$HOME\Lab\SDK` location.
+Install PowerShell 7 and Visual Studio 2022 with the C++ desktop workload and Windows SDK. Run `./moi.ps1 setup` once from the project root in PowerShell. The script downloads and verifies pinned archives with Windows curl and tar. It leaves existing installation folders in place. Set `MOI_SDK` before running setup to change the default `$HOME\Lab\SDK` location.
 
 The build uses Chez 10.4.1, SDL 3.4.22, Corretto JDK 17, Gradle 8.11.1, Android Gradle Plugin 8.9.2, Android SDK 35, NDK r28c and CMake 3.22.1. The first build bootstraps the compiler from the portable boot files, generates target headers and boot images, then downloads Gradle dependencies. Subsequent builds reuse this work. Build one ABI at a time.
 
 ## Edit, build and run
 
-Use `./moi.ps1 help` to see the commands. `./moi.ps1 check` compiles the program for Windows without packaging it. Pass `-Target arm64-v8a` or `-Target x86_64` to check cross-compilation. `./moi.ps1 test` runs the deterministic Scheme tests and performance comparison checks. These commands and builds run without Python. Existing `python tools/moi.py` commands still work through PowerShell 7.
+Use `./moi.ps1 help` to see the commands. `./moi.ps1 check` compiles the program for Windows without packaging it. Pass `-Target arm64-v8a` or `-Target x86_64` to check cross-compilation. `./moi.ps1 test` runs the deterministic Scheme tests and performance comparison checks. These commands and builds run without Python. The emulator helper and integration suites still use Python 3.11 or later. Existing `python tools/setup.py` and `python tools/moi.py` commands work through PowerShell 7.
 
 Edit `greeting` in [examples/hello.ss](examples/hello.ss) and rebuild to change the text on screen. The build sets environment variables only for its child processes.
 

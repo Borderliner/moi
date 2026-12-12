@@ -1,8 +1,7 @@
 """Prepare or start a dedicated Android test emulator."""
 import argparse
 import subprocess
-from moi import ANDROID, env
-from setup import GOOGLE, install
+from moi import ANDROID, ROOT, env
 
 
 def main():
@@ -15,19 +14,14 @@ def main():
     if args.abi == "16k":
         name, port, tag = "moi16k", "5584", "google_apis_ps16k"
         api = 35
-        archive, sha = "x86_64-ps16k-35_r05.zip", "d709cf26b375abecfbbf5803afd20749ddfa2865"
     elif args.abi == "x86_64":
         name, port, tag = "moi30", "5580", "default"
-        archive, sha = "x86_64-30_r11.zip", "5e4de3946d46f88856c35efcc4d797b381456347"
     else:
         # This Google APIs image includes Android's ARM64 translation layer.
         name, port, tag = "moiarm", "5582", "google_apis"
-        archive, sha = "x86_64-30_r16.zip", "6ae21030eaadc041078444d3798e4b399f3e787d"
-    install(GOOGLE + "emulator-windows_x64-16970787.zip",
-            "7599293267e61ce67423f87848ff8219da09258b", "android/emulator", True)
+    subprocess.run(["pwsh", "-NoProfile", "-File", ROOT / "tools/setup.ps1",
+                    "-Emulator", name], check=True)
     image = f"system-images/android-{api}/{tag}/x86_64"
-    repo = "android" if tag == "default" else "google_apis"
-    install(GOOGLE + f"sys-img/{repo}/{archive}", sha, "android/" + image, True)
     user = ANDROID / "moi-user"
     avds = ANDROID / "avd"
     avd = avds / (name + ".avd")

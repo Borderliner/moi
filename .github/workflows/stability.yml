@@ -22,9 +22,9 @@ jobs:
       - name: Test performance comparison thresholds
         run: pwsh -NoProfile -File tests/performance-regression.ps1
       - name: Install pinned build dependencies
-        run: python tools/setup.py
+        run: ./moi.ps1 setup
       - name: Check the toolchain
-        run: python tools/moi.py doctor
+        run: ./moi.ps1 doctor
       - name: Test Windows bundle and Scheme services
         run: python tests/windows.py
       - name: Build both ABIs and verify non-debuggable distribution APKs
