@@ -1,5 +1,7 @@
 # moi
 
+[Release notes for 0.1.1](CHANGELOG.md)
+
 Write a small graphical app in Chez Scheme and run the same source on Android or Windows x64. The [demo](examples/hello.ss) displays a greeting, counts taps, asks Android for haptic feedback and plots the accelerometer's three axes. The battery indicator and motion view handle unavailable hardware.
 
 <p>
