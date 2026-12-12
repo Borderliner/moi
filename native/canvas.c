@@ -1,4 +1,5 @@
 #include "canvas.h"
+#include "ui.h"
 #include "geometry.h"
 #include <scheme.h>
 
@@ -60,6 +61,10 @@ static void moi_viewport(float *out) {
         SDL_RenderCoordinatesFromWindow(renderer, (float)(safe.x + safe.w),
                                         (float)(safe.y + safe.h), &x1, &y1);
     }
+    int bottom = moi_ui_visible_bottom();
+    float unused, edge;
+    if (bottom > 0 && SDL_RenderCoordinatesFromWindow(renderer, 0, (float)bottom, &unused, &edge))
+        y1 = SDL_min(y1, edge);
     out[3] = SDL_clamp(x0, 0, width);
     out[4] = SDL_clamp(y0, 0, height);
     out[5] = SDL_max(0, SDL_min(width, x1) - out[3]);

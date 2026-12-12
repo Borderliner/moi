@@ -2,6 +2,9 @@ package org.moi.scheme;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Rect;
+import android.view.WindowInsets;
+import android.view.View;
 import android.graphics.Typeface;
 import android.text.Layout;
 import android.text.StaticLayout;
@@ -18,10 +21,40 @@ public final class MoiActivity extends SDLActivity {
 
     static native boolean controlAction(int id, boolean activate);
 
+    private static native void visibleBottom(int bottom);
+    private int previousBottom;
+
+    // SDL can keep a full-size surface when Android overlays its keyboard.
+    // Send the bottom edge in surface coordinates without resizing the view.
+    private void updateKeyboardBounds(View surface) {
+        Rect frame = new Rect();
+        surface.getWindowVisibleDisplayFrame(frame);
+        int[] location = new int[2];
+        surface.getLocationOnScreen(location);
+        int bottom = frame.bottom - location[1];
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsets insets = surface.getRootWindowInsets();
+            if (insets != null && insets.isVisible(WindowInsets.Type.ime())) {
+                int ime = insets.getInsets(WindowInsets.Type.ime()).bottom;
+                bottom = Math.min(bottom, surface.getRootView().getHeight() - ime - location[1]);
+            } else bottom = 0;
+        } else if (bottom >= surface.getHeight() * .85f) bottom = 0;
+        if (bottom < 0 || bottom >= surface.getHeight()) bottom = 0;
+        if (previousBottom != bottom) {
+            previousBottom = bottom;
+            visibleBottom(bottom);
+        }
+    }
+
     public void publishControls(int[] data, String[] strings) {
         runOnUiThread(() -> {
             if (isFinishing() || isDestroyed() || mSurface == null) return;
-            if (accessibility == null) accessibility = new MoiAccessibility(mSurface);
+            if (accessibility == null) {
+                View surface = mSurface;
+                accessibility = new MoiAccessibility(surface);
+                surface.getViewTreeObserver().addOnGlobalLayoutListener(() -> updateKeyboardBounds(surface));
+                updateKeyboardBounds(surface);
+            }
             accessibility.replace(data, strings);
         });
     }

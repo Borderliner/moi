@@ -1,0 +1,80 @@
+#Requires -Version 7.0
+param([Parameter(Mandatory)][string]$Serial, [switch]$ExpectKeyboard)
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot
+$sdk = if ($env:MOI_SDK) { $env:MOI_SDK } else { "$HOME/Lab/SDK" }
+$adb = "$sdk/android/platform-tools/adb.exe"
+$work = Join-Path $root 'build/checks'
+$token = [guid]::NewGuid().ToString('N')
+$project = Join-Path $work "Form-$token"
+$id = "org.moi.formtest.t$token"
+$xml = "/data/local/tmp/moi-$token.xml"
+
+function Invoke-MoiAdb {
+    & $adb -s $Serial @args
+    if ($LASTEXITCODE) { throw "ADB failed $args" }
+}
+function Get-MoiFormNodes {
+    $null = Invoke-MoiAdb shell uiautomator dump $xml
+    $raw = Invoke-MoiAdb shell cat $xml
+    ([xml]($raw -join '')).SelectNodes("//*[@package='$id' and (@text!='' or @content-desc!='')]")
+}
+function Get-MoiCenter($node) {
+    if ($node.bounds -notmatch '^\[(\d+),(\d+)\]\[(\d+),(\d+)\]$') { throw 'No bounds' }
+    [int](([int]$Matches[1] + [int]$Matches[3]) / 2)
+    [int](([int]$Matches[2] + [int]$Matches[4]) / 2)
+}
+if ($Serial -notmatch '^emulator-\d+$' -or
+    (Invoke-MoiAdb emu avd name | Select-Object -First 1).Trim() -notin 'moiarm','moi30','moi16k') {
+    throw 'Use a dedicated moi emulator'
+}
+$installed = $false
+try {
+    & "$root/moi.ps1" new $project -Name 'moi form test' -Id $id
+    if ($LASTEXITCODE) { throw 'Project creation failed' }
+    Copy-Item -LiteralPath "$root/examples/form.ss" -Destination "$project/main.ss"
+    & "$root/moi.ps1" build $project -Target x86_64
+    if ($LASTEXITCODE) { throw 'Build failed' }
+    if (((Invoke-MoiAdb install "$root/build/moi-x86_64.apk") -join ' ') -notmatch 'Success') { throw 'Install failed' }
+    $installed = $true
+    Invoke-MoiAdb shell am start -W -n "$id/org.moi.scheme.MoiActivity"
+    Start-Sleep -Seconds 3
+    $initial = @(Get-MoiFormNodes)
+    if ($initial.Count -ne 4 -or $initial[1].'content-desc' -ne 'Your name' -or
+        $initial[2].class -ne 'android.widget.CheckBox' -or $initial[3].enabled -ne 'false') {
+        throw 'Incorrect Android accessibility tree'
+    }
+    $field = @(Get-MoiCenter $initial[1])
+    Invoke-MoiAdb shell input tap @field
+    Start-Sleep -Seconds 1
+    Invoke-MoiAdb shell input text Test
+    Start-Sleep -Milliseconds 600
+    $typing = @(Get-MoiFormNodes)
+    if ($typing[0].text -ne 'Hello, Test.' -or $typing[1].focused -ne 'true') { throw 'Text entry failed' }
+    if ($ExpectKeyboard -and (Get-MoiCenter $typing[3])[1] -ge (Get-MoiCenter $initial[3])[1]) {
+        throw 'Keyboard did not shrink the available area'
+    }
+    Invoke-MoiAdb shell input keyevent TAB
+    Start-Sleep -Milliseconds 500
+    Invoke-MoiAdb shell input keyevent SPACE
+    Start-Sleep -Milliseconds 600
+    $checked = @(Get-MoiFormNodes)
+    if ($checked[0].text -ne 'Hello, Test!' -or $checked[2].checked -ne 'true') { throw 'Checkbox failed' }
+    $button = @(Get-MoiCenter $checked[3])
+    Invoke-MoiAdb shell input swipe @button 80 110 250
+    if ((Get-MoiFormNodes)[0].text -ne 'Hello, Test!') { throw 'Drag activated Reset' }
+    Invoke-MoiAdb shell input tap @button
+    if ((Get-MoiFormNodes)[0].text -ne 'Hello, moi.') { throw 'Tap failed' }
+    'PASS Android roles, keyboard, editing, focus, checkbox, drag and reset'
+} finally {
+    if ($installed) {
+        Invoke-MoiAdb shell rm -f $xml
+        Invoke-MoiAdb uninstall $id
+    }
+    if (Test-Path -LiteralPath $project) {
+        $actual = (Resolve-Path -LiteralPath $project).Path
+        if ((Split-Path $actual) -eq $work -and (Split-Path $actual -Leaf) -eq "Form-$token") {
+            Remove-Item -LiteralPath $actual -Recurse -Force
+        }
+    }
+}

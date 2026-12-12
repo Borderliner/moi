@@ -12,6 +12,23 @@ static const char *kind;
 static char *text;
 static float px, py;
 static Uint32 action_event;
+static int visible_bottom;
+int moi_ui_visible_bottom(void) { return visible_bottom; }
+
+#ifdef __ANDROID__
+#include <jni.h>
+JNIEXPORT void JNICALL Java_org_moi_scheme_MoiActivity_visibleBottom(
+    JNIEnv *env, jclass cls, jint bottom) {
+    (void)env;
+    (void)cls;
+    if (!action_event) return;
+    SDL_Event e;
+    SDL_zero(e);
+    e.type = action_event + 1;
+    e.user.code = bottom;
+    SDL_PushEvent(&e);
+}
+#endif
 static int target;
 static MoiItem *items;
 static int count, capacity;
@@ -71,6 +88,7 @@ void moi_ui_init(SDL_Window *win, SDL_Renderer *ren) {
     window = win;
     renderer = ren;
     enabled = false;
+    visible_bottom = 0;
     capture = NONE;
 }
 
@@ -91,7 +109,7 @@ void moi_ui_destroy(void) {
 }
 
 static void moi_ui_enable(void) {
-    action_event = SDL_RegisterEvents(1);
+    action_event = SDL_RegisterEvents(2);
     enabled = true;
 }
 static const char *moi_ui_kind(void) { return kind; }
@@ -140,6 +158,10 @@ static int key(const SDL_KeyboardEvent *e) {
 // and the original canvas application's press-to-tap path to main.c.
 int moi_ui_event(SDL_Event *event) {
     if (!enabled) return -1;
+    if (action_event && event->type == action_event + 1) {
+        visible_bottom = event->user.code;
+        return 5;
+    }
     if (action_event && event->type == action_event) {
         target = SDL_abs(event->user.code);
         return emit(event->user.code > 0 ? "activate" : "focus");
