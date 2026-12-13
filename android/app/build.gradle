@@ -42,6 +42,7 @@ android {
                 arguments "-DMOI_DEVELOPMENT=${live ? 'ON' : 'OFF'}"
                 arguments "-DMOI_SERVICE_PROBE=${serviceProbe ? 'ON' : 'OFF'}"
                 arguments "-DMOI_CAMERA=${live || modules.contains('camera') ? 'ON' : 'OFF'}"
+                arguments "-DMOI_PLAYBACK=${live || modules.contains('playback') ? 'ON' : 'OFF'}"
                 arguments "-DMOI_NETWORK=${modules.contains('network') ? 'ON' : 'OFF'}"
                 arguments "-DMOI_IMAGES=${modules.contains('images') ? 'ON' : 'OFF'}"
                 arguments "-DMOI_DATABASE=${modules.contains('database') ? 'ON' : 'OFF'}"
@@ -73,6 +74,10 @@ android {
         sourceSets.main.assets.srcDir assetsDir
     }
     if (metadata?.linkScheme) sourceSets.main.manifest.srcFile new File(resourcesDir, 'AndroidManifest.xml')
+    if (live || modules.contains('playback')) {
+        sourceSets.main.java.srcDir 'src/playback/java'
+        androidResources.noCompress += ['m4a','mp3','mp4','wav']
+    }
     if (modules.contains('network')) {
         sourceSets.main.manifest.srcFile new File(outputDir, 'network-manifest.xml')
         sourceSets.main.java.srcDir 'src/network/java'

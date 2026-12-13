@@ -45,7 +45,7 @@ foreach ($target in 'windows','x86_64','arm64-v8a') {
         $entry = $zip.GetEntry($native)
         [IO.Compression.ZipFileExtensions]::ExtractToFile($entry,"$dir/runtime")
         $symbols = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes("$dir/runtime"))
-        foreach ($marker in 'moi_camera_test_frame','moi_test_attach','moi_profile','moi_trace','moi_db_open','moi_net_create') {
+        foreach ($marker in 'moi_camera_test_frame','moi_test_attach','moi_profile','moi_trace','moi_db_open','moi_net_create','moi_player_call') {
             if ($symbols.Contains($marker)) { throw "Unexpected test fixture or SQLite engine in the mascot demo ($marker)" }
         }
         if ($target -ne 'windows') {

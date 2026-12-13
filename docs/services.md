@@ -1,6 +1,6 @@
 # Native services
 
-[Files](#app-files) · [SQLite](#sqlite-databases) · [Typed records](#typed-records) · [Camera](#camera) · [Clipboard and controllers](#clipboard-and-controllers) · [Sensors and haptics](#sensors-power-and-haptics)
+[Files](#app-files) · [SQLite](#sqlite-databases) · [Typed records](#typed-records) · [Camera](#camera) · [Playback](#audio-and-video) · [Clipboard and controllers](#clipboard-and-controllers) · [Sensors and haptics](#sensors-power-and-haptics)
 
 Import each service in the Scheme library or program that uses it. The code below runs inside a moi app. The [build system](projects.md#how-builds-work) uses imports to decide when to link SQLite and declare Android camera access.
 
@@ -68,6 +68,23 @@ Declare an immutable record and its table together. The first field is an intege
 ```
 
 The example generates `make-task`, `task?`, field accessors and `task-entity`. Constructors check field types. `save!` inserts or updates by key. `find-by-id` returns the record or `#f`. `all` returns records ordered by key. `delete-by-id!` returns the affected row count. Select fields in declaration order when using `query-entities`. Use raw `query` for joins, nullable columns and aggregates. When changing a deployed entity, keep the old schema in the original migration and append an explicit upgrade.
+
+## Audio and video
+
+Import `(prefix (moi playback) p:)` to add a single local media player. Windows uses [MediaPlayer in frame server mode](https://learn.microsoft.com/en-us/uwp/api/windows.media.playback.mediaplayer.copyframetovideosurface). Android uses [MediaPlayer](https://developer.android.com/reference/android/media/MediaPlayer) and a TextureView. Available codecs depend on the OS. Use H.264 with AAC in an MP4 container for the sample video.
+
+```scheme
+(p:load-asset! "intro.mp4")
+;; In the update loop, wait for the first paused state before playing.
+;; In the painter, supply an absolute rectangle in viewport units.
+(p:video! (l:bounds 0 64 360 204))
+```
+
+- Call `(p:choose!)` on the application thread. When it returns `#t`, poll `(p:selection)` on a timer. It returns `#f` while the dialog is open, then a list of Windows paths or Android content URIs. An empty list means no files. The list is consumed once. Use `(p:load-file! path)` with each selection. Android access may expire when the app exits.
+- Both load calls replace the current item and prepare asynchronously. `(p:status)` returns `empty`, `loading`, `paused`, `playing`, `ended` or `failed`. An accepted load can still fail, for example when a codec is unavailable. Call `(p:play!)` once prepared. Pause on lifecycle suspension with `(p:pause!)` and release resources with `(p:close!)` on stop.
+- `(p:position)` and `(p:duration)` use seconds. Use `(p:seek! seconds)`, `(p:volume! level)` from 0 to 1, and `(p:speed! rate)` from 0.5 to 2. Position can lag an asynchronous seek. Android requests audio focus and pauses on loss.
+- `(p:fullscreen! #t)` requests a fullscreen window and landscape video on Android. Pass `#f` to return to the windowed layout and restore portrait mode on Android. Recalculate the display rectangle on resize.
+- `(p:video-size)` returns a layout box with zero width and height for audio. `p:video!` preserves the aspect ratio. Reserve the entire rectangle for video. On Android it sits above the SDL surface and ignores canvas transformations, clipping and opacity. Use `(p:hide-video!)` before covering the player with a sheet or changing screens. On Windows call `p:video!` on each frame to composite the latest texture.
 
 ## Camera
 

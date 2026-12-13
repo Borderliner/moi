@@ -29,6 +29,7 @@ The [Stability workflow](../.github/workflows/stability.yml) runs the Windows pa
 | `pwsh -File tests/diagnostics.ps1` | Crash a release callback with sensitive fixture data. Check local redaction, recovery after relaunch and removal. |
 | `pwsh -File tests/desktop-release.ps1` | Inspect the ZIP, executable name, GUI subsystem and symbols and run the extracted release. |
 | `pwsh -File tests/themes.ps1` | Check three palettes, nested themes and opaque fallbacks. |
+| `pwsh -File tests/native-services.ps1 -Suite playback` | Prepare a silent two-second color test, play, display, pause, seek, change speed and reach the end. Use `-Target x86_64 -Serial emulator-5584` or `-Target arm64-v8a -Serial emulator-5584` for Android. |
 | `pwsh -File tests/native-services.ps1 -Suite workers` | Run 128 short jobs while the UI thread keeps executing. Add `-Target x86_64 -Serial emulator-5582` or `-Target arm64-v8a -Serial emulator-5582` to exercise Android thread teardown. |
 | `pwsh -File tests/network.ps1` | Run the HTTP client against a loopback server, including JSON, binary data, timeouts, redirects, size limits, fragmented WebSocket messages, close frames and untrusted HTTPS and WSS certificates. Add `-Target x86_64 -Serial emulator-5582` or `-Target arm64-v8a -Serial emulator-5582` for Android. The test removes its ADB reverse mapping on exit. |
 | `pwsh -File tests/animation.ps1` | Check animated geometry, painting, view rebuilds and reduced motion. |

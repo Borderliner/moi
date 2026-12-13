@@ -8,6 +8,9 @@
 #include "camera.h"
 #include "peripherals.h"
 #include "media.h"
+#ifdef MOI_PLAYBACK
+#include "playback.h"
+#endif
 #include "effects.h"
 #include "ui.h"
 #ifdef _WIN32
@@ -296,6 +299,9 @@ void moi_database_register(void);
 #endif
 
 static void register_api(void) {
+#ifdef MOI_PLAYBACK
+    moi_playback_register(window);
+#endif
 #ifdef MOI_NETWORK
     moi_network_register();
 #endif
@@ -429,6 +435,9 @@ int main(int argc, char **argv) {
     moi_camera_close();
     moi_peripherals_close();
     moi_sensor_close();
+#ifdef MOI_PLAYBACK
+    moi_playback_close();
+#endif
     moi_ui_destroy();
     moi_media_clear();
     SDL_DestroyRenderer(renderer);

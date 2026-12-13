@@ -43,7 +43,13 @@ static void release(Entry *entry) {
     SDL_zerop(entry);
 }
 
+#ifdef MOI_PLAYBACK
+#include "playback.h"
+#endif
 void moi_media_clear(void) {
+#ifdef MOI_PLAYBACK
+    moi_player_reset();
+#endif
 #ifdef _WIN32
     moi_text_clear();
 #endif

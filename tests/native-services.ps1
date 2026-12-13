@@ -3,7 +3,7 @@ param(
     [ValidateSet('windows','arm64-v8a','x86_64')][string]$Target = 'windows',
     [string]$Serial,
     [int]$Port,
-    [ValidateSet('files','database','camera','peripherals','network','workers')][string]$Suite = 'files'
+    [ValidateSet('files','database','camera','peripherals','network','workers','playback')][string]$Suite = 'files'
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
@@ -11,6 +11,10 @@ $work = Join-Path $root "build/native-tests/$Suite-$Target-$([guid]::NewGuid().T
 $null = [IO.Directory]::CreateDirectory($work)
 Copy-Item "$PSScriptRoot/services/probe.sls" $work
 Copy-Item "$PSScriptRoot/services/$Suite.ss" "$work/main.ss"
+if ($Suite -eq 'playback') {
+    $null = [IO.Directory]::CreateDirectory("$work/assets")
+    Copy-Item "$PSScriptRoot/services/playback.mp4" "$work/assets"
+}
 if ($Suite -eq 'network') {
     if ($Port -lt 1 -or $Port -gt 65535) { throw 'Use tests/network.ps1 to start the loopback fixture' }
     [IO.File]::WriteAllText("$work/main.ss", [IO.File]::ReadAllText("$work/main.ss").Replace('@PORT@', "$Port"))

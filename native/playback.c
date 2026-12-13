@@ -1,0 +1,91 @@
+#include <scheme.h>
+#include "playback.h"
+#include "media.h"
+
+static SDL_Window *window;
+static SDL_SpinLock lock;
+static bool choosing, fullscreen;
+static char **files, *last;
+static int cursor;
+
+// SDL may deliver the result on a platform thread. Copy it before
+// returning and let the Scheme event loop drain the selection.
+static void SDLCALL chosen(void *unused, const char *const *list, int filter) {
+    (void)unused; (void)filter;
+    int count = 0;
+    while (list && list[count]) ++count;
+    char **copy = SDL_calloc(count + 1, sizeof(char *));
+    if (copy) {
+        for (int i = 0; i < count; ++i)
+            if (!(copy[i] = SDL_strdup(list[i]))) break;
+    }
+    SDL_LockSpinlock(&lock);
+    files = copy;
+    cursor = 0;
+    choosing = false;
+    SDL_UnlockSpinlock(&lock);
+}
+static int moi_player_pick(void) {
+    static const SDL_DialogFileFilter filters[] = {
+        { "Music and video", "mp3;wav;m4a;aac;flac;ogg;opus;mp4;m4v;mov;mkv;webm;avi;wma;wmv" },
+        { "All files", "*" }
+    };
+    SDL_LockSpinlock(&lock);
+    bool start = !choosing && !files;
+    if (start) choosing = true;
+    SDL_UnlockSpinlock(&lock);
+    if (start) SDL_ShowOpenFileDialog(chosen, NULL, window, filters, 2, NULL, true);
+    return start;
+}
+static const char *moi_player_next(void) {
+    SDL_LockSpinlock(&lock);
+    SDL_free(last);
+    last = NULL;
+    if (files) {
+        last = files[cursor++];
+        if (!last) { SDL_free(files); files = NULL; }
+    }
+    bool pending = choosing;
+    SDL_UnlockSpinlock(&lock);
+    return pending ? NULL : (last ? last : "");
+}
+
+static double moi_player_call(int op, const char *path, double value) {
+    if (op == LOAD && value) {
+        char *asset = moi_asset_path(path);
+        if (!asset) return 0;
+        double result = moi_player_command(op, asset, value);
+        SDL_free(asset);
+        return result;
+    }
+    return moi_player_command(op, path, value);
+}
+
+static int moi_player_fullscreen(int active) {
+    if (fullscreen == (active != 0)) return 1;
+    if (!SDL_SetWindowFullscreen(window, active != 0)) return 0;
+#ifdef __ANDROID__
+    moi_player_command(CINEMA, "", active);
+#endif
+    fullscreen = active != 0;
+    return 1;
+}
+
+static int moi_player_video(double x, double y, double w, double h) {
+    SDL_Renderer *renderer = SDL_GetRenderer(window);
+    SDL_FRect box = { (float)x, (float)y, (float)w, (float)h };
+    return renderer && moi_player_display(renderer, &box);
+}
+
+void moi_playback_close(void) {
+    moi_player_fullscreen(0);
+    moi_player_command(STOP, "", 0);
+    while (moi_player_next() && last) {}
+}
+void moi_playback_register(SDL_Window *win) {
+    window = win;
+#define BIND(name) Sforeign_symbol(#name, (void *)name)
+    BIND(moi_player_fullscreen);
+    BIND(moi_player_call); BIND(moi_player_pick); BIND(moi_player_next); BIND(moi_player_video);
+#undef BIND
+}
