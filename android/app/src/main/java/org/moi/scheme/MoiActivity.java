@@ -6,6 +6,7 @@ import android.graphics.Rect;
 import android.view.WindowInsets;
 import android.view.Window;
 import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.view.View;
 import android.graphics.Typeface;
 import android.text.Layout;
@@ -30,6 +31,9 @@ public final class MoiActivity extends SDLActivity {
             boolean navigation = (darkIcons & 2) != 0;
             if (Build.VERSION.SDK_INT >= 30) {
                 window.setDecorFitsSystemWindows(false);
+                // moi already moves the editor above the IME. Panning to
+                // SDL's hidden input view would shift the surface twice.
+                window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
                 window.setStatusBarColor(0);
                 window.setNavigationBarColor(0);
                 window.setNavigationBarContrastEnforced(false);
@@ -88,6 +92,15 @@ public final class MoiActivity extends SDLActivity {
                 View surface = mSurface;
                 accessibility = new MoiAccessibility(surface);
                 surface.getViewTreeObserver().addOnGlobalLayoutListener(() -> updateKeyboardBounds(surface));
+                if (Build.VERSION.SDK_INT >= 30) {
+                    // Insets can change without another layout in adjustNothing.
+                    // Leave SDL's own surface listener in charge of the safe area.
+                    View content = findViewById(android.R.id.content);
+                    content.setOnApplyWindowInsetsListener((view, insets) -> {
+                        surface.post(() -> updateKeyboardBounds(surface));
+                        return view.onApplyWindowInsets(insets);
+                    });
+                }
                 updateKeyboardBounds(surface);
             }
             accessibility.replace(data, strings);

@@ -72,4 +72,6 @@ Use `(ui:run-viewport initial update view)` for artwork that extends under the s
 
 `(ui:system-bars! dark-status? dark-navigation?)` requests dark icons for each true argument. It opts into transparent system bars on Android 11 and later, uses contrasting solid bars on older Android versions and has no effect on Windows. The host ignores repeated requests for the same appearance.
 
+On Android 11 and later, the edge-to-edge host accounts for the keyboard once through the safe area. Android Back can hide the keyboard without clearing the field. Tapping the field again reopens the keyboard. Test this on a dedicated emulator with `pwsh -File tests/ui-android.ps1 -Serial emulator-5584 -ExpectKeyboard -Viewport`.
+
 Wrap a field in `(ui:on-submit '(save) field)` to submit with Enter. `(ui:autofocus control)` focuses the first newly mounted, enabled control requesting focus. Reconciliation of a surviving control leaves its focus alone. On the root, `(ui:on-back '(close) root)` handles Escape and Android Back while the editor is open. Remove that modifier to restore normal platform behavior. A root `(ui:on-wheel handler root)` receives a vertical scroll delta, positive for up, and returns a message or #f.

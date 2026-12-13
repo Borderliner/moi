@@ -1,5 +1,5 @@
 #Requires -Version 7.0
-param([Parameter(Mandatory)][string]$Serial, [switch]$ExpectKeyboard)
+param([Parameter(Mandatory)][string]$Serial, [switch]$ExpectKeyboard, [switch]$Viewport)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $sdk = if ($env:MOI_SDK) { $env:MOI_SDK } else { "$HOME/Lab/SDK" }
@@ -33,6 +33,12 @@ try {
     & "$root/moi.ps1" new $project -Name 'moi form test' -Id $id
     if ($LASTEXITCODE) { throw 'Project creation failed' }
     Copy-Item -LiteralPath "$root/examples/form.ss" -Destination "$project/main.ss"
+    if ($Viewport) {
+        # Opt into the same window and IME behavior as an edge-to-edge editor.
+        $source = [IO.File]::ReadAllText("$project/main.ss")
+        $source = $source.Replace('(ui:run ', '(ui:system-bars! #t #t)' + [char]10 + '(ui:run ')
+        [IO.File]::WriteAllText("$project/main.ss", $source)
+    }
     & "$root/moi.ps1" build $project -Target x86_64
     if ($LASTEXITCODE) { throw 'Build failed' }
     if (((Invoke-MoiAdb install "$root/build/moi-x86_64.apk") -join ' ') -notmatch 'Success') { throw 'Install failed' }
@@ -53,6 +59,20 @@ try {
     if ($typing[0].text -ne 'Hello, Test.' -or $typing[1].focused -ne 'true') { throw 'Text entry failed' }
     if ($ExpectKeyboard -and (Get-MoiCenter $typing[3])[1] -ge (Get-MoiCenter $initial[3])[1]) {
         throw 'Keyboard did not shrink the available area'
+    }
+    if ($ExpectKeyboard -and $Viewport) {
+        Invoke-MoiAdb shell input keyevent BACK
+        Start-Sleep -Seconds 1
+        $closed = @(Get-MoiFormNodes)
+        if ($closed[3].bounds -ne $initial[3].bounds) {
+            throw "Keyboard space was not restored. Initial $($initial[3].bounds), editing $($typing[3].bounds), after Back $($closed[3].bounds)"
+        }
+        Invoke-MoiAdb shell input tap @field
+        Start-Sleep -Seconds 1
+        $reopened = @(Get-MoiFormNodes)
+        if ($reopened[3].bounds -ne $typing[3].bounds -or $reopened[1].text -ne 'Test') {
+            throw 'Tapping a focused field did not reopen the keyboard with its contents intact'
+        }
     }
     Invoke-MoiAdb shell input keyevent TAB
     Start-Sleep -Milliseconds 500

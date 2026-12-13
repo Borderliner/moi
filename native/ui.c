@@ -6,6 +6,7 @@
 static SDL_Window *window;
 static SDL_Renderer *renderer;
 static bool enabled;
+static bool keyboard_requested;
 static bool handle_back;
 static void moi_ui_back(int state) { handle_back = state != 0; }
 static enum { NONE, MOUSE, FINGER } capture;
@@ -118,6 +119,7 @@ void moi_ui_init(SDL_Window *win, SDL_Renderer *ren) {
     window = win;
     renderer = ren;
     enabled = false;
+    keyboard_requested = false;
     handle_back = false;
     bars = -1;
     visible_bottom = 0;
@@ -126,6 +128,7 @@ void moi_ui_init(SDL_Window *win, SDL_Renderer *ren) {
 
 void moi_ui_suspend(void) {
     capture = NONE;
+    keyboard_requested = false;
     if (enabled && SDL_TextInputActive(window)) SDL_StopTextInput(window);
 }
 
@@ -151,6 +154,7 @@ static double moi_ui_y(void) { return py; }
 
 static void moi_ui_keyboard(double x, double y, double w, double h, double caret) {
     if (w <= 0 || h <= 0) {
+        keyboard_requested = false;
         if (SDL_TextInputActive(window)) SDL_StopTextInput(window);
         return;
     }
@@ -159,7 +163,9 @@ static void moi_ui_keyboard(double x, double y, double w, double h, double caret
         !SDL_RenderCoordinatesToWindow(renderer, (float)(x+w), (float)(y+h), &right, &bottom)) return;
     SDL_Rect area = {(int)left, (int)top, (int)(right-left), (int)(bottom-top)};
     SDL_SetTextInputArea(window, &area, (int)(SDL_clamp(caret/w, 0., 1.) * area.w));
-    if (!SDL_TextInputActive(window)) SDL_StartTextInput(window);
+    // A redraw after Android Back must not reopen a dismissed keyboard.
+    if (!keyboard_requested)
+        keyboard_requested = SDL_TextInputActive(window) || SDL_StartTextInput(window);
 }
 
 static int emit(const char *event) {
@@ -167,11 +173,28 @@ static int emit(const char *event) {
     return 6;
 }
 
+static void request_keyboard(void) {
+#ifdef __ANDROID__
+    // Some IMEs dismiss without ending SDL's text session.
+    if (!visible_bottom && keyboard_requested) {
+        keyboard_requested = false;
+        if (SDL_TextInputActive(window)) SDL_StopTextInput(window);
+    }
+#endif
+}
+
+static int press(void) {
+    request_keyboard();
+    return emit("down");
+}
+
 static int key(const SDL_KeyboardEvent *e) {
     if (e->repeat && e->key != SDLK_BACKSPACE && e->key != SDLK_DELETE &&
         e->key != SDLK_LEFT && e->key != SDLK_RIGHT) return 0;
     switch (e->key) {
-    case SDLK_TAB: return emit((e->mod & SDL_KMOD_SHIFT) ? "backtab" : "tab");
+    case SDLK_TAB:
+        request_keyboard();
+        return emit((e->mod & SDL_KMOD_SHIFT) ? "backtab" : "tab");
     case SDLK_RETURN: case SDLK_KP_ENTER: return emit("enter");
     case SDLK_SPACE: return emit("space");
     case SDLK_BACKSPACE: return emit("backspace");
@@ -195,6 +218,7 @@ int moi_ui_event(SDL_Event *event) {
         return 5;
     }
     if (action_event && event->type == action_event) {
+        request_keyboard();
         target = SDL_abs(event->user.code);
         return emit(event->user.code > 0 ? "activate" : "focus");
     }
@@ -228,7 +252,7 @@ int moi_ui_event(SDL_Event *event) {
         px = event->button.x;
         py = event->button.y;
         capture = down ? MOUSE : NONE;
-        return emit(down ? "down" : "up");
+        return down ? press() : emit("up");
     }
     case SDL_EVENT_MOUSE_MOTION:
         if (event->motion.which == SDL_TOUCH_MOUSEID || capture == FINGER ||
@@ -255,7 +279,7 @@ int moi_ui_event(SDL_Event *event) {
             capture = FINGER;
             finger = f->fingerID;
             touch = f->touchID;
-            return emit("down");
+            return press();
         }
         if (event->type == SDL_EVENT_FINGER_MOTION) return emit("move");
         capture = NONE;
