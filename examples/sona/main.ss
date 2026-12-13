@@ -59,7 +59,7 @@
     [(playing) (p:pause!) (deck-update d [status 'paused])]
     [else (p:play!) (deck-update d [status 'playing])]))
 (define (full d active)
-  (if (p:fullscreen! active) (deck-update d [full active] [sheet #f]) d))
+  (if (p:fullscreen! active) (deck-update d [full active] [sheet #f] [chrome #t] [light .5] [drag #f] [tap #f] [hud #f]) d))
 (define (act d event)
   (case (car event)
     [(select)
@@ -154,6 +154,19 @@
      (if (and release-info (not (string=? "windows" (cdr (assq 'target release-info)))))
          (deck-update (restore) [items '()] [id #f])
          (watch d (open-item (show-item (restore) (car samples) #f))))]
+    [(video-tap side)
+     (let ([now (m:seconds)])
+       (if (double-tap? (deck-tap d) side now)
+           (let* ([next (act d (list 'seek (seek-offset d side)))]
+                  [hint (if (eq? side 'left) "−10 s" "+10 s")])
+             (m:with-effects (deck-update next [tap #f] [hud hint])
+               (m:cancel 'tap) (m:after 'hud .7) (m:after 'settle .22)))
+           (m:with-effects (deck-update d [tap (cons side now)]) (m:after 'tap .33))))]
+    [(cancel-drag) (deck-update d [drag #f] [tap #f])]
+    [(adjust side delta kind)
+     (let ([next (adjust-video d side delta kind)])
+       (if (eq? side 'left) (p:brightness! (deck-light next)) (volume next))
+       (m:with-effects next (m:cancel 'tap) (m:after 'hud .75)))]
     [(open)
      (if (p:choose!) (m:with-effects (deck-update d [picker 'media]) (m:every 'picker .15)) d)]
     [(pick kind)
@@ -162,6 +175,15 @@
      (if (v:choose-folder!) (m:with-effects d (m:every 'folder .25)) d)]
     [(timer name elapsed)
      (case name
+       [(tap)
+        (if (and (deck-tap d) (deck-full d))
+            (m:with-effects (deck-update d [tap #f] [chrome (not (deck-chrome d))])
+              (m:after 'hide 3.2))
+            (deck-update d [tap #f]))]
+       [(hud) (deck-update d [hud #f])]
+       [(hide)
+        (if (and (deck-full d) (playing? d) (not (deck-panel d)))
+            (deck-update d [chrome #f]) d)]
        [(picker) (picked d (p:selection))]
        [(folder)
         (let ([result (v:folder-result)])
@@ -204,7 +226,11 @@
 (define (update d event)
   (call-with-values (lambda () (step d event))
     (lambda (next . commands)
-      (let ([path (deck-id next)] [effects (if (null? commands) '() (car commands))])
+      (let* ([path (deck-id next)] [base (if (null? commands) '() (car commands))]
+            [effects (if (and (deck-full next) (deck-chrome next)
+                              (or (not (deck-full d)) (and (deck-panel d) (not (deck-panel next)))
+                                  (memq (car event) '(play seek speed expand))))
+                         (cons (m:after 'hide 3.2) base) base)])
         (if (equal? path (deck-id d)) (values next effects)
             (values next
               (cons (if (or (not path) (bundled? (current next))) (a:cancel 'sleeve)

@@ -171,6 +171,7 @@ int moi_player_display(SDL_Renderer *renderer, const SDL_FRect *rect) {
             if (!ok) return 0;
             SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_NONE);
         }
+        SDL_SetTextureColorModFloat(texture, moi_player_gain, moi_player_gain, moi_player_gain);
         return SDL_RenderTexture(renderer, texture, nullptr, rect);
     } catch (hresult_error const& e) {
         SDL_Log("moi: video frame: %s", to_string(e.message()).c_str());

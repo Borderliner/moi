@@ -151,6 +151,7 @@
   (define (cinema-controls d w)
     (let ([room? (> w 455)])
       (ui:stack 'cinema-controls 'start 'center
+        (layer 'bar (lambda (tree node w h) (veil .82 0 0 w h 26 #x10131c)))
         (at 0 0 44 44 (play d))
         (at 50 0 (- w (if room? 241 111)) 42 (seek d w #f))
         (if room?

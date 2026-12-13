@@ -87,7 +87,7 @@ double moi_player_command(int op, const char *path, double value) {
     if (ready(env)) {
         jbyteArray bytes = NULL;
         jobject activity = NULL;
-        if (op == CINEMA) activity = SDL_GetAndroidActivity();
+        if (op == CINEMA || op == LIGHT) activity = SDL_GetAndroidActivity();
         if (op == LOAD) {
             activity = SDL_GetAndroidActivity();
             int len = (int)SDL_strlen(path);

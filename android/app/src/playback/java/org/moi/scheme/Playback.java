@@ -162,6 +162,16 @@ public final class Playback implements TextureView.SurfaceTextureListener {
     }
 
     public static double call(Activity owner, int op, byte[] bytes, double value) {
+        if (op == 18) {
+            ui.post(() -> {
+                if (owner == null || owner.isFinishing()) return;
+                android.view.Window window = owner.getWindow();
+                android.view.WindowManager.LayoutParams params = window.getAttributes();
+                params.screenBrightness = value < 0 ? -1f : Math.max(.02f, (float)value);
+                window.setAttributes(params);
+            });
+            return 1;
+        }
         if (op == 12) {
             ui.post(() -> {
                 if (owner != null && !owner.isFinishing())

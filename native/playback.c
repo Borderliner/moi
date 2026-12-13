@@ -89,12 +89,24 @@ static double moi_player_call(int op, const char *path, double value) {
     return moi_player_command(op, path, value);
 }
 
+#ifdef _WIN32
+float moi_player_gain = 1;
+#endif
+static void moi_player_light(double value) {
+#ifdef _WIN32
+    moi_player_gain = value < 0 ? 1 : (float)(.1 + 1.8 * SDL_clamp(value, 0, 1));
+#else
+    moi_player_command(LIGHT, "", value);
+#endif
+}
+
 static int moi_player_fullscreen(int active) {
     if (fullscreen == (active != 0)) return 1;
     if (!SDL_SetWindowFullscreen(window, active != 0)) return 0;
 #ifdef __ANDROID__
     moi_player_command(CINEMA, "", active);
 #endif
+    if (!active) moi_player_light(-1);
     fullscreen = active != 0;
     return 1;
 }
@@ -124,7 +136,7 @@ void moi_playback_register(SDL_Window *win) {
     Sforeign_symbol("moi_cinema_pick", (void *)pick);
 #endif
 #define BIND(name) Sforeign_symbol(#name, (void *)name)
-    BIND(moi_player_cover);
+    BIND(moi_player_light); BIND(moi_player_cover);
     Sforeign_symbol("moi_player_copy", (void *)SDL_memcpy);
     BIND(moi_player_fullscreen); BIND(moi_player_name);
     BIND(moi_player_call); BIND(moi_player_pick); BIND(moi_player_next); BIND(moi_player_video);

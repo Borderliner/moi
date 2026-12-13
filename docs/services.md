@@ -88,6 +88,8 @@ Import `(prefix (moi playback) p:)` to add a single local media player. Windows 
 - `(p:fullscreen! #t)` requests a fullscreen window and landscape video on Android. Pass `#f` to return to the windowed layout and restore portrait mode on Android. Recalculate the display rectangle on resize.
 - `(p:video-size)` returns a layout box with zero width and height for audio. `p:video!` preserves the aspect ratio. Reserve the entire rectangle for video. On Android it sits above the SDL surface and ignores canvas transformations, clipping and opacity. Use `(p:hide-video!)` before covering the player with a sheet or changing screens. On Windows call `p:video!` on each frame to composite the latest texture.
 
+Use `(p:brightness! level)` during fullscreen playback. Values between 0 and 1 control the video gain on Windows or the app window’s brightness on Android. Leaving fullscreen restores normal output.
+
 ### Optional movie codecs
 
 Import `(prefix (moi cinema) v:)` alongside `(moi playback)` to decode selected files with LibVLC 3. Asset playback still uses the platform player. The first build downloads a checksum-pinned VideoLAN runtime into the SDK. Only projects importing this library ship the additional codecs. Review the [VideoLAN distribution information](https://www.videolan.org/vlc/libvlc.html) and the licenses for the plugins you distribute.

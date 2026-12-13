@@ -1,5 +1,6 @@
 (library (sona model)
-  (export deck-picker deck-panel deck-message local-music song source title artist art movie? length-of bundled? timecode title-offset samples
+  (export deck-light deck-chrome deck-hud deck-tap deck-drag adjust-video seek-offset double-tap?
+          deck-picker deck-panel deck-message local-music song source title artist art movie? length-of bundled? timecode title-offset samples
           collection current liked? playing? sequence-step adjacent cycle-loop
           add-sources apply-names apply-covers apply-sleeve deck-sleeve toggle-like show-item learn-format next-speed
           make-deck deck-update deck-items deck-id deck-likes deck-filter deck-shuffle
@@ -23,9 +24,25 @@
     [items samples] [id "0.m4a"] [likes '()] [filter 'all] [shuffle #f]
     [loop 'off] [rate 1] [gain .72] [muted #f] [sheet #f] [full #f]
     [status 'empty] [auto #f] [position 0] [duration 0] [notice #f]
+    [light .5] [chrome #t] [hud #f] [tap #f] [drag #f]
     [picker #f] [panel #f] [message #f]
     [history '()] [playing-video #f] [sleeve #f])
 
+  (define (double-tap? previous side now)
+    (and previous (eq? side (car previous)) (<= 0 (- now (cdr previous)) .32)))
+  (define (seek-offset d side)
+    (max 0 (min (deck-duration d) (+ (deck-position d) (if (eq? side 'left) -10 10)))))
+  ;; Drag messages contain total displacement. Hold the original level and
+  ;; the original half of the video even when the finger crosses the center.
+  (define (adjust-video d side change kind)
+    (let* ([left? (eq? side 'left)]
+           [initial (if left? (deck-light d) (if (deck-muted d) 0 (deck-gain d)))]
+           [start (if (eq? kind 'wheel) initial (or (deck-drag d) initial))]
+           [value (min 1 (max 0 (+ start change)))]
+           [state (deck-update d [tap #f] [drag (and (eq? kind 'drag) start)]
+                    [hud (format "~a  ~a%" (if left? "Brightness" "Volume") (exact (round (* 100 value))))])])
+      (if left? (deck-update state [light value])
+          (deck-update state [gain value] [muted #f]))))
   (define (timecode seconds)
     (define (two n) (if (< n 10) (format "0~a" n) (number->string n)))
     (let* ([n (max 0 (exact (floor seconds)))] [m (div n 60)] [s (two (mod n 60))])
@@ -65,6 +82,7 @@
     (deck-update d [id (source item)]
       [sleeve (and (equal? (deck-id d) (source item)) (deck-sleeve d))] [position 0] [duration (length-of item)]
       [playing-video (movie? item)] [auto auto?] [status 'loading]
+      [tap #f] [drag #f] [chrome #t] [hud #f]
       [sheet #f] [notice #f] [full (and (deck-full d) (movie? item))]))
   (define (learn-format d seconds video?)
     (let* ([old (current d)] [item (song (source old) (title old) (artist old) (art old)

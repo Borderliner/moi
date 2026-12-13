@@ -51,14 +51,32 @@
             (veil .38 (- x 1) (- y 1) (+ size 2) (+ size 2) (* .058 size) white)
             (artwork item x y size #f (deck-sleeve d)))))))
 
-  (define (video d)
-    (ui:paint
-      (lambda (tree node)
-        (let* ([b (ui:node-bounds node)] [w (l:width b)] [h (l:height b)])
-          (c:rounded-rect b (if (deck-full d) 0 19) #x07090c)
-          (when (and (not (deck-notice d)) (zero? (track tree 'sheet))) (p:video! b))))
-      (ui:spacer 'video)))
-
+  (define (video d mid height)
+    (define (side x) (if (< x mid) 'left 'right))
+    (ui:gestures
+      (lambda (ev)
+        (case (car ev)
+          [(tap) (list 'video-tap (side (cadr ev)))]
+          [(cancel) '(cancel-drag)]
+          [(drag drag-end)
+           (let ([dx (list-ref ev 3)] [dy (list-ref ev 4)])
+             (and (deck-full d)
+                  (or (deck-drag d) (> (abs dy) (abs dx)))
+                  (list 'adjust (side (- (cadr ev) dx)) (/ (- dy) (* .72 height)) (car ev))))]
+          [else #f]))
+      (ui:paint
+        (lambda (tree node)
+          (let ([b (ui:node-bounds node)])
+            (c:rounded-rect b (if (deck-full d) 0 19) #x07090c)
+            (when (and (not (deck-notice d)) (zero? (track tree 'sheet))) (p:video! b))))
+        (ui:spacer 'video))))
+  (define (feedback d w h)
+    (layer 'feedback
+      (lambda (t n _w _h)
+        (when (deck-hud d)
+          (let ([x (* .5 w)] [y (* (if (deck-full d) .42 .26) h)])
+            (veil .82 (- x 89) (- y 23) 178 46 23 #x0a1018)
+            (center x y (deck-hud d) 16 strong white))))))
   (define (heading d w compact?)
     (ui:stack 'heading 'start 'center
       (layer 'mark
@@ -78,7 +96,7 @@
                 (glyph 'queue 23 23 .96 white))))
           (ui:spacer 'no-library))))
 
-  (define (player d w h compact?)
+  (define (player d w h compact? mid)
     (let* ([controls (min 302 (max 220 (* .43 h)))]
            [head (if (< h 585) 46 56)]
            [space (max 1 (- h controls head 14))]
@@ -87,7 +105,7 @@
       (ui:stack 'player 'start 'start
         (at 4 0 (- w 8) head (heading d (- w 8) compact?))
         (at 0 (+ head (* .5 (- space vh))) w vh
-            (if vid? (video d) (hero d)))
+            (if vid? (video d mid vh) (hero d)))
         (at 0 (- h controls) w controls (transport d w controls)))))
 
   (define (view d screen safe)
@@ -110,6 +128,11 @@
            [y (+ top (max 0 (* .5 (- h ah))))]
            [tab (case (deck-filter d) [(all) 0] [(music) 1] [(video) 2] [else 3])])
       (ui:with ([ui:on-back (and (or (deck-full d) (deck-sheet d)) '(back))]
+                [ui:on-wheel (and (deck-full d)
+                              (lambda (dy px py)
+                                (and (not (zero? dy))
+                                     (list 'adjust (if (< px (+ left (* .5 w))) 'left 'right)
+                                           (* .05 dy) 'wheel))))]
                 [ui:animate 'sheet (if (deck-sheet d) 1 0) sheet-motion]
                 [ui:animate 'start (if (playing? d) 1 0) (m:spring 2.4 .79)]
                 [ui:animate 'favorite (if (liked? d (current d)) 1 0) (m:spring 3.8 .48)]
@@ -117,11 +140,15 @@
         (if (deck-full d)
             (ui:stack 'cinema 'start 'start
               (layer 'black (lambda (tree node w h) (tile 0 0 w h 0 0)))
-              (at left top w (max 1 (- h 60)) (video d))
-              (at (+ left 16) (+ top h -56) (- w 32) 52 (cinema-controls d (- w 32))))
+              (at 0 0 sw sh (video d (* .5 sw) sh))
+              (if (deck-chrome d)
+                  (at (+ left 14) (+ top h -64) (- w 28) 54 (cinema-controls d (- w 28)))
+                  (ui:spacer 'hidden))
+              (feedback d sw sh))
             (ui:stack 'main 'start 'start
               (landscape (current d) (deck-sleeve d))
-              (ui:inert (deck-sheet d) (at x y deck ah (player d deck ah (not two))))
+              (ui:inert (deck-sheet d) (at x y deck ah (player d deck ah (not two) (+ x (* .5 deck)))))
+              (feedback d sw sh)
               (layer 'dimmer
                 (lambda (tree node w h)
                   (veil (* .55 (track tree 'sheet)) 0 0 w h 0 #x060911)))

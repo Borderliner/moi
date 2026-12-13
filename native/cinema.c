@@ -170,6 +170,9 @@ int moi_cinema_display(SDL_Renderer *renderer, const SDL_FRect *rect) {
         if (texture) dirty = !SDL_UpdateTexture(texture, NULL, pixels, pitch);
     }
     SDL_UnlockMutex(mutex);
+#ifdef _WIN32
+    if (texture) SDL_SetTextureColorModFloat(texture, moi_player_gain, moi_player_gain, moi_player_gain);
+#endif
     return texture && SDL_RenderTexture(renderer, texture, NULL, rect);
 }
 static void stop(void) {
