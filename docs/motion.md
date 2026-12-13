@@ -41,3 +41,17 @@ The UI checks [Windows client-area animation](https://learn.microsoft.com/en-us/
 ## Try the demo
 
 Run `./moi.ps1 run examples/hello.ss -Target windows`. Tap the mascot to make it hop, drag it sideways or up, then release to let it spring back. Switch tabs before the indicator arrives to reverse the transition. The [view](../examples/hello.ss) gives the indicator a stable key and animates the mascot's two painter values. The [model](../examples/demo/model.sls) stores the drag displacement and destination. It never schedules a per-frame timer.
+
+## Screen entry and shared elements
+
+`(ui:enter-from dx dy curve element)` animates a newly mounted subtree from a relative offset. Children inherit the offset and transition. A surviving key continues from its current bounds. Use a fresh screen identity for each visit.
+
+Wrap matching controls on the source and destination screens in `(ui:shared key element)`. A unique visible source with this key supplies the starting position and size, including scroll offsets. The destination keeps its own identity, actions, focus and appearance. Pick the same logical item on both screens. A missing or ambiguous source falls back to the normal entry transition.
+
+```scheme
+(ui:enter-from 320 0 'move
+  (ui:stack 'details 'center 'start
+    (ui:shared 'cover (ui:size 200 200 cover))))
+```
+
+Input and accessibility follow the animated bounds. Reduced motion skips the transition.

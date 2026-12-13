@@ -12,7 +12,7 @@
           make-tree reconcile! nodes semantics focused hovered pressed composition cursor
           node-id node-key node-role node-name node-value node-bounds
           node-enabled? node-selected? node-painter node-children
-          transition offset animate animated advance! animating? reduced-motion? set-reduced-motion!
+          transition enter-from shared offset animate animated advance! animating? reduced-motion? set-reduced-motion!
           autofocus on-submit on-back on-wheel back-message input!)
   (import (chezscheme) (prefix (moi private editor) e:) (prefix (moi text) txt:)
           (prefix (moi layout) l:) (prefix (moi motion) m:)
@@ -97,6 +97,14 @@
   (define (transition curve el)
     (check-curve 'transition curve)
     (with el 'transition curve))
+  (define (enter-from dx dy curve el)
+    (unless (and (real? dx) (finite? dx) (real? dy) (finite? dy))
+      (error 'enter-from "expected finite coordinates" dx dy))
+    (with (transition curve el) 'entry (cons dx dy)))
+  (define (shared key el)
+    (unless (or (string? key) (symbol? key) (fixnum? key))
+      (error 'shared "expected a string, symbol or integer identity" key))
+    (with el 'shared key))
   (define (offset dx dy el) (with el 'offset (cons dx dy)))
   (define (animate name goal curve el)
     (check-curve 'animate curve)
@@ -372,9 +380,9 @@
                         (l:width box) (l:height box))
         box))
   (define (components b) (list (l:x b) (l:y b) (l:width b) (l:height b)))
-  (define (geometry same box curve)
-    (and same curve
-         (let* ([tracks (or (node-geometry same) (map m:at (components (node-raw same))))]
+  (define (geometry same from box curve)
+    (and from curve
+         (let* ([tracks (or (and same (node-geometry same)) (map m:at (components from)))]
                 [next (map (lambda (t goal) (m:retarget t goal curve)) tracks (components box))])
            (and (exists m:moving? next) next))))
   (define (channels same el reduced? theme)
@@ -459,12 +467,33 @@
   (define (arrange-tree! tree el area scrolling?)
     (define last-id (tree-serial tree))
     (define serial last-id)
-    (define (build el box old enabled? inert? inherited parent-theme parents inherited-dir)
+    ;; A shared element borrows geometry only. It never inherits focus,
+    ;; node identity or a captured pointer from a different screen.
+    (define donors #f)
+    (define (donor-box key parents)
+      (unless donors
+        (set! donors (make-hashtable equal-hash equal?))
+        (for-each
+          (lambda (n)
+            (let ([tag (option (node-el n) 'shared #f)])
+              (when (and tag (not (node-inert? n)) (visible? n))
+                (hashtable-set! donors tag (and (not (hashtable-contains? donors tag)) (node-bounds n))))))
+          (nodes tree)))
+      (let ([world (hashtable-ref donors key #f)])
+        (and world
+          (fold-left
+            (lambda (box parent)
+              (let ([p (scroll-position parent)])
+                (shift box (if (horizontal? parent) (cons p 0) (cons 0 p)))))
+            world parents))))
+    (define (build el box old enabled? inert? inherited parent-theme parents inherited-dir entry)
       (let* ([same (and old (equal? (node-key old) (element-key el))
                          (eq? (node-role old) (element-kind el)) old)]
              [theme (option el 'theme parent-theme)]
              [dir (option el 'direction inherited-dir)]
-             [curve (option el 'transition inherited)]
+             [tag (option el 'shared #f)]
+             [curve (option el 'transition (or inherited (and tag 'move)))]
+             [entry (and (not same) (option el 'entry entry))]
              [box (shift box (option el 'offset #f))]
              [enabled? (and enabled? (not (option el 'disabled #f)))]
              [inert? (or inert? (option el 'inert #f))])
@@ -474,19 +503,22 @@
                  (same-box? (node-destination same) box))
             same
             (let* ([id (if same (node-id same) (begin (set! serial (+ 1 serial)) serial))]
-                   [tracks (geometry same box (and (not (reduced-motion? tree))
-                                                  (resolve-curve theme curve)))]
+                   [from (and curve (not (reduced-motion? tree))
+                              (or (and same (node-raw same))
+                                  (and tag (not inert?) (donor-box tag parents))
+                                  (and entry (shift box entry))))]
+                   [tracks (geometry same from box (resolve-curve theme curve))]
                    [lane (make-scroll-lane el same box theme (and enabled? (not inert?)))]
                    [src (option el 'source #f)]
                    [window (and src (source-window src lane (l:height box)))]
                    [n (make-node id el box enabled? inert? '() curve theme
-                        (if tracks (node-raw same) box) tracks
+                        (if tracks from box) tracks
                         (channels same el (reduced-motion? tree) theme) parents lane window dir)]
                    [chain (if lane (cons n parents) parents)]
                    [previous (make-hashtable equal-hash equal?)])
               (define (place child area)
                 (build child area (hashtable-ref previous (element-key child) #f)
-                       enabled? inert? curve theme chain dir))
+                       enabled? inert? curve theme chain dir entry))
               (when same
                 (for-each (lambda (n) (hashtable-set! previous (node-key n) n))
                           (node-children same)))
@@ -506,7 +538,7 @@
               n))))
     (define (flatten n rest) (cons n (fold-right flatten rest (node-children n))))
     (constraint el t:night)
-    (let ([root (build el area (tree-root tree) #t #f #f t:night '() 'auto)])
+    (let ([root (build el area (tree-root tree) #t #f #f t:night '() 'auto #f)])
       (tree-root-set! tree root)
       (tree-flat-set! tree (flatten root '()))
       (tree-area-set! tree area)
