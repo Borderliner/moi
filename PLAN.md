@@ -167,6 +167,18 @@ Exercise each feature in an application and in focused tests. Keep Scheme in con
 - [ ] Move the libmpv integration into an independently versioned first-party package. Use Sona as the first consumer, keep the platform playback API usable on its own and document migration for existing projects.
 - [ ] Test installation, cache reuse, upgrades, removal and live development on Windows and Android. Verify that unrelated apps download and ship no optional codecs and that a missing or invalid dependency fails with an actionable diagnostic.
 
+### 0.24.0 · Plugin authoring and publishing
+
+- [ ] Scaffold Scheme, UI and native packages. Document the versioned C interface, lifecycle, event handling, drawing, cleanup and platform-specific sources.
+- [ ] Build a second native package outside the media stack and a reusable UI package. Exercise both in a real app on Windows and Android.
+- [ ] Validate and assemble reproducible publishing artifacts with a license, README and SHA-256 digest. Support installation from a local archive, HTTPS or a versioned GitHub release. Document how third parties publish independently.
+
+### 0.25.0 · Package discovery and registry
+
+- [ ] Publish a versioned, searchable package index with SDK compatibility, supported targets, documentation, sources, licenses and immutable release pins. Allow independent registries.
+- [ ] Add CLI search, package details and installation by name or exact version. Resolve dependencies, check for conflicts and support explicit upgrades while keeping builds reproducible offline.
+- [ ] Publish browsable package documentation and a contribution guide. Test a new project from discovery through installation, build, update and removal on Windows and Android.
+
 Exercise the milestones in Daybreak and an offline-first notes example covering typography, folders, search, SQLite, transitions and later synchronization. Continue moving development and verification commands off Python.
 
 ## UI direction
