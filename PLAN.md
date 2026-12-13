@@ -67,9 +67,9 @@ The public [Scheme libraries](scheme/moi.sls) link at build time. [State, events
 
 ## 0.9.0 · Hot reload
 
-- [ ] Watch Scheme files and reload changes to views and update functions in a running development build on Windows and Android.
-- [ ] Preserve the model and keyed UI state across compatible edits. Offer a restart when the model changes incompatibly.
-- [ ] Keep the last working version running if compilation fails and show the error to the developer.
+- [x] [Watch Scheme files](docs/development.md) and reload changes to views and update functions in a running development build on Windows and Android.
+- [x] Preserve the model and keyed UI state across compatible edits. Offer a restart when the model changes incompatibly.
+- [x] Keep the last working version running if compilation fails and show the error to the developer.
 
 ## 0.10.0 · REPL and developer tools
 

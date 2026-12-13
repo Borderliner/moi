@@ -10,6 +10,7 @@
           node-id node-key node-role node-name node-value node-bounds
           node-enabled? node-selected? node-painter)
   (import (chezscheme) (moi ui tree) (only (moi private loop) run-ui)
+          (prefix (moi private session) session:)
           (only (moi private native) clear pointer-x pointer-y)
           (prefix (moi layout) l:) (prefix (moi canvas) c:) (prefix (moi theme) t:))
 
@@ -170,7 +171,7 @@
                 (lambda () ((or (node-painter n) default-paint) tree n))))))))
       (nodes tree)))
 
-  (define (start initial update view on-error mode)
+  (define (mount initial update view on-error mode)
     (define tree (make-tree))
     (define current #f)
     (define description #f)
@@ -187,7 +188,7 @@
              [dimensions (list (l:x safe) (l:y safe) (l:width safe) (l:height safe)
                                (l:width screen) (l:height screen))]
              [resized? (not (equal? area dimensions))]
-             [changed? (or (not description) (not (eq? model current)))])
+             [changed? (or (session:refreshed?) (not description) (not (eq? model current)))])
         (when (or changed? (and mode resized?))
           (set! description
             (case mode
@@ -224,6 +225,8 @@
     (enable!)
     (run-ui initial update display-view on-error route))
 
+  (define (start initial update view on-error mode)
+    (session:attach mount initial update view on-error mode))
   (define run
     (case-lambda
       [(initial update view) (start initial update view #f #f)]

@@ -3,7 +3,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Position=0)]
-    [ValidateSet('help','setup','doctor','prepare','new','check','build','run','test')]
+    [ValidateSet('help','setup','doctor','prepare','new','check','build','run','test','dev','restart','stop')]
     [string]$Action = 'help',
     [Parameter(Position=1)][string]$Path,
     [ValidateSet('windows','arm64-v8a','x86_64')][string]$Target = 'arm64-v8a',
@@ -26,6 +26,8 @@ moi • Chez Scheme and SDL3
   ./moi.ps1 test [project]
   ./moi.ps1 build [project|entry.ss] [-Target windows|arm64-v8a|x86_64] [-Renderer default|gpu|software]
   ./moi.ps1 run [project|entry.ss] [-Target ...] [-Renderer ...] [-Serial DEVICE_ID]
+  ./moi.ps1 dev [project|entry.ss] [-Target ...] [-Renderer ...] [-Serial DEVICE_ID]
+  ./moi.ps1 restart|stop [-Target ...]
 
 The default target is arm64-v8a. Omit the entry file for the mascot demo.
 '@
@@ -134,7 +136,11 @@ function Build-MoiScheme {
             return
         }
         $null = [IO.Directory]::CreateDirectory($assets)
-        Invoke-MoiTool $scheme @compile "$assets/app.boot" "$boot/petite.boot" "$assets/petite.boot"
+        if ($development) {
+            Initialize-MoiLive $stage
+        } else {
+            Invoke-MoiTool $scheme @compile "$assets/app.boot" "$boot/petite.boot" "$assets/petite.boot"
+        }
         $licenses = foreach ($file in "$chez/NOTICE","$chez/LICENSE","$sdl/android/LICENSE.txt",
                                      "$chez/lz4/lib/LICENSE","$chez/zlib/LICENSE") {
             [IO.File]::ReadAllText($file)
@@ -152,7 +158,7 @@ function Build-MoiScheme {
 # replace the complete generated tree when switching projects or ABIs.
 function Copy-MoiContent($output) {
     $directory = [IO.Path]::GetFullPath("$work/$output/content")
-    $expected = [IO.Path]::GetFullPath("$root/build/$buildTarget/$output/content")
+    $expected = [IO.Path]::GetFullPath("$root/build/$outputName/$output/content")
     if ($output -notin 'assets','native' -or $directory -ne $expected) { throw 'Invalid content path' }
     foreach ($path in "$root/build",$work,"$work/$output",$directory) {
         if ((Test-Path -LiteralPath $path) -and
@@ -194,6 +200,7 @@ function Build-MoiWindows {
     $files = 'app.boot','petite.boot','NOTICES.txt'
     foreach ($file in $files) { [IO.File]::Copy("$assets/$file", "$native/$file", $true) }
     $files += @(Copy-MoiContent 'native')
+    if ($development) { return }
     $zip = [IO.Compression.ZipArchive]::new(
         [IO.File]::Create("$root/build/moi-windows-x64.zip"), 'Create')
     try {
@@ -210,6 +217,7 @@ function Build-MoiAndroid {
     $gradle = "$sdk/gradle-8.11.1/bin/gradle$batSuffix"
     if (!(Test-Path $gradle)) { $gradle = "$root/android/gradlew$batSuffix" }
     $options = @("-Pabi=$buildTarget", "-PmoiRenderer=$Renderer", "-PmoiBenchmark=$benchmark")
+    if ($development) { $options += '-PmoiLive=true' }
     if ($project) {
         Write-MoiAndroidResources $config "$work/resources"
         $options += '-PmoiProject=true'
@@ -232,7 +240,7 @@ function Build-MoiAndroid {
     } finally { $zip.Dispose() }
     Invoke-MoiTool "$tools/apksigner$batSuffix" verify $apk
     Invoke-MoiTool "$tools/zipalign$exeSuffix" -c -P 16 4 $apk
-    $output = "$root/build/moi-$buildTarget.apk"
+    $output = if ($development) { "$work/dev.apk" } else { "$root/build/moi-$buildTarget.apk" }
     [IO.File]::Copy($apk, $output, $true)
     "Built $output"
     if ($Action -eq 'run') {
@@ -261,6 +269,11 @@ if ($Action -eq 'new') {
     return
 }
 
+$development = $Action -eq 'dev'
+if ($development -or $Action -in 'restart','stop') {
+    . "$PSScriptRoot/live.ps1"
+    if (!$development) { Send-MoiControl $Action.ToLowerInvariant(); return }
+}
 $project = $null
 if ($Path -and (Test-Path -LiteralPath $Path -PathType Container)) {
     $project = $Path
@@ -304,8 +317,10 @@ if ($Action -eq 'test') {
 }
 $source = if ($Path) { $Path } else { "$root/examples/hello.ss" }
 if (!(Test-Path -LiteralPath $source -PathType Leaf)) { throw "Missing Scheme entry file $source" }
-$work = Join-Path $root "build/$buildTarget"
+$outputName = if ($development) { "dev-$buildTarget" } else { $buildTarget }
+$work = Join-Path $root "build/$outputName"
 $assets = "$work/assets"
+if ($development) { Start-MoiDevelopment; return }
 "Compiling $source ($buildTarget)"
 Build-MoiScheme
 if ($Action -eq 'check') { return }

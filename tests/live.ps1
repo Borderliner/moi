@@ -1,0 +1,140 @@
+#Requires -Version 7.0
+param(
+    [ValidateSet('windows','arm64-v8a','x86_64')][string]$Target = 'windows',
+    [string]$Serial
+)
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot
+$work = Join-Path $root "build/live-tests/$([guid]::NewGuid().ToString('N'))"
+$null = [IO.Directory]::CreateDirectory($work)
+Copy-Item -LiteralPath "$PSScriptRoot/live" -Destination "$work/project" -Recurse
+$id = 'org.moi.tests.live'
+@{id=$id;name='Live test'} | ConvertTo-Json | Set-Content "$work/project/moi.json"
+$id += '.moi_dev'
+$desktop = $Target -eq 'windows'
+$flags = @()
+function Invoke-TestDevice {
+    & $adb -s $Serial @args
+    if ($LASTEXITCODE) { throw "adb failed ($args)" }
+}
+if ($desktop) {
+    $env:MOI_TEST_REPORT = "$work/report"
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class MoiLiveTest {
+    [DllImport("user32.dll")]
+    public static extern bool PostMessage(IntPtr hwnd, uint msg, IntPtr wp, IntPtr lp);
+}
+'@
+} else {
+    $sdk = if ($env:MOI_SDK) { $env:MOI_SDK } else { "$HOME/.moi/sdk" }
+    $adb = "$sdk/android/platform-tools/adb"
+    if ($IsWindows) { $adb += '.exe' }
+    if (!$Serial) { throw 'Pass -Serial for an unlocked test device.' }
+    if (Invoke-TestDevice shell pm list packages $id | Where-Object { $_.Trim() -eq "package:$id" }) {
+        throw "$id already installed"
+    }
+    $flags = @('-Serial', $Serial)
+}
+function Wait-LiveTest($label, $probe, $seconds = 14) {
+    $watch = [Diagnostics.Stopwatch]::StartNew()
+    do {
+        if (& $probe) { "PASS $label"; return }
+        if ($watcher.HasExited) { break }
+        Start-Sleep -Milliseconds 140
+    } while ($watch.Elapsed.TotalSeconds -lt $seconds)
+    Get-Content "$work/watch.log","$work/error.log" -Tail 10 | Out-Host
+    throw "Failed $label. See $work"
+}
+function Get-LiveReport {
+    if ($desktop) { return Get-Content "$work/report" -Raw -ErrorAction Ignore }
+    Invoke-TestDevice shell -T "run-as $id sh -c 'if test -f files/report; then cat files/report; fi'"
+}
+function Send-TestTap {
+    if ($desktop) {
+        $app.Refresh()
+        foreach ($code in 513,514) {
+            if (![MoiLiveTest]::PostMessage($app.MainWindowHandle,$code,514-$code,0x00780064)) {
+                throw 'No application window'
+            }
+        }
+    } else {
+        $size = Invoke-TestDevice shell wm size | Select-Object -Last 1
+        if ($size -notmatch '(\d+)x(\d+)') { throw 'Missing screen size' }
+        Invoke-TestDevice shell input tap ([int]($Matches[1]/2)) ([int]($Matches[2]/2))
+    }
+}
+function Invoke-LiveCommand {
+    & pwsh -NoLogo -NoProfile -File "$root/moi.ps1" @args -Target $Target
+    if ($LASTEXITCODE) { throw "Failed command $args" }
+}
+$start = [Diagnostics.ProcessStartInfo]::new()
+$start.FileName = 'pwsh'
+$start.UseShellExecute = $false
+foreach ($item in @('-NoLogo','-NoProfile','-File',"$root/moi.ps1",'dev',"$work/project",'-Target',$Target) + $flags) {
+    $start.ArgumentList.Add($item)
+}
+$start.RedirectStandardOutput = $start.RedirectStandardError = $true
+$watcher = [Diagnostics.Process]::Start($start)
+$log = [IO.File]::Open("$work/watch.log",'Create','Write','Read')
+$errors = [IO.File]::Open("$work/error.log",'Create','Write','Read')
+$outputTask = $watcher.StandardOutput.BaseStream.CopyToAsync($log, 1024)
+$errorTask = $watcher.StandardError.BaseStream.CopyToAsync($errors, 1024)
+$ready = $false
+try {
+    Wait-LiveTest 'launch' {
+        $log.Flush()
+        (Get-Content "$work/watch.log" -Raw) -match 'Ready. Watching'
+    } 180
+    $ready = $true
+    if ($desktop) {
+        if ((Get-Content "$work/watch.log" -Raw) -notmatch 'Development process (\d+)') { throw 'Missing process ID' }
+        $app = Get-Process -Id $Matches[1]
+    } else { $original = Invoke-TestDevice shell pidof $id }
+    Wait-LiveTest 'initial view' { (Get-LiveReport) -match '^First 0 ' }
+    Send-TestTap
+    Wait-LiveTest 'first update' { (Get-LiveReport) -match '^First 1 \d+ #t' }
+    $key = (Get-LiveReport).Split(' ')[2]
+    $model = "$work/project/counter.sls"
+    $view = "$work/project/main.ss"
+    $text = [IO.File]::ReadAllText($model)
+    [IO.File]::WriteAllText($model,$text + '(')
+    Wait-LiveTest 'syntax diagnostic with source' {
+        $errors.Flush(); $log.Flush()
+        (Get-Content "$work/error.log" -Raw) -match 'counter.sls' -and
+            (Get-Content "$work/watch.log" -Raw) -match 'Reload failed'
+    }
+    Send-TestTap
+    Wait-LiveTest 'previous code still runs' { (Get-LiveReport) -eq "First 2 $key #t" }
+    $text = $text.Replace('state) 1','state) 10')
+    [IO.File]::WriteAllText($model,$text)
+    [IO.File]::WriteAllText($view,[IO.File]::ReadAllText($view).Replace('First','Second'))
+    Wait-LiveTest 'record migration, keyed focus and view swap' { (Get-LiveReport) -eq "Second 2 $key #t" }
+    Send-TestTap
+    Wait-LiveTest 'new reducer' { (Get-LiveReport) -eq "Second 12 $key #t" }
+    [IO.File]::WriteAllText($model,$text.Replace('[count 0]', '[count 3] [extra #f]'))
+    Wait-LiveTest 'incompatible shape offers restart' {
+        $log.Flush()
+        (Get-Content "$work/watch.log" -Raw) -match 'incompatible model, run moi restart'
+    }
+    Send-TestTap
+    Wait-LiveTest 'incompatible update leaves live model intact' { (Get-LiveReport) -eq "Second 22 $key #t" }
+    Invoke-LiveCommand restart
+    Wait-LiveTest 'explicit fresh model and tree' { (Get-LiveReport) -match '^Second 3 \d+ #f' }
+    if ($desktop) {
+        if ($app.HasExited) { throw 'Lost desktop process' }
+    } elseif ($original -ne (Invoke-TestDevice shell pidof $id)) { throw 'Android process changed' }
+    "PASS same $Target process"
+    Invoke-LiveCommand stop
+    $ready = $false
+    if (!$watcher.WaitForExit(10000) -or $watcher.ExitCode) { throw 'Watcher did not exit cleanly' }
+} finally {
+    if ($ready) { try { Invoke-LiveCommand stop } catch { Write-Warning $_ } }
+    if (!$watcher.WaitForExit(5000)) { $watcher.Kill($true) }
+    $outputTask.Wait(); $errorTask.Wait()
+    $log.Dispose(); $errors.Dispose(); $watcher.Dispose()
+    if (!$desktop -and (Invoke-TestDevice shell pm list packages $id | Where-Object { $_.Trim() -eq "package:$id" })) {
+        Invoke-TestDevice uninstall $id
+    }
+}

@@ -1,7 +1,7 @@
 (library (moi private loop)
   (export run run-app run-ui failure? failure-phase failure-event failure-condition)
   (import (chezscheme) (moi private native) (moi private permissions)
-          (moi private timers))
+          (moi private timers) (prefix (moi private session) session:))
 
   (define-record-type failure (fields phase event condition))
 
@@ -84,6 +84,9 @@
         (when event (handle event))))
 
     (define (frame code)
+      (session:poll! model
+        (lambda (replacement) (set! model replacement) (set! dirty? #t))
+        (lambda () (handle '(stop)) (close-sensor)))
       (let ([time (seconds)])
         (when previous (set! now (+ now (max 0 (- time previous)))))
         (set! previous time)
@@ -142,15 +145,18 @@
   (define (run-ui initial update view on-error input)
     (scheme-start (lambda args (drive args initial update view on-error #f input))))
 
+  (define (start initial update view on-error mode)
+    (scheme-start (lambda args (drive args initial update view on-error (eq? mode 'legacy) #f))))
+
   (define run
     (case-lambda
       [(initial update view) (run initial update view #f)]
       [(initial update view on-error)
-       (scheme-start (lambda args (drive args initial update view on-error #f #f)))]))
+       (session:attach start initial update view on-error 'canvas)]))
 
   ;; Compatibility adapter for 0.1 applications that return a redraw interval.
   (define (run-app draw tap)
     (define (update model event)
       (when (eq? (car event) 'tap) (apply tap (cdr event)))
       model)
-    (scheme-start (lambda args (drive args #f update draw #f #t #f)))))
+    (session:attach start #f update draw #f 'legacy)))

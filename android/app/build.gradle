@@ -4,10 +4,12 @@ plugins {
 
 def sdkRoot = file(System.getenv('MOI_SDK') ?: "${System.properties['user.home']}/.moi/sdk")
 def targetAbi = providers.gradleProperty('abi').getOrElse('arm64-v8a')
-def assetsDir = rootProject.file("../build/${targetAbi}/assets")
+def live = providers.gradleProperty('moiLive').getOrElse('false') == 'true'
+def outputDir = rootProject.file("../build/${live ? 'dev-' : ''}${targetAbi}")
+def assetsDir = new File(outputDir, 'assets')
 
 // Only opt in for a project build. A previous app must never brand the demo.
-def resourcesDir = rootProject.file("../build/${targetAbi}/resources")
+def resourcesDir = new File(outputDir, 'resources')
 def custom = providers.gradleProperty('moiProject').getOrElse('false') == 'true'
 def metadata = custom ? new groovy.json.JsonSlurper().parse(new File(resourcesDir, 'app.json'), 'UTF-8') : null
 
@@ -34,6 +36,9 @@ android {
         }
     }
     buildTypes {
+        debug {
+            if (live) applicationIdSuffix '.moi_dev'
+        }
         release {
             // These are demo downloads. Keep upgrades signed by the same
             // local key as previous demos without enabling the debugger.
@@ -42,12 +47,24 @@ android {
         }
     }
     buildFeatures { prefab true }
-    sourceSets.main.assets.srcDir assetsDir
+    if (live) {
+        sourceSets.debug.assets.srcDir assetsDir
+    } else {
+        sourceSets.main.assets.srcDir assetsDir
+    }
     if (metadata?.customIcon) sourceSets.main.res.srcDir new File(resourcesDir, 'res')
     externalNativeBuild {
         cmake {
             path file('../../native/CMakeLists.txt')
             version '3.22.1'
+        }
+    }
+}
+
+if (live) {
+    tasks.configureEach { task ->
+        if (task.name == 'preReleaseBuild') {
+            task.doFirst { throw new GradleException('Development sessions require a debug build.') }
         }
     }
 }
