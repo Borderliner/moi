@@ -113,13 +113,23 @@ try {
     Send-TestTap
     Wait-LiveTest 'first update' { (Get-LiveReport) -match '^First 1 \d+ #t' }
     $key = (Get-LiveReport).Split(' ')[2]
-    $tree = Invoke-LiveCommand inspect
+    $tree = (Invoke-LiveCommand inspect) -join "`n"
     if ($tree -notmatch "#$key button increment .First 1. \[[-0-9. ]+\] focused") {
         throw "Unexpected live tree $tree"
     }
     "PASS inspector key, bounds and focus"
     $observed = Invoke-LiveCommand repl -Expression "(import (counter)) (define delta 40) (+ (counter-count model) delta)"
     if ($observed.Trim() -ne '41') { throw "Cannot inspect application bindings. $observed" }
+    if ($tree -notmatch 'computed increment runs=1 time=\d+us inputs=\((\d+)\)' -or
+        $tree -notmatch 'signal badge runs=0') { throw "Missing dependency graph. $tree" }
+    Invoke-LiveCommand repl -Expression '(import (prefix (moi reactive) r:)) (r:set-value! badge "!")' | Out-Null
+    Wait-LiveTest 'signal-only update preserves model and focus' { (Get-LiveReport) -eq "First 1! $key #t" }
+    $runs = Invoke-LiveCommand repl -Expression "(map (lambda (c) (list (cdr (assq 'name c)) (cdr (assq 'runs c)))) (ui-graph))"
+    if ($runs -notmatch '\(increment 2\)' -or $runs -notmatch '\(view 1\)') {
+        throw "Unexpected component build counts. $runs"
+    }
+    Invoke-LiveCommand repl -Expression '(r:set-value! badge "")' | Out-Null
+    Wait-LiveTest 'component timing, inputs and selective rebuilds' { (Get-LiveReport) -eq "First 1 $key #t" }
     $answers = @('(error ''live "expected-test-condition")','(+ delta',' 2)',',quit') |
         & pwsh -NoLogo -NoProfile -File "$root/moi.ps1" repl -Target $Target
     if ($LASTEXITCODE -or !($answers -match 'expected-test-condition') -or !($answers -match '^42$')) {

@@ -28,7 +28,7 @@ A signal owns a value. A computed value owns a zero-argument procedure. Both acc
 
 Cells belong to their creating thread. In a UI app, update them from the application thread. Pass ordinary values into a [worker](async.md) and handle its result in the update procedure.
 
-`r:dependencies` returns the cells read during the last successful evaluation. `r:describe` returns an association list with the cell’s ID, name, kind, version, evaluation count, measured microseconds and input IDs. Inspection neither reads the stored value nor forces a calculation.
+`r:dependencies` returns the cells read during the last successful evaluation. `r:describe` returns an association list with the cell’s ID, name, kind, version, evaluation count, measured microseconds and input IDs. Inspection neither reads the stored value nor forces a calculation. Use [the live inspector](development.md#repl-and-inspector) to see the graph, build counts and time spent in each mounted component.
 
 ## Memoized UI
 

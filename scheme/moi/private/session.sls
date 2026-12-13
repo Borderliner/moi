@@ -7,7 +7,7 @@
       [(_ start initial update view on-error mode)
        (start initial update view on-error mode)]))
   (define-syntax refreshed? (syntax-rules () [(_) #f]))
-  (define-syntax observe! (syntax-rules () [(_ tree) (void)]))
+  (define-syntax observe! (syntax-rules () [(_ tree view-cell) (void)]))
   (define-syntax poll!
     (syntax-rules ()
       [(_ model send! accept finish) (void)])))

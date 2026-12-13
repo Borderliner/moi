@@ -2,11 +2,35 @@
 ;; thread between frames, against the same objects the application is using.
 (library (moi private console)
   (export observe! inspect-tree evaluate reset-console!)
-  (import (chezscheme) (prefix (moi ui tree) ui:) (prefix (moi layout) l:))
+  (import (chezscheme) (prefix (moi reactive) r:) (prefix (moi ui tree) ui:) (prefix (moi layout) l:))
   (define tree #f)
   (define bindings #f)
-  (define (observe! current) (set! tree current))
-  (define (reset-console!) (set! bindings #f) (set! tree #f))
+  (define view #f)
+  (define (observe! current view-cell) (set! tree current) (set! view view-cell))
+  (define (reset-console!) (set! bindings #f) (observe! #f #f))
+
+  ;; Follow only mounted readers. Inspection must not evaluate user code
+  ;; or include stored values in the report.
+  (define (ui-graph)
+    (let ([seen (make-eq-hashtable)] [entries '()])
+      (define (visit c)
+        (unless (hashtable-contains? seen c)
+          (hashtable-set! seen c #t)
+          (set! entries (cons (r:describe c) entries))
+          (for-each visit (r:dependencies c))))
+      (when view
+        (visit view)
+        (for-each visit (ui:component-cells tree)))
+      (list-sort (lambda (a b) (< (cdr (assq 'id a)) (cdr (assq 'id b)))) entries)))
+  (define (print-ui-graph)
+    (display "Reactive dependencies (cumulative build time)\n")
+    (for-each
+      (lambda (entry)
+        (define (field name) (cdr (assq name entry)))
+        (printf "  @~a ~a ~s runs=~a time=~aus inputs=~s~%"
+          (field 'id) (field 'kind) (field 'name) (field 'runs)
+          (field 'microseconds) (field 'dependencies)))
+      (ui-graph)))
   (define (bounds node)
     (let ([b (ui:node-bounds node)])
       (list (l:x b) (l:y b) (l:width b) (l:height b))))
@@ -31,7 +55,7 @@
         (ui:node-name node) (bounds node) (flags node))
       (for-each (lambda (child) (walk child (+ depth 1))) (ui:node-children node)))
     (if (root)
-        (with-output-to-string (lambda () (walk (root) 0)))
+        (with-output-to-string (lambda () (walk (root) 0) (print-ui-graph)))
         "No mounted UI tree."))
   (define (incomplete? e)
     (let* ([text (with-output-to-string (lambda () (display-condition e)))]
@@ -56,6 +80,7 @@
           (define-top-level-value 'model model bindings)
           (define-top-level-value 'dispatch! send! bindings)
           (define-top-level-value 'ui-tree ui-tree bindings)
+          (define-top-level-value 'ui-graph ui-graph bindings)
           (parameterize ([current-output-port out] [current-error-port out]
                          [current-input-port (open-input-string "")] [print-graph #t])
             (for-each

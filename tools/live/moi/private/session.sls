@@ -1,7 +1,7 @@
 ;; Only tools/live/compile.ss puts this library ahead of the empty hooks.
 (library (moi private session)
   (export attach poll! refreshed? serve observe!)
-  (import (chezscheme) (moi private migrate) (moi private console)
+  (import (chezscheme) (prefix (moi private reactive) r:) (moi private migrate) (moi private console)
           (only (moi private native) seconds log-line))
 
   (define-record-type application (fields start initial update view on-error mode))
@@ -96,5 +96,5 @@
                     (call/cc
                       (lambda (return)
                         (set! escape return)
-                        (apply (scheme-start) args)))])
+                        (parameterize ([r:measure? #t]) (apply (scheme-start) args))))])
               (if (application? result) (loop result "Restarted") result))))))))

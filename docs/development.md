@@ -54,6 +54,18 @@ moi inspect -Target windows
 
 The inspector prints the hierarchy in layout order. Each line shows the node ID, role, key, label, current bounds in logical units (`x y width height`) and flags such as `focused`, `disabled` or `selected`. The REPL's `(ui-tree)` returns a nested association list with the same data. Canvas-only programs return `#f`.
 
+Below the tree, `moi inspect` lists the root view, mounted memoized components and lazy rows, and their [signal and computed dependencies](reactive.md). Each `@` ID belongs to one calculation or signal. The numbers in `inputs` are direct dependencies. `runs` counts successful evaluations and `time` shows their cumulative wall time in microseconds, including work performed inside the builder. Timings can overlap. A new component or replacement of its input values starts a fresh measurement.
+
+Use `(ui-graph)` in the REPL to get the same information as a list of association lists. For example, inspect the names and evaluation counts before and after an update.
+
+```scheme
+(map (lambda (entry)
+       (list (cdr (assq 'name entry)) (cdr (assq 'runs entry))))
+     (ui-graph))
+```
+
+The dependency report follows mounted readers and excludes stored signal values. It does not evaluate the builders. Timing is enabled in the live host. Ordinary builds omit the inspector.
+
 Only `dev` bundles the full Chez compiler and mounts the session library. Regular `build` and `run` use Petite Chez with the standalone application. The [release isolation test](testing.md#release-packages) checks the packaged Windows and Android demos for development code.
 
 ## Transport and tests

@@ -216,7 +216,7 @@
         (when (or changed? resized? (not (= revision (r:epoch))))
           (reconcile! tree (r:peek view-cell) (if (eq? mode 'viewport) screen safe))
           (set! revision (r:epoch))
-          (session:observe! tree)
+          (session:observe! tree view-cell)
           (handle-back! (if (back-message tree) 1 0))
           (set! area dimensions))
         (let ([next (cons (c:display-scale) (snapshot tree))])
