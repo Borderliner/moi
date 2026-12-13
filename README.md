@@ -60,6 +60,16 @@ The starter includes a view, a model and a test that runs without opening a wind
 
 For Android, enable USB debugging on the phone or start an emulator. Replace the ID with the serial from `moi doctor`. The [project guide](docs/projects.md) covers app names, icons, package IDs, assets and build outputs.
 
+## Build a release
+
+```sh
+moi build Counter --release
+moi package Counter --format aab
+moi build Counter --release --target windows
+```
+
+Set your application version in `moi.json`. Android produces an ARM64 APK or App Bundle. Configure [signing](docs/distribution.md#signing) to obtain signed files. Windows builds a [portable ZIP](docs/distribution.md#windows) with a console-free executable.
+
 ## Edit a running app
 
 Start `moi dev Counter -Target windows` on Windows or `moi dev Counter -Serial DEVICE_ID` for an ARM64 phone. Leave the command running.

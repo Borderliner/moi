@@ -6,7 +6,8 @@ def sdkRoot = file(System.getenv('MOI_SDK') ?: "${System.properties['user.home']
 def targetAbi = providers.gradleProperty('abi').getOrElse('arm64-v8a')
 def serviceProbe = providers.gradleProperty('moiServiceProbe').getOrElse('OFF') == 'ON'
 def live = providers.gradleProperty('moiLive').getOrElse('false') == 'true'
-def outputDir = rootProject.file("../build/${live ? 'dev-' : ''}${targetAbi}")
+def production = providers.gradleProperty('moiProduction').getOrElse('false') == 'true'
+def outputDir = rootProject.file("../build/${live ? 'dev-' : production ? 'release-' : ''}${targetAbi}")
 def assetsDir = new File(outputDir, 'assets')
 def modulesFile = new File(outputDir, 'modules.txt')
 def modules = modulesFile.exists() ? modulesFile.readLines('UTF-8') : []
@@ -15,6 +16,8 @@ def modules = modulesFile.exists() ? modulesFile.readLines('UTF-8') : []
 def resourcesDir = new File(outputDir, 'resources')
 def custom = providers.gradleProperty('moiProject').getOrElse('false') == 'true'
 def metadata = custom ? new groovy.json.JsonSlurper().parse(new File(resourcesDir, 'app.json'), 'UTF-8') : null
+
+if (production && (!custom || live || serviceProbe)) throw new GradleException('Expected an isolated project release.')
 
 android {
     namespace 'org.moi.scheme'
@@ -51,9 +54,10 @@ android {
             if (live) applicationIdSuffix '.moi_dev'
         }
         release {
-            // These are demo downloads. Keep upgrades signed by the same
-            // local key as previous demos without enabling the debugger.
-            signingConfig signingConfigs.debug
+            // Only the built-in demo can use its historical signing key.
+            // Project releases are signed after Gradle by the CLI.
+            if (!custom) signingConfig signingConfigs.debug
+            if (production) ndk.debugSymbolLevel 'SYMBOL_TABLE'
             debuggable false
         }
     }

@@ -22,6 +22,7 @@ The [Stability workflow](../.github/workflows/stability.yml) runs the Windows pa
 | --- | --- |
 | `pwsh -File tests/projects.ps1` | Generate a project in a path with spaces. Verify overwrite protection, app metadata and assets on Windows and Android. |
 | `pwsh -File tests/canvas.ps1` | Check clipping, paths, gradients, PNGs, multilingual labels and a local Arial font. |
+| `pwsh -File tests/android-release.ps1` | Build a new project with and without a temporary key. Check APK and bundle signatures, versions and native symbols. Add `-Serial emulator-5584` for a launch test on moi16k. |
 | `pwsh -File tests/desktop-release.ps1` | Inspect the ZIP, executable name, GUI subsystem and symbols and run the extracted release. |
 | `pwsh -File tests/themes.ps1` | Check three palettes, nested themes and opaque fallbacks. |
 | `pwsh -File tests/native-services.ps1 -Suite workers` | Run 128 short jobs while the UI thread keeps executing. Add `-Target x86_64 -Serial emulator-5582` or `-Target arm64-v8a -Serial emulator-5582` to exercise Android thread teardown. |

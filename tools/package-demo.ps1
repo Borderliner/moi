@@ -1,5 +1,5 @@
 # Internal release check. Run in a new PowerShell 7 process from any directory.
-# The CLI still produces debuggable APKs for local development.
+# Demo signing stays separate from the CLI release path for app projects.
 #Requires -Version 7.0
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot)

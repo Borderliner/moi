@@ -5,3 +5,30 @@
 `moi build Counter --release --target windows` produces a portable ZIP in the SDK checkout under `build/release/<id>/`. The command prints its path. Extract the whole ZIP and start the executable. It runs without a console. Standard input returns EOF and ordinary Scheme output is discarded. Use `moi:log-line` for diagnostic messages. Keep both DLLs, the boot images, notices and content next to it.
 
 Set `executable`, `version` and `id` in [moi.json](projects.md). The executable defaults to the final segment of the ID. The ZIP filename includes the application version. New projects start at `0.1.0`. Old projects without a version use `0.1.0` for desktop filenames. Keep the matching PDB private alongside the archive for native debugging. The ZIP has no PDB, source tree, hot reload service or REPL. The executable is unsigned.
+
+## Android
+
+```sh
+moi build Counter --release
+moi package Counter --format aab
+moi build Counter --release --target x86_64
+```
+
+The first command builds a non-debuggable APK. The second builds an Android App Bundle. Both default to ARM64. Each file contains a single ABI because the Chez boot image contains native machine code. Use the x86-64 variant for emulator testing. `moi package Counter --format apk` is equivalent to `moi build Counter --release`. Release files go into `build/release/<id>/` in the SDK checkout. Use `moi build Counter` for the separate development APK.
+
+Before distributing an update, check `id`, `version` and `versionCode` in [moi.json](projects.md). Use a new SemVer string and increase the Android version code. The CLI reads these settings without changing them. Older projects missing a setting inherit the framework's Android value.
+
+### Signing
+
+With no key configured the CLI adds `-unsigned` to the filename and prints a warning. A project release never inherits the mascot demo's signing key. An unsigned APK needs signing before installation.
+
+For a signed build, set the following environment variables in the build process. Keep the key store outside the project. Provide passwords through your secret store or an interactive prompt. No password goes into `moi.json` or the signing command line.
+
+| Variable | Value |
+| --- | --- |
+| `MOI_KEYSTORE` | Absolute path to your existing key store |
+| `MOI_KEY_ALIAS` | The signing alias for the application |
+| `MOI_STORE_PASSWORD` | Password for the store |
+| `MOI_KEY_PASSWORD` | Optional private key password. Defaults to the store password. |
+
+Incomplete settings stop the build. After Gradle finishes, moi signs APKs with `apksigner` and bundles with `jarsigner`. It verifies signatures, checks target libraries and boot image hashes and checks the APK alignment and metadata. Keep the matching signing identity for updates. APK builds write a separate native symbols ZIP. The bundle includes native debug metadata.

@@ -3,9 +3,10 @@
 [CmdletBinding()]
 param(
     [Parameter(Position=0)]
-    [ValidateSet('help','setup','doctor','prepare','new','check','build','run','test','dev','restart','stop','inspect','repl')]
+    [ValidateSet('help','setup','doctor','prepare','new','check','build','package','run','test','dev','restart','stop','inspect','repl')]
     [string]$Action = 'help',
     [Parameter(Position=1)][string]$Path,
+    [Alias('-format')][ValidateSet('apk','aab')][string]$Format,
     [Alias('-release')][switch]$Release,
     [Alias('-target')][ValidateSet('windows','arm64-v8a','x86_64')][string]$Target = 'arm64-v8a',
     [ValidateSet('default','gpu','software')][string]$Renderer,
@@ -27,7 +28,8 @@ moi • Chez Scheme and SDL3
   ./moi.ps1 check [project|entry.ss] [-Target ...]
   ./moi.ps1 test [project]
   ./moi.ps1 build [project|entry.ss] [-Target windows|arm64-v8a|x86_64] [-Renderer default|gpu|software]
-  ./moi.ps1 build MyApp --release --target windows
+  ./moi.ps1 build MyApp --release [--target windows|arm64-v8a|x86_64]
+  ./moi.ps1 package MyApp --format aab [--target arm64-v8a|x86_64]
   ./moi.ps1 run [project|entry.ss] [-Target ...] [-Renderer ...] [-Serial DEVICE_ID]
   ./moi.ps1 dev [project|entry.ss] [-Target ...] [-Renderer ...] [-Serial DEVICE_ID]
   ./moi.ps1 restart|stop|inspect [-Target ...]
@@ -47,6 +49,10 @@ $hostMachine = $profileInfo.machine
 $exeSuffix = if ($IsWindows) { '.exe' } else { '' }
 $batSuffix = if ($IsWindows) { '.bat' } else { '' }
 $sep = [IO.Path]::PathSeparator
+if ($Action -eq 'package') {
+    if (!$Format -or $Target -eq 'windows') { throw 'Use package with --format apk or aab and an Android target.' }
+    $Release = $true
+} elseif ($Format) { throw 'Use --format with package.' }
 if ($Action -ne 'new' -and ($Name -or $Id)) { throw 'Edit moi.json to change an existing project.' }
 $buildTarget = $Target.ToLowerInvariant()
 $benchmark = if ($env:MOI_RENDER_BENCHMARK -eq '1') { 'ON' } else { 'OFF' }
@@ -311,22 +317,43 @@ function Build-MoiAndroid {
         [IO.File]::WriteAllText("$work/network-manifest.xml",
             [IO.File]::ReadAllText($manifest).Replace('    <application ', "$entry "))
     }
-    Invoke-MoiTool $gradle -p "$root/android" @options :app:assembleDebug --console=plain
-    $apk = "$root/android/app/build/outputs/apk/debug/app-debug.apk"
-    $zip = [IO.Compression.ZipFile]::OpenRead($apk)
+    $bundle = $Format -eq 'aab'
+    $outputs = "$root/android/app/build/outputs"
+    $prefix = ''
+    if ($Release) {
+        $options += '-PmoiProduction=true'
+        if ($bundle) {
+            $task = ':app:bundleRelease'
+            $packageFile = "$outputs/bundle/release/app-release.aab"
+            $prefix = 'base/'
+        } else {
+            $task = ':app:assembleRelease'
+            $packageFile = "$outputs/apk/release/app-release-unsigned.apk"
+        }
+    } else {
+        $task = ':app:assembleDebug'
+        $packageFile = "$outputs/apk/debug/app-debug.apk"
+    }
+    Invoke-MoiTool $gradle -p "$root/android" @options $task --console=plain
+    $zip = [IO.Compression.ZipFile]::OpenRead($packageFile)
     try {
+        if ($bundle -and (!$zip.GetEntry('BundleConfig.pb') -or !$zip.GetEntry('base/manifest/AndroidManifest.xml'))) {
+            throw 'Invalid Android app bundle'
+        }
         foreach ($file in @('app.boot','petite.boot','NOTICES.txt') + $content) {
-            $stream = $zip.GetEntry("assets/$file").Open()
+            $stream = $zip.GetEntry("${prefix}assets/$file").Open()
             try {
                 if ((Get-FileHash -InputStream $stream).Hash -ne (Get-FileHash -LiteralPath "$assets/$file").Hash) {
-                    throw "Stale $file in APK"
+                    throw "Stale $file in Android package"
                 }
             } finally { $stream.Dispose() }
         }
         foreach ($lib in 'libmain.so','libSDL3.so') {
-            if (!$zip.GetEntry("lib/$buildTarget/$lib")) { throw "Missing $lib for $buildTarget" }
+            if (!$zip.GetEntry("${prefix}lib/$buildTarget/$lib")) { throw "Missing $lib for $buildTarget" }
         }
     } finally { $zip.Dispose() }
+    if ($Release) { Publish-MoiAndroidFile $packageFile $bundle; return }
+    $apk = $packageFile
     Invoke-MoiTool "$tools/apksigner$batSuffix" verify $apk
     Invoke-MoiTool "$tools/zipalign$exeSuffix" -c -P 16 4 $apk
     $output = if ($development) { "$work/dev.apk" } else { "$root/build/moi-$buildTarget.apk" }
@@ -378,8 +405,15 @@ if ($project) {
     $config = @{name='moi'; id='org.moi.scheme'}
 }
 if ($Release) {
-    if ($Action -ne 'build' -or !$project -or $buildTarget -ne 'windows') {
-        throw 'Use moi build MyApp --release --target windows for a desktop release.'
+    if ($Action -notin 'build','package' -or !$project) { throw 'Use a project directory for a release build.' }
+    if ($buildTarget -ne 'windows') {
+        . "$PSScriptRoot/distribution.ps1"
+        $signing = Get-MoiSigning
+        # Older projects used the framework defaults. Keep the same upgrade path.
+        $gradleConfig = [IO.File]::ReadAllText("$root/android/app/build.gradle")
+        if (!$config.version) { $config.version = [regex]::Match($gradleConfig, "versionName '([^']+)'").Groups[1].Value }
+        if (!$config.versionCode) { $config.versionCode = [int][regex]::Match($gradleConfig, 'versionCode (\d+)').Groups[1].Value }
+        Test-MoiVersionSettings $config
     }
     if ($benchmark -eq 'ON' -or $env:MOI_SERVICE_PROBE -eq '1') { throw 'Disable test probes for release builds.' }
     $releaseDir = "$root/build/release/$($config.id)"

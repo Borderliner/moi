@@ -60,6 +60,8 @@ Older projects inherit the framework value for each omitted version setting. Whe
 | `moi check Counter` | Compile the Scheme program for the host without packaging. Add `-Target arm64-v8a` or `-Target x86_64` to check cross-compilation. |
 | `moi test Counter` | Run the `.ss` files directly under `tests/` in filename order, each in a fresh Chez process. |
 | `moi build Counter` | Build an ARM64 Android APK. The command prints its location. |
+| `moi build Counter --release` | Create a non-debuggable Android [release APK](distribution.md#android). |
+| `moi package Counter --format aab` | Build an Android App Bundle. See [signing settings](distribution.md#signing). |
 | `moi build Counter --release --target windows` | Create a GUI executable and a portable [release archive](distribution.md). |
 | `moi run Counter -Serial DEVICE_ID` | Build, install and launch on an authorized ARM64 device. |
 | `moi run Counter -Target x86_64 -Serial EMULATOR_ID` | Build, install and launch on an x86-64 emulator. |
