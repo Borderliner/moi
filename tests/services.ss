@@ -1,6 +1,6 @@
 ;; Run from the project root. Supply deterministic native responses to the
 ;; production Scheme event loop without prompting for Android permissions.
-(import (chezscheme) (moi) (moi private permissions) (only (moi private native) mock!))
+(import (chezscheme) (moi) (only (moi device) gyroscope) (moi private permissions) (only (moi private native) mock!))
 
 (let ()
   (define pending 0)
@@ -14,13 +14,17 @@
   (mock! 'poll (lambda () 1))
   (mock! 'power (lambda () -1))
   (mock! 'open-sensor (lambda () (if sensor? 1 0)))
+  (mock! 'open-gyro (lambda () (if sensor? 1 0)))
+  (mock! 'gyro-axis (lambda (n) (- 1.0 n)))
   (mock! 'axis (lambda (n) (+ 0.5 n)))
   (mock! 'close-sensor (lambda () (set! closed? #t)))
   (mock! 'log-line (lambda (_) (void)))
 
   (assert (not (battery)))
   (assert (not (accelerometer)))
+  (assert (not (gyroscope)))
   (set! sensor? #t)
+  (assert (equal? (gyroscope) '#(1.0 0.0 -1.0)))
   (assert (equal? (accelerometer) '#(0.5 1.5 2.5)))
   (request-permission "test" record)
   (deliver-permission)

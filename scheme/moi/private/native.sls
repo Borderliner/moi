@@ -1,6 +1,6 @@
 (library (moi private native)
   (export log-line clear rect text present poll pointer-x pointer-y active seconds delay-ms
-          haptic power open-sensor axis close-sensor start-permission permission-result)
+          haptic power open-sensor axis open-gyro gyro-axis close-sensor start-permission permission-result)
   (import (chezscheme))
 
   (define log-line (foreign-procedure "moi_log" (string) void))
@@ -18,6 +18,8 @@
   (define power (foreign-procedure "moi_power" () int))
   (define open-sensor (foreign-procedure "moi_sensor_open" () int))
   (define axis (foreign-procedure "moi_sensor_axis" (int) double))
+  (define open-gyro (foreign-procedure "moi_gyro_open" () int))
+  (define gyro-axis (foreign-procedure "moi_gyro_axis" (int) double))
   (define close-sensor (foreign-procedure "moi_sensor_close" () void))
   (define start-permission (foreign-procedure "moi_request_permission" (string) int))
   (define permission-result (foreign-procedure "moi_permission_result" () int)))

@@ -1,6 +1,6 @@
 (library (moi private native)
   (export log-line clear rect text present poll pointer-x pointer-y active seconds delay-ms
-          haptic power open-sensor axis close-sensor start-permission permission-result mock!)
+          haptic power open-sensor axis open-gyro gyro-axis close-sensor start-permission permission-result mock!)
   (import (chezscheme))
 
   ;; Resolve at call time so tests can substitute the clock and SDL event stream.
@@ -15,4 +15,4 @@
              (unless handler (error 'name "unexpected native call"))
              (apply handler args))) ...)]))
   (mock log-line clear rect text present poll pointer-x pointer-y active seconds delay-ms
-            haptic power open-sensor axis close-sensor start-permission permission-result))
+            haptic power open-sensor axis open-gyro gyro-axis close-sensor start-permission permission-result))

@@ -1,9 +1,9 @@
 #include <SDL3/SDL.h>
 #include "platform.h"
 
-static SDL_Sensor *accelerometer;
+static SDL_Sensor *accelerometer, *gyroscope;
 static bool sensor_init_failed;
-static float axes[3];
+static float axes[3], rotation[3];
 
 int moi_power(void) {
     int percent = -1;
@@ -11,8 +11,8 @@ int moi_power(void) {
     return percent;
 }
 
-int moi_sensor_open(void) {
-    if (accelerometer) return 1;
+static int open_sensor(SDL_Sensor **sensor, SDL_SensorType type) {
+    if (*sensor) return 1;
     if (sensor_init_failed) return 0;
     if (!SDL_WasInit(SDL_INIT_SENSOR) && !SDL_InitSubSystem(SDL_INIT_SENSOR)) {
         SDL_Log("Sensors: %s", SDL_GetError());
@@ -21,23 +21,29 @@ int moi_sensor_open(void) {
     }
     int count = 0;
     SDL_SensorID *ids = SDL_GetSensors(&count);
-    for (int i = 0; i < count && !accelerometer; i++) {
-        if (SDL_GetSensorTypeForID(ids[i]) == SDL_SENSOR_ACCEL)
-            accelerometer = SDL_OpenSensor(ids[i]);
+    for (int i = 0; i < count && !*sensor; i++) {
+        if (SDL_GetSensorTypeForID(ids[i]) == type)
+            *sensor = SDL_OpenSensor(ids[i]);
     }
     SDL_free(ids);
-    return accelerometer != NULL;
+    return *sensor != NULL;
 }
 
-double moi_sensor_axis(int axis) {
-    if (axis < 0 || axis >= 3 || !accelerometer) return 0;
+static double sample(SDL_Sensor *sensor, float *values, int axis) {
+    if (axis < 0 || axis >= 3 || !sensor) return 0;
     // The Scheme sampler reads X, Y, Z in order from a single snapshot.
-    if (!axis && !SDL_GetSensorData(accelerometer, axes, 3)) SDL_zeroa(axes);
-    return axes[axis];
+    if (!axis && !SDL_GetSensorData(sensor, values, 3)) SDL_memset(values, 0, sizeof(float) * 3);
+    return values[axis];
 }
+
+int moi_sensor_open(void) { return open_sensor(&accelerometer, SDL_SENSOR_ACCEL); }
+int moi_gyro_open(void) { return open_sensor(&gyroscope, SDL_SENSOR_GYRO); }
+double moi_sensor_axis(int axis) { return sample(accelerometer, axes, axis); }
+double moi_gyro_axis(int axis) { return sample(gyroscope, rotation, axis); }
 
 void moi_sensor_close(void) {
     if (accelerometer) SDL_CloseSensor(accelerometer);
-    accelerometer = NULL;
+    if (gyroscope) SDL_CloseSensor(gyroscope);
+    accelerometer = gyroscope = NULL;
     sensor_init_failed = false;
 }

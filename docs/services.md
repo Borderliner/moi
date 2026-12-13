@@ -93,3 +93,9 @@ Ask for clipboard data in response to a paste action. `clip:read-text` returns t
 `(pad:rumble! controller 0.3 0.6 120)` sends low and high motor strengths and duration in milliseconds. It returns false for unsupported devices. Use `pad:close!` when done. A disconnect or pause also closes the controller. Check `pad:connected?` and enumerate again on resume. Closed inputs read as false or zero.
 
 The `peripherals` test suite creates and disconnects a virtual SDL controller. It uses SDL's dummy video driver for an isolated clipboard on Windows. Use a disposable emulator for Android clipboard tests.
+
+## Sensors, power and haptics
+
+Import `(prefix (moi device) device:)`. `(device:battery)` returns a percentage or `#f`. `(device:accelerometer)` returns a three-axis vector in meters per second squared. `(device:gyroscope)` returns angular velocity in radians per second. Both sensors return `#f` on unavailable hardware and open on first use. Call `(device:close-sensor)` to release both. The event loop also closes them on pause and exit.
+
+`(device:haptic)` requests a short Android tap response subject to system settings. It is a no-op on Windows. Use `(moi:haptic-effect)` from `(moi)` to schedule the same feedback as an effect.
