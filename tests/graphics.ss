@@ -56,6 +56,7 @@
     (c:image-region b (l:bounds 0 0 8 8) (l:bounds 270 603 24 24) #x48d882)
     (c:masked-image b "mask.png" (l:bounds 300 603 48 24) 'alpha))
   (c:svg "mark.svg" (l:bounds 10 110 100 100))
+  (c:svg "mark.svg" (l:bounds 220 535 100 100) #x8000ff)
   (let-values ([(b n time) (c:animation-info "pulse.gif")])
     (m:log-line (format "GIF ~a ~a ~a ~a" (l:width b) (l:height b) n time))
     (assert (and (= n 2) (< (abs (- time .3)) 1e-6)))

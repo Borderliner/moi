@@ -112,7 +112,7 @@ A project with `.svg` or `.gif` assets links the SVG and GIF decoders from [SDL3
   (c:animated-image "art/pulse.gif" destination (min elapsed seconds) #f))
 ```
 
-`svg` fits and centers a static vector image inside the destination, rasterizing it for the display scale and current transform. The cache key includes the raster size. Convert text to outlines and use SVG paths and fills. Browser scripts, external styles and animation are outside the supported subset.
+`svg` fits and centers a static vector image inside the destination, rasterizing it for the display scale and current transform. The optional third argument multiplies the raster’s RGB channels, so a white icon can take any theme color. The cache key includes the raster size and is shared across tints. Convert text to outlines and use SVG paths and fills. Browser scripts, external styles and animation are outside the supported subset.
 
 `animation-info` returns the GIF pixel bounds, frame count and duration in seconds. `animated-image` draws the frame for the supplied elapsed seconds and returns its zero-based index. It loops by default. Pass `#f` as the final argument to hold the last frame. Schedule updates in the app while motion is wanted and use elapsed time zero for a static preview. No implicit timer runs. Frames with no delay use 100 ms.
 

@@ -258,7 +258,7 @@
                                (asset-name shader) (pack uniforms))])
       (check 'shader-image result)
       (if (= result 2) 'gpu 'fallback)))
-  (define render-svg (foreign-procedure "moi_svg" (u8* string u8*) int))
+  (define render-svg (foreign-procedure "moi_svg" (u8* string u8* int) int))
   (define render-gif (foreign-procedure "moi_gif" (u8* string u8* double int u8*) int))
   (define (pack-box box) (pack (list (l:x box) (l:y box) (l:width box) (l:height box))))
   (define draw-region (foreign-procedure "moi_region" (u8* string u8* u8* int) int))
@@ -289,8 +289,11 @@
            (if (bitmap? path)
                (draw-image (pack-state) (image-key path (asset-name mask) mode) (pack-box box))
                (draw-masked (pack-state) (asset-name path) (asset-name mask) (pack-box box) mode))))]))
-  (define (svg path box)
-    (check 'svg (render-svg (pack-state) (asset-name path) (pack-box box))))
+  (define svg
+    (case-lambda
+      [(path box) (svg path box #xffffff)]
+      [(path box tint)
+       (check 'svg (render-svg (pack-state) (asset-name path) (pack-box box) (rgb tint)))]))
   (define (animation-info path)
     (let ([info (make-bytevector 32)])
       (define (get i) (bytevector-ieee-double-native-ref info i))

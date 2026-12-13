@@ -265,7 +265,7 @@ static int moi_bitmap(const char *key, void *pixels, int width, int height, cons
     return dest && masked_texture(key, dest, mask, luma) != NULL;
 }
 
-static int moi_svg(const MoiPaint *p, const char *name, const double *box) {
+static int moi_svg(const MoiPaint *p, const char *name, const double *box, int tint) {
 #ifdef MOI_IMAGES
     if (box[2] <= 0 || box[3] <= 0) return 1;
     float sx, sy;
@@ -287,7 +287,7 @@ static int moi_svg(const MoiPaint *p, const char *name, const double *box) {
     double scale = SDL_min(box[2] / texture->w, box[3] / texture->h);
     double width = texture->w * scale, height = texture->h * scale;
     return moi_blit(p, texture, (float)(box[0] + (box[2]-width)/2),
-                    (float)(box[1] + (box[3]-height)/2), (float)width, (float)height, 0xffffff);
+                    (float)(box[1] + (box[3]-height)/2), (float)width, (float)height, tint);
 #else
     return SDL_SetError("Add an SVG asset to the project and rebuild");
 #endif

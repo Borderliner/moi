@@ -89,6 +89,7 @@ function Test-GraphicsFrame($path) {
         Assert-Color 120 577 64 144 128
         Assert-Color 180 577 255 0 0
         Assert-Color 55 155 255 51 0
+        Assert-Color 270 585 128 0 0
         Assert-Color 55 125 17 27 37
         foreach ($y in 150,250) {
             Assert-Color 155 $y 255 0 0
