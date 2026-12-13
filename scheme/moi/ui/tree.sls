@@ -5,7 +5,7 @@
           node-input-mode node-error node-multiline? node-direction
           field-hit field-move tree-editor hidden-source? backdrop inherit-actions constrain-like
           switch radio slider progress-bar choice matrix node-range slider-track accessible-name node-accessible-name
-          row column stack inset size label button checkbox field canvas spacer
+          row column stack inset size label button text-button node-text-button? checkbox field canvas spacer
           scroll-view lazy-column scroll-to scroll-by scroll-position scroll-limit
           scroll-to! scroll-by! node-visible-bounds
           tree-revision
@@ -182,6 +182,9 @@
   (define (backdrop key dim?) (leaf key 'backdrop "" dim? #f))
   (define (label key name) (leaf key 'label name #f #f))
   (define (button key name message) (leaf key 'button name #f message))
+  (define (text-button key name message)
+    (with (button key name message) 'text-button #t))
+  (define (node-text-button? n) (option (node-el n) 'text-button #f))
   (define (checkbox key name checked? message)
     (unless (boolean? checked?) (error 'checkbox "expected a boolean" checked?))
     (leaf key 'checkbox name checked? message))

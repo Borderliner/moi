@@ -4,7 +4,7 @@
           scroll-to! scroll-by! node-visible-bounds
           with for define-component memo
           switch radio slider progress-bar choice node-range slider-track accessible-name node-accessible-name
-          row column stack inset size label button checkbox field canvas spacer
+          row column stack inset size label button text-button node-text-button? checkbox field canvas spacer
           text-area input-mode validation-error direction selection selected-text
           node-input-mode node-error node-multiline? node-direction
           disabled inert selected paint gestures focus-visible? default-paint
@@ -196,7 +196,7 @@
     (define theme (node-theme n))
     (define (color key) (t:color theme key))
     (let* ([b (node-bounds n)] [name (node-name n)] [role (node-role n)]
-           [focus? (eq? (focused tree) n)] [active? (eq? (pressed tree) n)]
+           [focus? (and (eq? (focused tree) n) (or (focus-visible? tree) (eq? role 'field)))] [active? (eq? (pressed tree) n)]
            [over? (eq? (hovered tree) n)]
            [primary? (and (eq? role 'button) (node-selected? n))])
       (case role
@@ -209,14 +209,16 @@
         [(progress) (paint-range n b)]
         [(button checkbox field switch radio slider choice)
          (let* ([ring (t:space theme 'ring)] [r (t:radius theme 'control)]
-                [face (l:inset b ring)] [border (if primary? 0 1)]
+                [face (l:inset b ring)] [plain? (node-text-button? n)]
+                [border (if (or plain? primary?) 0 1)]
                 [fill (if primary?
                           (cond [active? 'accent-pressed] [over? 'accent-hover] [else 'accent])
                           (cond [active? 'pressed] [over? 'hover] [else 'control]))])
            (when focus? (c:rounded-rect b (+ r ring) (color 'focus)))
-           (when (and (not primary?) (node-enabled? n))
+           (when (and (not plain?) (not primary?) (node-enabled? n))
              (c:rounded-rect face r (color (if (node-error n) 'danger 'outline))))
-           (c:rounded-rect (l:inset face border) (max 0 (- r border)) (color fill)))
+           (when (or (not plain?) primary? focus? active? over?)
+             (c:rounded-rect (l:inset face border) (max 0 (- r border)) (color fill))))
          (case role
            [(button) (line n b #f (color (if primary? 'on-accent 'text)) name)]
            [(checkbox) (paint-check n b)]

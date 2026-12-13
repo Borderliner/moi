@@ -110,13 +110,13 @@
            (let ([next (month-shift y m d delta)])
              (ui:size 48 48
                (ui:accessible-name (string-append label " month")
-                 (ui:disabled (not next) (ui:button id glyph (and next (change next))))))))
+                 (ui:type-style 'title (ui:disabled (not next) (ui:button id glyph (and next (change next)))))))))
          (define (cell week i)
            (let ([day (+ 1 (* week 7) i (- start))])
              (if (<= 1 day limit)
                  (ui:accessible-name (format "~a, ~a ~a, ~a" name month day y)
                    (ui:selected (= d day)
-                     (ui:button i (number->string day) (change (list y m day)))))
+                     (ui:text-button i (number->string day) (change (list y m day)))))
                  (ui:spacer i))))
          (define (week-row week)
            (ui:size #f 48

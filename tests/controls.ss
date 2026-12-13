@@ -103,6 +103,7 @@
 (assert (u:node-selected? (named "Start, February 29, 2024")))
 (assert (not (named "Start, February 30, 2024")))
 (define first-day (named "Start, February 1, 2024"))
+(assert (and (u:node-text-button? first-day) (eq? 'button (u:node-role first-day))))
 (assert (= (l:x (u:node-bounds first-day)) (l:x (u:node-bounds (named "Th")))))
 (assert (equal? '(pick (2024 2 1)) (send 'activate (u:node-id first-day))))
 (mount (c:date-picker 'date "Start" '(2000 2 29) pick))

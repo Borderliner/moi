@@ -50,7 +50,7 @@ Import `(prefix (moi controls) ctl:)` for controls composed from ordinary UI ele
 - The date picker uses a Gregorian `(year month day)` list, years 1 through 9999 and English weekday and month labels. The optional week start ranges from 0 for Sunday to 6 for Saturday. Moving to another month selects the same day or the last available day. A date represents a civil day without any time zone conversion.
 - The time picker edits whole minutes since midnight, from 0 to 1439, using independent hour and minute sliders. 570 displays as 09:30.
 
-Use `ui:accessible-name` on short buttons such as an arrow or day number. The name appears in the platform accessibility tree while the visible caption stays compact. Read it with `ui:node-accessible-name`. Place tall pickers in a vertical `ui:scroll-view` on small screens.
+Use `ui:text-button` for a borderless button with the same arguments and semantics as `ui:button`. It shows its background on hover, press, keyboard focus or selection. Use `ui:accessible-name` on short buttons such as an arrow or day number. The name appears in the platform accessibility tree while the visible caption stays compact. Read it with `ui:node-accessible-name`. Place tall pickers in a vertical `ui:scroll-view` on small screens.
 
 ## Responsive layouts and overlays
 
