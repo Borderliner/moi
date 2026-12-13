@@ -143,6 +143,22 @@ Exercise each feature in an application and in focused tests. Keep Scheme in con
 - [x] Integrate `moi profile MyApp` with the developer tools. Report frame times, memory, GC pauses, rebuilds, layout, drawing and startup costs.
 - [x] Use repeatable traces to identify bottlenecks, optimize them and catch regressions.
 
+### 0.21.0 · Reusable APIs and macros from Sona
+
+- [ ] Review [Sona](examples/sona) for patterns other apps could use, including interruptible sheets and dialogs, scrolling titles, gesture handling and cancellation of background work.
+- [ ] Compare each candidate with existing moi APIs. Move broadly useful behavior into the appropriate core library, keep media dependencies optional and leave player-specific decisions in Sona.
+- [ ] Add hygienic Scheme macros for repeated tasks such as coordinating timers and effects or composing animated controls. Document each with a before-and-after example.
+- [ ] Adopt the new APIs in Sona and exercise them in a second example. Test expansion errors, interrupted transitions, reduced motion and keyboard input on Windows and Android.
+
+### 0.22.0 · Opt-in Clojure-inspired syntax
+
+- [ ] Provide `(moi syntax)` as an explicit import. Expand hygienic macros into existing Chez Scheme and moi forms. Keep the standard reader, existing imports and ordinary Scheme code working unchanged.
+- [ ] Add `def`, `defn` and `fn` with bracketed parameter lists, optional docstrings and multiple arities. Use `case-lambda` for arity dispatch and make docstrings available in the REPL.
+- [ ] Support nested destructuring in function parameters and local bindings. Specify how to bind list and vector elements, remaining values and named model fields. Evaluate each source expression once.
+- [ ] Add `defstruct`, `defmodel`, `defview` and `defevent` for immutable records, models, views and event handlers. Reuse moi’s existing field checks, component identity and event semantics.
+- [ ] Provide the threading macros `->`, `->>` and `as->` and conditional bindings `when-let` and `if-let`. Document how Chez reads brackets and how to mix both styles in one library.
+- [ ] Publish equivalent examples in standard Scheme and `(moi syntax)`. Test both against the same behavior on Windows and Android, including macro hygiene, malformed patterns and ambiguous arities.
+
 Exercise the milestones in Daybreak and an offline-first notes example covering typography, folders, search, SQLite, transitions and later synchronization. Continue moving development and verification commands off Python.
 
 ## UI direction
