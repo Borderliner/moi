@@ -1,6 +1,6 @@
 (library (sona documents)
   (export load-music save-music)
-  (import (chezscheme) (prefix (moi cinema) v:) (prefix (moi playback) p:) (sona playlist))
+  (import (chezscheme) (prefix (mpv) v:) (prefix (moi playback) p:) (sona playlist))
 
   (define (load-music path cancelled?)
     (let ([bytes (v:read-document path)])

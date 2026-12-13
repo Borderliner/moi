@@ -35,6 +35,7 @@ if ($Suite -eq 'camera' -and $Target -eq 'windows') {
     $env:SDL_CAMERA_DRIVER = 'dummy'
 }
 @{id=$id;name="moi $Suite test"} | ConvertTo-Json | Set-Content "$work/moi.json"
+if ($Suite -eq 'cinema') { & "$root/moi.ps1" add mpv --project $work }
 if ($Suite -eq 'plugin') {
     $package = "$work/fixture"
     foreach ($dir in 'src','native/windows','native/android') { $null = [IO.Directory]::CreateDirectory("$package/$dir") }

@@ -1,0 +1,9 @@
+The moi mpv bindings are part of the moi SDK. All rights reserved by the
+respective authors. No additional license to the SDK is granted here.
+
+Third-party dependencies have their own license terms.
+libmpv, FFmpeg and supporting libraries. https://mpv.io/
+See Copyright, LICENSE.GPL and LICENSE.LGPL included in NOTICES.txt.
+Upstream source https://github.com/mpv-player/mpv/tree/v0.41.0
+Windows build https://github.com/shinchiro/mpv-winbuild-cmake/releases/tag/20261210
+Android build https://github.com/yuroyami/libmpv-kotlin-multiplatform/releases/tag/v0.3.0

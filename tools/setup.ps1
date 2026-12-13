@@ -1,6 +1,5 @@
 #Requires -Version 7.0
-param([ValidateSet('moi16k','moi30','moiarm')][string]$Emulator,
-      [ValidateSet('windows','android')][string]$Cinema)
+param([ValidateSet('moi16k','moi30','moiarm')][string]$Emulator)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/host.ps1"
 $profileInfo = Get-MoiHostProfile
@@ -56,35 +55,6 @@ function Install-MoiDependency($package) {
             }
         }
     }
-}
-
-# Media codecs are optional and installed only for (moi cinema) projects.
-if ($Cinema) {
-    Install-MoiDependency @{
-        path='mpv-0.41.0'; strip=$true
-        url='https://github.com/mpv-player/mpv/archive/refs/tags/v0.41.0.zip'
-        sha='7a37ded4ae1655528525c008736e3abd2f0f360e94140107d62185d056a20c46'
-    }
-    if ($Cinema -eq 'windows') {
-        Install-MoiDependency @{
-            path='mpv-windows-20261210'; strip=$false
-            url='https://github.com/shinchiro/mpv-winbuild-cmake/releases/download/20261210/mpv-dev-x86_64-20261210-git-afd386480c.7z'
-            sha='9f7cb0c52e4e1297aa5ab2e33fe59273b81646a8d93b9361042d8d4c875d3af5'
-        }
-    } else {
-        $hashes = @{
-            'arm64-v8a'='eb39891cf973fced3d84a418fa6ac8c95104add122a9e7048bcdf4b27cf01b12'
-            'x86_64'='0ae4ddc84dbe4e37992e27440b8411458fa4a986780bd93456fd96a6a2f26ce9'
-        }
-        foreach ($abi in $hashes.Keys) {
-            Install-MoiDependency @{
-                path="libmpvkt-0.3.0-$abi"; strip=$false
-                url="https://github.com/yuroyami/libmpv-kotlin-multiplatform/releases/download/v0.3.0/libmpvkt-natives-$abi.zip"
-                sha=$hashes[$abi]
-            }
-        }
-    }
-    return
 }
 
 foreach ($package in Get-MoiPackages $profileInfo.system $Emulator) {

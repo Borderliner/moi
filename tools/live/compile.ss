@@ -52,8 +52,6 @@
           (call-with-output-file (file "network") (lambda (_) (void))))
         (when (member '(moi playback) (library-list))
           (call-with-output-file (file "playback") (lambda (_) (void))))
-        (when (member '(moi cinema) (library-list))
-          (call-with-output-file (file "cinema") (lambda (_) (void))))
         (when (member '(moi camera) (library-list))
           (call-with-output-file (file "camera") (lambda (_) (void))))
         (apply make-boot-file target '("petite") (objects (file "app") "entry.so")))))

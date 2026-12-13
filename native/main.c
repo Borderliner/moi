@@ -245,9 +245,6 @@ static int moi_next(void) {
             moi_camera_removed(e.cdevice.which);
             continue;
         }
-#ifdef MOI_CINEMA
-        if (moi_cinema_key_event(&e)) continue;
-#endif
 #ifdef MOI_PLUGINS
         if (moi_plugins_event(&e)) continue;
 #endif
@@ -294,9 +291,6 @@ static int moi_next(void) {
             return 5;
         }
     }
-#ifdef MOI_CINEMA
-    if (moi_cinema_redraw()) return 5;
-#endif
 #ifdef MOI_PLUGINS
     if (moi_plugins_redraw()) return 5;
 #endif

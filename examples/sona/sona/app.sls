@@ -2,7 +2,7 @@
   (export run-sona)
   (import (chezscheme) (prefix (moi) m:) (prefix (moi ui) ui:)
           (prefix (moi layout) l:) (prefix (moi files) fs:) (prefix (moi canvas) c:)
-          (prefix (moi playback) p:) (prefix (moi async) a:) (prefix (moi cinema) v:)
+          (prefix (moi playback) p:) (prefix (moi async) a:) (prefix (mpv) v:)
           (sona documents) (sona playlist) (sona tracks) (sona subtitles)
           (sona model) (sona view) (sona sheet))
 

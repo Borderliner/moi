@@ -31,7 +31,7 @@ moi • Chez Scheme and SDL3
   ./moi.ps1 new counter.ss
   ./moi.ps1 check [project|entry.ss] [-Target ...]
   ./moi.ps1 test [project]
-  ./moi.ps1 add|update path/to/library.zip [--project MyApp] [--sha256 HEX]
+  ./moi.ps1 add|update package[@version]|path/to/library.zip|https://... [--project MyApp] [--sha256 HEX]
   ./moi.ps1 remove library [--project MyApp]
   ./moi.ps1 deps MyApp
   ./moi.ps1 package MyLibrary --format library
@@ -88,7 +88,12 @@ function Invoke-MoiTool {
     $program = $args[0]
     $arguments = @($args | Select-Object -Skip 1)
     & $program @arguments
-    if ($LASTEXITCODE) { throw "$program exited with status $LASTEXITCODE" }
+    if ($LASTEXITCODE) {
+        if ($program -eq $scheme -and $project) {
+            throw "Scheme command failed. For missing libraries, check imports and run moi add <package> in $project. See docs/libraries.md for migration."
+        }
+        throw "$program exited with status $LASTEXITCODE"
+    }
 }
 
 function Initialize-MoiVisualStudio {
@@ -211,20 +216,6 @@ function Build-MoiScheme {
                 'Apache License 2.0. See META-INF/androidx/annotation/annotation/LICENSE.txt in this APK.'
             )
         }
-        if ((Get-Content "$work/modules.txt") -contains 'cinema') {
-            $platform = if ($buildTarget -eq 'windows') { 'windows' } else { 'android' }
-            Invoke-MoiTool pwsh -NoProfile -File "$PSScriptRoot/setup.ps1" -Cinema $platform
-            $licenses = @($licenses) + 'libmpv, FFmpeg and supporting libraries. https://mpv.io/'
-            $licenses += [IO.File]::ReadAllText("$sdk/mpv-0.41.0/Copyright")
-            $licenses += [IO.File]::ReadAllText("$sdk/mpv-0.41.0/LICENSE.GPL")
-            $licenses += [IO.File]::ReadAllText("$sdk/mpv-0.41.0/LICENSE.LGPL")
-            if ($platform -eq 'windows') {
-                $licenses += 'Windows build https://github.com/shinchiro/mpv-winbuild-cmake/releases/tag/20261210'
-            } else {
-                $licenses += 'Android build https://github.com/yuroyami/libmpv-kotlin-multiplatform/releases/tag/v0.3.0'
-                $licenses += [IO.File]::ReadAllText("$sdk/libmpvkt-0.3.0-$buildTarget/BUILD-INFO.txt")
-            }
-        }
         [IO.File]::WriteAllText("$assets/NOTICES.txt", ($licenses -join "`n`n"))
     } finally {
         $actual = (Resolve-Path -LiteralPath $stage).Path
@@ -311,7 +302,6 @@ function Build-MoiWindows {
     $native = "$work/native"
     $serviceProbe = if ($env:MOI_SERVICE_PROBE -eq '1') { 'ON' } else { 'OFF' }
     $images = if ((Get-Content "$work/modules.txt") -contains 'images') { 'ON' } else { 'OFF' }
-    $cinema = if ((Get-Content "$work/modules.txt") -contains 'cinema') { 'ON' } else { 'OFF' }
     $playback = if ((Get-Content "$work/modules.txt") -contains 'playback') { 'ON' } else { 'OFF' }
     $network = if ((Get-Content "$work/modules.txt") -contains 'network') { 'ON' } else { 'OFF' }
     $database = if ((Get-Content "$work/modules.txt") -contains 'database') { 'ON' } else { 'OFF' }
@@ -321,7 +311,7 @@ function Build-MoiWindows {
     Write-MoiWindowsResources $config "$work/resources"
     Invoke-MoiTool "$cmake/cmake.exe" -S "$root/native" -B $native -G Ninja '-DCMAKE_BUILD_TYPE=Release' `
         "-DCHEZ_ROOT=$($chez.Replace('\','/'))" "-DSDL3_DIR=$($sdl.Replace('\','/'))/cmake" "-DMOI_RENDERER=$Renderer" `
-        "-DMOI_PLUGIN_DIR=$pluginDir" "-DMOI_DEVELOPMENT=$metrics" "-DMOI_PRODUCTION=$production" "-DMOI_RENDER_BENCHMARK=$benchmark" "-DMOI_DATABASE=$database" "-DMOI_PLAYBACK=$playback" "-DMOI_CINEMA=$cinema" "-DMOI_NETWORK=$network" "-DMOI_IMAGES=$images" "-DMOI_SERVICE_PROBE=$serviceProbe"
+        "-DMOI_PLUGIN_DIR=$pluginDir" "-DMOI_DEVELOPMENT=$metrics" "-DMOI_PRODUCTION=$production" "-DMOI_RENDER_BENCHMARK=$benchmark" "-DMOI_DATABASE=$database" "-DMOI_PLAYBACK=$playback" "-DMOI_NETWORK=$network" "-DMOI_IMAGES=$images" "-DMOI_SERVICE_PROBE=$serviceProbe"
     Invoke-MoiTool "$cmake/cmake.exe" --build $native
     $files = 'app.boot','petite.boot','NOTICES.txt'
     foreach ($file in $files) { [IO.File]::Copy("$assets/$file", "$native/$file", $true) }
@@ -343,13 +333,6 @@ function Build-MoiWindows {
     }
     [IO.File]::WriteAllLines($list,[string[]]$dlls)
     $files += $dlls
-    if ($cinema -eq 'ON') {
-        [IO.File]::Copy("$sdk/mpv-windows-20261210/libmpv-2.dll", "$native/libmpv-2.dll", $true)
-        $files += 'libmpv-2.dll'
-    } elseif (Test-Path -LiteralPath "$native/libmpv-2.dll" -PathType Leaf) {
-        # The next project can reuse a cinema build's native directory.
-        Remove-Item -LiteralPath "$native/libmpv-2.dll"
-    }
     if ($development) { return }
     $zipPath = "$root/build/moi-windows-x64.zip"
     $exe = 'moi'

@@ -6,5 +6,12 @@
   "executable": "Sona",
   "renderer": "gpu",
   "androidIcon": "icon.png",
-  "windowsIcon": "icon.ico"
+  "windowsIcon": "icon.ico",
+  "dependencies": {
+    "mpv": {
+      "version": "1.0.0",
+      "source": "sdk:mpv",
+      "sha256": "19696ff2196913bfc7631577a4f8b66a45c33aa0b4d6a9a294d99fbfae9d69e5"
+    }
+  }
 }

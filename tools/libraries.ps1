@@ -30,7 +30,7 @@ function Test-MoiLibraryFile($package, $file) {
     foreach ($segment in $file.Substring(4,$file.Length-8).Split('/')) { Test-MoiExecutable $segment }
 }
 
-function New-MoiLibrary($directory) {
+function New-MoiLibrary($directory,[switch]$AsBytes) {
     if (!$directory) { throw 'Pass a library directory' }
     $manifest = "$directory/moi-package.json"
     $spec = Read-MoiLibraryManifest ([IO.File]::ReadAllText($manifest))
@@ -75,10 +75,36 @@ function New-MoiLibrary($directory) {
                 try { $out.Write([IO.File]::ReadAllBytes($item.FullName)) } finally { $out.Dispose() }
             }
         } finally { $zip.Dispose() }
+        if ($AsBytes) { return ,([IO.File]::ReadAllBytes($tmp)) }
         [IO.File]::Move($tmp,"$dest/$name",$true)
     } finally { [IO.File]::Delete($tmp) }
     "Built $dest/$name"
     "SHA256 $((Get-FileHash -LiteralPath "$dest/$name").Hash.ToLowerInvariant())"
+}
+
+# SDK sources travel in the SDK itself. Pin content independently of host ZIP metadata.
+function Get-MoiSourceDigest([byte[]]$bytes) {
+    $zip = [IO.Compression.ZipArchive]::new([IO.MemoryStream]::new($bytes,$false),'Read')
+    try {
+        $names = [string[]]$zip.Entries.FullName
+        [Array]::Sort($names,[StringComparer]::Ordinal)
+        $index = [Text.StringBuilder]::new()
+        foreach ($name in $names) {
+            $data = Read-MoiZipEntry ($zip.GetEntry($name))
+            $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($data)).ToLowerInvariant()
+            $null = $index.Append("$name $hash").Append([char]10)
+        }
+        $data = [Text.Encoding]::UTF8.GetBytes($index.ToString())
+        return [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($data)).ToLowerInvariant()
+    } finally { $zip.Dispose() }
+}
+
+function Get-MoiSdkArchive($name,$version) {
+    Test-MoiLibraryName $name
+    Test-MoiVersion $version
+    $dir = "$root/packages/$name/$version"
+    if (![IO.File]::Exists("$dir/moi-package.json")) { throw "SDK package $name $version is unavailable. Check your moi SDK version." }
+    return ,(New-MoiLibrary $dir -AsBytes)
 }
 
 function Get-MoiLibraryArchive($project, $pin) {
@@ -89,6 +115,11 @@ function Get-MoiLibraryArchive($project, $pin) {
     }
     Test-MoiVersion $pin.version
     $digest = $pin.sha256.ToLowerInvariant()
+    if ($pin.source -cmatch '^sdk:([a-z][a-z0-9-]*)\z') {
+        $bytes = Get-MoiSdkArchive $Matches[1] $pin.version
+        if ((Get-MoiSourceDigest $bytes) -ne $digest) { throw "Library hash mismatch for $($pin.source) $($pin.version)" }
+        return ,$bytes
+    }
     if ($pin.source -match '^https://') {
         $cache = "$sdk/moi-cache/libraries"
         $null = [IO.Directory]::CreateDirectory($cache)
@@ -185,7 +216,22 @@ function Expand-MoiLibraries($project, $pins, $directory) {
 # A project file doubles as the lock. Read the original JSON separately from
 # Read-MoiProject, which expands paths for the build.
 function Get-MoiArchivePin($project, $source, $digest) {
-    if (!$source) { throw 'Specify a package ZIP or HTTPS URL.' }
+    if (!$source) { throw 'Specify a package name, ZIP or HTTPS URL.' }
+    if ($source -cmatch '^([a-z][a-z0-9-]*)(?:@(.+))?\z') {
+        $name = $Matches[1]
+        $version = $Matches[2]
+        Test-MoiLibraryName $name
+        if (!$version) {
+            $version = Get-ChildItem -LiteralPath "$root/packages/$name" -Directory -ErrorAction SilentlyContinue |
+                Where-Object { $_.Name -match '^\d+\.\d+\.\d+\z' } |
+                Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1 -ExpandProperty Name
+            if (!$version) { throw "Unknown SDK package $name. Specify a ZIP or HTTPS URL." }
+        }
+        $bytes = Get-MoiSdkArchive $name $version
+        $hash = Get-MoiSourceDigest $bytes
+        if ($digest -and $digest -ne $hash) { throw "Library hash mismatch for $name" }
+        return @{name=$name;pin=[ordered]@{version=$version;source="sdk:$name";sha256=$hash}}
+    }
     if ($source -match '^https://') {
         if (!$digest) { throw 'Specify --sha256 for an HTTPS package.' }
     } else {

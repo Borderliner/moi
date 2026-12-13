@@ -50,7 +50,6 @@
   (call-with-output-file (output "modules.txt")
     (lambda (p)
       (write-plugin-imports p)
-      (when (member '(moi cinema) (library-list)) (display "cinema\n" p))
       (when (member '(moi playback) (library-list)) (display "playback\n" p))
       (when (member '(moi camera) (library-list)) (display "camera\n" p))
       (when (member '(moi private network) (library-list)) (display "network\n" p))

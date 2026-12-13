@@ -5,9 +5,10 @@
 static SDL_Window *window;
 static SDL_SpinLock lock;
 static bool choosing, fullscreen;
-#ifdef MOI_CINEMA
-static bool cinema;
+#ifdef MOI_PLUGINS
+#include "plugins.h"
 #endif
+static const MoiPlaybackV1 *backend;
 static char **files, *last;
 static int cursor;
 
@@ -70,23 +71,19 @@ static int moi_player_name(void *buffer, int length, int capacity) {
 #endif
 
 static double moi_player_call(int op, const char *path, double value) {
-#ifdef MOI_CINEMA
+#ifdef MOI_PLUGINS
     if (op == LOAD || op == STOP) {
-        if (cinema) moi_cinema_command(STOP, "", 0);
+        if (backend) backend->close();
         else moi_player_command(STOP, "", 0);
-        cinema = op == LOAD;
+        backend = op == LOAD ? moi_plugins_playback() : NULL;
         if (op == STOP) return 1;
     }
-    if (cinema && !(op == LOAD && value)) return moi_cinema_command(op, path, value);
+    if (backend && !(op == LOAD && value)) return backend->command(op, path, value);
 #endif
     if (op == LOAD && value) {
         char *asset = moi_asset_path(path);
         if (!asset) return 0;
-#ifdef MOI_CINEMA
-        double result = moi_cinema_command(op, asset, value);
-#else
-        double result = moi_player_command(op, asset, value);
-#endif
+        double result = backend ? backend->command(op, asset, value) : moi_player_command(op, asset, value);
         SDL_free(asset);
         return result;
     }
@@ -118,22 +115,17 @@ static int moi_player_fullscreen(int active) {
 static int moi_player_video(double x, double y, double w, double h) {
     SDL_Renderer *renderer = SDL_GetRenderer(window);
     SDL_FRect box = { (float)x, (float)y, (float)w, (float)h };
-#ifdef MOI_CINEMA
-    if (cinema) return renderer && moi_cinema_display(renderer, &box);
-#endif
+    if (backend) return renderer && backend->display(renderer, &box);
     return renderer && moi_player_display(renderer, &box);
 }
 
 void moi_playback_close(void) {
     moi_player_fullscreen(0);
-#ifdef MOI_CINEMA
-    moi_cinema_close();
-    cinema = false;
-#endif
+    if (backend) backend->close();
+    backend = NULL;
     moi_player_command(STOP, "", 0);
     while (moi_player_next() && last) {}
 }
-#ifdef MOI_CINEMA
 static void window_action(int quit) {
     if (quit) {
         SDL_Event event = { .type = SDL_EVENT_QUIT };
@@ -142,14 +134,14 @@ static void window_action(int quit) {
         SDL_SetWindowAlwaysOnTop(window, !(SDL_GetWindowFlags(window) & SDL_WINDOW_ALWAYS_ON_TOP));
     }
 }
-#endif
 
 void moi_playback_register(SDL_Window *win) {
     window = win;
-#ifdef MOI_CINEMA
-    moi_cinema_register();
-    Sforeign_symbol("moi_cinema_window", (void *)window_action);
-    Sforeign_symbol("moi_cinema_pick", (void *)pick);
+    Sforeign_symbol("moi_player_window", (void *)window_action);
+    Sforeign_symbol("moi_player_pick_mode", (void *)pick);
+#ifdef __ANDROID__
+    extern int moi_player_resolve(void *, int, int);
+    Sforeign_symbol("moi_player_resolve", (void *)moi_player_resolve);
 #endif
 #define BIND(name) Sforeign_symbol(#name, (void *)name)
     BIND(moi_player_light); BIND(moi_player_cover);

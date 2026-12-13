@@ -64,8 +64,8 @@ function Build-MoiUpdate($file) {
         }
         # Permissions depend on Android imports. Optional media backends depend on
         # application imports on both platforms, even with a shared host.
-        foreach ($module in 'camera','network','playback','cinema') {
-            if (($module -in 'playback','cinema' -or !$desktop) -and [IO.File]::Exists("$temp/$module")) {
+        foreach ($module in 'camera','network','playback') {
+            if (($module -eq 'playback' -or !$desktop) -and [IO.File]::Exists("$temp/$module")) {
                 if ($file -eq 'initial.so') {
                     [IO.File]::AppendAllText("$stage/modules.txt","$module`n")
                 } elseif ((Get-Content "$work/modules.txt") -notcontains $module) {

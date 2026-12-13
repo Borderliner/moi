@@ -42,6 +42,15 @@ try {
         $state.dependencies.amount.source -cne '../newer.zip' -or
         $state.androidIcon -cne 'icon.png') { throw 'Incorrect project settings' }
     Invoke-PackageCli remove amount
+    Assert-PinError 'hash mismatch' add mpv --sha256 ('0'*64)
+    Invoke-PackageCli add mpv@1.0.0
+    Invoke-PackageCli deps . --target windows
+    $state = Get-Content moi.json -Raw | ConvertFrom-Json
+    if ($state.dependencies.mpv.source -ne 'sdk:mpv' -or
+        $state.dependencies.mpv.sha256 -ne (Get-Content "$root/examples/sona/moi.json" -Raw | ConvertFrom-Json).dependencies.mpv.sha256) {
+        throw 'SDK package pin mismatch'
+    }
+    Invoke-PackageCli remove mpv
     if ((Get-Content moi.json -Raw | ConvertFrom-Json).dependencies) { throw 'Pin still present' }
 } finally { Pop-Location }
 'PASS package edits, upgrades, relative paths and rollback'

@@ -48,3 +48,9 @@ void moi_plugins_close(void) {
         if (plugin->close) plugin->close();
     }
 }
+
+const struct MoiPlaybackV1 *moi_plugins_playback(void) {
+    for (int i = 0; i < active; ++i)
+        if (plugins[i]->playback) return plugins[i]->playback;
+    return NULL;
+}

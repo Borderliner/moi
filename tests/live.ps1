@@ -19,7 +19,7 @@ if ($Network) {
 if ($Cinema) {
     $entry = "$work/project/main.ss"
     [IO.File]::WriteAllText($entry, [IO.File]::ReadAllText($entry).Replace('(import ',
-        '(import (prefix (moi cinema) cinema:) '))
+        '(import (prefix (mpv) cinema:) '))
 }
 $id = 'org.moi.tests.live'
 $metadata = @{id=$id;name='Live test'}
@@ -36,6 +36,7 @@ if ($Library) {
         '(import (prefix (addon) ext:) ').Replace('(define path','(assert (= 37 ext:value)) (define path'))
 }
 $metadata | ConvertTo-Json -Depth 4 | Set-Content "$work/project/moi.json"
+if ($Cinema) { & "$root/moi.ps1" add mpv --project "$work/project" }
 $id += '.moi_dev'
 $desktop = $Target -eq 'windows'
 $flags = @()
@@ -129,12 +130,12 @@ try {
     $modules = Get-Content -LiteralPath "$root/build/dev-$Target/modules.txt"
     # The cinema library imports playback. A plain project needs neither.
     if (($modules -contains 'playback') -ne $Cinema.IsPresent) { throw 'Unexpected live playback dependency' }
-    if (($modules -contains 'cinema') -ne $Cinema.IsPresent) { throw 'Unexpected live cinema dependency' }
+    if (($modules -contains 'plugin:mpv') -ne $Cinema.IsPresent) { throw 'Unexpected live cinema dependency' }
     if ($desktop -and (Test-Path -LiteralPath "$root/build/dev-windows/native/libmpv-2.dll") -ne $Cinema.IsPresent) {
         throw 'Development DLL does not match the cinema import'
     }
     if ($Cinema) {
-        $idle = Invoke-LiveCommand repl -Expression '(import (prefix (moi cinema) v:)) (not (v:player-action))'
+        $idle = Invoke-LiveCommand repl -Expression '(import (prefix (mpv) v:)) (not (v:player-action))'
         if ($idle.Trim() -ne '#t') { throw "Missing live cinema API. $idle" }
         'PASS optional cinema bridge in the development REPL'
     }

@@ -55,9 +55,6 @@ void moi_media_clear(void) {
 #endif
 #ifdef MOI_PLAYBACK
     moi_player_reset();
-#ifdef MOI_CINEMA
-    moi_cinema_reset();
-#endif
 #endif
 #ifdef _WIN32
     moi_text_clear();

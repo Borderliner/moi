@@ -25,7 +25,7 @@ Use `moi profile -Target windows` in a second terminal to capture a running sess
 3. The label changes and the count stays at **2**. Tap **Add ten**. The count becomes **12**.
 4. To keep the edit, change the first assertion in `Counter/tests/model.ss` to `(assert (= 10 (update initial '(increment))))` and run `moi test Counter`.
 
-The watcher recompiles the entry and its imported project libraries when a `.ss`, `.sls`, `.scm` or `.sps` file changes under the entry directory. It ignores build and hidden directories. Stop and rerun `dev` after changing assets, `moi.json`, native code or the framework. On either platform, stop and rerun `dev` after first importing `(moi playback)` or `(moi cinema)`. The first import selects platform playback, and the second adds libmpv. The development host caches the Scheme modules, but the project’s imports select the native backends. On Android, adding camera or network imports can also require a new APK to declare permissions.
+The watcher recompiles the entry and its imported project libraries when a `.ss`, `.sls`, `.scm` or `.sps` file changes under the entry directory. It ignores build and hidden directories. Stop and rerun `dev` after changing assets, `moi.json`, native code or the framework. On either platform, stop and rerun `dev` after first importing `(moi playback)` or `(mpv)` from the [mpv package](libraries.md#migrating-media-projects). The first import selects platform playback, and the second adds libmpv. The development host caches the Scheme modules, but the project’s imports select the native backends. On Android, adding camera or network imports can also require a new APK to declare permissions.
 
 ## What survives a save
 

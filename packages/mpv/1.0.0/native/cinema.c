@@ -1,7 +1,9 @@
 // File playback with libmpv. The SDL thread owns the player and texture.
 // A render worker composites video and subtitles into a pair of frame buffers.
 #include "playback.h"
-#include <scheme.h>
+#include "moi_plugin.h"
+void moi_cinema_keys(void *handle);
+bool moi_cinema_key_event(const SDL_Event *event);
 #include <mpv/client.h>
 #include <mpv/render.h>
 #include <mpv/stream_cb.h>
@@ -395,17 +397,20 @@ static const char *poll_action(void) {
     changed = false;
     return "sync";
 }
-void moi_cinema_register(void) {
+static void start(SDL_Window *window) {
+    (void)window;
 #ifdef MOI_SERVICE_PROBE
     extern int moi_cinema_test_key(const char *, int, int);
-    Sforeign_symbol("moi_cinema_test_key", (void *)moi_cinema_test_key);
+    moi_plugin_bind("moi_cinema_test_key", (void *)moi_cinema_test_key);
 #endif
-    Sforeign_symbol("moi_cinema_keys", (void *)enable_keys);
-    Sforeign_symbol("moi_cinema_action", (void *)poll_action);
-    Sforeign_symbol("moi_cinema_document", (void *)document);
-#ifdef __ANDROID__
-    extern int moi_cinema_resolve(void *, int, int);
-    Sforeign_symbol("moi_cinema_resolve", (void *)moi_cinema_resolve);
-#endif
-    Sforeign_symbol("moi_cinema_track", (void *)track_info);
+    moi_plugin_bind("moi_cinema_keys", (void *)enable_keys);
+    moi_plugin_bind("moi_cinema_action", (void *)poll_action);
+    moi_plugin_bind("moi_cinema_document", (void *)document);
+    moi_plugin_bind("moi_cinema_track", (void *)track_info);
 }
+
+static const MoiPlaybackV1 backend = { moi_cinema_command, moi_cinema_display, moi_cinema_close };
+const MoiPluginV1 moi_mpv_plugin = {
+    .init = start, .event = moi_cinema_key_event, .redraw = moi_cinema_redraw,
+    .reset = moi_cinema_reset, .playback = &backend
+};

@@ -1,10 +1,10 @@
-(library (moi cinema)
+(library (mpv)
   (export player-keys! player-action player-level player-rate player-muted? set-player-muted! toggle-on-top! quit!
           pick! read-document write-document! movie-hash relative-document retain-document!
           choose-folder! folder-result audio-tracks subtitle-tracks audio-track subtitle-track
           select-audio! select-subtitle! attach-subtitle!)
   (import (chezscheme) (prefix (moi playback) p:))
-  (define picker (foreign-procedure "moi_cinema_pick" (int) int))
+  (define picker (foreign-procedure "moi_player_pick_mode" (int) int))
   (define (pick! kind)
     (not (zero? (picker (case kind [(playlist) 1] [(save) 2] [(subtitle) 3]
                               [else (error 'pick! "invalid picker" kind)])))))
@@ -36,7 +36,7 @@
   (define windows? (eq? (machine-type) 'ta6nt))
   (define resolve
     (and (not windows?)
-         (foreign-procedure __collect_safe "moi_cinema_resolve" (void* int int) int)))
+         (foreign-procedure __collect_safe "moi_player_resolve" (void* int int) int)))
   (define (provider mode path)
     (and resolve
       (let* ([src (string->utf8 path)] [n (bytevector-length src)]
@@ -58,7 +58,7 @@
   (define command (foreign-procedure "moi_player_call" (int string double) double))
   (define keys (foreign-procedure "moi_cinema_keys" (int) void))
   (define action (foreign-procedure "moi_cinema_action" () string))
-  (define window (foreign-procedure "moi_cinema_window" (int) void))
+  (define window (foreign-procedure "moi_player_window" (int) void))
   (define (player-keys! enabled?) (keys (if enabled? 1 0)))
   (define (player-action) (let ([name (action)]) (and name (string->symbol name))))
   (define (player-level) (command 19 "" 0.0))

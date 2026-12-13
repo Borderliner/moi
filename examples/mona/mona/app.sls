@@ -2,7 +2,7 @@
   (export run-mona)
   (import (chezscheme) (moi syntax) (prefix (moi) m:) (prefix (moi ui) ui:)
           (prefix (moi layout) l:) (prefix (moi files) fs:) (prefix (moi canvas) c:)
-          (prefix (moi playback) p:) (prefix (moi async) a:) (prefix (moi cinema) v:)
+          (prefix (moi playback) p:) (prefix (moi async) a:) (prefix (mpv) v:)
           (mona documents) (mona playlist) (mona tracks) (mona subtitles)
           (mona model) (mona view) (mona sheet))
 

@@ -1,0 +1,110 @@
+{
+  "name": "mpv",
+  "version": "1.0.0",
+  "native": {
+    "abi": 1,
+    "role": "playback",
+    "sdk": {
+      "min": "0.23.0",
+      "before": "1.0.0"
+    },
+    "shared": [
+      {
+        "url": "https://github.com/mpv-player/mpv/archive/refs/tags/v0.41.0.zip",
+        "sha256": "7a37ded4ae1655528525c008736e3abd2f0f360e94140107d62185d056a20c46",
+        "files": {
+          "mpv-0.41.0/include/mpv/client.h": "include/mpv/client.h",
+          "mpv-0.41.0/include/mpv/stream_cb.h": "include/mpv/stream_cb.h",
+          "mpv-0.41.0/include/mpv/render.h": "include/mpv/render.h",
+          "mpv-0.41.0/Copyright": "notice/Copyright.txt",
+          "mpv-0.41.0/LICENSE.GPL": "notice/LICENSE-GPL.txt",
+          "mpv-0.41.0/LICENSE.LGPL": "notice/LICENSE-LGPL.txt"
+        }
+      }
+    ],
+    "targets": {
+      "windows-x64": {
+        "archives": [
+          {
+            "url": "https://github.com/shinchiro/mpv-winbuild-cmake/releases/download/20261210/mpv-dev-x86_64-20261210-git-afd386480c.7z",
+            "sha256": "9f7cb0c52e4e1297aa5ab2e33fe59273b81646a8d93b9361042d8d4c875d3af5",
+            "files": {
+              "libmpv-2.dll": "runtime/libmpv-2.dll"
+            }
+          }
+        ],
+        "exports": {
+          "libmpv-2.dll": [
+            "mpv_create",
+            "mpv_initialize",
+            "mpv_terminate_destroy",
+            "mpv_set_option_string",
+            "mpv_set_property",
+            "mpv_set_property_string",
+            "mpv_get_property",
+            "mpv_get_property_string",
+            "mpv_free",
+            "mpv_command",
+            "mpv_command_async",
+            "mpv_observe_property",
+            "mpv_wait_event",
+            "mpv_render_context_create",
+            "mpv_render_context_update",
+            "mpv_render_context_set_update_callback",
+            "mpv_render_context_render",
+            "mpv_render_context_free",
+            "mpv_stream_cb_add_ro"
+          ]
+        }
+      },
+      "android-arm64-v8a": {
+        "archives": [
+          {
+            "url": "https://github.com/yuroyami/libmpv-kotlin-multiplatform/releases/download/v0.3.0/libmpvkt-natives-arm64-v8a.zip",
+            "sha256": "eb39891cf973fced3d84a418fa6ac8c95104add122a9e7048bcdf4b27cf01b12",
+            "files": {
+              "BUILD-INFO.txt": "notice/build.txt",
+              "arm64-v8a/libavcodec.so": "runtime/libavcodec.so",
+              "arm64-v8a/libavdevice.so": "runtime/libavdevice.so",
+              "arm64-v8a/libavfilter.so": "runtime/libavfilter.so",
+              "arm64-v8a/libavformat.so": "runtime/libavformat.so",
+              "arm64-v8a/libavutil.so": "runtime/libavutil.so",
+              "arm64-v8a/libc++_shared.so": "runtime/libc++_shared.so",
+              "arm64-v8a/libmpv.so": "runtime/libmpv.so",
+              "arm64-v8a/libswresample.so": "runtime/libswresample.so",
+              "arm64-v8a/libswscale.so": "runtime/libswscale.so"
+            }
+          }
+        ],
+        "links": [
+          "libmpv.so",
+          "libavcodec.so"
+        ]
+      },
+      "android-x86_64": {
+        "archives": [
+          {
+            "url": "https://github.com/yuroyami/libmpv-kotlin-multiplatform/releases/download/v0.3.0/libmpvkt-natives-x86_64.zip",
+            "sha256": "0ae4ddc84dbe4e37992e27440b8411458fa4a986780bd93456fd96a6a2f26ce9",
+            "files": {
+              "BUILD-INFO.txt": "notice/build.txt",
+              "x86_64/libavcodec.so": "runtime/libavcodec.so",
+              "x86_64/libavdevice.so": "runtime/libavdevice.so",
+              "x86_64/libavfilter.so": "runtime/libavfilter.so",
+              "x86_64/libavformat.so": "runtime/libavformat.so",
+              "x86_64/libavutil.so": "runtime/libavutil.so",
+              "x86_64/libc++_shared.so": "runtime/libc++_shared.so",
+              "x86_64/libmpv.so": "runtime/libmpv.so",
+              "x86_64/libswresample.so": "runtime/libswresample.so",
+              "x86_64/libswscale.so": "runtime/libswscale.so"
+            }
+          }
+        ],
+        "links": [
+          "libmpv.so",
+          "libavcodec.so"
+        ]
+      }
+    }
+  }
+}

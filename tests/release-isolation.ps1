@@ -42,6 +42,9 @@ foreach ($target in 'windows','x86_64','arm64-v8a') {
     $zip = [IO.Compression.ZipFile]::OpenRead("$release/$file")
     try {
         $native = if ($target -eq 'windows') { 'moi.exe' } else { "lib/$target/libmain.so" }
+        if ($zip.Entries.FullName -match '(^|/)lib(mpv|avcodec|avformat|avfilter|swscale)') {
+            throw "Unexpected optional codec in $file"
+        }
         $entry = $zip.GetEntry($native)
         [IO.Compression.ZipFileExtensions]::ExtractToFile($entry,"$dir/runtime")
         $symbols = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes("$dir/runtime"))

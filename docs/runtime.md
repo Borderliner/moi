@@ -141,7 +141,7 @@ Choose import prefixes at the call site. For example, `(prefix (moi ui) ui:)` gi
 | `(moi syntax)` | [Opt-in definitions, destructuring, pipelines and views](syntax.md) | [Equivalent reducers](../tests/animation.ss) |
 | `(moi state)` | Pure [model updates](#immutable-models), [event matching](#matching-messages), [timers and effects](#effects-and-timers) | [Starter model](../tools/starter/app/model.sls) |
 | `(moi async)` | [Conditional workers](async.md#conditional-work), cancellation, deadlines and progress | [Characters](../examples/characters/characters/model.sls) |
-| `(moi playback)`, `(moi cinema)` | [Platform playback](services.md#audio-and-video) and an [optional libmpv backend](services.md#optional-movie-codecs) | [Sona](../examples/sona) |
+| `(moi playback)`, `(mpv)` | [Platform playback](services.md#audio-and-video) and an [optional libmpv backend](services.md#optional-movie-codecs) | [Sona](../examples/sona) |
 | `(moi)` | Application loop, state helpers, drawing, logging and basic device access | [Daybreak entry point](../examples/daybreak/main.ss) |
 | `(moi ui)`, `(moi ui tree)` | [Controls and composition](ui.md#modifiers-components-and-lists), including `ui:with`, `ui:for` and `ui:define-component`. The tree library supports headless tests. | [Keyed task rows](../examples/daybreak/day/agenda.sls) |
 | `(moi layout)`, `(moi canvas)` | [Geometry](layout.md), assets, text, paths and [scoped drawing](canvas.md#scoped-drawing) with `c:with` | [Daybreak sky](../examples/daybreak/day/sky.sls) |
@@ -162,7 +162,7 @@ Choose import prefixes at the call site. For example, `(prefix (moi ui) ui:)` gi
 | Scroll a long label | [`ui:marquee`](motion.md#scrolling-a-title) uses the paint clock only while text overflows and motion is allowed. | Measurement, clipping, typography and the reduced-motion fallback |
 | Interpret pointer gestures | Match [`ui:gestures` messages](ui.md#pointer-gestures-and-tests) with `event-case`. | Double-tap timing, drag thresholds and the action assigned to each region |
 
-The [Scheme package format](libraries.md) distributes source libraries. The SDK manages platform code and native dependencies. Importing the helpers above does not select a media backend. A project that imports `(moi playback)` gets platform playback. Adding `(moi cinema)` includes libmpv.
+[Packages](libraries.md) can provide Scheme libraries and optional native plugins. Importing the helpers above does not select a media backend. A project that imports `(moi playback)` gets platform playback. Run `moi add mpv` and import `(mpv)` to include libmpv.
 
 ### Core procedures
 

@@ -15,16 +15,11 @@ extern float moi_player_gain;
 #endif
 void moi_playback_register(SDL_Window *window);
 void moi_playback_close(void);
-#ifdef MOI_CINEMA
-void moi_cinema_register(void);
-void moi_cinema_keys(void *handle);
-bool moi_cinema_key_event(const SDL_Event *event);
-bool moi_cinema_redraw(void);
-void moi_cinema_close(void);
-void moi_cinema_reset(void);
-int moi_cinema_display(SDL_Renderer *renderer, const SDL_FRect *rect);
-double moi_cinema_command(int op, const char *path, double value);
-#endif
+typedef struct MoiPlaybackV1 {
+    double (*command)(int op, const char *path, double value);
+    int (*display)(SDL_Renderer *renderer, const SDL_FRect *rect);
+    void (*close)(void);
+} MoiPlaybackV1;
 #ifdef __cplusplus
 }
 #endif

@@ -1,6 +1,6 @@
 (library (mona documents)
   (export load-music save-music)
-  (import (chezscheme) (moi syntax) (prefix (moi cinema) v:) (prefix (moi playback) p:) (mona playlist))
+  (import (chezscheme) (moi syntax) (prefix (mpv) v:) (prefix (moi playback) p:) (mona playlist))
 
   (defn load-music [path cancelled?]
     (defn resolve [file]

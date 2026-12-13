@@ -2,7 +2,7 @@
   (export read-key preferred-language store-key! forget-key! set-language!
           discover find-online get-online local-subtitle)
   (import (chezscheme) (moi syntax) (prefix (moi files) f:) (prefix (moi http) h:)
-          (prefix (moi cinema) v:) (prefix (moi playback) p:)
+          (prefix (mpv) v:) (prefix (moi playback) p:)
           (prefix (moi json) j:) (mona playlist) (mona matches))
 
   (def host "https://api.opensubtitles.com/api/v1")

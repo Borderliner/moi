@@ -1,6 +1,6 @@
 (library (sona tracks)
   (export refresh-tracks track-action discover-action track-result)
-  (import (chezscheme) (prefix (moi) m:) (prefix (moi async) a:) (prefix (moi cinema) v:)
+  (import (chezscheme) (prefix (moi) m:) (prefix (moi async) a:) (prefix (mpv) v:)
           (prefix (moi clipboard) clip:)
           (sona model) (sona matches) (sona subtitles))
 
