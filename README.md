@@ -2,7 +2,7 @@
 
 The [pixel robot](examples/hello.ss) is the moi mascot. Download the [SVG logo](assets/moi.svg), [PNG logo](assets/moi.png) or [Windows icon](assets/moi.ico).
 
-[Release notes for 0.6.0](CHANGELOG.md)
+[Release notes for 0.7.0](CHANGELOG.md)
 
 Write a reactive graphical app in Chez Scheme and run the same source on Android or Windows x64. moi handles the SDL3 window, input, rendering and application lifecycle.
 
@@ -14,6 +14,8 @@ Write a reactive graphical app in Chez Scheme and run the same source on Android
   <img src="docs/daybreak.png" width="300" alt="Daybreak in daylight with a mountain sunrise, a balloon and five tasks">
   <img src="docs/daybreak-night.png" width="300" alt="The same task list under a starry sky in Daybreak’s night theme">
 </p>
+
+Try Daybreak on [Windows x64](https://github.com/Borderliner/moi/releases/download/v0.7.0/Daybreak-windows-x64-release.zip) or [Android ARM64](https://github.com/Borderliner/moi/releases/download/v0.7.0/Daybreak-arm64-v8a-release.apk). Extract the entire Windows ZIP before running `Daybreak.exe`. The Android demo uses a development signing key.
 
 Run `./moi.ps1 run examples/daybreak -Target windows` or build the Android app with `./moi.ps1 build examples/daybreak -Target arm64-v8a`. Explore the [planner model](examples/daybreak/day/model.sls), [animated view](examples/daybreak/day/view.sls) and [keyed task list](examples/daybreak/day/agenda.sls). These screenshots and the demo below use the Windows renderer at 200% display scale.
 

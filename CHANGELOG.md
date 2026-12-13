@@ -1,5 +1,21 @@
 # Release notes
 
+## 0.7.0 · 13 December 2026
+
+### Scheme macros and Daybreak
+
+- [Immutable models and events](docs/runtime.md) add `define-model`, `event-case` and `effects`. Named updates check field names at expansion time. Event patterns bind exact payloads. Guards construct effects in source order.
+- [UI composition](docs/ui.md) adds `ui:with`, `ui:for` and `ui:define-component`. Group modifiers, map lists into keyed children and declare components with optional arguments. [`c:with`](docs/canvas.md#scoped-drawing) scopes drawing transforms, clips and opacity.
+- [Daybreak](examples/daybreak) demonstrates all seven macros in a daily planner with animated themes, a calendar, keyboard editing and local storage. The mascot demo and generated starter also use the new forms.
+- Full-viewport views, safe-area updates, system bar contrast, modal isolation, input-specific focus cues, wheel events, Back and field submission are available to UI apps. `(moi storage)` provides application preference directories.
+- Windows text now uses grayscale coverage without extra edge contrast. Unscaled labels align to physical pixels. The texture cache holds 128 entries within its existing 2,097,152-pixel budget.
+
+### Upgrading from 0.6.0
+
+The existing procedures remain available. Prefix UI and canvas imports with `ui:` and `c:` to distinguish their `with` forms. Measure text on the target display because Windows metrics can change slightly with fractional scaling. Daybreak retains the `daybreak-v1` file format.
+
+The Android demo keeps `org.moi.scheme` and advances to version code 10. Daybreak uses `org.moi.daybreak`. Both downloads use Release builds with debugging disabled and the existing development signing key. The Windows ZIPs contain unsigned x64 executables and their required runtime files.
+
 ## 0.6.0 · 13 December 2026
 
 ### Moi design system
