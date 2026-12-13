@@ -152,12 +152,13 @@ Exercise each feature in an application and in focused tests. Keep Scheme in con
 
 ### 0.22.0 · Opt-in Clojure-inspired syntax
 
-- [ ] Provide `(moi syntax)` as an explicit import. Expand hygienic macros into existing Chez Scheme and moi forms. Keep the standard reader, existing imports and ordinary Scheme code working unchanged.
-- [ ] Add `def`, `defn` and `fn` with bracketed parameter lists, optional docstrings and multiple arities. Use `case-lambda` for arity dispatch and make docstrings available in the REPL.
-- [ ] Support nested destructuring in function parameters and local bindings. Specify how to bind list and vector elements, remaining values and named model fields. Evaluate each source expression once.
-- [ ] Add `defstruct`, `defmodel`, `defview` and `defevent` for immutable records, models, views and event handlers. Reuse moi’s existing field checks, component identity and event semantics.
-- [ ] Provide the threading macros `->`, `->>` and `as->` and conditional bindings `when-let` and `if-let`. Document how Chez reads brackets and how to mix both styles in one library.
-- [ ] Publish equivalent examples in standard Scheme and `(moi syntax)`. Test both against the same behavior on Windows and Android, including macro hygiene, malformed patterns and ambiguous arities.
+- [x] Provide `(moi syntax)` as an explicit import. Expand hygienic macros into existing Chez Scheme and moi forms. Keep the standard reader, existing imports and ordinary Scheme code working unchanged.
+- [x] Add `def`, `defn` and `fn` with bracketed parameter lists, optional docstrings and multiple arities. Use `case-lambda` for arity dispatch and make docstrings available in the REPL.
+- [x] Support nested destructuring in function parameters and local bindings. Specify how to bind list and vector elements, remaining values and named model fields. Evaluate each source expression once.
+- [x] Add `defstruct`, `defmodel`, `defview` and `defevent` for immutable records, models, views and event handlers. Reuse moi’s existing field checks, component identity and event semantics.
+- [x] Provide the threading macros `->`, `->>` and `as->` and conditional bindings `when-let` and `if-let`. Document how Chez reads brackets and how to mix both styles in one library.
+- [x] Publish equivalent examples in standard Scheme and `(moi syntax)`. Test both against the same behavior on Windows and Android, including macro hygiene, malformed patterns and ambiguous arities.
+- [x] Rewrite Sona as [Mona](examples/mona) using the [opt-in syntax](docs/syntax.md). Keep both apps available and compare their playback behavior.
 
 ### 0.23.0 · Native packages and optional media backends
 

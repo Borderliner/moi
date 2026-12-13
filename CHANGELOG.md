@@ -1,5 +1,12 @@
 # Release notes
 
+## 0.22.0 · Opt-in Scheme syntax and Mona
+
+- Import [`(moi syntax)`](docs/syntax.md) to use `def`, `defn`, `fn`, nested patterns and pipelines. `doc` reads documentation from a binding in the REPL. The standard Chez reader and existing imports are unchanged.
+- Define immutable records, models, event handlers and keyed views with `defstruct`, `defmodel`, `defevent` and `defview`. Use an explicit `case` for multiple arities and `fields` for lexical field bindings. [Compare the two styles](docs/syntax.md#one-reducer-two-spellings).
+- Try [Mona](examples/mona), a standalone rewrite of [Sona](examples/sona) with its own app ID and preferences. Both players use SDL_GPU and optional libmpv. Open local media or an M3U playlist to get started.
+- Android version code advances to 26. Install the standard mascot demo for a new installation or use the matching `moi-legacy-*.apk` to upgrade an existing legacy installation.
+
 ## 0.21.0 · Reusable UI and effect helpers
 
 - Use [`extend-effects`](docs/runtime.md#composing-updates) to add timers or commands after a nested update. [`perform-when`](docs/async.md#conditional-work) starts or cancels background work under one key.
