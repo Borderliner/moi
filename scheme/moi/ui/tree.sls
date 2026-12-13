@@ -768,7 +768,12 @@
                   (and (not x?) (pick-axis candidates #t (- v))))])
       (if (and n (not (zero? v)))
           (begin (scroll-by! tree n (* -44 v)) #f)
-          (let ([handler (root-option tree 'wheel)]) (and handler (handler dy))))))
+          (let ([handler (root-option tree 'wheel)])
+            (and handler
+                 (if (and point (logbit? 3 (procedure-arity-mask handler))
+                          (not (logbit? 1 (procedure-arity-mask handler))))
+                     (handler dy (car point) (cadr point))
+                     (and (logbit? 1 (procedure-arity-mask handler)) (handler dy))))))))
   (define (page! tree n direction)
     (scroll-by! tree n (* direction .875 (span (node-bounds n) (horizontal? n)))))
   (define (key-scroll! tree n key)
