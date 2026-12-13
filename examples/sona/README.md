@@ -21,7 +21,7 @@ Extract the entire Windows ZIP and run `Sona.exe`. Android release builds need [
   <img src="../../docs/sona-video.png" width="270" alt="Orbit paused five seconds into the video on Android">
 </p>
 
-- Select **Open files** or the **+** button to play local media. On narrow screens the queue button opens the library. Reopen an item there to pause or resume it.
+- Select **Open files** or the **+** button to play local media. On narrow screens the queue button slides the library up from below the player. Close or Back reverses the motion. Reopen an item there to pause or resume it.
 - Filter by **Music**, **Videos** or **Liked**. Next follows the filter when it includes the current item. Previous restarts a playing track after three seconds. Shuffle remembers the last 64 selections. Repeat cycles through off, all and one.
 - Drag the waveform or seek bar to scrub. Tap the speed to cycle between 1×, 1.25×, 1.5×, 2× and 0.75×. The expand button opens fullscreen video. Android Back returns to the player.
 - The player remembers volume and favorite IDs in local app storage. An ID can be a path or a document URI. Selected files stay in place and the imported queue lasts for the session. Reopen a file to see its favorite again. Playback pauses when the app is suspended.

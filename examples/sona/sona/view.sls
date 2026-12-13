@@ -2,7 +2,7 @@
   (export view)
   (import (chezscheme) (prefix (moi ui) ui:) (prefix (moi canvas) c:)
           (prefix (moi layout) l:) (prefix (moi playback) p:) (prefix (moi motion) m:)
-          (sona model) (sona art) (sona transport) (sona collection) (sona icons))
+          (sona model) (sona sheet) (sona art) (sona transport) (sona collection) (sona icons))
 
   (define (landscape item sleeve)
     (layer 'landscape
@@ -56,7 +56,7 @@
       (lambda (tree node)
         (let* ([b (ui:node-bounds node)] [w (l:width b)] [h (l:height b)])
           (c:rounded-rect b (if (deck-full d) 0 19) #x07090c)
-          (when (and (not (deck-sheet d)) (not (deck-notice d))) (p:video! b))))
+          (when (and (not (deck-notice d)) (zero? (track tree 'sheet))) (p:video! b))))
       (ui:spacer 'video)))
 
   (define (heading d w compact?)
@@ -104,6 +104,7 @@
            [y (+ top (max 0 (* .5 (- h ah))))]
            [tab (case (deck-filter d) [(all) 0] [(music) 1] [(video) 2] [else 3])])
       (ui:with ([ui:on-back (and (or (deck-full d) (deck-sheet d)) '(back))]
+                [ui:animate 'sheet (if (deck-sheet d) 1 0) sheet-motion]
                 [ui:animate 'start (if (playing? d) 1 0) (m:spring 2.4 .79)]
                 [ui:animate 'favorite (if (liked? d (current d)) 1 0) (m:spring 3.8 .48)]
                 [ui:animate 'tab tab (m:spring 3.2 .89)])
@@ -114,9 +115,10 @@
               (at (+ left 16) (+ top h -56) (- w 32) 52 (cinema-controls d (- w 32))))
             (ui:stack 'main 'start 'start
               (landscape (current d) (deck-sleeve d))
-              (if (deck-sheet d)
-                  (ui:enter-from 0 35 (m:spring 3 .89) (at x y body ah (shelf d body ah #t)))
-                  (at x y deck ah (player d deck ah (not two))))
+              (ui:inert (deck-sheet d) (at x y deck ah (player d deck ah (not two))))
+              (layer 'dimmer
+                (lambda (tree node w h)
+                  (veil (* .55 (track tree 'sheet)) 0 0 w h 0 #x060911)))
               (if (and two (not (deck-sheet d)))
                   (at (+ x deck gap) y right ah (shelf d right ah #f))
-                  (ui:spacer 'no-shelf))))))))
+                  (library-sheet (deck-sheet d) x y sh body ah (shelf d body ah #t)))))))))
