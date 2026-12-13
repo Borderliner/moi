@@ -1,0 +1,31 @@
+# Signals and computed values
+
+Keep navigation and durable state in the app model. For a value with many readers or a small part of the screen that changes often, `(moi reactive)` provides local state and cached calculations. The same code runs in a host test without SDL.
+
+```scheme
+(import (chezscheme) (prefix (moi reactive) r:))
+
+(define price (r:signal 4 'price))
+(define quantity (r:signal 2 'quantity))
+(define total (r:computed (lambda () (* (r:get price) (r:get quantity))) 'total))
+
+(define stop
+  (r:watch! total (lambda (new old) (printf "~a -> ~a\n" old new))))
+
+(r:batch
+  (r:set-value! price 5)
+  (r:update! quantity add1))  ; prints 8 -> 15 once
+(stop)
+```
+
+A signal owns a value. A computed value owns a zero-argument procedure. Both accept an optional name for inspection. Use `r:signal?` and `r:computed?` to distinguish them.
+
+- `r:get` records the inputs a calculation actually reads. Choosing a different branch replaces the previous dependencies. `r:peek` reads the current value without subscribing to it.
+- Computations run on demand. A computation that produces an equal result lets its consumers reuse their previous result. Keep computations free of side effects. Reading a cycle or writing a signal during computation raises a condition.
+- `r:set-value!` replaces a signal’s value. `r:update!` applies a procedure to the current value. Treat stored data as immutable. Mutating a vector in place bypasses change detection.
+- `r:batch` defers notifications through nested updates. Reads inside a batch already see the latest writes. A batch does not roll back changes if its body raises a condition.
+- `r:watch!` takes a cell and a callback accepting the new and previous values. The callback runs synchronously on changes. Call the returned procedure to unsubscribe when the owner goes away. Avoid cycles between watchers.
+
+Cells belong to their creating thread. In a UI app, update them from the application thread. Pass ordinary values into a [worker](async.md) and handle its result in the update procedure.
+
+`r:dependencies` returns the cells read during the last successful evaluation. `r:describe` returns an association list with the cell’s ID, name, kind, version, evaluation count, measured microseconds and input IDs. Inspection neither reads the stored value nor forces a calculation.
