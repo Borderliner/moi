@@ -51,3 +51,25 @@ Import `(prefix (moi controls) ctl:)` for controls composed from ordinary UI ele
 - The time picker edits whole minutes since midnight, from 0 to 1439, using independent hour and minute sliders. 570 displays as 09:30.
 
 Use `ui:accessible-name` on short buttons such as an arrow or day number. The name appears in the platform accessibility tree while the visible caption stays compact. Read it with `ui:node-accessible-name`. Place tall pickers in a vertical `ui:scroll-view` on small screens.
+
+## Responsive layouts and overlays
+
+[Studio](../examples/studio.ss) is a rehearsal planner that combines a calendar, room grid, time picker and confirmation flow. Run `moi run examples/studio.ss -Target windows` and resize the window. Pass the available content width, after padding, from `ui:run-sized`.
+
+```scheme
+(ctl:split-view 'panes width 640 12 calendar details)
+(ctl:grid 'rooms width 146 104 8 room-buttons)
+(ctl:card 'summary 16 content)
+```
+
+`split-view` places equal panes side by side at or above the breakpoint and stacks them below it. Give the split a height when using it inside a vertical scroll view. `grid` chooses a column count from the available width, minimum cell width and gap. Its height follows the row count and cell height. Both keep the same keyed children through reflow. Cell contents are centered and constrained to their cell. Apply `(ui:size #f #f child)` to fill it. `card` adds a solid themed surface with optional padding.
+
+Use `(ctl:tabs key items current choose)` for a row of destinations. `ctl:navigation-bar` adds a padded surface. Both take the same key and label pairs as a dropdown. Use [the navigation model](navigation.md) for per-tab history and restoration.
+
+```scheme
+(ctl:drawer 'side page (and menu-open? (ui:size 264 #f menu)) '(close) 'left)
+(ctl:dialog 'prompt page (and asking? (ui:size 300 200 prompt)) '(close))
+(ctl:bottom-sheet 'review page (and reviewing? (ui:size #f 220 summary)) '(close))
+```
+
+Keep the wrapper mounted and supply `#f` while closed. The page stays mounted and becomes inert when a panel opens. The drawer uses a physical `'left` or `'right` edge, independent of text direction. Escape, Android Back and a scrim tap send the dismissal message. Include a visible close action in the panel. The wrappers share the implementation in `(moi navigation ui)`.

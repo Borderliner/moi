@@ -1,6 +1,6 @@
 (library (moi layout)
   (export bounds bounds? x y width height inset contains?
-          item flex row column stack bounds-of hit-test interpolate)
+          item flex row column stack grid bounds-of hit-test interpolate)
   (import (chezscheme))
 
   (define-record-type (region make-bounds bounds?)
@@ -126,6 +126,25 @@
                (bounds (+ (x b) (offset horizontal (- (width b) w)))
                        (+ (y b) (offset vertical (- (height b) h))) w h)))
            children)))
+
+  ;; Keep all cells in one sibling list. A column count change only
+  ;; changes their positions, preserving keyed editors and transitions.
+  (define (grid b columns gap direction . children)
+    (unless (and (fixnum? columns) (> columns 0) (length? gap) (memq direction '(ltr rtl auto)))
+      (error 'grid "expected positive column count, nonnegative gap and direction"))
+    (let* ([rows (max 1 (div (+ (length children) columns -1) columns))]
+           [dx (min gap (/ (width b) (max 1 (- columns 1))))]
+           [dy (min gap (/ (height b) (max 1 (- rows 1))))]
+           [w (/ (- (width b) (* dx (- columns 1))) columns)]
+           [h (/ (- (height b) (* dy (- rows 1))) rows)])
+      (place children
+        (map (lambda (item i)
+               (let* ([j (mod i columns)] [col (if (eq? direction 'rtl) (- columns 1 j) j)]
+                      [cw (fit (child-width item) w)] [ch (fit (child-height item) h)])
+                 (bounds (+ (x b) (* col (+ w dx)) (/ (- w cw) 2))
+                         (+ (y b) (* (div i columns) (+ h dy)) (/ (- h ch) 2))
+                         cw ch)))
+             children (iota (length children))))))
 
   ;; New elements start at their destination. Removed keys no longer hit.
   (define (interpolate from to t)

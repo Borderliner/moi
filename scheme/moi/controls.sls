@@ -1,6 +1,37 @@
 (library (moi controls)
-  (export search-field dropdown date-picker time-picker)
-  (import (chezscheme) (prefix (moi ui tree) ui:))
+  (export search-field dropdown date-picker time-picker card grid split-view
+          tabs navigation-bar drawer dialog bottom-sheet)
+  (import (chezscheme) (prefix (moi ui tree) ui:)
+          (only (moi navigation ui) drawer dialog bottom-sheet))
+
+  (define card
+    (case-lambda
+      [(key content) (card key 'md content)]
+      [(key padding content) (ui:surface key 'solid padding content)]))
+  (define (length-value? v) (and (real? v) (finite? (inexact v)) (>= v 0)))
+  (define (grid key width minimum height gap children)
+    (unless (and (for-all length-value? (list width minimum height gap))
+                 (positive? minimum) (positive? height) (list? children))
+      (error 'grid "expected width, positive cell width and height, gap and list of elements"))
+    (let* ([n (length children)]
+           [columns (max 1 (min n (exact (floor (/ (+ width gap) (+ minimum gap))))))]
+           [rows (div (+ n columns -1) columns)])
+      (ui:size #f (+ (* rows height) (* gap (max 0 (- rows 1))))
+        (ui:matrix key columns gap children))))
+  (define (split-view key width breakpoint gap first second)
+    (unless (and (for-all length-value? (list width breakpoint gap)) (positive? breakpoint))
+      (error 'split-view "expected width, positive breakpoint and gap"))
+    (ui:matrix key (if (>= width breakpoint) 2 1) gap (list first second)))
+  (define (tabs key items value choose)
+    (options 'tabs items value)
+    (ui:size #f 52
+      (apply ui:row key 4 'center
+        (map (lambda (item)
+               (ui:selected (equal? (car item) value)
+                 (ui:button (car item) (cdr item) (choose (car item)))))
+             items))))
+  (define (navigation-bar key items value choose)
+    (ui:size #f 68 (card key 8 (tabs 'destinations items value choose))))
 
   ;; Selection and visibility belong to the caller. Reusing the field key
   ;; keeps the selection stable when the clear action appears.

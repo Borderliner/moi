@@ -1,0 +1,93 @@
+;; An in-memory rehearsal planner. The same layout adapts to a phone or
+;; a wide desktop, with the schedule controls mounted across resizes.
+(import (chezscheme) (moi state) (prefix (moi ui) ui:)
+        (prefix (moi controls) ctl:) (prefix (moi layout) l:) (prefix (moi theme) t:))
+
+(define rooms '((loft . "Loft") (hall . "Hall") (garden . "Garden") (stage . "Stage")))
+(define (today)
+  (let ([d (current-date)]) (list (date-year d) (date-month d) (date-day d))))
+(define-model plan [page 'schedule] [room 'loft] [day (today)] [start 570]
+                   [expanded? #f] [panel #f])
+
+(define (update m event)
+  (event-case event
+    [(day v) (plan-update m [day v])]
+    [(time v) (plan-update m [start v])]
+    [(toggle) (plan-update m [expanded? (not (plan-expanded? m))])]
+    [(room v) (plan-update m [room v] [expanded? #f] [page 'schedule])]
+    [(tab v) (plan-update m [page v] [expanded? #f])]
+    [(panel v) (plan-update m [panel v] [expanded? #f])]
+    [(reset) (make-plan)]
+    [else m]))
+
+(define (schedule m width)
+  (define day
+    (ctl:card 'calendar 8
+      (ctl:date-picker 'date "Rehearsal" (plan-day m) (lambda (d) (list 'day d)) 1)))
+  (define slot
+    (ctl:card 'slot 12
+      (ui:column 'form 8 'center
+        (ctl:time-picker 'clock "Start" (plan-start m) (lambda (t) (list 'time t)))
+        (ctl:dropdown 'room "Room" rooms (plan-room m) (plan-expanded? m)
+          '(toggle) (lambda (room) (list 'room room)))
+        (ui:selected #t (ui:button 'review "Review plan" '(panel details))))))
+  (let ([height (if (plan-expanded? m) 530 406)])
+    (ui:size #f (if (< width 640) (+ 12 (* 2 height)) height)
+      (ctl:split-view 'planner width 640 12 day slot))))
+
+(define (room-grid m width)
+  (ctl:grid 'rooms width 146 104 8
+    (map (lambda (room)
+           (ui:size #f #f
+             (ui:selected (eq? (plan-room m) (car room))
+               (ui:button (car room) (cdr room) (list 'room (car room))))))
+         rooms)))
+
+(define (view m safe)
+  (define width (max 0 (- (l:width safe) 24)))
+  (define close '(panel #f))
+  (define (show? id) (eq? id (plan-panel m)))
+  (define base
+    (ui:inset 'margin 12
+      (ui:column 'page 8 'center
+        (ui:size #f 52
+          (ui:row 'head 8 'center
+            (ui:type-style 'display (ui:label 'brand "Studio"))
+            (ui:size 96 #f (ui:button 'menu "Menu" '(panel menu)))))
+        (ui:scroll-view (plan-page m) 'vertical
+          (if (eq? (plan-page m) 'rooms) (room-grid m width) (schedule m width)))
+        (ctl:navigation-bar 'nav '((schedule . "Schedule") (rooms . "Rooms"))
+          (plan-page m) (lambda (tab) (list 'tab tab))))))
+  (define menu
+    (and (show? 'menu)
+      (ui:size 260 #f
+        (ctl:card 'menu 16
+          (ui:column 'items 8 'center
+            (ui:type-style 'title (ui:label 'brand "Studio"))
+            (ui:button 'review "Review plan" '(panel details))
+            (ui:button 'reset "Reset plan" '(panel confirm))
+            (ui:button 'close "Close menu" close))))))
+  (define confirm
+    (and (show? 'confirm)
+      (ui:size 300 200
+        (ctl:card 'confirm
+          (ui:column 'actions 8 'center
+            (ui:label 'text "Reset this rehearsal?")
+            (ui:autofocus (ui:button 'cancel "Keep plan" close))
+            (ui:button 'reset "Reset" '(reset)))))))
+  (define details
+    (and (show? 'details)
+      (ui:size #f 200
+        (ctl:card 'details
+          (ui:column 'summary 6 'center
+            (ui:type-style 'title (ui:label 'room (cdr (assq (plan-room m) rooms))))
+            (ui:label 'day (apply format "~d-~2,'0d-~2,'0d" (plan-day m)))
+            (ui:label 'start (format "~2,'0d:~2,'0d" (div (plan-start m) 60) (mod (plan-start m) 60)))
+            (ui:button 'close "Done" close))))))
+  (ui:system-bars! #t #t)
+  (ui:themed t:day
+    (ctl:dialog 'prompt
+      (ctl:bottom-sheet 'review (ctl:drawer 'drawer base menu close 'left) details close)
+      confirm close)))
+
+(ui:run-sized (make-plan) update view)

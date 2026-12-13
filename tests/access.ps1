@@ -1,9 +1,9 @@
 #Requires -Version 7.0
-param([switch]$Reading, [switch]$Scroll, [switch]$Daybreak, [switch]$Folio, [switch]$Background)
+param([switch]$Studio, [switch]$Reading, [switch]$Scroll, [switch]$Daybreak, [switch]$Folio, [switch]$Background)
 # Exercise MSAA from a separate process against the exact Windows form build.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
-$sample = if ($Reading) { 'reading.ss' } elseif ($Folio) { 'folio' } elseif ($Daybreak) { 'daybreak' } elseif ($Scroll) { 'list.ss' } else { 'form.ss' }
+$sample = if ($Studio) { 'studio.ss' } elseif ($Reading) { 'reading.ss' } elseif ($Folio) { 'folio' } elseif ($Daybreak) { 'daybreak' } elseif ($Scroll) { 'list.ss' } else { 'form.ss' }
 $probe = $env:MOI_SERVICE_PROBE
 try {
     if ($Background) { $env:MOI_SERVICE_PROBE = '1' }
@@ -106,6 +106,33 @@ function Invoke-MoiControl([string]$name) {
     [MoiAccessTest]::Activate($proc.MainWindowHandle, $index)
 }
 try {
+    if ($Studio) {
+        $null = Wait-MoiForm 'Next month/43/.*Rehearsal, .* 1, .*Rooms/43/'
+        Invoke-MoiControl 'Next month/'
+        $null = Wait-MoiForm 'Rehearsal, .* 2, '
+        Invoke-MoiControl 'Rooms/'
+        $null = Wait-MoiForm 'Loft/43/.*Garden/43/'
+        Invoke-MoiControl 'Garden/'
+        $null = Wait-MoiForm 'Next month/43/'
+        Invoke-MoiControl 'Menu/'
+        $drawer = Wait-MoiForm 'Review plan/43/.*Reset plan/43/.*Close menu/43/'
+        if ($drawer -match 'Rooms/43/') { throw 'Drawer leaked the page navigation' }
+        Start-Sleep -Milliseconds 350
+        Invoke-MoiControl 'Review plan/'
+        $sheet = Wait-MoiForm 'Garden/41/.*09:30/41/.*Done/43/'
+        if ($sheet -match 'Rooms/43/') { throw 'Bottom sheet leaked the page navigation' }
+        Start-Sleep -Milliseconds 350
+        Invoke-MoiControl 'Done/'
+        Invoke-MoiControl 'Menu/'
+        Start-Sleep -Milliseconds 350
+        Invoke-MoiControl 'Reset plan/'
+        $null = Wait-MoiForm 'Keep plan/43/.*Reset/43/'
+        Start-Sleep -Milliseconds 350
+        Invoke-MoiControl 'Keep plan/'
+        $null = Wait-MoiForm 'Menu/43/.*Schedule/43/'
+        'PASS Studio calendar, navigation, grid selection, drawer, review sheet and reset dialog'
+        return
+    }
     if ($Reading) {
         $tree = Wait-MoiForm 'Dark theme/44/.*Pages/45/.*Minutes/45/.*8 of 30 pages/41/.*Read today/51/.*Daily goal/48/0.*Add a page/43/'
         $index = [regex]::Matches($tree.Substring(0, $tree.IndexOf('|Read today/')), '\|').Count + 1

@@ -1,5 +1,5 @@
 (library (moi navigation ui)
-  (export host tabs dialog bottom-sheet)
+  (export host tabs dialog bottom-sheet drawer)
   (import (chezscheme) (prefix (moi ui tree) ui:) (prefix (moi navigation) n:))
 
   (define (event nav action data)
@@ -59,19 +59,27 @@
 
   ;; Keep the base mounted. Exclude it from pointer, keyboard and
   ;; accessibility routing until the overlay is dismissed.
-  (define (overlay key base content dismiss sheet?)
+  (define (overlay key base content dismiss style)
+    (define sheet? (eq? style 'sheet))
+    (define side? (memq style '(left right)))
     (define page (ui:inert (and content #t) (ui:stack 'page 'start 'start base)))
     (if (not content)
         (ui:inherit-actions base (ui:stack key 'center 'center page))
         (let ([scrim (ui:gestures (lambda (event) (and (eq? 'tap (car event)) dismiss))
                        (ui:backdrop 'scrim #t))]
-              [panel (ui:enter-from 0 (if sheet? 96 24) 'move
+              [panel (ui:enter-from (case style [(left) -96] [(right) 96] [else 0])
+                       (cond [side? 0] [sheet? 96] [else 24]) 'move
                        (ui:gestures (lambda (event) #f)
                          (ui:constrain-like content (ui:stack 'panel 'center 'center content))))])
           (ui:on-back dismiss
-            (ui:stack key 'center (if sheet? 'end 'center)
+            (ui:stack key (if side? style 'center)
+              (if sheet? 'end 'center)
               page scrim panel)))))
   (define (dialog key base content dismiss)
-    (overlay key base content dismiss #f))
+    (overlay key base content dismiss 'dialog))
   (define (bottom-sheet key base content dismiss)
-    (overlay key base content dismiss #t)))
+    (overlay key base content dismiss 'sheet))
+  (define (drawer key base content dismiss side)
+    (unless (memq side '(left right)) (error 'drawer "expected left or right" side))
+    ;; Physical edge, independent of the language of the base screen.
+    (overlay key base content dismiss side)))

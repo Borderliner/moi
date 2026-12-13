@@ -4,7 +4,7 @@
           text-area input-mode validation-error direction selection selected-text
           node-input-mode node-error node-multiline? node-direction
           field-hit field-move tree-editor hidden-source? backdrop inherit-actions constrain-like
-          switch radio slider progress-bar choice node-range slider-track accessible-name node-accessible-name
+          switch radio slider progress-bar choice matrix node-range slider-track accessible-name node-accessible-name
           row column stack inset size label button checkbox field canvas spacer
           scroll-view lazy-column scroll-to scroll-by scroll-position scroll-limit
           scroll-to! scroll-by! node-visible-bounds
@@ -169,6 +169,8 @@
     (make-element key role (list (cons 'args args)) children))
   (define (row key gap align . children) (group key 'row (list gap align) children))
   (define (column key gap align . children) (group key 'column (list gap align) children))
+  (define (matrix key columns gap children)
+    (group key 'matrix (list columns gap) children))
   (define (stack key horizontal vertical . children)
     (group key 'stack (list horizontal vertical) children))
   (define (inset key padding child) (group key 'inset (list padding) (list child)))
@@ -467,7 +469,9 @@
               (if height (cdr height) (default-height el theme)))))
   (define (arrange el bounds theme parents dir)
     (define (aligned value)
-      (if (eq? dir 'rtl) (case value [(start) 'end] [(end) 'start] [else value]) value))
+      (case value
+        [(left) 'start] [(right) 'end]
+        [else (if (eq? dir 'rtl) (case value [(start) 'end] [(end) 'start] [else value]) value)]))
     (define (child-constraint child)
       (let* ([axis (and (pair? parents) (if (horizontal? (car parents)) 'row 'column))]
              [field (if (eq? axis 'row) 'width 'height)])
@@ -487,6 +491,7 @@
                 bounds (spacing theme (car args))
                 (if (eq? 'column (element-kind el)) (aligned (cadr args)) (cadr args))
                 (if (and (eq? dir 'rtl) (eq? 'row (element-kind el))) (reverse items) items))]
+        [(matrix) (apply l:grid bounds (car args) (cadr args) dir items)]
         [(stack) (apply l:stack bounds (aligned (car args)) (cadr args) items)]
         [else #f])))
 
