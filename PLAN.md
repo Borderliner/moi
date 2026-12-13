@@ -85,11 +85,71 @@ The public [Scheme libraries](scheme/moi.sls) link at build time. [State, events
 - [x] [Expose peripherals](docs/services.md#clipboard-and-controllers) through portable modules, including gamepads, clipboard access, battery, sensors and haptics.
 - [x] [Exercise the services](docs/services.md#verification) on Windows and Android, including lifecycle changes, cleanup and error handling.
 
+## Next milestones
+
+Exercise each feature in an application and in focused tests. Keep Scheme in control of the model, preserve the current APIs where possible and keep app projects free of platform glue. Use the Windows host, native Android x86-64 emulator and translated ARM64 tests during development. Track physical hardware validation separately.
+
+### 0.12.0 · Scrolling and virtualized lists
+
+- [ ] Add vertical and horizontal viewports with direct manipulation, interruptible momentum, spring overscroll and reduced motion.
+- [ ] Route wheel, trackpad, keyboard and accessibility actions. Resolve competing gestures and clip input, painting and semantics together.
+- [ ] Preserve positions across updates, expose programmatic scrolling and mount only visible rows plus a buffer for 10,000 items.
+- [ ] Replace Daybreak’s manual task paging with the framework list.
+
+### 0.13.0 · Text editing
+
+- [ ] Support multiline fields, cursor placement by touch, selection handles, copy, cut, paste, select all, undo and redo.
+- [ ] Add password fields, numeric and email input modes, validation and error states.
+- [ ] Edit by grapheme and support bidirectional text and RTL layouts. Exercise Persian and Arabic input on both platforms.
+
+### 0.14.0 · Navigation
+
+- [ ] Add screen stacks, tabs, Back handling, interactive swipe to return and deep links.
+- [ ] Animate screen and shared element transitions and provide reusable modal dialogs and bottom sheets.
+- [ ] Restore screen state across navigation and process restarts.
+
+### 0.15.0 · Asynchronous work and networking
+
+- [ ] Deliver worker results as effects on the SDL thread with cancellation, deadlines and progress.
+- [ ] Support HTTP, HTTPS, JSON and WebSockets with repeatable local integration tests.
+- [ ] Keep database operations off the frame path with an asynchronous API.
+
+### 0.16.0 · Fine-grained reactivity
+
+- [ ] Add opt-in signals, computed values, dependency tracking, batched updates and memoized components alongside immutable models.
+- [ ] Rebuild affected subtrees selectively. Inspect dependencies and measure component costs in a live session.
+
+### 0.17.0 · Components
+
+- [ ] Add switches, radio buttons, sliders, dropdowns, date and time pickers, and search fields.
+- [ ] Compose cards, drawers, tabs, navigation bars, split views, responsive grids and bottom sheets.
+- [ ] Provide dialogs, toasts, snackbars, progress indicators, tooltips, skeletons and loading states.
+- [ ] Share keyboard and accessibility behavior across custom appearances and the default theme.
+
+### 0.18.0 · Graphics
+
+- [ ] Add backdrop blur, glass surfaces and GPU shadows with affordable fallbacks.
+- [ ] Support SVG, advanced gradients, masks, compositing, custom shaders, image transformations and animated images.
+- [ ] Keep SDL GPU optional and compare rendering quality, resource use and frame times.
+
+### 0.19.0 · Production builds and distribution
+
+- [ ] Support `moi build MyApp --release`, `moi build MyApp --release --target windows` and `moi package MyApp --format aab`.
+- [ ] Provide app-specific signing, independent versions, custom Windows executable names and console-free desktop packaging.
+- [ ] Add release optimization, crash diagnostics and dependency and package management.
+
+### 0.20.0 · Profiling and optimization
+
+- [ ] Integrate `moi profile MyApp` with the developer tools. Report frame times, memory, GC pauses, rebuilds, layout, drawing and startup costs.
+- [ ] Use repeatable traces to identify bottlenecks, optimize them and catch regressions.
+
+Exercise the milestones in Daybreak and an offline-first notes example covering typography, folders, search, SQLite, transitions and later synchronization. Continue moving development and verification commands off Python.
+
 ## UI direction
 
 Keep layout and behavior independent of appearance. The default should feel like moi, with the mint accent and pixel robot in the demo. Applications should be able to replace the entire theme and still use the same controls. Follow platform conventions for interaction, text input and accessibility.
 
-The current glass surface uses a translucent tint and rim. Backdrop blur, automatic dependency tracking, durable state restoration and additional build hosts remain open.
+The current glass surface uses a translucent tint and rim. Keep reduced-motion, reduced-transparency and low-cost rendering options available as effects evolve.
 
 ## Initial validation
 
