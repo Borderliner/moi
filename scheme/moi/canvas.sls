@@ -1,6 +1,6 @@
 (library (moi canvas)
   (export responsive! viewport safe-area display-scale backend accelerated? texture-limit
-          translate rotate scale opacity clip
+          with translate rotate scale opacity clip
           rectangle rounded-rect linear-gradient fill-path
           asset-bytes image image-size
           label measure-text)
@@ -64,6 +64,28 @@
                                    (limit (+ (l:y box) (l:height box)) bottom))])
                (thunk)))
            (scissor)))
+
+  ;; The names inside a scope are keywords, even under a prefixed import.
+  ;; Resolve them here so a local variable called scale cannot capture one.
+  (define-syntax with
+    (lambda (form)
+      (syntax-case form ()
+        [(_ () body more ...) #'(let () body more ...)]
+        [(_ ([op arg ...] rest ...) body more ...)
+         (identifier? #'op)
+         (let ([name (syntax->datum #'op)] [n (length (syntax->list #'(arg ...)))])
+           (define (scope proc arity)
+             (unless (= n arity)
+               (syntax-violation 'with "wrong number of canvas arguments" form #'op))
+             (with-syntax ([proc proc])
+               #'(proc arg ... (lambda () (with (rest ...) body more ...)))))
+           (case name
+             [(translate) (scope #'translate 2)]
+             [(rotate) (scope #'rotate 1)]
+             [(scale) (scope #'scale 2)]
+             [(opacity) (scope #'opacity 1)]
+             [(clip) (scope #'clip 1)]
+             [else (syntax-violation 'with "unknown canvas scope" form #'op)]))])))
 
   (define-record-type gradient (fields axis start end))
   (define (rgb color)

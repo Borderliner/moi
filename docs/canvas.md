@@ -24,6 +24,19 @@ Use `rectangle`, `rounded-rect` and `fill-path` with an RGB integer or a two-sto
 
 Run `pwsh -File tests/canvas.ps1` for a Windows software-renderer pixel test.
 
+### Scoped drawing
+
+With `(prefix (moi canvas) c:)`, use `c:with` to nest transformations without writing a callback at each level. The first scope is outermost. The five keywords inside the list are unprefixed, even when a local variable has the same name.
+
+```scheme
+(c:with ([clip area] [translate x y] [rotate angle]
+         [scale zoom zoom] [opacity alpha])
+  (draw-shadow)
+  (c:image "balloon.png" bounds))
+```
+
+Each scope uses its existing procedure and restores the previous state when the body returns or raises. The body can contain multiple expressions. Unknown operations and incorrect argument counts are expansion errors.
+
 ## Project assets
 
 Put files for distribution in the project's `assets/` directory. A build copies them into `content/` beside the Windows executable or `assets/content/` inside the APK, preserving subdirectories. Keep private data outside this directory. Links are rejected. Use ordinary filenames without a leading dot. The builder checks packaged Android files against their inputs. Rebuilding replaces the target's generated content directory. Standalone scripts do not collect nearby files.

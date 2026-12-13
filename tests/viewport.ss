@@ -26,18 +26,16 @@
     (c:label 16 410 24 #xddddff "Moi 🤖   שלום   ffi")
     (c:rounded-rect (l:bounds 10 10 200 60) 20
                     (c:linear-gradient 'horizontal #xff0000 #x0000ff))
-    (c:clip (l:bounds 15 90 60 60)
-      (lambda ()
-        (c:clip (l:bounds 30 80 80 80)
-          (lambda ()
-            (c:translate 10 90 (lambda ()
-              (c:scale 2 2 (lambda ()
-                (c:opacity 1/2 (lambda ()
-                  (c:rectangle (l:bounds 0 0 50 50) #xffffff)))))))))))
+    (let ([scale 2] [calls 0])
+      (c:with ([clip (l:bounds 15 90 60 60)]
+               [clip (l:bounds 30 80 80 80)]
+               [translate 10 90] [scale scale scale]
+               [opacity (begin (set! calls (+ calls 1)) 1/2)])
+        (assert (= calls 1))
+        (c:rectangle (l:bounds 0 0 50 50) #xffffff)))
     (guard (e [else (void)])
-      (c:opacity 0 (lambda () (error 'test "unwind"))))
-    (c:translate 200 90 (lambda ()
-      (c:rotate (acos 0) (lambda ()
-        (c:fill-path '((0 60) (0 0) (60 0) (30 30) (60 60)) #x00ff00)))))))
+      (c:with ([opacity 0] [translate 20 80]) (error 'test "unwind")))
+    (c:with ([translate 200 90] [rotate (acos 0)])
+      (c:fill-path '((0 60) (0 0) (60 0) (30 30) (60 60)) #x00ff00))))
 (c:responsive!)
 (moi:run 0 (lambda (state event) (+ state 1)) view)
