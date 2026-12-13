@@ -124,3 +124,9 @@ pwsh -File tests/release-isolation.ps1 -Directory dist/v0.23.0
 This check compares the packaged boot images with fresh development builds. It checks that the mascot excludes the reload service, REPL compiler, inspector, native test fixtures, optional SQLite and media backends, and Android camera permission. Use the [release notes](../CHANGELOG.md) to choose between the two Android signing keys for demo upgrades. The demo keys are for testing. Use your own signing configuration for store distribution.
 
 For performance work, see [Android startup and memory](performance.md) and [Daybreak renderer measurements](renderer.md).
+
+## Packages and plugins
+
+Run `tests/package-cli.ps1`, `tests/plugin-manifest.ps1` and `tests/package-author.ps1` with PowerShell 7.4 or newer. The tests cover transactional edits, checksums, target compatibility, archive constraints, scaffolding, stable publication and cached HTTPS sources. Use `tests/native-services.ps1 -Suite plugin` to run the native bridge.
+
+For the real [Palette project](../examples/palette), run `tests/access.ps1 -Palette -Background` on Windows. Run `tests/palette.ps1 -Target arm64-v8a -Serial emulator-5580` on a dedicated moi emulator, adjusting the serial and ABI as needed. This test publishes the packages into a scratch project, installs and runs that app, selects a color and copies a hex value to the emulator clipboard. It removes its own app afterward.

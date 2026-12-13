@@ -1,0 +1,8 @@
+(library (spectrum)
+  (export hsv->rgb)
+  (import (chezscheme))
+  (define convert (foreign-procedure "spectrum_hsv" (int int int) int))
+  (define (hsv->rgb h s v)
+    (unless (and (fixnum? h) (fixnum? s) (fixnum? v) (<= 0 s 100) (<= 0 v 100))
+      (error 'hsv->rgb "expected integer hue and two integer percentages" h s v))
+    (convert (modulo h 360) s v)))

@@ -1,10 +1,10 @@
 #Requires -Version 7.0
-param([switch]$Sona, [switch]$Mona, [switch]$Studio, [switch]$Reading, [switch]$Scroll, [switch]$Daybreak, [switch]$Folio, [switch]$Background)
+param([switch]$Palette, [switch]$Sona, [switch]$Mona, [switch]$Studio, [switch]$Reading, [switch]$Scroll, [switch]$Daybreak, [switch]$Folio, [switch]$Background)
 # Exercise MSAA from a separate process against the exact Windows form build.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $player = if ($Mona) { 'Mona' } elseif ($Sona) { 'Sona' }
-$sample = if ($player) { $player.ToLowerInvariant() } elseif ($Studio) { 'studio.ss' } elseif ($Reading) { 'reading.ss' } elseif ($Folio) { 'folio' } elseif ($Daybreak) { 'daybreak' } elseif ($Scroll) { 'list.ss' } else { 'form.ss' }
+$sample = if ($Palette) { 'palette' } elseif ($player) { $player.ToLowerInvariant() } elseif ($Studio) { 'studio.ss' } elseif ($Reading) { 'reading.ss' } elseif ($Folio) { 'folio' } elseif ($Daybreak) { 'daybreak' } elseif ($Scroll) { 'list.ss' } else { 'form.ss' }
 $probe = $env:MOI_SERVICE_PROBE
 try {
     if ($Background) { $env:MOI_SERVICE_PROBE = '1' }
@@ -139,6 +139,15 @@ function Invoke-MoiControl([string]$name) {
     [MoiAccessTest]::Activate($proc.MainWindowHandle, $index)
 }
 try {
+    if ($Palette) {
+        $null = Wait-MoiForm '#58E8C4/.*Hue 165°/'
+        Invoke-MoiControl '+15°/'
+        $null = Wait-MoiForm '#58E8E8/.*Hue 180°/'
+        Invoke-MoiControl '#116B6B/'
+        $null = Wait-MoiForm 'P A L E T T E/[^|]*\|#116B6B/'
+        'PASS native HSV conversion, palette rotation and accessible swatch selection'
+        return
+    }
     if ($player) {
         function Open-PlayerLibrary {
             $tree = Wait-MoiForm 'Seek in seconds/'

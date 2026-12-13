@@ -1,0 +1,18 @@
+{
+  "name": "Palette",
+  "id": "org.moi.palette",
+  "version": "0.1.0",
+  "versionCode": 1,
+  "dependencies": {
+    "spectrum": {
+      "version": "1.0.0",
+      "source": "sdk:spectrum",
+      "sha256": "875febfb7699816b2bbda2d40e14f1a6cf579e953079759b52e1395cf4e57806"
+    },
+    "swatches": {
+      "version": "1.0.0",
+      "source": "sdk:swatches",
+      "sha256": "d59f8a9ae49d39f3e6cb275f83074c34a2f8831ae12e8e9dd7e1abc22689b443"
+    }
+  }
+}

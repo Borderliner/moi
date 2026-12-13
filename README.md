@@ -120,6 +120,7 @@ Save it as `Count.ss` and run `moi check Count.ss`. Use `moi run Count.ss -Targe
 | [Navigation](docs/navigation.md) | Manage screen stacks, tabs, Back gestures, modal layers, deep links and restored state. |
 | [Themes](docs/themes.md) and [motion](docs/motion.md) | Customize colors, typography and spacing. Animate transitions with interruptible springs. |
 | [Profiling](docs/profile.md) | Capture a timed run or inspect recent frames, builds, layout, drawing, memory and GC in a live session. |
+| [Write a plugin](docs/plugins.md) | Create a Scheme, UI or native package, then publish a reproducible ZIP with a checksum. |
 | [Libraries](docs/libraries.md) and [distribution](docs/distribution.md) | Share Scheme and native plugins, pin dependencies, sign Android releases and diagnose callback failures. |
 | [Canvas](docs/canvas.md) and [renderers](docs/renderer.md) | Draw gradients, SVG, animated GIFs, paths and Unicode text. Try glass, shadows and custom shaders. Compare the default renderer with SDL GPU. |
 | [Background work and networking](docs/async.md) | Run cancellable jobs, move SQLite off the UI thread, parse JSON and use HTTP or WebSockets. |
@@ -129,7 +130,8 @@ SDL GPU is opt-in. Try `moi build Counter -Renderer gpu`. The [Daybreak benchmar
 
 ## Examples
 
-- [Sona](examples/sona) · Play music and video in a shared library, scrub a waveform and explore artwork-driven glass controls. Playback and codecs are optional SDK modules.
+- [Palette](examples/palette) · Pick a shade and copy its hex value. It pairs a native color package with a reusable set of swatch buttons.
+- [Sona](examples/sona) · Play music and video in a shared library, scrub a waveform and explore artwork-driven glass controls. The player opts into the mpv package.
 - [Mona](examples/mona) · Compare Sona with a standalone rewrite using opt-in Scheme syntax for models, events and views.
 - [Studio](examples/studio.ss) · Plan a rehearsal with a calendar, room grid and responsive split view.
 - [Reading log](examples/reading.ss) · Switch themes and track pages or minutes with keyboard, touch and accessibility actions.
