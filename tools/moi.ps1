@@ -39,7 +39,7 @@ $exeSuffix = if ($IsWindows) { '.exe' } else { '' }
 $batSuffix = if ($IsWindows) { '.bat' } else { '' }
 $sep = [IO.Path]::PathSeparator
 if ($Action -ne 'new' -and ($Name -or $Id)) { throw 'Edit moi.json to change an existing project.' }
-$target = $Target.ToLowerInvariant()
+$buildTarget = $Target.ToLowerInvariant()
 $sdk = if ($env:MOI_SDK) { [IO.Path]::GetFullPath($env:MOI_SDK, $PWD.Path) } else { "$HOME/Lab/SDK" }
 $android = "$sdk/android"
 $chez = "$sdk/csv10.4.1"
@@ -126,7 +126,7 @@ function Build-MoiScheme {
         $compile = @('--script', "$PSScriptRoot/compile.ss", $patch, $source, "$stage/program.so")
         if ($Action -eq 'check') {
             Invoke-MoiTool $scheme @compile "$stage/app.boot"
-            "Checked $source ($target)"
+            "Checked $source ($buildTarget)"
             return
         }
         $null = [IO.Directory]::CreateDirectory($assets)
@@ -148,7 +148,7 @@ function Build-MoiScheme {
 # replace the complete generated tree when switching projects or ABIs.
 function Copy-MoiContent($output) {
     $directory = [IO.Path]::GetFullPath("$work/$output/content")
-    $expected = [IO.Path]::GetFullPath("$root/build/$target/$output/content")
+    $expected = [IO.Path]::GetFullPath("$root/build/$buildTarget/$output/content")
     if ($output -notin 'assets','native' -or $directory -ne $expected) { throw 'Invalid content path' }
     foreach ($path in "$root/build",$work,"$work/$output",$directory) {
         if ((Test-Path -LiteralPath $path) -and
@@ -204,7 +204,7 @@ function Build-MoiAndroid {
     $content = @(Copy-MoiContent 'assets')
     $gradle = "$sdk/gradle-8.11.1/bin/gradle$batSuffix"
     if (!(Test-Path $gradle)) { $gradle = "$root/android/gradlew$batSuffix" }
-    $options = @("-Pabi=$target")
+    $options = @("-Pabi=$buildTarget")
     if ($project) {
         Write-MoiAndroidResources $config "$work/resources"
         $options += '-PmoiProject=true'
@@ -222,12 +222,12 @@ function Build-MoiAndroid {
             } finally { $stream.Dispose() }
         }
         foreach ($lib in 'libmain.so','libSDL3.so') {
-            if (!$zip.GetEntry("lib/$target/$lib")) { throw "Missing $lib for $target" }
+            if (!$zip.GetEntry("lib/$buildTarget/$lib")) { throw "Missing $lib for $buildTarget" }
         }
     } finally { $zip.Dispose() }
     Invoke-MoiTool "$tools/apksigner$batSuffix" verify $apk
     Invoke-MoiTool "$tools/zipalign$exeSuffix" -c -P 16 4 $apk
-    $output = "$root/build/moi-$target.apk"
+    $output = "$root/build/moi-$buildTarget.apk"
     [IO.File]::Copy($apk, $output, $true)
     "Built $output"
     if ($Action -eq 'run') {
@@ -270,11 +270,11 @@ if ($project) {
     $config = @{name='moi'; id='org.moi.scheme'}
 }
 if ($Action -eq 'test' -or ($Action -eq 'check' -and !$PSBoundParameters.ContainsKey('Target'))) {
-    $target = if ($IsWindows) { 'windows' } else { 'host' }
+    $buildTarget = if ($IsWindows) { 'windows' } else { 'host' }
 }
-if ($target -eq 'windows' -and !$IsWindows) { throw 'Windows desktop builds require a Windows x64 host.' }
-$machine = @{host=$hostMachine; windows='ta6nt'; 'arm64-v8a'='tarm64le'; x86_64='ta6le'}[$target]
-$boot = if ($target -in 'windows','host') { "$chez/$hostMachine/boot/$hostMachine" } else { "$chez/boot/$machine" }
+if ($buildTarget -eq 'windows' -and !$IsWindows) { throw 'Windows desktop builds require a Windows x64 host.' }
+$machine = @{host=$hostMachine; windows='ta6nt'; 'arm64-v8a'='tarm64le'; x86_64='ta6le'}[$buildTarget]
+$boot = if ($buildTarget -in 'windows','host') { "$chez/$hostMachine/boot/$hostMachine" } else { "$chez/boot/$machine" }
 $patch = if ($machine -eq $hostMachine) { 'host' } else { "$chez/xc-$machine/s/xpatch" }
 Initialize-MoiChez
 if ($Action -eq 'prepare') { "Ready $boot"; return }
@@ -297,9 +297,9 @@ if ($Action -eq 'test') {
 }
 $source = if ($Path) { $Path } else { "$root/examples/hello.ss" }
 if (!(Test-Path -LiteralPath $source -PathType Leaf)) { throw "Missing Scheme entry file $source" }
-$work = Join-Path $root "build/$target"
+$work = Join-Path $root "build/$buildTarget"
 $assets = "$work/assets"
-"Compiling $source ($target)"
+"Compiling $source ($buildTarget)"
 Build-MoiScheme
 if ($Action -eq 'check') { return }
-if ($target -eq 'windows') { Build-MoiWindows } else { Build-MoiAndroid }
+if ($buildTarget -eq 'windows') { Build-MoiWindows } else { Build-MoiAndroid }
