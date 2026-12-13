@@ -1,6 +1,6 @@
 (library (moi private loop)
   (export run run-app run-ui failure? failure-phase failure-event failure-condition)
-  (import (chezscheme) (moi private diagnostics) (moi private native) (moi private permissions)
+  (import (chezscheme) (prefix (moi private trace) trace:) (moi private diagnostics) (moi private native) (moi private permissions)
           (moi private timers) (only (moi private workers) with-workers poll-workers!)
           (prefix (moi private session) session:) (only (moi private reactive) epoch))
 
@@ -88,6 +88,7 @@
       (session:poll! model send!
         (lambda (replacement) (set! model replacement) (set! dirty? #t))
         (lambda () (handle '(stop)) (close-sensor)))
+      (trace:begin-frame!)
       (let ([time (seconds)])
         (when previous (set! now (+ now (max 0 (- time previous)))))
         (set! previous time)
@@ -107,13 +108,14 @@
           [(or dirty? (= code 5) (>= now redraw) (and legacy? (= code 2)))
            (set! phase 'view)
            (cond
-             [legacy? (set! redraw (+ now (view time)))]
+             [legacy? (set! redraw (+ now (trace:measure 'draw (view time))))]
              [input
               (let ([interval (view model now)])
                 (set! redraw (if interval (+ now interval) +inf.0)))]
-             [else (view model)])
+             [else (trace:measure 'draw (view model) (void))])
            (set! phase 'present)
-           (present)
+           (trace:measure 'present (present))
+           (trace:finish-frame!)
            (set! dirty? #f)]
           [(and (null? front) (null? back))
            (let ([wait (- (min redraw (next-deadline alarms)) now)])

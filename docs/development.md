@@ -12,7 +12,11 @@ Choose a target. Leave `dev` running in one terminal and wait for `Ready. Watchi
 | ARM64 Android | `moi dev Counter -Serial DEVICE_ID` | `moi inspect` | `moi repl` |
 | x86-64 Android | `moi dev Counter -Target x86_64 -Serial EMULATOR_ID` | `moi inspect -Target x86_64` | `moi repl -Target x86_64` |
 
-Only `dev` needs the device serial. The other commands reach the watcher for that target in the same SDK installation or checkout. Use `moi stop` with the same `-Target` to end the session.
+The command launching an Android session needs the device serial. The other commands reach the watcher for that target in the same SDK installation or checkout. Use `moi stop` with the same `-Target` to end the session.
+
+## Measure a session
+
+Use `moi profile -Target windows` in a second terminal to capture a running session. To start a new timed run, supply the project path. See [profiling](profile.md) for the trace columns and interpretation.
 
 ## Try a live edit
 

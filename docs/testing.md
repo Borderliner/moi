@@ -23,6 +23,7 @@ The [Stability workflow](../.github/workflows/stability.yml) runs the Windows pa
 | `pwsh -File tests/projects.ps1` | Generate a project in a path with spaces. Verify overwrite protection, app metadata and assets on Windows and Android. |
 | `pwsh -File tests/canvas.ps1` | Check clipping, paths, gradients, PNGs, multilingual labels and a local Arial font. |
 | `pwsh -File tests/android-release.ps1` | Build a new project with and without a temporary key. Check APK and bundle signatures, versions and native symbols. Add `-Serial emulator-5584` for a launch test on moi16k. |
+| `pwsh -File tests/profile.ps1` | Record a timer-driven view, a cached component, a forced collection and phase timings. Also run with `-Target x86_64 -Serial emulator-5584` or `-Target arm64-v8a -Serial emulator-5584`. |
 | `pwsh -File tests/libraries.ps1` | Build and import two pinned source packages, check notices, reject missing requirements, malformed paths and incorrect hashes. Add `-Target arm64-v8a` to cross-compile. Run `tests/live.ps1 -Library` for reload coverage. |
 | `pwsh -File tests/diagnostics.ps1` | Crash a release callback with sensitive fixture data. Check local redaction, recovery after relaunch and removal. |
 | `pwsh -File tests/desktop-release.ps1` | Inspect the ZIP, executable name, GUI subsystem and symbols and run the extracted release. |

@@ -15,7 +15,7 @@
           node-id node-key node-role node-name node-value node-bounds
           node-enabled? node-selected? node-painter)
   (import (chezscheme) (moi ui tree) (only (moi private loop) run-ui)
-          (prefix (moi private session) session:)
+          (prefix (moi private session) session:) (prefix (moi private trace) trace:)
           (prefix (moi private reactive) r:)
           (prefix (moi private field) f:) (prefix (moi clipboard) clip:)
           (only (moi private native) clear pointer-x pointer-y)
@@ -317,26 +317,30 @@
         (when (or changed? (and mode resized?))
           (set! view-cell
             (r:computed
-              (lambda ()
-                (case mode
-                  [(viewport) (view model screen safe)]
-                  [(safe) (view model safe)]
-                  [else (view model)]))
+              (trace:built 'view
+                (lambda ()
+                  (case mode
+                    [(viewport) (view model screen safe)]
+                    [(safe) (view model safe)]
+                    [else (view model)])))
               'view))
           (set! current model))
         (when (or changed? resized? (not (= revision (r:epoch))))
-          (reconcile! tree (r:peek view-cell) (if (eq? mode 'viewport) screen safe))
+          (let ([description (trace:measure 'view (r:peek view-cell))])
+            (trace:measure 'layout
+              (reconcile! tree description (if (eq? mode 'viewport) screen safe))))
           (set! revision (r:epoch))
           (session:observe! tree view-cell)
           (handle-back! (if (back-message tree) 1 0))
           (set! area dimensions))
-        (let ([next (cons (c:display-scale) (snapshot tree))])
-          (unless (equal? previous next)
-            (for-each (lambda (entry) (apply item! entry)) (cdr next))
-            (publish!)
-            (set! previous next)))
-        (sync-keyboard tree)
-        (draw tree screen)
+        (trace:measure 'semantics
+          (let ([next (cons (c:display-scale) (snapshot tree))])
+            (unless (equal? previous next)
+              (for-each (lambda (entry) (apply item! entry)) (cdr next))
+              (publish!)
+              (set! previous next)))
+          (sync-keyboard tree))
+        (trace:measure 'draw (draw tree screen))
         (when menu-owner
           (if (eqv? menu-owner (field-id))
               (f:paint-menu tree menu-press)

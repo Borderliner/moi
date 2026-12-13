@@ -127,6 +127,12 @@ try {
     Send-TestTap
     Wait-LiveTest 'first update' { (Get-LiveReport) -match '^First 1 \d+ #t' }
     $key = (Get-LiveReport).Split(' ')[2]
+    $summary = Invoke-LiveCommand profile --output "$work/trace.json"
+    $trace = Get-Content "$work/trace.json" -Raw | ConvertFrom-Json
+    if (!($summary -match 'first frame') -or $trace.frames -lt 2 -or $trace.samples.Count -gt 360) {
+        throw 'Missing profile from live session'
+    }
+    'PASS live profile with no restart'
     $tree = (Invoke-LiveCommand inspect) -join "`n"
     if ($tree -notmatch "#$key button increment .First 1. \[[-0-9. ]+\] focused") {
         throw "Unexpected live tree $tree"

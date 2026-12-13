@@ -74,6 +74,9 @@ static bool simulate_loss;
 #ifdef MOI_RENDER_BENCHMARK
 #include "../tests/renderer-profile.h"
 #endif
+#ifdef MOI_DEVELOPMENT
+#include "trace.h"
+#endif
 
 // Keep the usual SDL_Renderer draw queue on top of SDL_GPU. SDL owns the
 // device and swapchain, so textures and shaders share the renderer lifetime.
@@ -302,6 +305,9 @@ static void register_api(void) {
 #ifdef MOI_RENDER_BENCHMARK
     Sforeign_symbol("moi_profile", (void *)profile_mark);
 #endif
+#ifdef MOI_DEVELOPMENT
+    Sforeign_symbol("moi_trace", (void *)moi_trace);
+#endif
     moi_camera_register();
     moi_peripherals_register();
     moi_canvas_register();
@@ -367,6 +373,9 @@ static int run_chez(void) {
     Sbuild_heap(NULL, register_api);
     SDL_free(base);
     SDL_free(app);
+#ifdef MOI_DEVELOPMENT
+    trace_heap = moi_trace(0);
+#endif
     moi_log("heap ready");
     const char *args[] = {"moi", smoke ? "--smoke" : NULL, NULL};
     int status = Sscheme_start(smoke ? 2 : 1, args);
@@ -375,6 +384,9 @@ static int run_chez(void) {
 }
 
 int main(int argc, char **argv) {
+#ifdef MOI_DEVELOPMENT
+    trace_begin();
+#endif
 #ifdef MOI_RENDER_BENCHMARK
     profile_begin();
 #endif

@@ -176,7 +176,8 @@ function Start-MoiDevelopment {
             Build-MoiWindows
             $env:MOI_LIVE_DIR = $session
             if (!$env:DAYBREAK_DATA) { $env:DAYBREAK_DATA = $session }
-            $appProcess = Start-Process -WindowStyle Normal -FilePath "$work/native/moi.exe" -WorkingDirectory "$work/native" -PassThru
+            $style = if ($profiling -and $env:MOI_PROFILE_HIDDEN -eq '1') { 'Hidden' } else { 'Normal' }
+            $appProcess = Start-Process -WindowStyle $style -FilePath "$work/native/moi.exe" -WorkingDirectory "$work/native" -PassThru
             "Development process $($appProcess.Id)"
         } else {
             Build-MoiAndroid
@@ -189,6 +190,15 @@ function Start-MoiDevelopment {
         $message = Read-MoiReply
         if ($message -ne 'Ready') { throw $message }
         $started = $true
+        if ($profiling) {
+            "Recording $buildTarget for $Seconds seconds"
+            Start-Sleep -Seconds $Seconds
+            $json = Invoke-MoiRequest 'profile'
+            if ((Invoke-MoiRequest 'stop') -ne 'Stopped') { throw 'Could not stop the profiling session.' }
+            $started = $false
+            Write-MoiProfile $json
+            return
+        }
         $pending = $pipe.WaitForConnectionAsync()
         "Ready. Watching $(Split-Path $source) on $buildTarget. Use $cli restart -Target $buildTarget or $cli stop -Target $buildTarget."
         $check = [Diagnostics.Stopwatch]::StartNew()
@@ -200,7 +210,7 @@ function Start-MoiDevelopment {
                     $read = $reader.ReadLineAsync()
                     if (!$read.Wait(2000)) { throw 'Incomplete command.' }
                     $command = $read.Result | ConvertFrom-Json
-                    if ($command -notin 'restart','stop','inspect' -and !$command.StartsWith("eval`n")) { throw 'Unknown command.' }
+                    if ($command -notin 'restart','stop','inspect','profile' -and !$command.StartsWith("eval`n")) { throw 'Unknown command.' }
                     $message = Invoke-MoiRequest $command
                     $writer.WriteLine(($message | ConvertTo-Json -Compress))
                     $writer.Flush()

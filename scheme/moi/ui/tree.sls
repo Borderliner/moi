@@ -16,7 +16,7 @@
           node-enabled? node-selected? node-painter node-children
           transition enter-from shared offset animate animated advance! animating? reduced-motion? set-reduced-motion!
           autofocus on-submit on-back on-wheel back-message input!)
-  (import (chezscheme) (prefix (moi private reactive) r:) (prefix (moi private editor) e:) (prefix (moi text) txt:)
+  (import (chezscheme) (prefix (moi private trace) trace:) (prefix (moi private reactive) r:) (prefix (moi private editor) e:) (prefix (moi text) txt:)
           (prefix (moi layout) l:) (prefix (moi motion) m:)
           (prefix (moi theme) t:) (prefix (moi private scroll) s:))
 
@@ -35,7 +35,7 @@
     (make-element key 'memo (list (cons 'component (cons inputs build))) '()))
   (define-record-type branch (fields key inputs cell raw options result children))
   (define (component-cell key thunk)
-    (r:computed thunk (if (or (string? key) (symbol? key)) key #f)))
+    (r:computed (trace:built 'component thunk) (if (or (string? key) (symbol? key)) key #f)))
   (define (resolve el old)
     (let* ([key (element-key el)]
            [prior (and old (equal? key (branch-key old)) old)]

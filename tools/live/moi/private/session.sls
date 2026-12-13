@@ -1,7 +1,7 @@
 ;; Only tools/live/compile.ss puts this library ahead of the empty hooks.
 (library (moi private session)
   (export attach poll! refreshed? serve observe!)
-  (import (chezscheme) (prefix (moi private reactive) r:) (moi private migrate) (moi private console)
+  (import (chezscheme) (prefix (moi private trace) trace:) (prefix (moi private reactive) r:) (moi private migrate) (moi private console)
           (only (moi private native) seconds log-line))
 
   (define-record-type application (fields start initial update view on-error mode))
@@ -64,6 +64,7 @@
                      [command (get-line input)])
                 (cond
                   [(equal? command "reload") (reply (reload model accept))]
+                  [(equal? command "profile") (reply (trace:snapshot))]
                   [(equal? command "inspect") (reply (inspect-tree))]
                   [(equal? command "eval") (reply (evaluate input model send!))]
                   [(equal? command "restart")

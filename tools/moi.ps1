@@ -3,14 +3,16 @@
 [CmdletBinding()]
 param(
     [Parameter(Position=0)]
-    [ValidateSet('help','setup','doctor','prepare','new','check','build','package','deps','run','test','dev','restart','stop','inspect','repl')]
+    [ValidateSet('help','setup','doctor','prepare','new','check','build','package','deps','run','test','dev','profile','restart','stop','inspect','repl')]
     [string]$Action = 'help',
     [Parameter(Position=1)][string]$Path,
     [Alias('-format')][ValidateSet('apk','aab','library')][string]$Format,
     [Alias('-release')][switch]$Release,
     [Alias('-target')][ValidateSet('windows','arm64-v8a','x86_64')][string]$Target = 'arm64-v8a',
     [ValidateSet('default','gpu','software')][string]$Renderer,
-    [string]$Serial,
+    [Alias('-seconds')][ValidateRange(1,3600)][int]$Seconds = 5,
+    [Alias('-output')][string]$Output,
+    [Alias('-serial')][string]$Serial,
     [string]$Name,
     [string]$Expression,
     [string]$Id
@@ -34,6 +36,7 @@ moi • Chez Scheme and SDL3
   ./moi.ps1 package MyApp --format aab [--target arm64-v8a|x86_64]
   ./moi.ps1 run [project|entry.ss] [-Target ...] [-Renderer ...] [-Serial DEVICE_ID]
   ./moi.ps1 dev [project|entry.ss] [-Target ...] [-Renderer ...] [-Serial DEVICE_ID]
+  ./moi.ps1 profile [project|entry.ss] [--target ...] [--seconds 5] [--output trace.json]
   ./moi.ps1 restart|stop|inspect [-Target ...]
   ./moi.ps1 repl [-Target ...] [-Expression '(+ 1 2)']
 
@@ -278,11 +281,12 @@ function Build-MoiWindows {
     $images = if ((Get-Content "$work/modules.txt") -contains 'images') { 'ON' } else { 'OFF' }
     $network = if ((Get-Content "$work/modules.txt") -contains 'network') { 'ON' } else { 'OFF' }
     $database = if ((Get-Content "$work/modules.txt") -contains 'database') { 'ON' } else { 'OFF' }
+    $metrics = if ($development) { 'ON' } else { 'OFF' }
     $production = if ($Release) { 'ON' } else { 'OFF' }
     Write-MoiWindowsResources $config "$work/resources"
     Invoke-MoiTool "$cmake/cmake.exe" -S "$root/native" -B $native -G Ninja '-DCMAKE_BUILD_TYPE=Release' `
         "-DCHEZ_ROOT=$($chez.Replace('\','/'))" "-DSDL3_DIR=$($sdl.Replace('\','/'))/cmake" "-DMOI_RENDERER=$Renderer" `
-        "-DMOI_PRODUCTION=$production" "-DMOI_RENDER_BENCHMARK=$benchmark" "-DMOI_DATABASE=$database" "-DMOI_NETWORK=$network" "-DMOI_IMAGES=$images" "-DMOI_SERVICE_PROBE=$serviceProbe"
+        "-DMOI_DEVELOPMENT=$metrics" "-DMOI_PRODUCTION=$production" "-DMOI_RENDER_BENCHMARK=$benchmark" "-DMOI_DATABASE=$database" "-DMOI_NETWORK=$network" "-DMOI_IMAGES=$images" "-DMOI_SERVICE_PROBE=$serviceProbe"
     Invoke-MoiTool "$cmake/cmake.exe" --build $native
     $files = 'app.boot','petite.boot','NOTICES.txt'
     foreach ($file in $files) { [IO.File]::Copy("$assets/$file", "$native/$file", $true) }
@@ -380,6 +384,7 @@ function Build-MoiAndroid {
     }
 }
 
+if ($Output) { $Output = [IO.Path]::GetFullPath($Output, $PWD.Path) }
 if ($Path) { $Path = [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetFullPath($Path, $PWD.Path)) }
 Set-Location -LiteralPath $root
 if ($Action -eq 'setup') { Invoke-MoiTool pwsh -NoProfile -File "$PSScriptRoot/setup.ps1"; return }
@@ -399,9 +404,14 @@ if ($Action -eq 'new') {
 }
 
 if ($Action -eq 'package' -and $Format -eq 'library') { New-MoiLibrary $Path; return }
-$development = $Action -eq 'dev'
-if ($development -or $Action -in 'restart','stop','inspect','repl') {
+$profiling = $Action -eq 'profile'
+$development = $Action -eq 'dev' -or ($profiling -and $Path)
+if ($development -or $Action -in 'restart','stop','inspect','repl','profile') {
     . "$PSScriptRoot/live.ps1"
+    if ($profiling) {
+        . "$PSScriptRoot/profile.ps1"
+        if (!$Path) { Write-MoiProfile (Send-MoiControl 'profile'); return }
+    }
     if ($Action -eq 'repl') { Start-MoiRepl; return }
     if (!$development) { Send-MoiControl $Action.ToLowerInvariant(); return }
 }
