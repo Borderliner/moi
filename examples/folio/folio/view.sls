@@ -85,21 +85,21 @@
         (ui:size #f #f (ui:type-style 'body
           (ui:on-submit '(save)
             (ui:text-area 'body "Write something…" (body row) (lambda (v) (list 'field 3 v)))))))))
-  (define (view m area)
+  (define (view m screen area)
     (define (render visit)
       (if (eq? 'note (n:name visit)) (editor m visit) (library-view m visit)))
     (define page
-      (ctl:loading 'content (and (eq? (pending m) 'loading) "Opening Folio…")
-        (lambda () (ui:inert (pending m) (v:host 'pages (navigation m) (l:width area) render)))))
+      (ctl:safe-content 'safe area
+        (ctl:loading 'content (and (eq? (pending m) 'loading) "Opening Folio…")
+          (lambda () (ui:inert (pending m) (v:host 'pages (navigation m) (l:width area) render))))))
     (define sheet
       (and (eq? (layer m) 'folders)
-        (ui:size #f 198
-          (ui:surface 'surface 'solid 16
-            (ui:column 'folder-list 8 'center
-              (ui:type-style 'title (ui:label 'heading "Move to folder"))
-              (ui:size #f 50 (choices 'options folders (folder (draft m))
-                               (lambda (s) (list 'field 1 s))))
-              (ui:button 'close "Close" '(close)))))))
+        (ctl:sheet-panel 'folders screen area 166
+          (ui:column 'folder-list 8 'center
+            (ui:type-style 'title (ui:label 'heading "Move to folder"))
+            (ui:size #f 50 (choices 'options folders (folder (draft m))
+                             (lambda (s) (list 'field 1 s))))
+            (ui:button 'close "Close" '(close))))))
     (define question
       (and (eq? (layer m) 'discard)
         (ui:size 300 196
@@ -112,8 +112,8 @@
       (v:dialog 'prompt
         (v:bottom-sheet 'move page
           (or sheet (and (notice m)
-                      (ui:size #f 120 (ui:surface 'error 'solid 12
+                      (ctl:sheet-panel 'error screen area 96
                         (ui:column 'problem 4 'center (ui:label 'message (notice m))
-                          (ui:button 'ok "Close" '(acknowledge)))))))
+                          (ui:button 'ok "Close" '(acknowledge))))))
           (if (notice m) '(acknowledge) '(close)))
         question '(close)))))

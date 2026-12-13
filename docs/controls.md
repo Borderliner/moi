@@ -74,6 +74,17 @@ Use `(ctl:tabs key items current choose)` for a row of destinations. `ctl:naviga
 
 Keep the wrapper mounted and supply `#f` while closed. The page stays mounted and becomes inert when a panel opens. The drawer uses a physical `'left` or `'right` edge, independent of text direction. Escape, Android Back and a scrim tap send the dismissal message. Include a visible close action in the panel. The wrappers share the implementation in `(moi navigation ui)`.
 
+For a sheet that reaches under Android's gesture bar, use `ui:run-viewport` and put the safe area inside the overlay. `safe-content` sizes the page to the safe rectangle and forwards Back and wheel actions. `sheet-panel` takes the desired content height, adds a themed background and reserves space for the system bars.
+
+```scheme
+(define (view model screen safe)
+  (ctl:bottom-sheet 'review
+    (ctl:safe-content 'page safe (page model))
+    (and (open? model)
+         (ctl:sheet-panel 'panel screen safe 180 (actions model)))
+    '(close)))
+```
+
 ## Loading and feedback
 
 ```scheme

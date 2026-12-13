@@ -1,8 +1,8 @@
 (library (moi controls)
   (export search-field dropdown date-picker time-picker card grid split-view
-          tabs navigation-bar drawer dialog bottom-sheet
+          tabs navigation-bar drawer dialog bottom-sheet safe-content sheet-panel
           tooltip toast snackbar skeleton loading)
-  (import (chezscheme) (prefix (moi ui tree) ui:)
+  (import (chezscheme) (prefix (moi ui tree) ui:) (prefix (moi layout) l:)
           (only (moi navigation ui) drawer dialog bottom-sheet)
           (only (moi ui tree) tooltip))
 
@@ -11,6 +11,26 @@
       [(key content) (card key 'md content)]
       [(key padding content) (ui:surface key 'solid padding content)]))
   (define (length-value? v) (and (real? v) (finite? (inexact v)) (>= v 0)))
+  ;; Keep a viewport-sized root so modal scrims span the entire window.
+  ;; Apply insets to the interactive content only.
+  (define (safe-content key safe child)
+    (ui:inherit-actions child
+      (ui:stack key 'left 'start
+        (ui:offset (l:x safe) (l:y safe)
+          (ui:size (l:width safe) (l:height safe) (ui:stack 'body 'center 'center child))))))
+  (define (sheet-panel key screen safe height child)
+    (unless (and (length-value? height) (positive? height))
+      (error 'sheet-panel "expected a positive content height"))
+    (let* ([bottom (max 12 (- (l:height screen) (l:y safe) (l:height safe)))]
+           [edge (max 16 (l:x safe) (- (l:width screen) (l:x safe) (l:width safe)))]
+           [width (max 0 (- (l:width screen) (* 2 edge)))]
+           [h (max 0 (min height (- (l:height screen) bottom 32 (l:y safe))))])
+      ;; Push the rounded lower corners past the viewport. Keep a separate
+      ;; wrapper around the body so any key is valid for the caller's child.
+      (ui:size #f (+ 32 h bottom)
+        (ui:stack key 'center 'start
+          (ui:offset 0 20 (card 'surface (ui:spacer 'fill)))
+          (ui:size width h (ui:offset 0 32 (ui:stack 'body 'center 'center child)))))))
   (define (grid key width minimum height gap children)
     (unless (and (for-all length-value? (list width minimum height gap))
                  (positive? minimum) (positive? height) (list? children))

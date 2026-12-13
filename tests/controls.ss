@@ -197,3 +197,21 @@
 (mount (c:toast 'saved "Restored"))
 (assert (equal? '("Restored") (map u:node-name (u:semantics tree))))
 (display "PASS tooltip focus, press and hover, inert skeletons, loading, toast and snackbar actions\n")
+
+(define full (l:bounds 0 0 360 640))
+(define safe (l:bounds 30 24 300 584))
+(define protected (c:safe-content 'safe safe (u:on-back '(leave) (u:spacer 'page-body))))
+(u:reconcile! tree (c:bottom-sheet 'modal protected #f '(close)) full)
+(assert (equal? '(leave) (u:back-message tree)))
+(assert (= 30 (l:x (bounds 'page-body))))
+(assert (= 24 (l:y (bounds 'page-body))))
+(u:reconcile! tree
+  (c:bottom-sheet 'modal protected
+    (c:sheet-panel 'panel-content full safe 156 (u:size #f #f (u:button 'surface "Save" '(save))))
+    '(close)) full)
+(assert (= 360 (l:width (bounds 'scrim))))
+(assert (= 640 (l:height (bounds 'scrim))))
+(define save-bounds (u:node-bounds (named "Save")))
+(assert (= 30 (l:x save-bounds)))
+(assert (= 608 (+ (l:y save-bounds) (l:height save-bounds))))
+(display "PASS edge-to-edge modal backdrop and safe controls with asymmetric vertical insets\n")

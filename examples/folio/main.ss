@@ -72,4 +72,4 @@
              [else (m:with-effects next (m:after 'draft .35))]))]))
 
 (ui:system-bars! #t #t)
-(ui:run-sized initial update view)
+(ui:run-viewport initial update view)

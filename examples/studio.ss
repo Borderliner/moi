@@ -101,15 +101,12 @@
             (ui:button 'reset "Reset" '(reset)))))))
   (define details
     (and (show? 'details)
-      (ui:size #f (+ 200 bottom)
-        (ui:stack 'details 'center 'start
-          (ui:offset 0 20 (ctl:card 'surface (ui:spacer 'fill)))
-          (ui:with ([ui:size width 178] [ui:offset 0 30])
-            (ui:column 'summary 6 'center
-              (ui:type-style 'title (ui:label 'room (cdr (assq (plan-room m) rooms))))
-              (ui:label 'day (apply format "~d-~2,'0d-~2,'0d" (plan-day m)))
-              (ui:label 'start (format "~2,'0d:~2,'0d" (div (plan-start m) 60) (mod (plan-start m) 60)))
-              (ui:button 'close "Done" close)))))))
+      (ctl:sheet-panel 'details screen safe 178
+        (ui:column 'summary 6 'center
+          (ui:type-style 'title (ui:label 'room (cdr (assq (plan-room m) rooms))))
+          (ui:label 'day (apply format "~d-~2,'0d-~2,'0d" (plan-day m)))
+          (ui:label 'start (format "~2,'0d:~2,'0d" (div (plan-start m) 60) (mod (plan-start m) 60)))
+          (ui:button 'close "Done" close)))))
   (ui:system-bars! #t #t)
   (ui:themed t:day
     (ctl:dialog 'prompt
