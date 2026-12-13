@@ -1,5 +1,5 @@
 (library (folio model)
-  (export initial loaded change committed fail current draft visible notes navigation layer notice
+  (export initial loaded change committed fail busy pending finish-load current draft visible notes navigation layer notice
           folders can-save? note-id folder title body)
   (import (chezscheme) (only (moi model) define-model) (prefix (moi navigation) n:))
 
@@ -9,7 +9,8 @@
   (define (title item) (vector-ref item 2))
   (define (body item) (vector-ref item 3))
   (define (home) (n:start (n:screen 'library #f "All") (n:screen 'search #f "")))
-  (define-model book [path (home)] [items '()] [overlay #f] [warning #f])
+  (define-model book [path (home)] [items '()] [overlay #f] [warning #f]
+                     [pending #f] [link #f])
   (define initial (make-book))
   (define navigation book-path)
   (define notes book-items)
@@ -31,7 +32,11 @@
   (define (loaded rows snapshot)
     (book-update initial [items rows]
       [path (n:restore (home) snapshot (lambda (page) (valid? rows page)))]))
-  (define (fail m text) (book-update m [warning text]))
+  (define pending book-pending)
+  (define (busy m status) (book-update m [pending status]))
+  (define (finish-load m result)
+    (if (book-link m) (change result (book-link m)) result))
+  (define (fail m text) (book-update m [warning text] [pending #f]))
   (define (committed m rows)
     (book-update m [items rows] [path (n:back (navigation m))] [overlay #f] [warning #f]))
   (define (can-save? m)
@@ -63,29 +68,34 @@
     (define (edit next) (route (n:set-state path next)))
     (define (open item)
       (if item (route (n:push path (n:screen 'note (note-id item) item))) m))
-    (case (car event)
-      [(navigation)
-       (let ([next (n:handle path event)])
-         (if (and (not (eq? (current m) (n:current next))) (dirty? m))
-             (book-update m [overlay 'discard]
-               [path (n:gesture path (list 'navigation (n:id (current m)) 'cancel 0))])
-             (route next)))]
-      [(back) (if (dirty? m) (modal 'discard) (route (n:back path)))]
-      [(discard) (route (n:back path))]
-      [(new) (open (vector #f (if (member v folders) v (car folders)) "" ""))]
-      [(open) (open (lookup (notes m) (cadr event)))]
-      [(open-url)
-       (let ([parts (n:link-parts "moi-folio" (cadr event))])
-         (if (and parts (= 2 (length parts)) (equal? (car parts) "note")
-                  (not (eq? (n:name (current m)) 'note))
-                  (for-all char-numeric? (string->list (cadr parts))))
-             (open (lookup (notes m) (string->number (cadr parts)))) m))]
-      [(pick) (modal 'folders)]
-      [(close) (modal #f)]
-      [(acknowledge) (book-update m [warning #f])]
-      [(filter search) (edit (cadr event))]
-      [(field)
-       (let ([copy (vector-copy v)])
-         (vector-set! copy (cadr event) (caddr event))
-         (edit copy))]
-      [else m])))
+    (cond
+      [(pending m)
+       (if (and (eq? (pending m) 'loading) (eq? (car event) 'open-url))
+           (book-update m [link event]) m)]
+      [else
+       (case (car event)
+         [(navigation)
+          (let ([next (n:handle path event)])
+            (if (and (not (eq? (current m) (n:current next))) (dirty? m))
+                (book-update m [overlay 'discard]
+                  [path (n:gesture path (list 'navigation (n:id (current m)) 'cancel 0))])
+                (route next)))]
+         [(back) (if (dirty? m) (modal 'discard) (route (n:back path)))]
+         [(discard) (route (n:back path))]
+         [(new) (open (vector #f (if (member v folders) v (car folders)) "" ""))]
+         [(open) (open (lookup (notes m) (cadr event)))]
+         [(open-url)
+          (let ([parts (n:link-parts "moi-folio" (cadr event))])
+            (if (and parts (= 2 (length parts)) (equal? (car parts) "note")
+                     (not (eq? (n:name (current m)) 'note))
+                     (for-all char-numeric? (string->list (cadr parts))))
+                (open (lookup (notes m) (string->number (cadr parts)))) m))]
+         [(pick) (modal 'folders)]
+         [(close) (modal #f)]
+         [(acknowledge) (book-update m [warning #f])]
+         [(filter search) (edit (cadr event))]
+         [(field)
+          (let ([copy (vector-copy v)])
+            (vector-set! copy (cadr event) (caddr event))
+            (edit copy))]
+         [else m])])))

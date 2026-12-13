@@ -24,3 +24,12 @@
 (assert (eq? home (change home '(open-url "moi-folio://note/7"))))
 (assert (eq? 'library (n:name (current (loaded '() (n:snapshot (navigation linked)))))))
 (display "PASS Folio folders, search, draft recovery, links and discard confirmation\n")
+
+(define loading (busy initial 'loading))
+(define waiting (change loading '(open-url "moi-folio://note/2")))
+(assert (eq? 'loading (pending waiting)))
+(assert (equal? (draft linked) (draft (finish-load waiting home))))
+(define saving (busy named 'saving))
+(assert (eq? saving (change saving '(field 2 "late"))))
+(assert (not (pending (fail saving "Save failed"))))
+(display "PASS Folio queues launch links until load and prevents lost edits while saving\n")

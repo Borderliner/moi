@@ -1,9 +1,9 @@
 #Requires -Version 7.0
-param([switch]$Scroll, [switch]$Daybreak, [switch]$Background)
+param([switch]$Scroll, [switch]$Daybreak, [switch]$Folio, [switch]$Background)
 # Exercise MSAA from a separate process against the exact Windows form build.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
-$sample = if ($Daybreak) { 'daybreak' } elseif ($Scroll) { 'list.ss' } else { 'form.ss' }
+$sample = if ($Folio) { 'folio' } elseif ($Daybreak) { 'daybreak' } elseif ($Scroll) { 'list.ss' } else { 'form.ss' }
 $probe = $env:MOI_SERVICE_PROBE
 try {
     if ($Background) { $env:MOI_SERVICE_PROBE = '1' }
@@ -50,6 +50,8 @@ public static class MoiAccessTest {
 '@
 $dir = Join-Path $root 'build/windows/native'
 $previous = $env:DAYBREAK_DATA
+$priorStore = $env:FOLIO_STORE
+$launch = @{}
 try {
     if ($Daybreak) {
         $env:DAYBREAK_DATA = Join-Path $root "build/checks/list-$([guid]::NewGuid().ToString('N'))"
@@ -58,8 +60,13 @@ try {
         $tasks = foreach ($i in 1..96) { "($i ""Task $i"" $day #f 0 #f #f #f)" }
         [IO.File]::WriteAllText("$env:DAYBREAK_DATA/tasks.scm", "(daybreak-v1 97 #f plan ($tasks))")
     }
-    $proc = Start-Process -FilePath "$dir/moi.exe" -WorkingDirectory $dir -WindowStyle Hidden -PassThru
+    if ($Folio) {
+        $env:FOLIO_STORE = "Folio-Test-$([guid]::NewGuid().ToString('N'))"
+        $launch.ArgumentList = @('--open','moi-folio://note/2')
+    }
+    $proc = Start-Process -FilePath "$dir/moi.exe" -WorkingDirectory $dir -WindowStyle Hidden -PassThru @launch
 } finally {
+    $env:FOLIO_STORE = $priorStore
     $env:DAYBREAK_DATA = $previous
 }
 function Wait-MoiForm($pattern) {
@@ -94,6 +101,18 @@ function Invoke-MoiControl([string]$name) {
     [MoiAccessTest]::Activate($proc.MainWindowHandle, $index)
 }
 try {
+    if ($Folio) {
+        $null = Wait-MoiForm 'Travel/43/.*Save/43/.*Title/42/'
+        Start-Sleep -Milliseconds 400
+        Invoke-MoiControl 'Travel/'
+        $null = Wait-MoiForm 'Move to folder/41/'
+        Invoke-MoiControl 'Home/'
+        $null = Wait-MoiForm 'Home/43/.*Save/43/'
+        Invoke-MoiControl 'Save/'
+        $null = Wait-MoiForm 'A morning in Yazd, Home/43/'
+        'PASS Folio loads a launch link, changes folders and saves on a worker'
+        return
+    }
     if ($Daybreak) {
         $null = Wait-MoiForm 'Edit Task 1,'
         Start-Sleep -Milliseconds 850

@@ -79,7 +79,7 @@
             (ui:button 'back "Back" '(back))
             (ui:button 'folder (folder row) '(pick))
             (ui:disabled (not (can-save? m))
-              (ui:selected #t (ui:button 'save "Save" '(save))))))
+              (ui:selected #t (ui:button 'save (if (pending m) "Saving…" "Save") '(save))))))
         (if (note-id row) (ui:shared (note-id row) heading) heading)
         (ui:size #f #f (ui:type-style 'body
           (ui:on-submit '(save)
@@ -87,7 +87,10 @@
   (define (view m area)
     (define (render visit)
       (if (eq? 'note (n:name visit)) (editor m visit) (library-view m visit)))
-    (define page (v:host 'pages (navigation m) (l:width area) render))
+    (define page
+      (if (eq? (pending m) 'loading)
+          (ui:label 'loading "Opening Folio…")
+          (ui:inert (pending m) (v:host 'pages (navigation m) (l:width area) render))))
     (define sheet
       (and (eq? (layer m) 'folders)
         (ui:size #f 198
