@@ -64,7 +64,8 @@
                 (choices 'folders (cons "All" folders) q (lambda (s) (list 'filter s)))))
           (if (null? items)
               (ui:size #f #f (ui:label 'empty (if search? "No matching notes" "No notes in this folder")))
-              (ui:lazy-column 'notes (list->vector items) note-id card 106))
+              (ui:memo 'notes items
+                (lambda () (ui:lazy-column 'notes (list->vector items) note-id card 106))))
           (ui:size #f 48
             (v:tabs 'sections (navigation m) (lambda (tab) (if (eq? tab 'library) "Library" "Search"))))))))
   (define (editor m visit)

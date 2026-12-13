@@ -173,7 +173,11 @@
               (tabs s w bar total done)))
         (at 0 (+ hero bar) w space
           (if (null? tasks) (empty-state s)
-              (seek (* height (plan-offset s)) (plan-scroll-id s)
-                (ui:lazy-column 'tasks tasks id
-                  (lambda (t) (row t s w height (eq? t last))) height))))
+              (ui:memo 'tasks
+                (list tasks w height (c:display-scale) (plan-loaded s) (plan-burst s)
+                      (plan-highlight s) (plan-relative s) (plan-offset s) (plan-scroll-id s))
+                (lambda ()
+                  (seek (* height (plan-offset s)) (plan-scroll-id s)
+                    (ui:lazy-column 'tasks tasks id
+                      (lambda (t) (row t s w height (eq? t last))) height))))))
         (at 0 (- h foot) w foot (footer s w foot (> (* height count) space)))))))
