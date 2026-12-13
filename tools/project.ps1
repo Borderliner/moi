@@ -18,7 +18,7 @@ function New-MoiProject($directory, $name, $id) {
         $id = "org.example.app$slug"
     }
     Test-MoiIdentity $name $id
-    $config = [ordered]@{name=$name; id=$id; androidIcon='icon.png'; windowsIcon='icon.ico'}
+    $config = [ordered]@{name=$name; id=$id; version='0.1.0'; versionCode=1; androidIcon='icon.png'; windowsIcon='icon.ico'}
     $null = [IO.Directory]::CreateDirectory((Split-Path $directory))
     Copy-Item -LiteralPath "$PSScriptRoot/starter" -Destination $directory -Recurse
     $null = [IO.Directory]::CreateDirectory("$directory/assets")
@@ -32,13 +32,31 @@ function New-MoiProject($directory, $name, $id) {
     else { "$cli build `"$directory`"" }
 }
 
+function Test-MoiVersion($version) {
+    $core = '(?:0|[1-9][0-9]*)'
+    $part = "(?:$core|[0-9]*[A-Za-z-][A-Za-z0-9-]*)"
+    $pattern = "^$core\.$core\.$core(?:-$part(?:\.$part)*)?(?:\+[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*)?\z"
+    if ($version -isnot [string] -or $version -cnotmatch $pattern) {
+        throw 'Use a SemVer version such as 1.2.0 or 1.2.0-rc.1.'
+    }
+}
+
+function Test-MoiVersionSettings($config) {
+    if ($config.Contains('version')) { Test-MoiVersion $config.version }
+    if ($config.Contains('versionCode') -and
+        (($config.versionCode -isnot [long] -and $config.versionCode -isnot [int]) -or
+         $config.versionCode -lt 1 -or $config.versionCode -gt 2100000000)) {
+        throw 'versionCode must be an integer from 1 to 2100000000.'
+    }
+}
+
 function Read-MoiProject($directory) {
     $file = Join-Path $directory 'moi.json'
     if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing $file" }
     $config = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json -AsHashtable
     if ($config -isnot [Collections.IDictionary]) { throw "Expected a JSON object in $file" }
     foreach ($key in $config.Keys) {
-        if ($key -cnotin 'name','id','androidIcon','windowsIcon','renderer','linkScheme') { throw "Unknown setting '$key' in $file" }
+        if ($key -cnotin 'name','id','androidIcon','windowsIcon','renderer','linkScheme','version','versionCode') { throw "Unknown setting '$key' in $file" }
     }
     if ($config.Contains('renderer') -and ($config.renderer -isnot [string] -or
             $config.renderer -cnotin 'default','gpu','software')) {
@@ -50,6 +68,7 @@ function Read-MoiProject($directory) {
         throw 'linkScheme must be a lowercase custom URI scheme, such as moi-notes.'
     }
     Test-MoiIdentity $config.name $config.id
+    Test-MoiVersionSettings $config
     foreach ($key in 'androidIcon','windowsIcon') {
         if (!$config.Contains($key)) { continue }
         $ext = if ($key -eq 'androidIcon') { '.png' } else { '.ico' }
@@ -89,6 +108,8 @@ function Write-MoiAndroidResources($config, $directory) {
         [IO.File]::Copy($config.androidIcon, "$directory/res/mipmap/moi_project.png", $true)
     }
     $metadata = @{ id=$config.id; name=$config.name; customIcon=[bool]$config.androidIcon; renderer=$config.renderer }
+    if ($config.version) { $metadata.version = $config.version }
+    if ($config.versionCode) { $metadata.versionCode = $config.versionCode }
     if ($config.linkScheme) {
         $metadata.linkScheme = $config.linkScheme
         $base = [IO.File]::ReadAllText("$root/android/app/src/main/AndroidManifest.xml")
