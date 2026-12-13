@@ -2,7 +2,7 @@
   (export (rename (with-modifiers with)) for define-component
           text-area input-mode validation-error direction selection selected-text
           node-input-mode node-error node-multiline? node-direction
-          field-hit field-move tree-editor backdrop inherit-actions constrain-like
+          field-hit field-move tree-editor hidden-source? backdrop inherit-actions constrain-like
           row column stack inset size label button checkbox field canvas spacer
           scroll-view lazy-column scroll-to scroll-by scroll-position scroll-limit
           scroll-to! scroll-by! node-visible-bounds
@@ -238,6 +238,13 @@
       (if (eq? (node-input-mode n) 'password)
           (make-string (txt:grapheme-count v) #\•) v)))
   (define (node-selected? n) (option (node-el n) 'selected #f))
+  (define (hidden-source? tree n)
+    (and (node-inert? n)
+         (let ([key (option (node-el n) 'shared #f)])
+           (and key (exists (lambda (item)
+                              (and (not (node-inert? item))
+                                   (equal? key (option (node-el item) 'shared #f))))
+                            (nodes tree))))))
   (define (node-painter n) (option (node-el n) 'paint #f))
   (define (control? n) (memq (node-role n) '(button checkbox field)))
   (define (available? n)
@@ -511,10 +518,12 @@
             same
             (let* ([id (if same (node-id same) (begin (set! serial (+ 1 serial)) serial))]
                    [from (and curve (not (reduced-motion? tree))
-                              (or (and same (node-raw same))
-                                  (and tag (not inert?) (donor-box tag parents))
+                              (or (and tag (not inert?) (or (not same) (node-inert? same))
+                                       (donor-box tag parents))
+                                  (and same (node-raw same))
                                   (and entry (shift box entry))))]
-                   [tracks (geometry same from box (resolve-curve theme curve))]
+                   [tracks (geometry (and same (eq? from (node-raw same)) same)
+                                     from box (resolve-curve theme curve))]
                    [lane (make-scroll-lane el same box theme (and enabled? (not inert?)))]
                    [src (option el 'source #f)]
                    [window (and src (source-window src lane (l:height box)))]

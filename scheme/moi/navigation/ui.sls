@@ -13,10 +13,10 @@
 
   (define host
     (case-lambda
-      [(key nav width render) (host key nav width render 'ltr)]
+      [(key nav width render) (host key nav width render 'auto)]
       [(key nav width render direction)
-       (unless (and (real? width) (finite? width) (>= width 0) (memq direction '(ltr rtl)))
-         (error 'host "expected a nonnegative width and ltr or rtl"))
+       (unless (and (real? width) (finite? width) (>= width 0) (memq direction '(auto ltr rtl)))
+         (error 'host "expected a nonnegative width and auto, ltr or rtl"))
        (let* ([sign (if (eq? direction 'rtl) -1 1)]
               [dx (* width sign)] [p (n:progress nav)] [stack (n:screens nav)]
               [phase (n:transition nav)] [drag? (eq? phase 'drag)]
@@ -39,9 +39,17 @@
              0 (if drag? #f 'move) (ui:offset (* p dx) 0 (screen here))))
          (define layers
            (append
-             (if (and below drag?)
-                 (list (ui:inert #t
-                         (ui:offset (* -.25 dx (- 1 p)) 0 (screen below)))) '())
+             (cond [(and below drag?)
+                    (list (ui:inert #t
+                            (ui:offset (* -.25 dx (- 1 p)) 0 (screen below))))]
+                   [(n:departing nav)
+                    ;; Keep the outgoing screen visible beneath the entry.
+                    ;; It never owns focus or intercepts an in-flight tap.
+                    (list (ui:inert #t
+                            (ui:transition 'move
+                              (ui:offset (if (eq? phase 'back) dx (- dx)) 0
+                                (screen (n:departing nav))))))]
+                   [else '()])
              (list active)
              (if below
                  (list (ui:size (min width 18) #f

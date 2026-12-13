@@ -2,7 +2,7 @@
   (export screen screen? name argument state id
           start navigation? current active-tab tab-names screens can-go-back?
           push replace back select-tab reset-tab set-state
-          handle gesture progress transition snapshot restore link-parts)
+          handle gesture progress transition departing snapshot restore link-parts)
   (import (chezscheme))
 
   ;; Each tab stores its top screen first. The model owns all durable
@@ -20,10 +20,11 @@
        (unless (symbol? name) (error 'screen "expected a symbolic route name" name))
        (make-page #f name arg state)]))
   (define-record-type (navigation make-nav navigation?)
-    (fields tabs active serial progress transition))
+    (fields tabs active serial progress transition departing))
   (define active-tab navigation-active)
   (define progress navigation-progress)
   (define transition navigation-transition)
+  (define departing navigation-departing)
   (define (tab-names nav) (map car (navigation-tabs nav)))
   (define (screens nav) (cdr (assq (active-tab nav) (navigation-tabs nav))))
   (define (current nav) (car (screens nav)))
@@ -32,7 +33,7 @@
     (make-page serial (name s) (argument s) (state s)))
   (define (start first . others)
     (let loop ([xs (cons first others)] [tabs '()] [serial 0])
-      (if (null? xs) (make-nav (reverse tabs) (name first) serial 0 'initial)
+      (if (null? xs) (make-nav (reverse tabs) (name first) serial 0 'initial #f)
           (let* ([s (identify (car xs) (+ serial 1))] [tab (name s)])
             (when (assq tab tabs) (error 'start "duplicate tab" tab))
             (loop (cdr xs) (cons (list tab s) tabs) (+ serial 1))))))
@@ -40,7 +41,9 @@
     (let ([key (active-tab nav)])
       (make-nav (map (lambda (tab) (if (eq? (car tab) key) (cons key entries) tab))
                      (navigation-tabs nav))
-                key serial 0 movement)))
+                key serial 0 movement
+                (and (memq movement '(push back replace cancel))
+                     (if (eq? movement 'cancel) (cadr entries) (current nav))))))
   (define (push nav s)
     (let ([serial (+ 1 (navigation-serial nav))])
       (change nav (cons (identify s serial) (screens nav)) serial 'push)))
@@ -56,7 +59,7 @@
     (let ([tabs (navigation-tabs nav)])
       (unless (assq key tabs) (error 'select-tab "unknown tab" key))
       (if (eq? key (active-tab nav)) nav
-          (make-nav tabs key (navigation-serial nav) 0 'tab))))
+          (make-nav tabs key (navigation-serial nav) 0 'tab (current nav)))))
   (define (reset-tab nav)
     (let ([xs (screens nav)])
       (if (null? (cdr xs)) nav
@@ -88,7 +91,7 @@
          (unless (and (real? p) (finite? p) (<= 0 p 1))
            (error 'gesture "invalid swipe progress" p))
          (case phase
-           [(drag) (make-nav (navigation-tabs nav) (active-tab nav) (navigation-serial nav) p 'drag)]
+           [(drag) (make-nav (navigation-tabs nav) (active-tab nav) (navigation-serial nav) p 'drag #f)]
            [(release cancel)
             (if (and (eq? 'release phase) (>= p 1/3)) (back nav)
                 (change nav (screens nav) (navigation-serial nav) 'cancel))]
@@ -122,7 +125,7 @@
                       (memq (caddr data) (tab-names fallback)) (list? (cadddr data))
                       (= (length (tab-names fallback)) (length (cadddr data)))))
         (let ([tabs (map tab (tab-names fallback) (cadddr data))])
-          (make-nav tabs (caddr data) serial 0 'initial)))))
+          (make-nav tabs (caddr data) serial 0 'initial #f)))))
 
   ;; A deliberately small deep-link grammar. Keep user-supplied route
   ;; components as strings and require an explicit application match.

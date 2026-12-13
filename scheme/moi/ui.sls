@@ -164,6 +164,7 @@
           (when (and (positive? (l:width box)) (positive? (l:height box))
                      (< (l:x box) (l:width screen)) (< (l:y box) (l:height screen))
                      (> (+ (l:x box) (l:width box)) 0) (> (+ (l:y box) (l:height box)) 0)
+                     (not (hidden-source? tree n))
                      (or (node-painter n) (memq (node-role n) '(label button field checkbox surface backdrop))))
             (c:clip box (lambda ()
               (c:opacity (if (or (node-enabled? n) (eq? (node-role n) 'surface)) 1 .5)
