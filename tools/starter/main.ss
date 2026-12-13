@@ -3,7 +3,7 @@
 ;; Choose t:day or t:high-contrast, or derive a custom theme.
 (define appearance t:night)
 
-(define (view count)
+(ui:define-component (view count)
   (ui:themed appearance
     (ui:inset 'page 'xl
       (ui:column 'counter 'md 'center
