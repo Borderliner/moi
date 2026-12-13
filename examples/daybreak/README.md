@@ -1,0 +1,36 @@
+# Daybreak
+
+A local daily planner written in Chez Scheme with moi and SDL3. Tap the date to browse the calendar, or the moon to watch the landscape change. The first launch adds five examples to the current day. Open the sliders and choose **Remove examples** for an empty planner. Editing and saving an example keeps it as your own task.
+
+## Run
+
+From the repository root with the moi SDK configured, use this checkout of moi. The app uses the storage and responsive form APIs introduced alongside it.
+
+```powershell
+./moi.ps1 test examples/daybreak
+./moi.ps1 run examples/daybreak -Target windows
+./moi.ps1 build examples/daybreak -Target arm64-v8a
+./moi.ps1 build examples/daybreak -Target x86_64
+```
+
+Android builds use the debug signature and application ID `org.moi.daybreak`. On Windows, extract the complete `build/moi-windows-x64.zip` before running `moi.exe`. To package a desktop build without a console, run the following in that extracted folder from a Visual Studio Developer PowerShell.
+
+```powershell
+Rename-Item -LiteralPath moi.exe -NewName Daybreak.exe
+editbin.exe /SUBSYSTEM:WINDOWS Daybreak.exe
+```
+
+## Plan the day
+
+- Choose **Add task**, enter a name, and optionally set the date, category, star and time. Times use a 24-hour input such as `17:30`. They are for scheduling and sorting only. The app sends no notifications.
+- Press Enter to save. Tap the task title to edit or delete it. Escape, Back or a tap outside the sheet dismisses it. Delete and bulk removal offer **Undo** for five seconds.
+- Tap a circle to complete a task. Completed entries move below open ones. Tap a star to prioritize. The sliders offer sort order, a starred filter and bulk actions.
+- Scroll with a swipe, the mouse wheel or the arrow buttons. The calendar marks dates with tasks. **Jump to today** returns to the current date.
+
+## How it works
+
+The pure reducer in [day/model.sls](day/model.sls) owns the calendar and task data. [main.ss](main.ss) handles timers, feedback and persistence. The view composes keyed controls with custom painters, springs and tweens. The sky rests after a quiet interval and respects moi’s reduced-motion setting.
+
+[day/store.sls](day/store.sls) writes a versioned Scheme data file with one previous revision. The files are plain text in the app’s private files directory on Android and `%APPDATA%\moi\Daybreak` on Windows. The app has no sync service. Set `DAYBREAK_DATA` to an existing scratch directory for isolated Windows tests.
+
+The landscape, balloon and launcher icons were drawn for Daybreak. The bundled Outfit and DM Serif Display fonts are distributed under the SIL Open Font License. See the [Outfit license](assets/fonts/outfit-OFL.txt) and [DM Serif Display license](assets/fonts/dm-serif-display-OFL.txt).

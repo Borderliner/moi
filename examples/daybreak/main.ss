@@ -1,0 +1,62 @@
+(import (chezscheme) (prefix (moi) moi:) (prefix (moi ui) ui:)
+        (moi storage) (day model) (day store) (day view))
+
+(define path #f)
+(define (load-day)
+  (guard (e [else
+             (set! path #f)
+             (change (make-state (today)) 'tasks '() 'notice "Storage unavailable · session only")])
+    (let ([file (string-append (or (getenv "DAYBREAK_DATA")
+                                   (preferences-directory "Daybreak")) "/tasks.scm")])
+      (let ([s (load-tasks file (today))])
+        (set! path file)
+        s))))
+
+(define (persist s next)
+  (if (exists (lambda (key) (not (eq? (get s key) (get next key)))) '(tasks night sort))
+      (guard (e [else (reduce next '(warning "Could not save · session only"))])
+        (unless path (error 'daybreak "Missing data folder"))
+        (store-tasks! path next)
+        next)
+      next))
+
+;; Let the sky come to rest when the planner is idle. Only user actions
+;; renew the animation, never a clock tick or a change in window size.
+(define cycle 18)
+(define (breeze s)
+  (moi:with-effects
+    (change s 'wind (+ (get s 'wind) cycle) 'awake #t 'active #f)
+    (moi:after 'rest cycle)))
+
+(define (update s event)
+  (case (car event)
+    [(start) (moi:with-effects (load-day) (moi:after 'intro .02) (moi:every 'date 45))]
+    [(resume) (reduce s (list 'tick (today)))]
+    [(timer)
+     (case (cadr event)
+       [(intro) (breeze (reduce s '(intro)))]
+       [(rest) (if (get s 'active) (breeze s) (change s 'awake #f))]
+       [(date) (reduce s (list 'tick (today)))]
+       [else (reduce s (list (cadr event)))])]
+    [(pause stop) s]
+    [else
+     (if (get s 'leaving) s
+         (let* ([next (persist s (reduce s event))]
+                [exit? (and (get s 'sheet) (not (get next 'sheet)))]
+                [awake? (get s 'awake)]
+                [visible (if exit? (change next 'leaving (change s 'shown #f)) next)]
+                [result (if awake? (change visible 'active #t)
+                            (change visible 'wind (+ (get s 'wind) cycle) 'awake #t))])
+           (apply moi:with-effects result
+             (filter values
+               (list (and (not awake?) (moi:after 'rest cycle))
+                     (and (get next 'sheet) (not (get next 'shown)) (moi:after 'shown .02))
+                     (and exit? (moi:after 'closed .21))
+                     (and (get next 'undo) (moi:after 'timeout 5.0))
+                     (and (or (get next 'highlight) (get next 'burst)) (moi:after 'settled .85))
+                     (and (memq (car event) '(save toggle)) (not (get next 'error))
+                          (lambda (send!) (moi:haptic))))))))]))
+
+;; A windowed Windows launch has no console for the Chez banner.
+(suppress-greeting #t)
+(ui:run-sized (make-state (today)) update view)

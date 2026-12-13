@@ -61,6 +61,8 @@ The default build creates `build/moi-arm64-v8a.apk`. The emulator build creates 
 
 The Windows build also creates `build/moi-windows-x64.zip`. Extract the bundle and run `moi.exe` with its DLLs, boot files and `content` directory together. Tap the mascot twice, open **Motion**, then return to **Hello**. The tap count should still be two.
 
+Try [Daybreak](examples/daybreak/README.md), a daily planner with local storage, animated task lists and a landscape that shifts from day to night. Run `./moi.ps1 run examples/daybreak -Target windows` or build its Android APK with `./moi.ps1 build examples/daybreak`.
+
 ## Create a project
 
 ```powershell
