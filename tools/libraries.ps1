@@ -107,6 +107,16 @@ function Get-MoiLibraryArchive($project, $pin) {
     return ,$bytes
 }
 
+function Read-MoiZipEntry($entry) {
+    $stream = $entry.Open()
+    try {
+        $data = [byte[]]::new([int]$entry.Length)
+        $stream.ReadExactly($data,0,$data.Length)
+        if ($stream.ReadByte() -ne -1) { throw 'Incorrect package entry length' }
+        return ,$data
+    } finally { $stream.Dispose() }
+}
+
 function Expand-MoiLibraries($project, $pins, $directory) {
     $null = [IO.Directory]::CreateDirectory($directory)
     if ($pins -isnot [Collections.IDictionary]) { throw 'Expected a dependency map' }
@@ -134,12 +144,7 @@ function Expand-MoiLibraries($project, $pins, $directory) {
                     $count++
                 }
                 # Bound actual decompression by the declared length. Refuse duplicates.
-                $stream = $entry.Open()
-                try {
-                    $data = [byte[]]::new([int]$entry.Length)
-                    $stream.ReadExactly($data,0,$data.Length)
-                    if ($stream.ReadByte() -ne -1) { throw 'Incorrect package entry length' }
-                } finally { $stream.Dispose() }
+                $data = Read-MoiZipEntry $entry
                 $out = [IO.File]::Open($dest,'CreateNew')
                 try { $out.Write($data) } finally { $out.Dispose() }
             }
@@ -148,8 +153,72 @@ function Expand-MoiLibraries($project, $pins, $directory) {
         $spec = Read-MoiLibraryManifest ([IO.File]::ReadAllText("$directory/$name.moi-package.json"))
         if ($spec.name -cne $name -or $spec.version -cne $pin.version) { throw "Wrong package version or identity for $name" }
         foreach ($dep in $spec.requires.psbase.Keys) {
-            if ($pins[$dep].version -cne $spec.requires[$dep]) { throw "$name requires $dep $($spec.requires[$dep])" }
+            if (!$pins.Contains($dep) -or $pins[$dep].version -cne $spec.requires[$dep]) { throw "$name requires $dep $($spec.requires[$dep])" }
         }
         "Verified $name $($spec.version)"
+    }
+}
+
+# A project file doubles as the lock. Read the original JSON separately from
+# Read-MoiProject, which expands paths for the build.
+function Get-MoiArchivePin($project, $source, $digest) {
+    if (!$source) { throw 'Specify a package ZIP or HTTPS URL.' }
+    if ($source -match '^https://') {
+        if (!$digest) { throw 'Specify --sha256 for an HTTPS package.' }
+    } else {
+        $path = [IO.Path]::GetFullPath($source, $PWD.Path)
+        if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing library archive $path" }
+        $source = [IO.Path]::GetRelativePath($project,$path).Replace('\','/')
+        if (!$digest) { $digest = (Get-FileHash -LiteralPath $path).Hash }
+    }
+    $pin = [ordered]@{version='0.0.0';source=$source;sha256=$digest.ToLowerInvariant()}
+    $bytes = Get-MoiLibraryArchive $project $pin
+    $zip = [IO.Compression.ZipArchive]::new([IO.MemoryStream]::new($bytes,$false),'Read')
+    try {
+        $entry = $zip.GetEntry('moi-package.json')
+        if (!$entry -or $entry.Length -gt 8MB) { throw 'Missing or oversized moi-package.json' }
+        $data = Read-MoiZipEntry $entry
+        $spec = Read-MoiLibraryManifest ([Text.Encoding]::UTF8.GetString($data).TrimStart([char]0xfeff))
+        $pin.version = $spec.version
+        return @{name=$spec.name;pin=$pin}
+    } finally { $zip.Dispose() }
+}
+
+function Set-MoiDependency($project, $operation, $source, $digest) {
+    $file = Join-Path $project 'moi.json'
+    $original = [IO.File]::ReadAllText($file)
+    $null = Read-MoiProject $project
+    $settings = $original | ConvertFrom-Json -AsHashtable
+    if (!$settings.Contains('dependencies')) { $settings.dependencies = [ordered]@{} }
+    $pins = $settings.dependencies
+    if ($pins -isnot [Collections.IDictionary]) { throw 'Expected a dependency map' }
+    if ($operation -eq 'remove') {
+        Test-MoiLibraryName $source
+        if (!$pins.Contains($source)) { throw "No dependency named $source" }
+        $pins.Remove($source)
+    } else {
+        $candidate = Get-MoiArchivePin $project $source $digest
+        $name = $candidate.name
+        if ($operation -eq 'add' -and $pins.Contains($name)) { throw "Already pinned $name. Use moi update." }
+        if ($operation -eq 'update' -and !$pins.Contains($name)) { throw "No dependency named $name. Use moi add." }
+        $pins[$name] = $candidate.pin
+    }
+    $token = [guid]::NewGuid().ToString('N')
+    $scratch = Join-Path $root "build/packages/$token"
+    $temp = "$file.$token.tmp"
+    try {
+        Expand-MoiLibraries $project $pins $scratch
+        if (!$pins.psbase.Count) { $settings.Remove('dependencies') }
+        $json = ConvertTo-Json -InputObject $settings -Depth 32
+        [IO.File]::WriteAllText($temp, $json + [char]10)
+        if ([IO.File]::ReadAllText($file) -cne $original) { throw 'moi.json changed while resolving packages. Retry.' }
+        [IO.File]::Move($temp,$file,$true)
+        "Updated $file"
+    } finally {
+        [IO.File]::Delete($temp)
+        if ((Test-Path -LiteralPath $scratch) -and
+            (Resolve-Path -LiteralPath $scratch).Path -eq [IO.Path]::GetFullPath($scratch)) {
+            Remove-Item -LiteralPath $scratch -Recurse -Force
+        }
     }
 }

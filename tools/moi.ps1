@@ -3,9 +3,11 @@
 [CmdletBinding()]
 param(
     [Parameter(Position=0)]
-    [ValidateSet('help','setup','doctor','prepare','new','check','build','package','deps','run','test','dev','profile','restart','stop','inspect','repl')]
+    [ValidateSet('help','setup','doctor','prepare','new','check','build','package','deps','add','update','remove','run','test','dev','profile','restart','stop','inspect','repl')]
     [string]$Action = 'help',
     [Parameter(Position=1)][string]$Path,
+    [Alias('-project','Project')][string]$ProjectPath,
+    [Alias('-sha256')][string]$Sha256,
     [Alias('-format')][ValidateSet('apk','aab','library')][string]$Format,
     [Alias('-release')][switch]$Release,
     [Alias('-target')][ValidateSet('windows','arm64-v8a','x86_64')][string]$Target = 'arm64-v8a',
@@ -29,6 +31,8 @@ moi • Chez Scheme and SDL3
   ./moi.ps1 new counter.ss
   ./moi.ps1 check [project|entry.ss] [-Target ...]
   ./moi.ps1 test [project]
+  ./moi.ps1 add|update path/to/library.zip [--project MyApp] [--sha256 HEX]
+  ./moi.ps1 remove library [--project MyApp]
   ./moi.ps1 deps MyApp
   ./moi.ps1 package MyLibrary --format library
   ./moi.ps1 build [project|entry.ss] [-Target windows|arm64-v8a|x86_64] [-Renderer default|gpu|software]
@@ -414,6 +418,13 @@ function Build-MoiAndroid {
     }
 }
 
+if ($Action -in 'add','update','remove') {
+    if (!$ProjectPath) { $ProjectPath = $PWD.Path }
+    $ProjectPath = [IO.Path]::GetFullPath($ProjectPath, $PWD.Path)
+    Set-MoiDependency $ProjectPath $Action $Path $Sha256
+    return
+}
+if ($ProjectPath -or $Sha256) { throw 'Use --project and --sha256 with package editing commands.' }
 if ($Output) { $Output = [IO.Path]::GetFullPath($Output, $PWD.Path) }
 if ($Path) { $Path = [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetFullPath($Path, $PWD.Path)) }
 Set-Location -LiteralPath $root

@@ -24,7 +24,9 @@ Run `moi package Amounts --format library`. The command prints a path under `bui
 
 ## Import it
 
-Add the following field to `Counter/moi.json`, replacing the placeholder with the 64 hexadecimal digits printed by the command.
+Run `moi add Counter/vendor/amounts-1.0.0.zip --project Counter` from the parent directory. Inside a project, omit `--project`. Local paths are resolved from the current directory and saved relative to the project. An HTTPS URL needs `--sha256` with the digest from the publisher. Use `moi update path/to/new.zip` to replace an existing pin and `moi remove amounts` to remove it. Each command validates the resulting dependency set before replacing `moi.json`.
+
+To make the same change by hand, add the following field to `Counter/moi.json`, replacing the placeholder with the 64 hexadecimal digits printed by the command.
 
 ```json
 "dependencies": {
@@ -38,7 +40,7 @@ Add the following field to `Counter/moi.json`, replacing the placeholder with th
 
 Run `moi deps Counter` to check all pins without compiling. Use `(prefix (amounts) a:)` in your import list. `(a:add-tax 100 17)` now evaluates to `117`.
 
-Only use trusted packages. The hash verifies the archive against the pin you supply. Scheme macros can execute during compilation. HTTPS archives are cached by digest under `moi-cache/libraries` in the SDK. Local files are resolved relative to `moi.json`. A changed archive, incorrect version, namespace collision or missing requirement fails before compilation. Update the version, source and digest together when upgrading.
+Only use trusted packages. The hash verifies the archive against the pin you supply. Scheme macros can execute during compilation. HTTPS archives are cached by digest under `moi-cache/libraries` in the SDK. Local files are resolved relative to `moi.json`. A changed archive, incorrect version, namespace collision or missing requirement fails before compilation. When editing by hand, update the version, source and digest together.
 
 ## Rules
 
