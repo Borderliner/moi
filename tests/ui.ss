@@ -303,3 +303,18 @@
   (send '(up 80 20 3.6))
   (assert (equal? (u:selected-text tree) "last")))
 (display "PASS field pointer placement, drag selection, selection handles and long press\n")
+
+(define paint-frame (u:make-frame-painter))
+(define (sample-frame now key expected)
+  (assert (paint-frame now #f
+            (lambda ()
+              (assert (= expected (u:animation-time key)))
+              (assert (= expected (u:animation-time key)))))))
+(sample-frame 31 '(title 1) 0)
+(sample-frame 34 (list 'title 1) 3)
+(sample-frame 35 '(title 2) 0)
+(assert (not (paint-frame 36 #f void)))
+(sample-frame 46 '(title 2) 0)
+(assert (not (paint-frame 47 #t (lambda () (assert (not (u:animation-time '(title 2))))))))
+(sample-frame 49 '(title 2) 0)
+(display "PASS paint clocks stop when hidden or reduced and restart on key changes\n")

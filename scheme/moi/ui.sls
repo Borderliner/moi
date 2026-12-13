@@ -8,7 +8,7 @@
           text-area input-mode validation-error direction selection selected-text
           node-input-mode node-error node-multiline? node-direction
           disabled inert selected paint gestures focus-visible? default-paint
-          transition enter-from shared offset animate animated advance! animating? reduced-motion? set-reduced-motion!
+          transition enter-from shared offset animate animated animation-time advance! animating? reduced-motion? set-reduced-motion!
           reduce-motion? transparency?
           themed type-style surface node-theme node-type node-finish
           make-tree reconcile! nodes semantics focused hovered pressed composition cursor input!
@@ -291,6 +291,7 @@
     (define area #f)
     (define previous #f)
     (define last-frame #f)
+    (define paint-frame (make-frame-painter))
     (define menu-owner #f)
     (define menu-press #f)
     (define touch-start #f)
@@ -340,12 +341,14 @@
               (publish!)
               (set! previous next)))
           (sync-keyboard tree))
-        (trace:measure 'draw (draw tree screen))
-        (when menu-owner
-          (if (eqv? menu-owner (field-id))
-              (f:paint-menu tree menu-press)
-              (close-menu!)))
-        (and (animating? tree) (frame-interval))))
+        (let ([continuous?
+                (paint-frame now (reduced-motion? tree)
+                  (lambda () (trace:measure 'draw (draw tree screen))))])
+          (when menu-owner
+            (if (eqv? menu-owner (field-id))
+                (f:paint-menu tree menu-press)
+                (close-menu!)))
+          (and (or continuous? (animating? tree)) (frame-interval)))))
     (define (interaction)
       (list menu-owner menu-press (tree-revision tree) (focused tree) (focus-visible? tree) (hovered tree) (pressed tree)
             (cursor tree) (selection tree) (composition tree)))

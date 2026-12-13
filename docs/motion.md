@@ -55,3 +55,9 @@ Wrap matching controls on the source and destination screens in `(ui:shared key 
 ```
 
 Input and accessibility follow the animated bounds. Reduced motion skips the transition.
+
+## Continuous motion in a custom painter
+
+Inside a `ui:paint` callback, `(ui:animation-time key)` requests another frame and returns elapsed seconds. The first call returns zero. The same key shares a clock across callbacks in that view. Time excludes app suspension. With reduced motion enabled the call returns `#f` and requests no frames.
+
+Use a stable key such as `(list 'title track-id)`. Call it only while the animation is visible and needed. For example, measure a title first and request time only if it overflows its available width. A frame without a request drops that key, so showing the title again starts at the beginning. This keeps redraws independent of model changes and playback speed.

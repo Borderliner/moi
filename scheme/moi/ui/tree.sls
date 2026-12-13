@@ -14,7 +14,7 @@
           make-tree reconcile! nodes semantics focused hovered pressed composition cursor
           node-id node-key node-role node-name node-value node-bounds
           node-enabled? node-selected? node-painter node-children
-          transition enter-from shared offset animate animated advance! animating? reduced-motion? set-reduced-motion!
+          transition enter-from shared offset animate animated animation-time make-frame-painter advance! animating? reduced-motion? set-reduced-motion!
           autofocus on-submit on-back on-wheel back-message input!)
   (import (chezscheme) (prefix (moi private trace) trace:) (prefix (moi private reactive) r:) (prefix (moi private editor) e:) (prefix (moi text) txt:)
           (prefix (moi layout) l:) (prefix (moi motion) m:)
@@ -516,6 +516,27 @@
                         (l:width box) (l:height box))
         box))
   (define (components b) (list (l:x b) (l:y b) (l:width b) (l:height b)))
+  ;; A clock lives only while a painter requests it. Keep origins per mount
+  ;; so a remount, a hidden node or a new key starts from zero.
+  (define paint-time (make-thread-parameter #f))
+  (define (animation-time key)
+    (let ([sample (paint-time)])
+      (unless sample (error 'animation-time "expected a UI paint callback"))
+      (sample key)))
+  (define (make-frame-painter)
+    (let ([previous '()])
+      (lambda (now reduced? paint)
+        (let ([active '()])
+          (define (sample key)
+            (and (not reduced?)
+                 (let* ([seen (assoc key active)]
+                        [origin (or seen (assoc key previous) (cons key now))])
+                   (unless seen (set! active (cons origin active)))
+                   (- now (cdr origin)))))
+          (parameterize ([paint-time sample]) (paint))
+          (set! previous active)
+          (pair? active)))))
+
   (define (geometry same from box curve)
     (and from curve
          (let* ([tracks (or (and same (node-geometry same)) (map m:at (components from)))]
