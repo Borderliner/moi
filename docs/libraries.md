@@ -85,3 +85,7 @@ In moi 0.23.0, libmpv becomes an optional, independently versioned [plugin](../p
 The SDK includes the small plugin sources. A `sdk:mpv` pin records the exact package version and the SHA-256 of a UTF-8 index containing one `path sha256` line per packaged file in ordinal path order, with lowercase hex and LF endings. Native archives are separate downloads. The first build fetches only the headers and selected ABI. Only one plugin may declare `"role": "playback"`. Its descriptor supplies [command, display and close callbacks](../native/playback.h) and its Scheme bindings must import `(moi playback)`.
 
 To return to system playback, remove calls to the plugin, drop the `(mpv)` import, run `moi remove mpv` and rebuild. Platform codecs and available features vary by device.
+
+## Authoring
+
+See [Write and publish a moi package](plugins.md) for Scheme, UI and native templates, the plugin lifecycle, reproducible archives and GitHub Releases.

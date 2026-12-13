@@ -3,9 +3,10 @@
 [CmdletBinding()]
 param(
     [Parameter(Position=0)]
-    [ValidateSet('help','setup','doctor','prepare','new','check','build','package','deps','add','update','remove','run','test','dev','profile','restart','stop','inspect','repl')]
+    [ValidateSet('help','setup','doctor','prepare','new','publish','check','build','package','deps','add','update','remove','run','test','dev','profile','restart','stop','inspect','repl')]
     [string]$Action = 'help',
     [Parameter(Position=1)][string]$Path,
+    [Alias('-kind')][ValidateSet('scheme','ui','native')][string]$Kind,
     [Alias('-project','Project')][string]$ProjectPath,
     [Alias('-sha256')][string]$Sha256,
     [Alias('-format')][ValidateSet('apk','aab','library')][string]$Format,
@@ -29,6 +30,9 @@ moi • Chez Scheme and SDL3
   ./moi.ps1 doctor
   ./moi.ps1 new Counter [-Name "Tap Counter"] [-Id com.example.counter]
   ./moi.ps1 new counter.ss
+  ./moi.ps1 new package-name --kind scheme|ui|native
+  ./moi.ps1 publish package-name [--output directory]
+  ./moi.ps1 add github:owner/package-name@1.2.3 --sha256 HEX
   ./moi.ps1 check [project|entry.ss] [-Target ...]
   ./moi.ps1 test [project]
   ./moi.ps1 add|update package[@version]|path/to/library.zip|https://... [--project MyApp] [--sha256 HEX]
@@ -439,6 +443,7 @@ function Build-MoiAndroid {
     }
 }
 
+if ($Kind -and $Action -ne 'new') { throw 'Use --kind with new.' }
 if ($Action -in 'add','update','remove') {
     if (!$ProjectPath) { $ProjectPath = $PWD.Path }
     $ProjectPath = [IO.Path]::GetFullPath($ProjectPath, $PWD.Path)
@@ -448,11 +453,22 @@ if ($Action -in 'add','update','remove') {
 if ($ProjectPath -or $Sha256) { throw 'Use --project and --sha256 with package editing commands.' }
 if ($Output) { $Output = [IO.Path]::GetFullPath($Output, $PWD.Path) }
 if ($Path) { $Path = [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetFullPath($Path, $PWD.Path)) }
+if ($Action -eq 'publish') {
+    if (!$Path) { throw 'Pass a package directory.' }
+    if (!$Output) { $Output = "$root/build/publish" }
+    New-MoiLibrary $Path -Publish -Destination $Output
+    return
+}
 Set-Location -LiteralPath $root
 if ($Action -eq 'setup') { Invoke-MoiTool pwsh -NoProfile -File "$PSScriptRoot/setup.ps1"; return }
 if ($Action -eq 'doctor') { Test-MoiSetup; return }
 if ($Action -eq 'new') {
     if (!$Path) { throw 'Provide a destination, e.g. ./moi.ps1 new Counter' }
+    if ($Kind) {
+        if ($Name -or $Id) { throw 'Use the package namespace as the directory name.' }
+        New-MoiPackageProject $Path $Kind
+        return
+    }
     if ([IO.Path]::GetExtension($Path) -notin @('.ss','.scm','.sps')) {
         New-MoiProject $Path $Name $Id
         return

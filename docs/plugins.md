@@ -1,0 +1,58 @@
+# Write and publish a moi package
+
+Packages are source distributions. Choose a lowercase namespace made of letters, digits and hyphens, beginning with a letter. Keep it independent of the consuming application's name. Start with one of these commands.
+
+```sh
+moi new measurements --kind scheme
+moi new status-badge --kind ui
+moi new host-info --kind native
+```
+
+Each directory has `moi-package.json`, `src/<name>.sls`, `README.md` and a placeholder `LICENSE`. The native template also provides `native/plugin.c`. The Scheme template exports `(greeting name)`, the UI template exports `(greeting key name)` and the native example exports `(platform-name)`. The UI caller owns state and passes stable keys. Pass event data to controls so each application can choose how to handle actions.
+
+## Native interface
+
+Read [moi_plugin.h](../native/moi_plugin.h) and the [manifest reference](libraries.md). Target ABI 1, set your minimum and exclusive upper SDK bounds, then list each tested target. Put portable C11 sources in `native/`, Windows files in `native/windows/` and Android files in `native/android/`. Use different file names across the selected set. Declare any headers or shared libraries in [archive maps](libraries.md#pinned-native-archives).
+
+Export one descriptor for your namespace. For `host-info` it looks like this.
+
+```c
+#include "moi_plugin.h"
+
+static void start(SDL_Window *window) {
+    (void)window;
+    moi_plugin_bind("host_info_platform_name", (void *)SDL_GetPlatform);
+}
+const MoiPluginV1 moi_host_info_plugin = { .init = start };
+```
+
+In `src/host-info.sls`, use `(define platform-name (foreign-procedure "host_info_platform_name" () string))`. Match the exact C ABI and prefix foreign names. Bind during initialization. Access these symbols only in a native app, or provide a test double for host-only tests.
+
+| Optional callback | Contract |
+| --- | --- |
+| `init(window)` | Runs on the SDL thread before the Scheme app starts. Register functions and initialize resources. |
+| `active(foreground)` | Suspend or resume work with the app. |
+| `event(event)` | Return true to consume an SDL event. Let unhandled input reach the framework. |
+| `redraw()` | Request another frame when data changes. Avoid busy polling. |
+| `draw(renderer)` | Render before presentation. Restore renderer state and keep the renderer borrowed. |
+| `reset()` | Discard dependent textures and caches. Recreate them when next used. |
+| `close()` | Stop workers and release resources in reverse plugin order. |
+| `playback` | Only for a declared playback provider. See [the media migration](libraries.md#migrating-media-projects). |
+
+Keep callbacks short. Do not retain SDL events or renderers, call into Chez from unmanaged threads, or assume a full restart on a Scheme hot reload. Rebuild the dev host after changing a native import or its sources. Permissions declared in a package still require normal platform consent when applicable.
+
+## Publishing independently
+
+1. Set the SemVer version and exact `requires` in the manifest. Choose your own distribution terms in `LICENSE`. Document imports, dependencies, supported targets, example usage and any permission requirements in `README.md`.
+2. Run `moi publish host-info --output out`. This local command checks the manifest, paths, documentation and license, then writes `host-info-0.1.0.zip` and `host-info-0.1.0.zip.sha256`. The default destination is `build/publish` in the SDK. It refuses to overwrite a different archive for that version. It does not upload anything.
+3. Try `moi add out/host-info-0.1.0.zip --project TestApp`. Import `(host-info)`, then build and run on every advertised target. Validate shutdown, window changes and error paths. Call `moi deps TestApp --target windows` to verify pins and compatibility. Use `moi update path/to/new.zip` to test upgrades.
+4. Publish the exact ZIP and checksum on an HTTPS host you control. For GitHub, use a repository named after the package, create the release tag `v0.1.0` and attach both files. Use the actual archive as the release asset. Share its digest through a trusted channel. Issue a new version if contents change.
+
+```sh
+moi add github:owner/host-info@0.1.0 --sha256 <digest>
+moi add https://example.org/releases/host-info-0.1.0.zip --sha256 <digest>
+```
+
+Use one installation command. The GitHub form checks the manifest identity and resolves to the corresponding HTTPS release asset. For a monorepo or different tag convention use the direct HTTPS URL. No central account or package server is required.
+
+The publisher includes the manifest, license, README and allowlisted source files. It sorts names ordinally and normalizes ZIP metadata. Identical input bytes produce a reproducible ZIP. Keep source line endings consistent, for example with `* text eol=lf` in a source-only package. The SHA-256 covers the entire ZIP. Inspect dependencies before trusting their code.

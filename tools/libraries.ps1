@@ -1,4 +1,5 @@
 . "$PSScriptRoot/native-packages.ps1"
+. "$PSScriptRoot/package-author.ps1"
 # The project pins every dependency, including those required by another one.
 function Test-MoiLibraryName($name) {
     if ($name -isnot [string] -or $name -cnotmatch '^[a-z][a-z0-9-]{0,62}\z' -or
@@ -30,13 +31,17 @@ function Test-MoiLibraryFile($package, $file) {
     foreach ($segment in $file.Substring(4,$file.Length-8).Split('/')) { Test-MoiExecutable $segment }
 }
 
-function New-MoiLibrary($directory,[switch]$AsBytes) {
+function New-MoiLibrary($directory,[switch]$AsBytes,[switch]$Publish,[string]$Destination) {
     if (!$directory) { throw 'Pass a library directory' }
     $manifest = "$directory/moi-package.json"
     $spec = Read-MoiLibraryManifest ([IO.File]::ReadAllText($manifest))
     $source = Get-Item -LiteralPath "$directory/src" -Force
     if ($source.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Linked source directory' }
     $files = @('moi-package.json')
+    if ($Publish) {
+        Test-MoiPublishFiles $directory $spec
+        $files += 'README.md'
+    }
     if (Test-Path -LiteralPath "$directory/LICENSE" -PathType Leaf) { $files += 'LICENSE' }
     $entries = @(Get-ChildItem -LiteralPath $source.FullName -Recurse -File -Force | Sort-Object FullName)
     if (!$entries.Count) { throw 'Library has no sources' }
@@ -55,7 +60,11 @@ function New-MoiLibrary($directory,[switch]$AsBytes) {
             $files += $file
         }
     }
-    $dest = "$root/build/libraries"
+    $dest = if ($Destination) { $Destination } else { "$root/build/libraries" }
+    if ($Publish) {
+        $files = [string[]]$files
+        [Array]::Sort($files,[StringComparer]::Ordinal)
+    }
     $null = [IO.Directory]::CreateDirectory($dest)
     $name = "$($spec.name)-$($spec.version).zip"
     $tmp = "$dest/$([guid]::NewGuid().ToString('N')).tmp"
@@ -69,17 +78,38 @@ function New-MoiLibrary($directory,[switch]$AsBytes) {
                 if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $total -gt 8MB -or $files.Count -gt 512) {
                     throw 'Use ordinary files, at most 512 entries and 8 MiB per library.'
                 }
-                $member = $zip.CreateEntry($file)
+                $member = if ($Publish) {
+                    $zip.CreateEntry($file,[IO.Compression.CompressionLevel]::NoCompression)
+                } else { $zip.CreateEntry($file) }
+                if ($Publish) { $member.ExternalAttributes = 0 }
                 $member.LastWriteTime = [DateTimeOffset]'2000-01-01T00:00:00Z'
                 $out = $member.Open()
                 try { $out.Write([IO.File]::ReadAllBytes($item.FullName)) } finally { $out.Dispose() }
             }
         } finally { $zip.Dispose() }
         if ($AsBytes) { return ,([IO.File]::ReadAllBytes($tmp)) }
+        if ($Publish) {
+            # Normalize ZIP producer OS fields. These bounded archives never use ZIP64.
+            $bytes = [IO.File]::ReadAllBytes($tmp)
+            $offset = [BitConverter]::ToUInt32($bytes, $bytes.Length - 6)
+            foreach ($file in $files) {
+                if ([BitConverter]::ToUInt32($bytes,$offset) -ne 0x02014b50) { throw 'Unexpected ZIP layout' }
+                $bytes[$offset + 5] = 0
+                $offset += 46 + [BitConverter]::ToUInt16($bytes,$offset+28) +
+                    [BitConverter]::ToUInt16($bytes,$offset+30) + [BitConverter]::ToUInt16($bytes,$offset+32)
+            }
+            [IO.File]::WriteAllBytes($tmp,$bytes)
+            if ([IO.File]::Exists("$dest/$name") -and (Get-FileHash -LiteralPath $tmp).Hash -ne
+                (Get-FileHash -LiteralPath "$dest/$name").Hash) {
+                throw "Different archive already exists for $name. Bump the package version or choose another output directory."
+            }
+        }
         [IO.File]::Move($tmp,"$dest/$name",$true)
     } finally { [IO.File]::Delete($tmp) }
     "Built $dest/$name"
-    "SHA256 $((Get-FileHash -LiteralPath "$dest/$name").Hash.ToLowerInvariant())"
+    $hash = (Get-FileHash -LiteralPath "$dest/$name").Hash.ToLowerInvariant()
+    if ($Publish) { [IO.File]::WriteAllText("$dest/$name.sha256","$hash  $name" + [char]10) }
+    "SHA256 $hash"
 }
 
 # SDK sources travel in the SDK itself. Pin content independently of host ZIP metadata.
@@ -181,7 +211,7 @@ function Expand-MoiLibraries($project, $pins, $directory) {
                     Test-MoiNativePath $entry.FullName
                     $dest = "$directory/.native/$name/$($entry.FullName.Substring(7))"
                     $null = [IO.Directory]::CreateDirectory((Split-Path $dest))
-                } elseif ($entry.FullName -cin 'moi-package.json','LICENSE') {
+                } elseif ($entry.FullName -cin 'moi-package.json','LICENSE','README.md') {
                     $dest = "$directory/$name.$($entry.FullName)"
                 } else {
                     Test-MoiLibraryFile $name $entry.FullName
@@ -232,6 +262,11 @@ function Get-MoiArchivePin($project, $source, $digest) {
         if ($digest -and $digest -ne $hash) { throw "Library hash mismatch for $name" }
         return @{name=$name;pin=[ordered]@{version=$version;source="sdk:$name";sha256=$hash}}
     }
+    $github = $source -cmatch '^github:'
+    if ($github) {
+        $identity = $source.Split('/')[1]
+        $source = Get-MoiGitHubSource $source
+    }
     if ($source -match '^https://') {
         if (!$digest) { throw 'Specify --sha256 for an HTTPS package.' }
     } else {
@@ -248,6 +283,7 @@ function Get-MoiArchivePin($project, $source, $digest) {
         if (!$entry -or $entry.Length -gt 8MB) { throw 'Missing or oversized moi-package.json' }
         $data = Read-MoiZipEntry $entry
         $spec = Read-MoiLibraryManifest ([Text.Encoding]::UTF8.GetString($data).TrimStart([char]0xfeff))
+        if ($github -and "$($spec.name)@$($spec.version)" -cne $identity) { throw "GitHub release does not match $identity" }
         $pin.version = $spec.version
         return @{name=$spec.name;pin=$pin}
     } finally { $zip.Dispose() }
