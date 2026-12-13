@@ -27,8 +27,9 @@ function New-MoiProject($directory, $name, $id) {
     }
     [IO.File]::WriteAllText("$directory/moi.json", ($config | ConvertTo-Json) + [char]10)
     "Created $directory ($id)"
-    "./moi.ps1 test `"$directory`""
-    "./moi.ps1 run `"$directory`" -Target windows"
+    "$cli test `"$directory`""
+    if ($IsWindows) { "$cli run `"$directory`" -Target windows" }
+    else { "$cli build `"$directory`"" }
 }
 
 function Read-MoiProject($directory) {

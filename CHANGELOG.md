@@ -4,6 +4,7 @@
 
 ### Scheme macros and Daybreak
 
+- [One-line SDK installers](README.md#installation) set up the `moi` command in PowerShell or Bash. Linux x64 and macOS join Windows as Android build hosts.
 - [Immutable models and events](docs/runtime.md) add `define-model`, `event-case` and `effects`. Named updates check field names at expansion time. Event patterns bind exact payloads. Guards construct effects in source order.
 - [UI composition](docs/ui.md) adds `ui:with`, `ui:for` and `ui:define-component`. Group modifiers, map lists into keyed children and declare components with optional arguments. [`c:with`](docs/canvas.md#scoped-drawing) scopes drawing transforms, clips and opacity.
 - [Daybreak](examples/daybreak) demonstrates all seven macros in a daily planner with animated themes, a calendar, keyboard editing and local storage. The mascot demo and generated starter also use the new forms.

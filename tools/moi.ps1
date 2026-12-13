@@ -12,8 +12,9 @@ param(
     [string]$Id
 )
 $ErrorActionPreference = 'Stop'
+$cli = if (Test-Path -LiteralPath "$PSScriptRoot/../.source-sha256") { 'moi' } else { './moi.ps1' }
 if ($Action -eq 'help') {
-    @'
+    $usage = @'
 moi • Chez Scheme and SDL3
 
   ./moi.ps1 setup
@@ -27,6 +28,7 @@ moi • Chez Scheme and SDL3
 
 The default target is arm64-v8a. Omit the entry file for the mascot demo.
 '@
+    $usage.Replace('./moi.ps1', $cli)
     return
 }
 

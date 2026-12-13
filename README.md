@@ -6,6 +6,38 @@ The [pixel robot](examples/hello.ss) is the moi mascot. Download the [SVG logo](
 
 Write a reactive graphical app in Chez Scheme and run the same source on Android or Windows x64. moi handles the SDL3 window, input, rendering and application lifecycle.
 
+## Installation
+
+Install the moi 0.7.0 SDK and the `moi` command with one line. Both installers download the framework, prepare Chez Scheme for both Android targets and set up SDL3, the JDK, Gradle and the Android build tools. Allow several GB of disk space. The first run builds the compiler and can take several minutes.
+
+**Windows x64 · Windows PowerShell 5.1 or PowerShell 7**
+
+Install Visual Studio 2022 with **Desktop development with C++** and the Windows SDK first. Run this in a regular PowerShell window.
+
+```powershell
+irm https://raw.githubusercontent.com/Borderliner/moi/v0.7.0/install.ps1 | iex
+```
+
+**Linux x64 and macOS · Bash**
+
+Use a glibc-based Linux distribution with a C compiler, Make, curl, tar, unzip and ICU, or install the Xcode Command Line Tools on macOS. Apple silicon may need Rosetta for the Android tools. Linux and macOS build Android apps. Windows also builds Windows desktop apps.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Borderliner/moi/v0.7.0/install.sh | bash
+```
+
+The [Bash](install.sh) and [PowerShell](install.ps1) scripts use `$HOME/Lab/SDK` by default. Set `MOI_SDK` first to choose another directory. They verify the release archive and pinned dependencies and install a private copy of PowerShell 7 if needed. Windows adds the launcher to your user PATH. On Linux and macOS, if `~/.local/bin` is missing from PATH, run `export PATH="$HOME/.local/bin:$PATH"` in your shell.
+
+**Create your first app**
+
+```sh
+moi new Counter
+moi test Counter
+moi build Counter
+```
+
+The default build creates an ARM64 Android APK and prints its path. On Windows, run `moi run Counter -Target windows` to open a desktop window. The examples below use `./moi.ps1` from a source checkout. With the installed SDK, use `moi` and pass the path to your project.
+
 ## Daybreak
 
 [Daybreak](examples/daybreak) is a daily planner built with moi. Tap **Today** to browse the calendar, add a task or switch from sunrise to a starry sky. Tasks stay on the device.
@@ -62,7 +94,7 @@ The build uses Chez 10.4.1, SDL 3.4.22, Corretto JDK 17, Gradle 8.11.1, Android 
 
 ## Edit, build and run
 
-Use `./moi.ps1 help` to see the commands. `./moi.ps1 check` compiles the program for Windows without packaging it. Pass `-Target arm64-v8a` or `-Target x86_64` to check cross-compilation. `./moi.ps1 test` runs the deterministic Scheme tests and performance comparison checks. These commands and builds run without Python. The emulator helper and integration suites still use Python 3.11 or later. Existing `python tools/setup.py` and `python tools/moi.py` commands work through PowerShell 7.
+Use `./moi.ps1 help` to see the commands. `./moi.ps1 check` compiles the program for the host without packaging it. Pass `-Target arm64-v8a` or `-Target x86_64` to check cross-compilation. `./moi.ps1 test` runs the deterministic Scheme tests and performance comparison checks. These commands and builds run without Python. The emulator helper and integration suites still use Python 3.11 or later. Existing `python tools/setup.py` and `python tools/moi.py` commands work through PowerShell 7.
 
 Edit the two captions in `greet` in [examples/hello.ss](examples/hello.ss) and rebuild to change the text on screen. The build sets environment variables only for its child processes.
 

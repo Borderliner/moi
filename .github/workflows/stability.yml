@@ -21,10 +21,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install build dependencies and compile the host Scheme tests
+      - name: Test SDK installation and run the host Scheme tests
         run: |
-          pwsh -NoProfile -File moi.ps1 setup
-          pwsh -NoProfile -File moi.ps1 doctor
+          bash -n install.sh
+          MOI_SDK="$HOME/Lab/SDK" pwsh -NoProfile -File tests/install.ps1
           pwsh -NoProfile -File moi.ps1 test
       - name: Package the Android projects
         run: |
