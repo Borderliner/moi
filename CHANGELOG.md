@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.12.0 · Scrolling and virtualized lists
+
+- [Scroll views and lazy columns](docs/ui.md#scrolling-and-virtualized-lists) support drag, fling, elastic edges, reduced motion, wheel input and keyboard traversal. Nested viewports share clipping with hit testing and accessibility.
+- Use `ui:scroll-to` or `ui:scroll-by` with a revision to request a position once. The [10,000-row list](examples/list.ss) builds only visible rows and a two-row buffer on each side.
+- [Daybreak](examples/daybreak) now follows the finger, preserves position through the task editor and reveals saved tasks. Existing task files remain compatible.
+- The package verifier runs in PowerShell. The Python command remains available for older scripts.
+- Choose the standard mascot APK for a new installation. Continue with the matching `moi-legacy-*.apk` if you previously installed the legacy demo.
+- Android version code advances to 16.
+
 ## 0.11.1 · Windows REPL reliability
 
 - Fixed an intermittent Windows file lock that could end a [live session](docs/development.md#repl-and-inspector) during a series of REPL commands. The app waits for the command file to be available and consumes it before evaluation. The CLI retries reads of a locked reply without sending the command again.

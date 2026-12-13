@@ -91,10 +91,10 @@ Exercise each feature in an application and in focused tests. Keep Scheme in con
 
 ### 0.12.0 · Scrolling and virtualized lists
 
-- [ ] Add vertical and horizontal viewports with direct manipulation, interruptible momentum, spring overscroll and reduced motion.
-- [ ] Route wheel, trackpad, keyboard and accessibility actions. Resolve competing gestures and clip input, painting and semantics together.
-- [ ] Preserve positions across updates, expose programmatic scrolling and mount only visible rows plus a buffer for 10,000 items.
-- [ ] Replace Daybreak’s manual task paging with the framework list.
+- [x] Add vertical and horizontal viewports with direct manipulation, interruptible momentum, spring overscroll and reduced motion.
+- [x] Route wheel, trackpad, keyboard and accessibility actions. Resolve competing gestures and clip input, painting and semantics together.
+- [x] Preserve positions across updates, expose programmatic scrolling and mount only visible rows plus a buffer for 10,000 items.
+- [x] Replace Daybreak’s manual task paging with the framework list.
 
 ### 0.13.0 · Text editing
 
