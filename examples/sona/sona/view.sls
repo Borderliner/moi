@@ -1,6 +1,6 @@
 (library (sona view)
   (export view)
-  (import (chezscheme) (prefix (moi ui) ui:) (prefix (moi canvas) c:)
+  (import (chezscheme) (only (moi state) event-case) (prefix (moi ui) ui:) (prefix (moi canvas) c:)
           (prefix (moi layout) l:) (prefix (moi playback) p:) (prefix (moi motion) m:)
           (sona model) (sona menu) (sona welcome) (sona sheet) (sona art) (sona transport) (sona collection) (sona icons))
 
@@ -52,16 +52,17 @@
 
   (define (video d mid height)
     (define (side x) (if (< x mid) 'left 'right))
+    (define (adjust kind x dx dy)
+      (and (deck-full d)
+           (or (deck-drag d) (> (abs dy) (abs dx)))
+           (list 'adjust (side (- x dx)) (/ (- dy) (* .72 height)) kind)))
     (ui:gestures
       (lambda (ev)
-        (case (car ev)
-          [(tap) (list 'video-tap (side (cadr ev)))]
+        (event-case ev
+          [(tap x y) (list 'video-tap (side x))]
           [(cancel) '(cancel-drag)]
-          [(drag drag-end)
-           (let ([dx (list-ref ev 3)] [dy (list-ref ev 4)])
-             (and (deck-full d)
-                  (or (deck-drag d) (> (abs dy) (abs dx)))
-                  (list 'adjust (side (- (cadr ev) dx)) (/ (- dy) (* .72 height)) (car ev))))]
+          [(drag x y dx dy) (adjust 'drag x dx dy)]
+          [(drag-end x y dx dy) (adjust 'drag-end x dx dy)]
           [else #f]))
       (ui:paint
         (lambda (tree node)

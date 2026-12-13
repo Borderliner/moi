@@ -28,5 +28,6 @@
           (ui:stack 'root 'center 'start
             (landscape (+ top hero) top)
             (ui:inert modal (at 0 top w h board))
-            (if modal (sheets modal aw ah top bottom w)
+            (if modal (ui:inert (plan-leaving s)
+                        (sheets modal (plan-sheet s) aw ah top bottom w))
                 (ui:spacer 'no-sheet))))))))

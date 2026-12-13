@@ -237,6 +237,7 @@ try {
         $null = Wait-MoiForm 'Scroll/16/\d+\|Task 3/'
         Invoke-MoiControl 'Edit Task 3,'
         $panel = Wait-MoiForm 'Save changes/'
+        if ($panel -notmatch 'Task name/42/1048580') { throw "Editor lost autofocus during entry $panel" }
         if ($panel -match 'Scroll/16/') { throw 'Task list remained accessible behind editor' }
         Invoke-MoiControl 'Close/'
         $null = Wait-MoiForm 'Scroll/16/\d+\|Task 3/'

@@ -1,6 +1,6 @@
 (library (day sheets)
   (export sheets)
-  (import (chezscheme) (day model) (day art) (prefix (moi canvas) c:)
+  (import (chezscheme) (only (moi state) event-case) (day model) (day art) (prefix (moi canvas) c:)
           (prefix (moi ui) ui:) (prefix (moi motion) m:))
 
   (define (panel-header name w h)
@@ -145,7 +145,7 @@
           (choice 4 "Clear completed for this day" '(clear) #f #t))
         (if examples? (choice 5 "Remove examples" '(clean) #f #t) (ui:spacer 'none)))))
 
-  (define (sheets s aw ah safe-top safe-bottom w)
+  (define (sheets s open? aw ah safe-top safe-bottom w)
     (let* ([kind (plan-sheet s)] [shown? (plan-shown s)]
            [h (max 1 (- ah safe-top safe-bottom))]
            [top (if (< h 390) 48 73)]
@@ -165,11 +165,18 @@
               (lambda (tree node w h n)
                 (c:opacity (* .40 (ui:animated node 'veil))
                   (lambda () (tile 0 0 w h 0 #x1c1227)))))))
-        (ui:transition (if shown? (m:spring 3.5 .89) (m:tween .19 'ease-in))
-          (at 0 (if shown? y (+ safe-top h (min safe-bottom 56))) width height
+        ;; Mount the editor active so autofocus works on the first frame.
+        ;; Only the scrim needs a second render to animate its opacity.
+        (ui:slide open?
+          [0 y (m:spring 3.5 .89)]
+          [0 (+ safe-top h (min safe-bottom 56)) (m:tween .19 'ease-in)]
+          (ui:size width height
             (ui:stack 'panel 'center 'start
-              (ui:gestures (lambda (e) (and (eq? (car e) 'drag-end)
-                                            (> (list-ref e 4) 48) '(back)))
+              (ui:gestures
+                (lambda (event)
+                  (event-case event
+                    [(drag-end x y dx dy) (and (> dy 48) '(back))]
+                    [else #f]))
                 (layer 'paper (lambda (tree node w h n)
                   (tile 0 0 w (+ h 22) 25 (paper n)))))
               (panel-header name w top)

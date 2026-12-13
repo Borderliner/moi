@@ -66,6 +66,8 @@ The [model](sona/model.sls) manages the queue and playback modes. The [applicati
 
 The update uses [`extend-effects`](../../docs/runtime.md#composing-updates) to preserve commands from playback and file selection while scheduling dialog and keyboard timers. [`perform-when`](../../docs/async.md#conditional-work) replaces the cover request on a track switch and cancels it when no artwork is needed. Dismissing the playlist dialog cancels any pending import.
 
+The [sheet and popup transitions](sona/sheet.sls) use [`ui:slide`](../../docs/motion.md#sliding-a-panel). Gesture handlers use `event-case` for named coordinates and deltas. The player chooses which side controls volume and how far a double tap seeks.
+
 The [view](sona/view.sls) sizes the player from the safe area. The [icons](assets/icons) are antialiased SVG masks tinted at draw time. The [transport](sona/transport.sls) draws frosted glass over the cover backdrop and gives the title its own clipping region. Only overflowing titles request [animation frames](../../docs/motion.md#continuous-motion-in-a-custom-painter). Reduced motion replaces scrolling with an ellipsis. With transparency disabled the controls use a solid surface.
 
 The Windows accessibility test builds a separate project with four original instrumentals and two animated clips. Artist names are fictional. The test waveforms are sampled from the tracks. The first two covers use generated illustrations. The other artwork uses procedural graphics and frames from the clips. [Outfit](assets/fonts/outfit-OFL.txt) is bundled under the SIL Open Font License.

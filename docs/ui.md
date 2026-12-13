@@ -132,6 +132,17 @@ In headless tests use `(select start end)`, `(place index)`, `(place index shift
 
 Wrap an element in `(ui:gestures handler element)` to receive gesture data. Return an application event or `#f`. A movement of more than eight logical units starts a drag. The original element keeps capture outside its bounds. The handler receives `(drag x y dx dy)` and `(drag-end x y dx dy)` with total displacement. A release after at least half a second produces `(long-press x y)`. A short tap on a custom canvas produces `(tap x y)`. Buttons and checkboxes use their regular activation message for taps. Native cancellation sends `(cancel)`. Removing a captured element drops the capture.
 
+Use [`moi:event-case`](runtime.md#matching-messages) to name the coordinates. For example, [Daybreak](../examples/daybreak/day/sheets.sls) dismisses its sheet on a downward drag. The app chooses the threshold. [Sona](../examples/sona/sona/view.sls) uses `(- x dx)` to keep a drag on its starting side even when it crosses the middle.
+
+```scheme
+(ui:gestures
+  (lambda (event)
+    (moi:event-case event
+      [(drag-end x y dx dy) (and (> dy 48) '(back))]
+      [else #f]))
+  surface)
+```
+
 In tests, `(ui:input! tree event)` returns a message or `#f`. Pass `(down x y time)`, `(move x y time)`, `(up x y time)` with seconds, `(hover x y)`, `(cancel)`, `(key tab)`, `(key backtab)`, `(text "…")`, `(compose "…")`, `(focus id)` or `(activate id)`. Inspect `focused`, `hovered`, `pressed`, `composition` and `cursor` on the same tree. Reconcile again after applying a message to the model.
 
 ## Running a view
