@@ -1,7 +1,7 @@
 (library (day model)
   (export today civil day-key month-label month-start move-month day-label date-label
           clock-label parse-clock trim labels task id title due minutes tag starred? done? example?
-          make-state get change reduce visible-tasks all-tasks page-size page-offset
+          make-state get change reduce visible-tasks listed-tasks all-tasks page-size page-offset
           empty-task update-task editing? encode decode)
   (import (chezscheme))
 
@@ -81,6 +81,9 @@
   (define (editing? s) (and (get s 'draft) (< (id (get s 'draft)) (get s 'next))))
   (define (all-tasks s)
     (filter (lambda (t) (= (due t) (get s 'day))) (get s 'tasks)))
+  (define (listed-tasks s)
+    (let ([items (all-tasks s)])
+      (if (get s 'stars) (filter starred? items) items)))
   (define (visible-tasks s)
     (define (weight t)
       (+ (if (done? t) 10000 0)
@@ -89,11 +92,9 @@
            [(star) (if (starred? t) 0 1)]
            [else 0])))
     (list-sort (lambda (a b) (< (weight a) (weight b)))
-      (filter (lambda (t)
-                (and (or (not (get s 'stars)) (starred? t))
-                     (case (get s 'filter)
-                       [(open) (not (done? t))] [(done) (done? t)] [else #t])))
-              (all-tasks s))))
+      (let ([items (listed-tasks s)])
+        (case (get s 'filter)
+          [(open) (remp done? items)] [(done) (filter done? items)] [else items]))))
   (define (page-size h) (max 1 (exact (floor (/ h 56)))))
   (define (page-offset s n count) (min (get s 'offset) (max 0 (- count n))))
   (define (dismiss s)

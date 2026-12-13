@@ -110,7 +110,7 @@
           (place (- w 54) 54 (favorite t))))))
 
   (define (empty-state s)
-    (let ([str (cond [(get s 'stars) "No starred tasks"]
+    (let ([str (cond [(and (get s 'stars) (null? (listed-tasks s))) "No starred tasks"]
                      [(eq? 'done (get s 'filter)) "Nothing completed yet"]
                      [(eq? 'open (get s 'filter)) "All caught up"]
                      [else "A fresh start"])])
@@ -175,7 +175,11 @@
         (ui:stack 'agenda 'start 'start
           (heading s hero total done)
           (theme-switch s w)
-          (at 0 hero w bar (tabs s w bar total done))
+          (at 0 hero w bar
+            (if (get s 'stars)
+                (let ([listed (listed-tasks s)])
+                  (tabs s w bar (length listed) (length (filter done? listed))))
+                (tabs s w bar total done)))
           (at 0 (+ hero bar) w space
             (if (null? items) (empty-state s) (apply ui:stack 'tasks 'start 'start rows)))
           (at 0 (- h foot) w foot (footer s w foot (positive? last) pos last scroll)))

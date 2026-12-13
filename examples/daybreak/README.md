@@ -24,7 +24,7 @@ editbin.exe /SUBSYSTEM:WINDOWS Daybreak.exe
 
 - Choose **Add task**, enter a name, and optionally set the date, category, star and time. Times use a 24-hour input such as `17:30`. They are for scheduling and sorting only. The app sends no notifications.
 - Press Enter to save. Tap the task title to edit or delete it. Escape, Back or a tap outside the sheet dismisses it. Delete and bulk removal offer **Undo** for five seconds.
-- Tap a circle to complete a task. Completed entries move below open ones. Tap a star to prioritize. The sliders offer sort order, a starred filter and bulk actions.
+- Tap a circle to complete a task. Completed entries move below open ones. Tap a star to prioritize. The sliders offer sort order, a starred filter and bulk actions. With **Only show starred** enabled, the tabs count starred tasks and the header still tracks the whole day.
 - Scroll with a swipe, the mouse wheel or the arrow buttons. The calendar marks dates with tasks. **Jump to today** returns to the current date.
 
 With a mouse or touchscreen, feedback follows the painted control while the surrounding space stays tappable. Hold a category in the editor to check that only its pill changes color. Use Tab or Shift+Tab to check the keyboard focus tint.
