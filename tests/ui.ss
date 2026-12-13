@@ -363,3 +363,21 @@
 (mount-slide #t)
 (assert (and (= 20 (slide-x)) (not (u:animating? tree))))
 (display "PASS slide hygiene, two-axis reversal, keyboard exclusion and reduced motion\n")
+
+(define (title-frame now reduced? key width expected)
+  (assert
+    (eq? (and expected #t)
+         (paint-frame now reduced?
+           (lambda ()
+             (let ([x (u:marquee key width)])
+               (assert (if expected (= x expected) (not x)))))))))
+(title-frame 50 #f 'a 86 0)
+(title-frame 54 #f 'a 86 86)
+(title-frame 55 #f 'b 86 0)
+(title-frame 59 #f 'b 43 0)
+(title-frame 60 #t 'b 43 #f)
+(title-frame 61 #f 'b 43 0)
+(title-frame 62 #f 'b 0 #f)
+(title-frame 63 #f 'b -1 #f)
+(title-frame 64 #f 'b 43 0)
+(display "PASS marquee requests frames only for overflow and respects reduction and resizing\n")

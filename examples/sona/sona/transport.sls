@@ -24,11 +24,10 @@
   (define (paint-title node item x y width size)
     (let* ([name (title item)] [parts (title-parts name size)]
            [overflow (- (apply + (map (lambda (p) (l:width (cdr p))) parts)) width)]
-           [time (and (positive? overflow)
-                      (ui:animation-time (list 'title (source item) name width)))])
-      (if (not time)
+           [offset (ui:marquee (list 'title (source item) name width) overflow)])
+      (if (not offset)
           (label x y (if (positive? overflow) (fit name size strong width) name) size strong white)
-          (let* ([b (ui:node-bounds node)] [offset (title-offset overflow time)]
+          (let* ([b (ui:node-bounds node)]
                  [left (round (+ x (l:x b)))] [right (+ left (floor width))]
                  [fade-left (min 14 (* 2 (floor (max 0 offset))))]
                  [fade-right (min 14 (* 2 (floor (max 0 (- overflow offset)))))])

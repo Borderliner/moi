@@ -85,3 +85,19 @@ Use [a modal control](controls.md) when you need a scrim and Back handling. A cu
 Inside a `ui:paint` callback, `(ui:animation-time key)` requests another frame and returns elapsed seconds. The first call returns zero. The same key shares a clock across callbacks in that view. Time excludes app suspension. With reduced motion enabled the call returns `#f` and requests no frames.
 
 Use a stable key such as `(list 'title track-id)`. Call it only while the animation is visible and needed. For example, measure a title first and request time only if it overflows its available width. A frame without a request drops that key, so showing the title again starts at the beginning. This keeps redraws independent of model changes and playback speed.
+
+### Scrolling a title
+
+Call `ui:marquee` inside a painter. Supply a stable identity and the amount by which the text exceeds the available width. The result is a nonnegative offset to subtract from the text position, or `#f` if the text fits or motion is reduced. Zero is a valid offset in Scheme. Clip the text to its available region and choose how to render the static fallback.
+
+```scheme
+(let* ([overflow (- text-width available)]
+       [dx (ui:marquee (list 'title id name) overflow)])
+  (if dx
+      (draw-clipped-title (- x dx) name)
+      (draw-fitted-title x name)))
+```
+
+The title holds at each end for 1.45 seconds and travels at up to 43 logical units per second. `(ui:marquee key overflow speed hold)` sets a positive speed and nonnegative pause in seconds. A new key, distance or timing restarts the motion. Fitting or reduced titles request no frames. Use `(m:marquee-offset overflow seconds)` or `(m:marquee-offset overflow seconds speed hold)` from `(moi motion)` to sample the same trajectory without a UI clock. Nonpositive distances sample as zero.
+
+[Sona’s title painter](../examples/sona/sona/transport.sls) handles the font, clipping, edge fades and ellipsis locally.

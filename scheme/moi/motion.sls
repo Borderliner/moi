@@ -1,5 +1,5 @@
 (library (moi motion)
-  (export spring tween curve? at retarget advance finish moving? value target velocity)
+  (export spring tween curve? at retarget advance finish moving? value target velocity marquee-offset)
   (import (chezscheme))
 
   (define-record-type curve (fields kind rate damping))
@@ -14,6 +14,29 @@
     (unless (and (real? x) (finite? (inexact x)))
       (error who "expected a finite real number" x))
     (inexact x))
+
+  ;; Ease into a constant reading speed, then rest at each end. A short
+  ;; label still takes at least 1.2 seconds to cross its overflow.
+  (define marquee-offset
+    (case-lambda
+      [(overflow seconds) (marquee-offset overflow seconds 43 1.45)]
+      [(overflow seconds speed hold)
+       (let ([width (number 'marquee-offset overflow)] [time (number 'marquee-offset seconds)]
+             [rate (number 'marquee-offset speed)] [pause (number 'marquee-offset hold)])
+         (unless (and (>= time 0) (> rate 0) (>= pause 0))
+           (error 'marquee-offset "expected nonnegative times and positive speed"))
+         (if (<= width 0) 0
+             (let* ([ramp .35] [travel (max 1.2 (+ ramp (/ width rate)))]
+                    [half (+ pause travel)] [cycle (* 2 half)]
+                    [phase (- time (* cycle (floor (/ time cycle))))]
+                    [return? (>= phase half)]
+                    [t (max 0 (- phase (if return? half 0) pause))]
+                    [remaining (- travel t)] [span (- travel ramp)]
+                    [distance (cond [(< t ramp) (/ (* t t) (* 2 ramp))]
+                                    [(< remaining ramp) (- span (/ (* remaining remaining) (* 2 ramp)))]
+                                    [else (- t (* .5 ramp))])]
+                    [x (* width (min 1 (max 0 (/ distance span))))])
+               (if return? (- width x) x))))]))
 
   (define spring
     (case-lambda

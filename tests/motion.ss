@@ -69,3 +69,18 @@
     '(.3 .78 .999999 1.0 1.000001 2.0 9.0))) '(.5 1.5 3.0 6.2))
 (assert (> checks 400))
 (printf "PASS ~a spring velocities and reversals\n" checks)
+
+(assert (zero? (m:marquee-offset -1 50)))
+(assert (zero? (m:marquee-offset 86 1.4)))
+(assert (< 0 (m:marquee-offset 86 2.3) (m:marquee-offset 86 3.1) 86))
+(assert (= 86 (m:marquee-offset 86 4.3)))
+(assert (< 0 (m:marquee-offset 86 7) (m:marquee-offset 86 6) 86))
+(assert (= 0 (m:marquee-offset 86 8)))
+(assert (near 50 (m:marquee-offset 100 1.175 50 0)))
+(do ([i 0 (+ i 1)]) ((= i 1000))
+  (assert (<= 0 (m:marquee-offset .1 (* i .031)) .1)))
+(for-each
+  (lambda (args)
+    (assert (guard (e [else #t]) (apply m:marquee-offset args) #f)))
+  '((10 -1) (10 1 0 1) (10 2 4 -1) (+nan.0 0) (3 +inf.0)))
+(display "PASS marquee rests, reverse motion, short distances, custom rate and validation\n")

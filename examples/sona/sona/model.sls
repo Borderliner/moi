@@ -2,7 +2,7 @@
   (export sleeve-layout deck-audio-list deck-audio deck-sub-list deck-sub deck-results deck-language
           deck-configured deck-request deck-attached
           deck-light deck-chrome deck-hud deck-tap deck-drag adjust-video seek-offset double-tap?
-          deck-picker deck-panel deck-outgoing deck-message local-music song source title artist art movie? length-of bundled? timecode title-offset
+          deck-picker deck-panel deck-outgoing deck-message local-music song source title artist art movie? length-of bundled? timecode
           collection current liked? playing? sequence-step adjacent cycle-loop
           add-sources apply-names apply-covers apply-sleeve deck-sleeve toggle-like show-item learn-format next-speed
           make-deck deck-update deck-items deck-id deck-likes deck-filter deck-shuffle
@@ -51,21 +51,6 @@
     (let* ([n (max 0 (exact (floor seconds)))] [m (div n 60)] [s (two (mod n 60))])
       (if (< m 60) (format "~a:~a" m s)
           (format "~a:~a:~a" (div m 60) (two (mod m 60)) s))))
-  ;; Cruise at a steady reading speed, easing into a rest at either end.
-  (define (title-offset overflow seconds)
-    (if (<= overflow 0) 0
-        (let* ([hold 1.45] [travel (max 1.2 (+ .35 (/ overflow 43.0)))]
-               [half (+ hold travel)] [cycle (* 2 half)]
-               [phase (- seconds (* cycle (floor (/ seconds cycle))))]
-               [return? (>= phase half)]
-               [t (max 0 (- phase (if return? half 0) hold))]
-               [ramp .35] [remaining (- travel t)]
-               [span (- travel ramp)]
-               [distance (cond [(< t ramp) (/ (* t t) (* 2 ramp))]
-                               [(< remaining ramp) (- span (/ (* remaining remaining) (* 2 ramp)))]
-                               [else (- t (* .5 ramp))])]
-               [x (* overflow (/ distance span))])
-          (if return? (- overflow x) x))))
   (define (current d)
     (find (lambda (item) (equal? (source item) (deck-id d))) (deck-items d)))
   (define (liked? d item) (and (member (source item) (deck-likes d)) #t))

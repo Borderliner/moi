@@ -14,7 +14,7 @@
           make-tree reconcile! nodes semantics focused hovered pressed composition cursor
           node-id node-key node-role node-name node-value node-bounds
           node-enabled? node-selected? node-painter node-children
-          transition enter-from slide shared offset animate animated animation-time make-frame-painter advance! animating? reduced-motion? set-reduced-motion!
+          transition enter-from slide shared offset animate animated animation-time marquee make-frame-painter advance! animating? reduced-motion? set-reduced-motion!
           autofocus on-submit on-back on-wheel back-message input!)
   (import (chezscheme) (prefix (moi private trace) trace:) (prefix (moi private reactive) r:) (prefix (moi private editor) e:) (prefix (moi text) txt:)
           (prefix (moi layout) l:) (prefix (moi motion) m:)
@@ -538,6 +538,15 @@
     (let ([sample (paint-time)])
       (unless sample (error 'animation-time "expected a UI paint callback"))
       (sample key)))
+  (define marquee
+    (case-lambda
+      [(key overflow) (marquee key overflow 43 1.45)]
+      [(key overflow speed hold)
+       (unless (and (real? overflow) (finite? overflow))
+         (error 'marquee "expected a finite overflow" overflow))
+       (and (positive? overflow)
+            (let ([time (animation-time (list 'marquee key overflow speed hold))])
+              (and time (m:marquee-offset overflow time speed hold))))]))
   (define (make-frame-painter)
     (let ([previous '()])
       (lambda (now reduced? paint)
