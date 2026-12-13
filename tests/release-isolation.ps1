@@ -37,15 +37,15 @@ foreach ($target in 'windows','x86_64','arm64-v8a') {
         $entry = $zip.GetEntry($native)
         [IO.Compression.ZipFileExtensions]::ExtractToFile($entry,"$dir/runtime")
         $symbols = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes("$dir/runtime"))
-        foreach ($marker in 'moi_camera_test_frame','moi_test_attach','moi_profile','moi_db_open') {
+        foreach ($marker in 'moi_camera_test_frame','moi_test_attach','moi_profile','moi_db_open','moi_net_create') {
             if ($symbols.Contains($marker)) { throw "Unexpected test fixture or SQLite engine in the mascot demo ($marker)" }
         }
         if ($target -ne 'windows') {
             $aapt = "$sdk/android/build-tools/35.0.0/aapt2"
             if ($IsWindows) { $aapt += '.exe' }
             $permissions = & $aapt dump permissions "$release/$file"
-            if ($LASTEXITCODE -or $permissions -match 'android.permission.CAMERA') {
-                throw "Unexpected camera permission in $file"
+            if ($LASTEXITCODE -or $permissions -match 'android.permission.(CAMERA|INTERNET)') {
+                throw "Unexpected camera or network permission in $file"
             }
         }
         $boots = @($zip.Entries | Where-Object FullName -Match '\.boot$')

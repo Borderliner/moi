@@ -30,6 +30,7 @@
   (call-with-output-file (output "modules.txt")
     (lambda (p)
       (when (member '(moi camera) (library-list)) (display "camera\n" p))
+      (when (member '(moi private network) (library-list)) (display "network\n" p))
       (when (member '(moi database) (library-list)) (display "database\n" p)))
     'replace)
   (let ([external (compile-whole-program (output "main.wpo") (caddr args))])

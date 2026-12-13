@@ -53,11 +53,13 @@ function Build-MoiUpdate($file) {
     $null = [IO.Directory]::CreateDirectory($temp)
     try {
         Invoke-MoiTool $scheme --script tools/live/compile.ss $patch "$session/core" $source $temp "$temp/project.so" | Out-Host
-        if (!$desktop -and [IO.File]::Exists("$temp/camera")) {
-            if ($file -eq 'initial.so') {
-                [IO.File]::AppendAllText("$stage/modules.txt","camera`n")
-            } elseif ((Get-Content "$work/modules.txt") -notcontains 'camera') {
-                throw 'Rerun moi dev to include the new camera permission.'
+        foreach ($module in 'camera','network') {
+            if (!$desktop -and [IO.File]::Exists("$temp/$module")) {
+                if ($file -eq 'initial.so') {
+                    [IO.File]::AppendAllText("$stage/modules.txt","$module`n")
+                } elseif ((Get-Content "$work/modules.txt") -notcontains $module) {
+                    throw "Rerun moi dev to include the new $module permission."
+                }
             }
         }
         [IO.File]::Move("$temp/project.so", "$session/$file", $true)
@@ -70,7 +72,7 @@ function Build-MoiUpdate($file) {
 
 function Initialize-MoiLive($stage) {
     # A running development session can import the database library at any time.
-    [IO.File]::WriteAllText("$stage/modules.txt", "database`n")
+    [IO.File]::WriteAllText("$stage/modules.txt", $(if ($desktop) { "database`nnetwork`n" } else { "database`n" }))
     $cache = Join-Path $session 'core'
     $null = [IO.Directory]::CreateDirectory($cache)
     Invoke-MoiTool $scheme --script tools/live/compile.ss $patch $cache host $stage "$assets/app.boot" "$boot/scheme.boot"

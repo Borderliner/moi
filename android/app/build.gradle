@@ -36,6 +36,7 @@ android {
                 arguments "-DCHEZ_ROOT=${sdkRoot.absolutePath.replace('\\', '/')}/csv10.4.1"
                 arguments "-DMOI_SERVICE_PROBE=${serviceProbe ? 'ON' : 'OFF'}"
                 arguments "-DMOI_CAMERA=${live || modules.contains('camera') ? 'ON' : 'OFF'}"
+                arguments "-DMOI_NETWORK=${modules.contains('network') ? 'ON' : 'OFF'}"
                 arguments "-DMOI_DATABASE=${modules.contains('database') ? 'ON' : 'OFF'}"
                 arguments "-DMOI_RENDERER=${providers.gradleProperty('moiRenderer').getOrElse(metadata?.renderer ?: 'default')}"
                 arguments "-DMOI_RENDER_BENCHMARK=${providers.gradleProperty('moiBenchmark').getOrElse('OFF')}"
@@ -64,6 +65,11 @@ android {
         sourceSets.main.assets.srcDir assetsDir
     }
     if (metadata?.linkScheme) sourceSets.main.manifest.srcFile new File(resourcesDir, 'AndroidManifest.xml')
+    if (modules.contains('network')) {
+        sourceSets.main.manifest.srcFile new File(outputDir, 'network-manifest.xml')
+        sourceSets.main.java.srcDir 'src/network/java'
+        sourceSets.main.res.srcDir 'src/network/res'
+    }
     if (metadata?.customIcon) sourceSets.main.res.srcDir new File(resourcesDir, 'res')
     externalNativeBuild {
         cmake {
@@ -93,5 +99,6 @@ tasks.register('verifySchemeAssets') {
 preBuild.dependsOn verifySchemeAssets
 
 dependencies {
+    if (modules.contains('network')) implementation 'com.squareup.okhttp3:okhttp:5.3.2'
     implementation files(new File(sdkRoot, 'SDL3-3.4.22/android/SDL3-3.4.22.aar'))
 }

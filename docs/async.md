@@ -71,3 +71,38 @@ A timeout or cancellation suppresses a late result. It cannot undo a write that 
 Objects keep their member order. Use `json:object?` to test for one, `json:members` to get a list of key/value pairs and `(json:ref obj key [default])` for lookup. A missing key defaults to `#f`. Choose a distinct default when a value can be false. Arrays are vectors. JSON null is `json:null-value`. Integers without a decimal point or exponent stay exact. Other numbers use finite floating point.
 
 The codec rejects duplicate object keys, invalid escapes, unpaired surrogates, nonfinite numbers, numbers longer than 1,024 characters and values deeper than 128 levels. Parsing accepts one complete value and raises a condition on malformed input.
+
+## HTTP and HTTPS
+
+Return a `request` effect from your update procedure. Each request runs on a worker. For example, this loads an object from a local server, keeps the previous model on failure and stores the title on success.
+
+```scheme
+(import (chezscheme) (prefix (moi) moi:) (prefix (moi http) http:)
+        (prefix (moi json) json:))
+
+(define (update model event)
+  (case (car event)
+    [(start)
+     (moi:with-effects model
+       (http:request 'note "GET" "http://127.0.0.1:8080/note"
+         '(("Accept" . "application/json")) #f 5 65536))]
+    [(worker)
+     (if (and (eq? (cadr event) 'note) (eq? (caddr event) 'done))
+         (let ([r (cadddr event)])
+           (if (= (http:status r) 200)
+               (guard (e [else model])
+                 (json:ref (json:parse (http:text r)) "title" model))
+               model))
+         model)]
+    [else model]))
+```
+
+`(http:request key method url [headers [body [seconds [limit]]]])` accepts `"GET"`, `"HEAD"`, `"POST"`, `"PUT"`, `"PATCH"` or `"DELETE"`. Pass an association list of ASCII header pairs and a string, bytevector or `#f` for the body. GET and HEAD take no body. The default timeout is 15 seconds and the default response limit is 4 MiB. Choose a timeout from 0.001 to 300 seconds and a positive byte limit up to 64 MiB. Uploads are limited to 64 MiB.
+
+An HTTP response, including a redirect or 404, arrives as `done`. Use `http:response?`, `http:status`, `http:headers`, `(http:header response name)`, `http:body` for a bytevector or `http:text` for UTF-8. Header lookup is case insensitive and returns the first value or `#f`. A transport error raises a condition on the worker. Handle both `failed` and `timeout`. Cancellation stops delivery. In-flight native I/O may continue until its timeout.
+
+Use `http:fetch` with the same arguments after the key inside an existing worker to compose multiple requests or parse a large response off the UI thread. It blocks the calling thread. Check `cancelled?` between operations.
+
+Use HTTPS with percent-encoded URLs. Credentials in the URL and fragments are rejected. Only `127.0.0.1` and `localhost` accept cleartext. On Android these refer to the device itself. The client uses platform trust checks, leaves redirects to the caller and does not persist cookies. Avoid passing credentials to a redirect target without checking its origin.
+
+Scheme validates requests, schedules work and decodes JSON. The HTTP transport uses WinHTTP on Windows and OkHttp 5.3.2 on Android. Importing the transport adds the Android Internet permission and resolves the client through Gradle on the first build. Restart `moi dev` after adding the first network import to an Android app. Using `(moi json)` alone adds no network dependency.

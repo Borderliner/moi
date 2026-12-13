@@ -23,6 +23,7 @@ The [Stability workflow](../.github/workflows/stability.yml) runs the Windows pa
 | `pwsh -File tests/projects.ps1` | Generate a project in a path with spaces. Verify overwrite protection, app metadata and assets on Windows and Android. |
 | `pwsh -File tests/canvas.ps1` | Check clipping, paths, gradients, PNGs, multilingual labels and a local Arial font. |
 | `pwsh -File tests/themes.ps1` | Check three palettes, nested themes and opaque fallbacks. |
+| `pwsh -File tests/network.ps1` | Run the HTTP client against a loopback server, including JSON, binary data, timeouts, redirects, size limits and an untrusted TLS certificate. Add `-Target x86_64 -Serial emulator-5582` or `-Target arm64-v8a -Serial emulator-5582` for Android. The test removes its ADB reverse mapping on exit. |
 | `pwsh -File tests/animation.ps1` | Check animated geometry, painting, view rebuilds and reduced motion. |
 | `pwsh -File tests/access.ps1` | Exercise keyboard input, focus, state and activation through the Windows accessibility bridge. When the test window cannot take foreground focus, use `-Background` to feed the same keys to SDL from a test-only build. Add `-Scroll` to page through 10,000 rows and activate the last item. Use `-Daybreak` to check scrolling, editing and filtering with a temporary 96-task file. Use `-Folio` to launch a note by URI and verify a background SQLite save. |
 | `pwsh -File tests/renderers.ps1 -RequireGPU` | Check GPU image filters, simulated device loss and fallback. Omit `-RequireGPU` when testing on a host without a supported driver. |

@@ -283,11 +283,17 @@ static int moi_replace_file(const char *from, const char *to) {
     return SDL_RenamePath(from, to) ? 1 : 0;
 }
 
+#ifdef MOI_NETWORK
+void moi_network_register(void);
+#endif
 #ifdef MOI_DATABASE
 void moi_database_register(void);
 #endif
 
 static void register_api(void) {
+#ifdef MOI_NETWORK
+    moi_network_register();
+#endif
 #ifdef MOI_DATABASE
     moi_database_register();
 #endif

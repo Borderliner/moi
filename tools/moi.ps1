@@ -152,6 +152,14 @@ function Build-MoiScheme {
         if ((Get-Content "$work/modules.txt") -contains 'database') {
             $licenses = @($licenses) + 'SQLite 3.55.0 is in the public domain. https://sqlite.org/copyright.html'
         }
+        if ($buildTarget -ne 'windows' -and (Get-Content "$work/modules.txt") -contains 'network') {
+            $licenses = @($licenses) + @(
+                'OkHttp and Okio, Square, Inc. https://square.github.io/okhttp/',
+                'Kotlin standard library, JetBrains. https://kotlinlang.org/',
+                'AndroidX, The Android Open Source Project. https://developer.android.com/jetpack/androidx',
+                'Apache License 2.0. See META-INF/androidx/annotation/annotation/LICENSE.txt in this APK.'
+            )
+        }
         [IO.File]::WriteAllText("$assets/NOTICES.txt", ($licenses -join "`n`n"))
     } finally {
         $actual = (Resolve-Path -LiteralPath $stage).Path
@@ -200,11 +208,12 @@ function Build-MoiWindows {
     Initialize-MoiVisualStudio
     $native = "$work/native"
     $serviceProbe = if ($env:MOI_SERVICE_PROBE -eq '1') { 'ON' } else { 'OFF' }
+    $network = if ((Get-Content "$work/modules.txt") -contains 'network') { 'ON' } else { 'OFF' }
     $database = if ((Get-Content "$work/modules.txt") -contains 'database') { 'ON' } else { 'OFF' }
     Write-MoiWindowsResources $config "$work/resources"
     Invoke-MoiTool "$cmake/cmake.exe" -S "$root/native" -B $native -G Ninja '-DCMAKE_BUILD_TYPE=Release' `
         "-DCHEZ_ROOT=$($chez.Replace('\','/'))" "-DSDL3_DIR=$($sdl.Replace('\','/'))/cmake" "-DMOI_RENDERER=$Renderer" `
-        "-DMOI_RENDER_BENCHMARK=$benchmark" "-DMOI_DATABASE=$database" "-DMOI_SERVICE_PROBE=$serviceProbe"
+        "-DMOI_RENDER_BENCHMARK=$benchmark" "-DMOI_DATABASE=$database" "-DMOI_NETWORK=$network" "-DMOI_SERVICE_PROBE=$serviceProbe"
     Invoke-MoiTool "$cmake/cmake.exe" --build $native
     $files = 'app.boot','petite.boot','NOTICES.txt'
     foreach ($file in $files) { [IO.File]::Copy("$assets/$file", "$native/$file", $true) }
@@ -231,6 +240,16 @@ function Build-MoiAndroid {
     if ($project) {
         Write-MoiAndroidResources $config "$work/resources"
         $options += '-PmoiProject=true'
+    }
+    if ((Get-Content "$work/modules.txt") -contains 'network') {
+        $manifest = if ($project -and $config.linkScheme) { "$work/resources/AndroidManifest.xml" }
+                    else { "$root/android/app/src/main/AndroidManifest.xml" }
+        $entry = @'
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application android:networkSecurityConfig="@xml/moi_network"
+'@
+        [IO.File]::WriteAllText("$work/network-manifest.xml",
+            [IO.File]::ReadAllText($manifest).Replace('    <application ', "$entry "))
     }
     Invoke-MoiTool $gradle -p "$root/android" @options :app:assembleDebug --console=plain
     $apk = "$root/android/app/build/outputs/apk/debug/app-debug.apk"

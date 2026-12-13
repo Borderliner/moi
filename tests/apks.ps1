@@ -54,7 +54,7 @@ foreach ($abi in 'arm64-v8a','x86_64') {
     if ($LASTEXITCODE) { throw "Incorrect ZIP alignment on $apk" }
     $metadata = & "$tools/aapt2" dump permissions $apk
     if ($LASTEXITCODE -or $metadata -cnotcontains 'package: org.moi.scheme' -or
-        $metadata -match 'ACTIVITY_RECOGNITION|android.permission.CAMERA') {
+        $metadata -match 'ACTIVITY_RECOGNITION|android.permission.(CAMERA|INTERNET)') {
         throw "Unexpected demo package or permissions in $apk"
     }
     $bundle = [IO.Compression.ZipFile]::OpenRead($apk)
