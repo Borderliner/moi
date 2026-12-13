@@ -110,9 +110,9 @@ Exercise each feature in an application and in focused tests. Keep Scheme in con
 
 ### 0.15.0 · Asynchronous work and networking
 
-- [ ] Deliver worker results as effects on the SDL thread with cancellation, deadlines and progress.
-- [ ] Support HTTP, HTTPS, JSON and WebSockets with repeatable local integration tests.
-- [ ] Keep database operations off the frame path with an asynchronous API.
+- [x] Deliver worker results as effects on the SDL thread with cancellation, deadlines and progress.
+- [x] Support HTTP, HTTPS, JSON and WebSockets with repeatable local integration tests.
+- [x] Keep database operations off the frame path with an asynchronous API.
 
 ### 0.16.0 · Fine-grained reactivity
 

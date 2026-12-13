@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.15.0 · Asynchronous work and networking
+
+- [Asynchronous effects](docs/async.md) run work on Chez threads with cancellation, deadlines, progress and ordered queues. Application events still arrive on the SDL thread.
+- [HTTP and WebSockets](docs/async.md#http-and-https) use WinHTTP on Windows and OkHttp on Android. Importing the transport adds the Android Internet permission. Plain connections are restricted to loopback. The Scheme JSON library works independently.
+- [Folio](examples/folio) now loads notes, checkpoints drafts and saves changes on SQLite workers. Each connection belongs to its worker.
+- Narrow code page changes in the Android Chez kernel during thread teardown. The regression test keeps three peers and the owner running as workers exit.
+- Choose the standard mascot APK for a new installation. Continue with the matching `moi-legacy-*.apk` if you previously installed the legacy demo.
+- Android version code advances to 19.
+
 ## 0.14.0 · Navigation
 
 - [Navigation](docs/navigation.md) gives each tab its own screen stack. Preserve drafts and filters with visit state, validate a saved snapshot on restore and route Back or an interactive edge swipe through the model.
