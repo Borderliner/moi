@@ -1,6 +1,7 @@
 (library (moi canvas)
   (export responsive! viewport safe-area display-scale backend accelerated? texture-limit
           with translate rotate scale opacity clip composite
+          backdrop backdrop-blur glass shadow
           rectangle rounded-rect linear-gradient radial-gradient sweep-gradient fill-path
           asset-bytes image image-size image-region fitted-image masked-image shader-image image-effect svg animation-info animated-image camera-preview
           label measure-text)
@@ -179,6 +180,52 @@
   (define (image path box)
     (check 'image (draw-image (pack-state) (asset-name path)
                               (pack (list (l:x box) (l:y box) (l:width box) (l:height box))))))
+  (define start-layer (foreign-procedure "moi_backdrop_begin" (int) int))
+  (define end-layer (foreign-procedure "moi_backdrop_end" () int))
+  (define panel (foreign-procedure "moi_panel" (u8* u8* int) int))
+  (define capturing? (make-parameter #f))
+  (define (backdrop color thunk)
+    (when (capturing?) (error 'backdrop "cannot nest backdrop captures"))
+    (unless (procedure? thunk) (error 'backdrop "expected a drawing procedure"))
+    (let ([result 0])
+      (parameterize ([capturing? #t])
+        (dynamic-wind
+          (lambda ()
+            (set! result (start-layer (rgb color)))
+            (check 'backdrop result))
+          thunk
+          (lambda () (check 'backdrop (end-layer)))))
+      (if (= result 2) 'gpu 'fallback)))
+  (define (draw-panel who b corner blur color)
+    (unless (and (>= corner 0) (< 0 (abs blur) 1000001))
+      (error who "expected a nonnegative corner radius and a positive blur"))
+    (let ([v (panel (pack-state)
+                    (pack (list (l:x b) (l:y b) (l:width b) (l:height b) corner blur))
+                    (rgb color))])
+      (check who v)
+      (if (= v 2) 'gpu 'fallback)))
+  (define (backdrop-blur b corner blur)
+    (unless (> blur 0) (error 'backdrop-blur "expected a positive blur"))
+    (draw-panel 'backdrop-blur b corner blur #xffffff))
+  (define (glass b corner blur color amount)
+    (unless (<= 0 amount 1) (error 'glass "expected opacity from 0 to 1"))
+    (rgb color)
+    (let ([result (backdrop-blur b corner blur)])
+      (opacity (if (eq? result 'gpu) amount 1)
+        (lambda () (rounded-rect b corner color)))
+      result))
+  (define (shadow b corner blur color)
+    (unless (> blur 0) (error 'shadow "expected a positive blur"))
+    (let ([result (draw-panel 'shadow b corner (- blur) color)])
+      (when (eq? result 'fallback)
+        (for-each
+          (lambda (k weight)
+            (let* ([pad (* blur k)]
+                   [box (l:bounds (- (l:x b) pad) (- (l:y b) pad)
+                                  (+ (l:width b) (* pad 2)) (+ (l:height b) (* pad 2)))])
+              (opacity weight (lambda () (rounded-rect box (+ corner pad) color)))))
+          '(.8 .55 .3 0) '(.06 .12 .18 .27)))
+      result))
   (define draw-shader
     (foreign-procedure "moi_shader_image" (u8* string u8* string u8*) int))
   (define (shader-image path box shader uniforms)

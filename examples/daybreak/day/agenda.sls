@@ -145,9 +145,8 @@
                        [scale (if (eq? node (ui:pressed tree)) .975 1)])
                   (c:translate (* mid (- 1 scale)) 0 (lambda ()
                     (c:scale scale 1 (lambda ()
-                      (do ([j 1 (+ j 1)]) ((> j 5))
-                        (c:opacity .035 (lambda ()
-                          (tile (- 7 j) (+ 10 j) (+ (- w 14) (* j 2)) 48 24 #x3a1c42))))
+                      (c:opacity .21 (lambda ()
+                        (c:shadow (l:bounds 7 11 (- w 14) 48) 24 7 #x3a1c42)))
                       (tile 2 5 (- w 4) 50 25 (feedback tree node (action n) fg))
                       (cond [undo
                              (text 20 y (plan-notice s) 13 medium fg)

@@ -113,11 +113,15 @@
                         [else (if (node-multiline? n) 4 0)])))
           (keyboard 0.0 0.0 0.0 0.0 0.0 0))))
 
+  (define (glass-alpha n)
+    (if (eq? (node-finish n) 'glass)
+        (t:glass-opacity (node-theme n) (c:accelerated?) (transparency?)) 1))
+
   (define (paint-surface n)
     (let* ([theme (node-theme n)] [b (node-bounds n)] [r (t:radius theme 'panel)]
-           [alpha (if (eq? (node-finish n) 'glass)
-                      (t:glass-opacity theme (c:accelerated?) (transparency?)) 1)])
+           [alpha (glass-alpha n)])
       (when (< alpha 1)
+        (c:backdrop-blur b r 7)
         (c:opacity .4 (lambda () (c:rounded-rect b r (t:color theme 'outline)))))
       (c:opacity alpha (lambda ()
         (let ([edge (if (< alpha 1) 1 0)])
@@ -247,19 +251,36 @@
         (lambda () (c:label (+ x 12) (+ y 8) size (t:color theme 'surface) hint font)))))
 
   (define (draw tree screen)
-    (clear (t:color (node-theme (car (nodes tree))) 'background))
-    (for-each
-      (lambda (n)
-        (let ([box (node-visible-bounds n)])
-          (when (and (positive? (l:width box)) (positive? (l:height box))
-                     (< (l:x box) (l:width screen)) (< (l:y box) (l:height screen))
-                     (> (+ (l:x box) (l:width box)) 0) (> (+ (l:y box) (l:height box)) 0)
-                     (not (hidden-source? tree n))
-                     (or (node-painter n) (memq (node-role n) '(label button field checkbox switch radio slider progress choice surface backdrop skeleton))))
-            (c:clip box (lambda ()
-              (c:opacity (if (or (node-enabled? n) (eq? (node-role n) 'surface)) 1 .5)
-                (lambda () ((or (node-painter n) default-paint) tree n))))))))
-      (nodes tree))
+    (define items (nodes tree))
+    (define background (t:color (node-theme (car items)) 'background))
+    (define (paint n)
+      (let ([box (node-visible-bounds n)])
+        (when (and (positive? (l:width box)) (positive? (l:height box))
+                   (< (l:x box) (l:width screen)) (< (l:y box) (l:height screen))
+                   (> (+ (l:x box) (l:width box)) 0) (> (+ (l:y box) (l:height box)) 0)
+                   (not (hidden-source? tree n))
+                   (or (node-painter n) (memq (node-role n) '(label button field checkbox switch radio slider progress choice surface backdrop skeleton))))
+          (c:clip box (lambda ()
+            (c:opacity (if (or (node-enabled? n) (eq? (node-role n) 'surface)) 1 .5)
+              (lambda () ((or (node-painter n) default-paint) tree n))))))))
+    ;; Capture only the scene behind the first glass panel. Every glass
+    ;; surface samples that same scene so overlays cannot feed back.
+    (define front
+      (and (transparency?) (string=? (c:backend) "gpu")
+           (memp (lambda (n)
+                   (and (eq? (node-role n) 'surface) (not (node-painter n))
+                        (< (glass-alpha n) 1) (not (hidden-source? tree n))
+                        (let ([b (node-visible-bounds n)])
+                          (and (positive? (l:width b)) (positive? (l:height b))))))
+                 items)))
+    (if front
+        (begin
+          (c:backdrop background
+            (lambda ()
+              (let loop ([xs items])
+                (unless (eq? xs front) (paint (car xs)) (loop (cdr xs))))))
+          (for-each paint front))
+        (begin (clear background) (for-each paint items)))
     (cond [(active-tooltip tree) => draw-tooltip]))
 
   (define (mount initial update view on-error mode)

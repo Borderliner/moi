@@ -51,12 +51,22 @@ function Test-GraphicsFrame($path) {
             }
         }
         if ($log -match 'moi: renderer gpu') {
+            Assert-Color 35 250 51 51 51
+            $left = $bmp.GetPixel([int](58*$s), [int](250*$s)).R
+            $right = $bmp.GetPixel([int](62*$s), [int](250*$s)).R
+            if ($left -le 58 -or $right -ge 251 -or $left -ge $right) { throw "Blur boundary ($left $right) $path" }
+            Assert-Color 329 340 255 255 255
             Assert-Color 40 70 0 0 255
             Assert-Color 140 70 0 0 128
         } else {
+            Assert-Color 35 250 255 255 255
             Assert-Color 40 70 255 0 0
             Assert-Color 140 70 255 0 0
         }
+        $near = $bmp.GetPixel([int](315*$s), [int](340*$s)).R
+        $far = $bmp.GetPixel([int](309*$s), [int](340*$s)).R
+        if ($near -le $far -or $near -gt 160 -or $far -gt 32) { throw "Shadow falloff ($near $far) $path" }
+        Assert-Color 20 215 0 0 0
         Assert-Color 240 70 255 0 0
         Assert-Color 70 340 0 255 0
         Assert-Color 190 340 0 255 0
@@ -122,4 +132,4 @@ if ($Target -eq 'windows') {
         Test-GraphicsFrame "$work/frame-0.png"
     } finally { Invoke-GraphicsAdb uninstall $id }
 }
-"PASS $Target $Renderer shaders, gradients, SVG, animated GIF, masks, compositing, crop, fit and reflection in $work"
+"PASS $Target $Renderer glass, shadow, shaders, gradients, SVG, animated GIF, masks, compositing, crop, fit and reflection in $work"

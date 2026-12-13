@@ -14,11 +14,11 @@ else()
     find_program(DXC dxc HINTS "$ENV{WindowsSdkVerBinPath}/x64")
 endif()
 
-function(moi_shader format input compiler)
-    set(out "${CMAKE_CURRENT_BINARY_DIR}/image.${format}")
+function(moi_shader name format input compiler)
+    set(out "${CMAKE_CURRENT_BINARY_DIR}/${name}.${format}")
     add_custom_command(OUTPUT "${out}.h"
         COMMAND "${compiler}" ${ARGN} "${out}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/${input}"
-        COMMAND "${CMAKE_COMMAND}" "-DINPUT=${out}" "-DFORMAT=${format}" -P "${CMAKE_CURRENT_SOURCE_DIR}/shaders/embed.cmake"
+        COMMAND "${CMAKE_COMMAND}" "-DINPUT=${out}" "-DNAME=${name}" "-DFORMAT=${format}" -P "${CMAKE_CURRENT_SOURCE_DIR}/shaders/embed.cmake"
         DEPENDS "shaders/${input}" shaders/embed.cmake
         VERBATIM)
     target_sources(main PRIVATE "${out}.h")
@@ -26,9 +26,11 @@ function(moi_shader format input compiler)
 endfunction()
 
 target_include_directories(main PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
-if(GLSLC)
-    moi_shader(spv image.frag "${GLSLC}" -O -o)
-endif()
-if(DXC)
-    moi_shader(dxil image.hlsl "${DXC}" -T ps_6_0 -E main -Qstrip_debug -Qstrip_reflect -Fo)
-endif()
+foreach(name IN ITEMS image panel)
+    if(GLSLC)
+        moi_shader(${name} spv ${name}.frag "${GLSLC}" -O -o)
+    endif()
+    if(DXC)
+        moi_shader(${name} dxil ${name}.hlsl "${DXC}" -T ps_6_0 -E main -Qstrip_debug -Qstrip_reflect -Fo)
+    endif()
+endforeach()

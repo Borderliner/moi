@@ -18,3 +18,8 @@ bool moi_program_load(MoiProgram *program, const Uint8 *spv, size_t spv_size,
 bool moi_program_bind(MoiProgram *program, const float *values, int count);
 bool moi_program_end(void);
 bool moi_custom_bind(const char *name, const double *values);
+
+int moi_backdrop_begin(int rgb);
+int moi_backdrop_end(void);
+int moi_panel(const MoiPaint *paint, const double *box, int tint);
+void moi_effects_end_frame(void);

@@ -51,7 +51,7 @@ Import `(prefix (moi ui tree) ui:)` for headless tests. The default theme is Nig
 
 `(moi ui)` re-exports the theme modifiers. The root theme supplies the window background. Buttons, fields, checkboxes, labels, focus rings and the text cursor use the resolved theme. Captions use the muted color. A field uses the same face and size for drawing, scrolling, measuring the caret and reporting the keyboard area. In custom painters, read `(ui:node-theme node)` to use the same palette.
 
-Solid surfaces use the surface color and panel radius. A glass surface adds a translucent tint and a fine rim. It uses existing SDL drawing operations, with no background capture or blur. Call `(ui:transparency? #f)` to force opaque surfaces. Software rendering and the High Contrast preset also use opaque surfaces.
+Solid surfaces use the surface color and panel radius. A glass surface adds a translucent tint and a fine rim. The responsive SDL GPU renderer can also [blur the backdrop](canvas.md#backdrop-blur-glass-and-shadows). Visible glass panels share one capture of the scene behind the first panel. Other accelerated renderers keep the tint and rim. Call `(ui:transparency? #f)` to force opaque surfaces. Software rendering and the High Contrast preset also use opaque surfaces.
 
 `(t:glass-opacity theme accelerated? allowed?)` returns the requested opacity only if text, muted, accent and focus clear the contrast thresholds over the full estimated sRGB backdrop range. Otherwise it returns 1. This safeguard assumes standard alpha compositing. Keep content inside the rim with padding. Supply a suitable opaque color if you change the theme, and check custom text separately.
 

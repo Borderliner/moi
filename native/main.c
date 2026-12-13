@@ -8,6 +8,7 @@
 #include "camera.h"
 #include "peripherals.h"
 #include "media.h"
+#include "effects.h"
 #include "ui.h"
 #ifdef _WIN32
 #include "moi-title.h"
@@ -164,6 +165,7 @@ static bool SDLCALL lifecycle(void *data, SDL_Event *e) {
 static int moi_active(void) { return !SDL_GetAtomicInt(&suspended); }
 
 static void moi_present(void) {
+    moi_effects_end_frame();
     if (!moi_active()) return;
 #ifdef MOI_RENDER_BENCHMARK
     profile_capture();

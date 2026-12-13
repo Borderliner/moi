@@ -114,6 +114,28 @@ A project with `.svg` or `.gif` assets links the SVG and GIF decoders from [SDL3
 
 Both formats accept up to 8 MiB per file. An SVG raster fits the two-megapixel texture budget. The GIF decoder retains up to four clips with at most 256 frames per clip and a total of 2,097,152 decoded pixels across cached clips. Uploaded frames share the regular texture cache. A cache miss decodes on the drawing thread, so avoid large animations on a critical frame.
 
+## Backdrop blur, glass and shadows
+
+```scheme
+;; Once at startup
+(c:responsive!)
+;; In the frame callback
+(define panel (l:bounds 36 96 288 120))
+(c:backdrop #x141326
+  (lambda ()
+    (c:rectangle (c:viewport)
+      (c:linear-gradient 'horizontal '((0 #x903868) (.55 #x33478b) (1 #x151331))))))
+(c:opacity .2 (lambda () (c:shadow (l:bounds 36 104 288 120) 22 12 #x090018)))
+(c:glass panel 22 8 #xffffff .88)
+(c:label 56 136 22 #x201730 "Good morning")
+```
+
+`backdrop` clears the frame and calls the drawing procedure once. Use it at the start of the frame. Nested captures raise an error. On the responsive SDL GPU canvas it retains the background in one reusable RGBA texture, up to 4,194,304 pixels (16 MiB of pixel data). Larger windows, unavailable shaders and other renderers draw straight to the window. No pixels travel back to the CPU.
+
+`backdrop-blur` takes a rectangle, corner radius and positive sampling radius in logical units. It draws a rounded, 13-sample blur of the last completed backdrop in this frame, including translation and axis-aligned scaling. Rotation, a missing capture or an unsupported renderer leaves the area alone. `glass` adds an RGB tint and opacity from 0 to 1. Its fallback fills the shape with an opaque tint. Draw text and controls after the glass. Overlapping panels sample the original scene, so glass can cover intervening drawings. For adaptive surfaces including reduced transparency, see [themes](themes.md).
+
+`shadow` takes a rectangle, corner radius, positive spread and RGB color. Offset its rectangle to place the shadow and use `opacity` to soften it. The GPU computes coverage by distance from the rounded edge in a single draw. Other renderers use four translucent shapes. Include the spread in your clip. All four operations return `'gpu` or `'fallback`.
+
 ## Unicode labels
 
 ```scheme

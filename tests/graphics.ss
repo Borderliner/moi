@@ -4,7 +4,20 @@
   (assert (rejects? (lambda () (c:animation-info "bad.gif"))))
   (assert (rejects? (lambda () (c:svg "../mark.svg" (l:bounds 0 0 1 1)))))
   (assert (rejects? (lambda () (c:animated-image "pulse.gif" (l:bounds 0 0 1 1) -1))))
-  (m:clear #x111b25)
+  (let ([expected (if (equal? (c:backend) "gpu") 'gpu 'fallback)]
+        [box (l:bounds 20 215 80 70)])
+    (assert (eq? 'fallback (c:backdrop-blur box 8 8)))
+    (assert (rejects? (lambda () (c:shadow box 8 -1 0))))
+    (assert (rejects? (lambda () (c:backdrop 0 (lambda () (c:backdrop 0 void))))))
+    (assert (eq? expected
+              (c:backdrop #x111b25
+                (lambda ()
+                  (c:rectangle box #x000000)
+                  (c:rectangle (l:bounds 60 215 40 70) #xffffff)))))
+    (assert (eq? expected
+              (c:translate 10 5
+                (lambda () (c:glass (l:bounds 10 210 80 70) 12 9 #xffffff .2)))))
+    (assert (eq? expected (c:shadow (l:bounds 318 320 22 40) 6 10 #xffffff))))
   (let ([stops '((0 #xff0000) (.4 #x00ff00) (.6 #x00ff00) (1 #x0000ff))])
     (c:rounded-rect (l:bounds 20 300 100 80) 8 (c:linear-gradient 'horizontal stops))
     (c:rectangle (l:bounds 130 300 80 80) (c:radial-gradient .5 .5 .5 stops))

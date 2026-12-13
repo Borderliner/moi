@@ -11,6 +11,15 @@ typedef struct {
     MoiProgram program;
 } Custom;
 static Custom custom[16];
+static MoiProgram panel;
+static SDL_Texture *backdrop;
+static bool capturing, ready, attempted;
+
+static void discard_backdrop(void) {
+    if (backdrop) SDL_DestroyTexture(backdrop);
+    backdrop = NULL;
+    capturing = ready = false;
+}
 
 void moi_effects_init(SDL_Renderer *ren, SDL_GPUDevice *gpu) {
     renderer = ren;
@@ -27,6 +36,9 @@ void moi_program_clear(MoiProgram *program) {
 }
 
 void moi_effects_clear(void) {
+    discard_backdrop();
+    moi_program_clear(&panel);
+    attempted = false;
     for (int i = 0; i < SDL_arraysize(custom); ++i) {
         moi_program_clear(&custom[i].program);
         SDL_free(custom[i].name);
@@ -118,4 +130,107 @@ bool moi_custom_bind(const char *name, const double *values) {
     slot->last = ++serial;
     float v[] = {(float)values[0], (float)values[1], (float)values[2], (float)values[3]};
     return moi_program_bind(&slot->program, v, 4);
+}
+
+static bool have_panel(void) {
+    if (!format) return false;
+    if (attempted) return panel.state != NULL;
+    attempted = true;
+#ifdef MOI_HAS_spv
+#include "panel.spv.h"
+    const Uint8 *spv = panel_spv;
+    size_t spv_size = sizeof(panel_spv);
+#else
+    const Uint8 *spv = NULL;
+    size_t spv_size = 0;
+#endif
+#ifdef MOI_HAS_dxil
+#include "panel.dxil.h"
+    const Uint8 *dxil = panel_dxil;
+    size_t dxil_size = sizeof(panel_dxil);
+#else
+    const Uint8 *dxil = NULL;
+    size_t dxil_size = 0;
+#endif
+    return moi_program_load(&panel, spv, spv_size, dxil, dxil_size);
+}
+
+static bool capture_target(void) {
+    SDL_RendererLogicalPresentation mode;
+    int w, h;
+    float sx, sy;
+    if (!have_panel() || SDL_GetRenderTarget(renderer) ||
+        !SDL_GetRenderLogicalPresentation(renderer, NULL, NULL, &mode) ||
+        mode != SDL_LOGICAL_PRESENTATION_DISABLED ||
+        !SDL_GetRenderOutputSize(renderer, &w, &h) || w <= 0 || h <= 0 ||
+        w > (4 * 1024 * 1024) / h || !SDL_GetRenderScale(renderer, &sx, &sy)) return false;
+    if (backdrop && (w != backdrop->w || h != backdrop->h)) discard_backdrop();
+    if (!backdrop) {
+        backdrop = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_TARGET, w, h);
+        if (!backdrop || !SDL_SetTextureBlendMode(backdrop, SDL_BLENDMODE_BLEND) ||
+            !SDL_SetTextureScaleMode(backdrop, SDL_SCALEMODE_LINEAR)) {
+            discard_backdrop();
+            return false;
+        }
+    }
+    if (!SDL_SetRenderTarget(renderer, backdrop)) return false;
+    if (SDL_SetRenderScale(renderer, sx, sy)) return true;
+    SDL_SetRenderTarget(renderer, NULL);
+    return false;
+}
+
+// Draw the background once, without reading any pixels back to the CPU.
+// The fallback path renders the very same commands directly to the window.
+int moi_backdrop_begin(int rgb) {
+    ready = false;
+    capturing = capture_target();
+    if (!SDL_SetRenderDrawColor(renderer, (rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, 255) ||
+        !SDL_RenderClear(renderer)) {
+        if (capturing) SDL_SetRenderTarget(renderer, NULL);
+        capturing = false;
+        return 0;
+    }
+    return capturing ? 2 : 1;
+}
+
+int moi_backdrop_end(void) {
+    if (!capturing) return 1;
+    capturing = false;
+    ready = SDL_SetRenderTarget(renderer, NULL) && SDL_RenderTexture(renderer, backdrop, NULL, NULL);
+    return ready;
+}
+
+void moi_effects_end_frame(void) {
+    if (!ready && backdrop && !capturing) discard_backdrop();
+    ready = false;
+}
+
+int moi_panel(const MoiPaint *p, const double *box, int tint) {
+    float x = (float)box[0], y = (float)box[1], w = (float)box[2], h = (float)box[3];
+    float corner = SDL_min((float)box[4], SDL_min(w, h) * .5f), spread = (float)box[5];
+    if (w <= 0 || h <= 0 || !have_panel()) return 1;
+    float values[8] = {w, h, corner, spread};
+    SDL_Texture *texture;
+    if (spread > 0) {
+        // Only sample the matching portion of this frame's backdrop.
+        if (!ready || p->b != 0 || p->c != 0) return 1;
+        float sx, sy;
+        if (!SDL_GetRenderScale(renderer, &sx, &sy)) return 1;
+        sx /= backdrop->w;
+        sy /= backdrop->h;
+        values[4] = (float)(p->a*x + p->tx) * sx;
+        values[5] = (float)(p->d*y + p->ty) * sy;
+        values[6] = (float)(p->a*w) * sx;
+        values[7] = (float)(p->d*h) * sy;
+        texture = backdrop;
+    } else {
+        x += spread;
+        y += spread;
+        values[0] = w -= 2 * spread;
+        values[1] = h -= 2 * spread;
+        texture = moi_white_texture();
+    }
+    if (!texture || !moi_program_bind(&panel, values, 8)) return 1;
+    bool ok = moi_blit(p, texture, x, y, w, h, tint);
+    return moi_program_end() && ok ? 2 : 0;
 }
