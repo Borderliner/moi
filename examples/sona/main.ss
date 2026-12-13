@@ -2,7 +2,7 @@
         (prefix (moi layout) l:) (prefix (moi files) fs:) (prefix (moi canvas) c:)
         (prefix (moi playback) p:) (prefix (moi async) a:) (only (moi diagnostics) release-info) (prefix (moi cinema) v:)
         (sona documents) (sona playlist) (sona tracks) (sona subtitles)
-        (sona model) (sona view))
+        (sona model) (sona view) (sona sheet))
 
 (define root #f)
 (define (restore)
@@ -75,7 +75,7 @@
          (act d '(seek 0))
          (open-item (sequence-step d (if (eq? 'previous (car event)) -1 1) #f)))]
     [(filter) (deck-update d [filter (cadr event)])]
-    [(menu) (p:hide-video!) (deck-update d [panel (cadr event)] [message #f])]
+    [(menu) (deck-update d [panel (cadr event)] [message #f])]
     [(dismiss) (deck-update d [panel #f] [message #f])]
     [(library) (deck-update d [sheet #t])]
     [(back) (if (deck-full d) (full d #f) (deck-update d [sheet #f]))]
@@ -181,6 +181,7 @@
      (if (v:choose-folder!) (m:with-effects d (m:every 'folder .25)) d)]
     [(timer name elapsed)
      (case name
+       [(retire-panel) (deck-update d [outgoing #f])]
        [(refresh-tracks) (if (deck-playing-video d) (refresh-tracks d) d)]
        [(tap)
         (if (and (deck-tap d) (deck-full d))
@@ -241,7 +242,10 @@
           (track-action root d event)
           (step d event)))
     (lambda (next . commands)
-      (let* ([path (deck-id next)] [initial (if (null? commands) '() (car commands))]
+      (let* ([leaving (and (deck-panel d) (not (deck-panel next)))]
+             [next (if leaving (deck-update next [outgoing (deck-panel d)]) next)]
+             [path (deck-id next)] [pending (if (null? commands) '() (car commands))]
+             [initial (if leaving (cons (m:after 'retire-panel panel-duration) pending) pending)]
             [base
              (cond [(and (eq? (deck-status d) 'loading)
                          (memq (deck-status next) '(paused playing))

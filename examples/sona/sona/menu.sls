@@ -1,7 +1,7 @@
 (library (sona menu)
   (export menu)
   (import (chezscheme) (prefix (moi ui) ui:) (prefix (moi canvas) c:)
-          (prefix (moi layout) l:) (sona model) (sona art) (sona icons))
+          (prefix (moi layout) l:) (sona model) (sona sheet) (sona art) (sona icons))
   (define mint #x8cecd8)
   (define android? (not (eq? (machine-type) 'ta6nt)))
   (define (option title action selected?)
@@ -61,7 +61,7 @@
                 (if on? (disk (- w 22) (/ h 2) 4 mint)
                     (center (- w 22) (/ h 2) "›" 21 medium muted)))))))))
   (define (menu d screen safe)
-    (let* ([section (deck-panel d)]
+    (let* ([section (or (deck-panel d) (deck-outgoing d))]
            [items (case section [(tracks) (track-options d)] [(online) (online-options d)]
                     [(results) (search-options d)] [else (playlist-options d)])]
            [title (case section [(tracks) "Audio & subtitles"] [(online) "OpenSubtitles"]
@@ -77,14 +77,11 @@
            [height (min (- (l:height safe) 22) (+ 122 (* 52 (length items))))]
            [x (+ (l:x safe) (* .5 (- (l:width safe) width)))]
            [y (+ (l:y safe) (* .5 (- (l:height safe) height)))])
-      (ui:on-back (case section [(online) '(tracks)] [(results) '(online)] [else '(dismiss)])
-        (ui:stack 'menu 'start 'start
-          (layer 'night
-            (lambda (t n w h)
-              (tile 0 0 w h 0 (c:linear-gradient 'vertical #x352333 #x060e18))
-              (tile 0 0 w h 0 (c:radial-gradient .18 .27 .8
-                                   '((0 #xff935a .35) (.45 #xb04473 .12) (1 #x0e2c36 .19))))))
-          (at x y width height
+      (ui:stack 'menu 'start 'start
+        (layer 'night
+          (lambda (t n w h)
+            (veil (* .68 (track t 'dialog)) 0 0 w h 0 #x060911)))
+        (sliding-panel (deck-panel d) x y (l:height screen) width height
             (ui:stack 'options 'start 'start
               (layer 'base
                 (lambda (t n w h)
@@ -93,4 +90,4 @@
                   (label 22 72 (fit note 14 regular (- w 44)) 14 regular (if (deck-message d) mint muted))))
               (at (- width 60) 14 44 44 (icon-button 'close "Close" '(dismiss) 'close .93 white #f))
               (at 14 96 (- width 28) (max 1 (- height 116))
-                (ui:lazy-column section items entry-key row 52)))))))))
+                (ui:lazy-column section items entry-key row 52))))))))

@@ -111,9 +111,27 @@
     ;; The document picker can return before the window insets have settled.
     (cond [(or (< (l:width safe) 210) (< (l:height safe) 160))
            (layer 'pending-size (lambda (tree node w h) (tile 0 0 w h 0 #x060e18)))]
-          [(deck-panel d) (menu d screen safe)]
-          [(null? (deck-items d)) (welcome screen safe)]
-          [else (player-view d screen safe)]))
+          [else (stage d screen safe)]))
+  (define (stage d screen safe)
+    (let* ([panel (deck-panel d)]
+           [item (current d)]
+           [tab (case (deck-filter d) [(all) 0] [(music) 1] [(video) 2] [else 3])]
+           [back (case panel [(online) '(tracks)] [(results) '(online)]
+                   [else (if panel '(dismiss) (and (or (deck-full d) (deck-sheet d)) '(back)))])])
+      (ui:with ([ui:on-back back]
+                [ui:on-wheel (and (deck-full d) (not panel)
+                              (lambda (dy px py)
+                                (and (not (zero? dy))
+                                     (list 'adjust (if (< px (* .5 (l:width screen))) 'left 'right)
+                                           (* .05 dy) 'wheel))))]
+                [ui:animate 'dialog (if panel 1 0) (m:tween .18 'ease-out)]
+                [ui:animate 'sheet (if (deck-sheet d) 1 0) sheet-motion]
+                [ui:animate 'start (if (playing? d) 1 0) (m:spring 2.4 .79)]
+                [ui:animate 'favorite (if (and item (liked? d item)) 1 0) (m:spring 3.8 .48)]
+                [ui:animate 'tab tab (m:spring 3.9 .96)])
+        (ui:stack 'stage 'start 'start
+          (ui:inert panel (if item (player-view d screen safe) (welcome screen safe)))
+          (if (or panel (deck-outgoing d)) (menu d screen safe) (ui:spacer 'no-menu))))))
   (define (player-view d screen safe)
     (let* ([sw (l:width screen)] [sh (l:height screen)]
            ;; Interior padding already clears the Android edge gestures.
@@ -127,25 +145,13 @@
            [right (if two (min 465 (* .44 body)) 0)]
            [deck (- body gap right)] [x (+ left (* .5 (- w body)))]
            [ah (min 840 (max 330 (- h (if two 54 24))))]
-           [y (+ top (max 0 (* .5 (- h ah))))]
-           [tab (case (deck-filter d) [(all) 0] [(music) 1] [(video) 2] [else 3])])
-      (ui:with ([ui:on-back (and (or (deck-full d) (deck-sheet d)) '(back))]
-                [ui:on-wheel (and (deck-full d)
-                              (lambda (dy px py)
-                                (and (not (zero? dy))
-                                     (list 'adjust (if (< px (+ left (* .5 w))) 'left 'right)
-                                           (* .05 dy) 'wheel))))]
-                [ui:animate 'sheet (if (deck-sheet d) 1 0) sheet-motion]
-                [ui:animate 'start (if (playing? d) 1 0) (m:spring 2.4 .79)]
-                [ui:animate 'favorite (if (liked? d (current d)) 1 0) (m:spring 3.8 .48)]
-                [ui:animate 'tab tab (m:spring 3.9 .96)])
+           [y (+ top (max 0 (* .5 (- h ah))))])
         (if (deck-full d)
             (ui:stack 'cinema 'start 'start
               (layer 'black (lambda (tree node w h) (tile 0 0 w h 0 0)))
               (at 0 0 sw sh (video d (* .5 sw) sh))
-              (if (deck-chrome d)
-                  (at (+ left 14) (+ top h -64) (- w 28) 54 (cinema-controls d (- w 28)))
-                  (ui:spacer 'hidden))
+              (sliding-panel (deck-chrome d) (+ left 14) (+ top h -64) sh (- w 28) 54
+                             (cinema-controls d (- w 28)))
               (feedback d sw sh))
             (ui:stack 'main 'start 'start
               (landscape (current d) (deck-sleeve d))
@@ -156,4 +162,4 @@
                   (veil (* .55 (track tree 'sheet)) 0 0 w h 0 #x060911)))
               (if (and two (not (deck-sheet d)))
                   (at (+ x deck gap) y right ah (shelf d right ah #f))
-                  (library-sheet (deck-sheet d) x y sh body ah (shelf d body ah #t)))))))))
+                  (library-sheet (deck-sheet d) x y sh body ah (shelf d body ah #t))))))))

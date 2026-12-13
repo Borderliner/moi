@@ -2,7 +2,7 @@
   (export sleeve-layout deck-audio-list deck-audio deck-sub-list deck-sub deck-results deck-language
           deck-configured deck-request deck-attached
           deck-light deck-chrome deck-hud deck-tap deck-drag adjust-video seek-offset double-tap?
-          deck-picker deck-panel deck-message local-music song source title artist art movie? length-of bundled? timecode title-offset samples
+          deck-picker deck-panel deck-outgoing deck-message local-music song source title artist art movie? length-of bundled? timecode title-offset samples
           collection current liked? playing? sequence-step adjacent cycle-loop
           add-sources apply-names apply-covers apply-sleeve deck-sleeve toggle-like show-item learn-format next-speed
           make-deck deck-update deck-items deck-id deck-likes deck-filter deck-shuffle
@@ -29,7 +29,7 @@
     [light .5] [chrome #t] [hud #f] [tap #f] [drag #f]
     [audio-list '()] [sub-list '()] [audio -1] [sub -1] [results '()]
     [language "en"] [configured #f] [request "en"] [attached #f]
-    [picker #f] [panel #f] [message #f]
+    [picker #f] [panel #f] [outgoing #f] [message #f]
     [history '()] [playing-video #f] [sleeve #f])
 
   ;; Size for the fully extended record, then center the visible pair.

@@ -1,7 +1,7 @@
 (library (sona tracks)
   (export refresh-tracks track-action discover-action track-result)
   (import (chezscheme) (prefix (moi) m:) (prefix (moi async) a:) (prefix (moi cinema) v:)
-          (prefix (moi playback) p:) (prefix (moi clipboard) clip:)
+          (prefix (moi clipboard) clip:)
           (sona model) (sona matches) (sona subtitles))
 
   (define (refresh-tracks d)
@@ -16,7 +16,7 @@
       (deck-update d [panel 'online] [message text]
                      [language (preferred-language root)] [configured (and (read-key root) #t)]))
     (case (car event)
-      [(tracks) (p:hide-video!) (refresh-tracks (deck-update d [panel 'tracks] [message #f]))]
+      [(tracks) (refresh-tracks (deck-update d [panel 'tracks] [message #f]))]
       [(select-track)
        (let* ([audio? (eq? 'audio (cadr event))] [id (caddr event)]
               [ok ((if audio? v:select-audio! v:select-subtitle!) id)])
