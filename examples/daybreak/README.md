@@ -27,6 +27,8 @@ editbin.exe /SUBSYSTEM:WINDOWS Daybreak.exe
 - Tap a circle to complete a task. Completed entries move below open ones. Tap a star to prioritize. The sliders offer sort order, a starred filter and bulk actions.
 - Scroll with a swipe, the mouse wheel or the arrow buttons. The calendar marks dates with tasks. **Jump to today** returns to the current date.
 
+With a mouse or touchscreen, feedback follows the painted control while the surrounding space stays tappable. Hold a category in the editor to check that only its pill changes color. Use Tab or Shift+Tab to check the keyboard focus tint.
+
 ## How it works
 
 The pure reducer in [day/model.sls](day/model.sls) owns the calendar and task data. [main.ss](main.ss) handles timers, feedback and persistence. The view composes keyed controls with custom painters, springs and tweens. The sky rests after a quiet interval and respects moi’s reduced-motion setting.

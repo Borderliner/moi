@@ -2,7 +2,7 @@
   (export medium bold serif ink paper muted line action inverse accent sun tag-ink tag-bg
           mix unit lerp pi half at widget layer tap tile dot stroke path ring tick chevron
           star calendar clock close plus sliders sun-moon trash text center measure fit-text
-          track pop flow forms)
+          track pop flow forms feedback)
   (import (chezscheme) (prefix (moi canvas) c:) (prefix (moi layout) l:)
           (prefix (moi ui) ui:) (prefix (moi motion) m:) (prefix (moi theme) t:))
 
@@ -37,7 +37,7 @@
       (list 'font 'family medium) '(type control 15) '(space ring 2)
       (list 'color 'background (paper n))
       (list 'color 'text (ink n)) (list 'color 'muted (muted n))
-      (list 'color 'accent (accent n)) (list 'color 'focus (accent n))
+      (list 'color 'accent (ink n)) (list 'color 'focus (mix (line n) (ink n) .62))
       (list 'color 'control (mix (paper n) (line n) .42))
       (list 'color 'hover (line n)) (list 'color 'pressed (line n))
       (list 'color 'outline (mix (line n) (muted n) .2))))
@@ -45,21 +45,18 @@
   (define pop (m:spring 4 .54))
   (define (track tree name) (ui:animated (car (ui:nodes tree)) name))
   (define (at x y w h el) (ui:offset x y (ui:size w h el)))
+  ;; The painter knows the visible shape. Keep the larger hit target invisible.
+  (define (feedback tree node base tint)
+    (cond [(eq? node (ui:pressed tree)) (mix base tint .23)]
+          [(and (ui:focus-visible? tree) (eq? node (ui:focused tree))) (mix base tint .28)]
+          [(eq? node (ui:hovered tree)) (mix base tint .11)]
+          [else base]))
   (define (widget draw el)
     (ui:paint
       (lambda (tree node)
-        (let* ([b (ui:node-bounds node)] [w (l:width b)] [h (l:height b)]
-               [n (track tree 'night)] [active (eq? node (ui:pressed tree))]
-               [focus (eq? node (ui:focused tree))] [hover (eq? node (ui:hovered tree))])
+        (let ([b (ui:node-bounds node)])
           (c:translate (l:x b) (l:y b)
-            (lambda ()
-              (when (and (or hover active) (not (memq (ui:node-key node) '(dismiss date theme add))))
-                (c:opacity (if active .12 .05)
-                  (lambda () (tile 3 3 (- w 6) (- h 6) 13 (ink n)))))
-              (when (and focus (not hover) (not (eq? (ui:node-key node) 'dismiss)))
-                (tile 1 (- (half h) 7) 2.5 14 1.25 (accent n)))
-              (c:translate 0 (if active 1.5 0)
-                (lambda () (draw tree node w h n)))))))
+            (lambda () (draw tree node (l:width b) (l:height b) (track tree 'night))))))
       el))
   (define (layer key draw) (widget draw (ui:spacer key)))
   (define (tap key name event draw) (widget draw (ui:button key name event)))

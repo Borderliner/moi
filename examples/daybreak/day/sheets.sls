@@ -14,7 +14,7 @@
         (at (- w 57) (max 0 (- (half h) 18)) 44 43
           (tap 'close "Close" '(back)
             (lambda (tree node w h n)
-              (dot 22 21 15 (line n))
+              (dot 22 21 15 (feedback tree node (line n) (ink n)))
               (close 22 21 (ink n))))))))
 
   (define (day-picker s w h)
@@ -28,7 +28,7 @@
           (tap (if before? 'prev 'next) (if before? "Previous month" "Next month")
             (list 'month (if before? -1 1))
             (lambda (tree node w h n)
-              (dot 22 22 17 (line n))
+              (dot 22 22 17 (feedback tree node (line n) (ink n)))
               (chevron 22 22 (if before? (half pi) (- (half pi))) 4.5 (ink n))))))
       (define (day-cell i)
         (let* ([day (+ sunday i)] [d (civil day)] [str (number->string (date-day d))]
@@ -41,8 +41,10 @@
                          [col (cond [active (inverse n)] [here (accent n)]
                                     [(= (date-month dt) (date-month d)) (ink n)]
                                     [else (mix (muted n) (paper n) .43)])])
-                    (cond [active (dot x y r (action n))]
-                          [here (ring x y r 1 (accent n) (paper n))])
+                    (let ([bg (feedback tree node (if active (action n) (paper n))
+                                        (if active (inverse n) (ink n)))])
+                      (cond [(and here (not active)) (ring x y r 1 (accent n) bg)]
+                            [(not (= bg (paper n))) (dot x y r bg)]))
                     (center x (- y 1) str (min 14 (* .45 h)) (if active bold medium) col)
                     (when has (dot x (+ y (* .64 r)) 1.65 (if active col (accent n)))))))))))
       (apply ui:stack 'dates 'start 'start
@@ -55,7 +57,8 @@
         (at 10 (- h 41) (- w 20) 40
           (tap 'today "Jump to today" (list 'date today)
             (lambda (tree node w h n)
-              (center (half w) (half h) "Jump to today" 14 bold (ink n)))))
+              (center (half w) (half h) "Jump to today" 14 bold
+                      (feedback tree node (ink n) (accent n))))))
         (map day-cell (iota 42)))))
 
   (define (editor s w h)
@@ -71,7 +74,7 @@
                 (tap i str (list 'tag i)
                   (lambda (tree node w h n)
                     (let* ([p (unit (ui:animated node 'active))]
-                           [bg (mix (line n) (tag-bg i n) p)]
+                           [bg (feedback tree node (mix (line n) (tag-bg i n) p) (tag-ink i n))]
                            [fg (mix (muted n) (tag-ink i n) p)])
                       (tile 2 (- (half h) 16) (- w 4) 32 16 (mix bg fg p))
                       (tile 3.5 (- (half h) 14.5) (- w 7) 29 15 bg)
@@ -85,11 +88,12 @@
             (ui:selected (starred? draft)
               (tap 'priority "Star task" '(priority)
                 (lambda (tree node w h n)
+                  (dot (half w) (half h) 17 (feedback tree node (paper n) (sun n)))
                   (star (half w) (half h) 11 (ui:animated node 'star) n))))))
         (at 19 step (- w 170) row
           (tap 'date "Change date" '(calendar)
             (lambda (tree node w h n)
-              (let ([bg (line n)] [y (half h)])
+              (let ([bg (feedback tree node (line n) (ink n))] [y (half h)])
                 (tile 0 2 w (- h 4) 13 bg)
                 (calendar 19 y (ink n) bg)
                 (text 33 y (fit-text date 13 medium (- w 57)) 13 medium (ink n))
@@ -101,14 +105,15 @@
           (if edit?
               (tap 'remove "Delete task" '(delete)
                 (lambda (tree node w h n)
-                  (dot (half w) (half h) (min 22 (half h)) (tag-bg 0 n))
-                  (trash (half w) (half h) (tag-ink 0 n) (tag-bg 0 n))))
+                  (let ([bg (feedback tree node (tag-bg 0 n) (tag-ink 0 n))])
+                    (dot (half w) (half h) (min 22 (half h)) bg)
+                    (trash (half w) (half h) (tag-ink 0 n) bg))))
               (ui:spacer 'remove)))
         (at (if edit? 80 20) (+ (* step 3) 18) (- w (if edit? 100 40)) row
           (let ([str (if edit? "Save changes" "Create task")])
             (tap 'save str '(save)
               (lambda (tree node w h n)
-                (tile 0 1 w (- h 2) (half h) (action n))
+                (tile 0 1 w (- h 2) (half h) (feedback tree node (action n) (inverse n)))
                 (center (half w) (half h) str 16 bold (inverse n))))))
         (at 20 (- (* step 3) 3) (- w 40) 20
           (layer 'message (lambda (tree node w h n)
@@ -124,11 +129,12 @@
           (ui:selected checked?
             (tap i str event
               (lambda (tree node w h n)
-                (let* ([y (half h)] [fg (if danger? (tag-ink 0 n) (ink n))])
-                  (when checked? (tile 0 1 w (- h 2) 12 (line n)))
+                (let* ([y (half h)] [fg (if danger? (tag-ink 0 n) (ink n))]
+                       [bg (feedback tree node (if checked? (line n) (paper n)) fg)])
+                  (tile 0 1 w (- h 2) 12 bg)
                   (text 10 y str 15 (if checked? bold medium) fg)
                   (cond [checked? (tick (- w 22) y 10 fg)]
-                        [danger? (trash (- w 22) y fg (paper n))])
+                        [danger? (trash (- w 22) y fg bg)])
                   (when (= i 3) (star (- w 55) y 8 (if star? 1 0) n))))))))
       (ui:stack 'manage 'start 'start
         (choice 0 "My order" '(sort plan) (eq? sort 'plan) #f)

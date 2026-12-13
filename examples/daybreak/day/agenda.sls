@@ -13,8 +13,9 @@
               (lambda (tree node w h n)
                 (let* ([a (- 1 (unit (abs (- i (track tree 'tab)))))]
                        [mid (+ 1 (half h))] [x (+ 23 (measure str 14 bold))])
-                  (text 10 mid str 14 bold (mix (muted n) (ink n) a))
-                  (tile (- x 9) (- mid 9) 20 18 8 (mix (line n) (action n) a))
+                  (text 10 mid str 14 bold (feedback tree node (mix (muted n) (ink n) a) (accent n)))
+                  (tile (- x 9) (- mid 9) 20 18 8
+                        (feedback tree node (mix (line n) (action n) a) (if active (inverse n) (ink n))))
                   (center (+ x 1) mid number (if (> count 99) 9 11) bold (mix (muted n) (inverse n) a)))))))))
     (at 0 0 w h
       (ui:stack 'tabs 'start 'start
@@ -28,7 +29,9 @@
         (at (- w 54) 2 44 (- h 4)
           (tap 'organize "Sort and filter" '(organize)
             (lambda (tree node w h n)
-              (sliders 22 (half h) (ink n) (paper n))
+              (let ([bg (feedback tree node (paper n) (ink n))])
+                (dot 22 (half h) 17 bg)
+                (sliders 22 (half h) (ink n) bg))
               (when (get s 'stars) (dot 36 11 3.5 (accent n)))))))))
 
   (define (burst x y v n)
@@ -46,7 +49,7 @@
                  [r (+ 10.1 (* 1.8 (sin (* v pi))))] [x 32] [y (half h)]
                  [green (mix #x4a9982 #x79d8be n)])
             (ring x y r 1.6 (mix (mix #xb4a9b5 #x9589a4 n) green q)
-                  (mix (paper n) green q))
+                  (feedback tree node (mix (paper n) green q) (ink n)))
             (when (> q .01) (tick x y (* 9.7 q) (mix green (paper n) q)))
             (when (eqv? (get s 'burst) (id t)) (burst x y v n))))
         (ui:checkbox 'check (title t) (done? t) (list 'toggle (id t))))))
@@ -62,7 +65,7 @@
                    [color (mix (ink n) (mix #x938a95 #xa698b2 n) v)]
                    [fg (mix (tag-ink (tag t) n) (muted n) v)]
                    [bg (mix (tag-bg (tag t) n) (line n) v)])
-              (text 2 y name 16 bold color)
+              (text 2 y name 16 bold (feedback tree node color (accent n)))
               (tile 1 y (* (+ 2 len) v) 1.45 .72 color)
               (tile 2 (- meta 9.3) chip 18.6 8 bg)
               (dot 12 meta 2.5 fg)
@@ -76,6 +79,7 @@
         (tap 'star (string-append (if (starred? t) "Unstar " "Star ") (title t))
           (list 'star (id t))
           (lambda (tree node w h n)
+            (dot (- w 32) (half h) 16 (feedback tree node (paper n) (sun n)))
             (star (- w 32) (half h) 9.65 (ui:animated node 'star) n))))))
   (define (row t s i y w h last? scroll)
     (define (swipe e)
@@ -131,7 +135,7 @@
               (ui:disabled (if up? (= pos 0) (= pos max-pos))
                 (tap name (if up? "Scroll up" "Scroll down") (scroll (if up? -1 1))
                   (lambda (tree node w h n)
-                    (dot 22 24 18 (line n))
+                    (dot 22 24 18 (feedback tree node (line n) (ink n)))
                     (chevron 22 24 (if up? pi 0) 5 (ink n))))))
             (ui:spacer name))))
     (let* ([undo (get s 'undo)] [notice (get s 'notice)] [x (if (and more? (not notice)) 62 20)])
@@ -149,7 +153,7 @@
                       (do ([j 1 (+ j 1)]) ((> j 5))
                         (c:opacity .035 (lambda ()
                           (tile (- 7 j) (+ 10 j) (+ (- w 14) (* j 2)) 48 24 #x3a1c42))))
-                      (tile 2 5 (- w 4) 50 25 (action n))
+                      (tile 2 5 (- w 4) 50 25 (feedback tree node (action n) fg))
                       (cond [undo
                              (text 20 y (get s 'notice) 13 medium fg)
                              (text (- w 58) y "Undo" 14 bold fg)]

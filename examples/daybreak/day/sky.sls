@@ -63,7 +63,7 @@
         (tap 'date (string-append date ", " copy ". Choose date") '(calendar)
           (lambda (tree node w h n)
             (let* ([scale (min 1 (/ hero 164))] [base (* 28 scale)]
-                   [top (mix #xffe1c4 #x29204e n)] [col (ink n)]
+                   [top (mix #xffe1c4 #x29204e n)] [col (feedback tree node (ink n) top)]
                    [a (track tree 'intro)]
                    [size (cond [(> (string-length label) 8) 35] [(> (string-length label) 6) 40] [else 52])])
               (c:translate 0 (* 7 (- 1 a)) (lambda ()
@@ -78,6 +78,6 @@
     (at (- w 56) 8 44 44
       (tap 'theme (if (get s 'night) "Switch to daylight" "Switch to night") '(night)
         (lambda (tree node w h n)
-          (let ([bg (mix #xffeddb #x42385f n)])
+          (let ([bg (feedback tree node (mix #xffeddb #x42385f n) (ink n))])
             (dot 22 22 17.5 bg)
             (sun-moon 22 22 n bg)))))))
