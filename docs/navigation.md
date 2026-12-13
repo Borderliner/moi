@@ -27,3 +27,34 @@ The initial screens name the tabs. `nav:tab-names` lists them in declaration ord
 ## Link matching
 
 `(nav:link-parts "folio" "folio://note/42")` returns `("note" "42")`. The matcher accepts a literal scheme followed by nonempty, slash-separated components containing ASCII letters, digits, dots, underscores, hyphens or tildes. It rejects dot segments, escapes, queries, fragments and URLs over 2,048 characters. Treat all links as untrusted. Match the exact path and validate the ID against application data before navigating.
+
+## Screen host
+
+Import `(moi navigation ui)` to compose a screen host, tab row or overlay. Render each visit from its argument and state. Pass the available width in logical coordinates to `host`. Keep the host at the root of your view so it receives Back.
+
+```scheme
+(import (chezscheme) (prefix (moi ui) ui:) (prefix (moi layout) l:)
+        (prefix (moi navigation) nav:) (prefix (moi navigation ui) view:))
+
+(define (update model event)
+  (case (car event)
+    [(navigation) (nav:handle model event)]
+    [(open) (nav:push model (nav:screen 'detail))]
+    [else model]))
+
+(define (render visit)
+  (case (nav:name visit)
+    [(home) (ui:button 'open "Read" '(open))]
+    [(detail) (ui:label 'story "Swipe from the left edge to return")]))
+
+(ui:run-sized (nav:start (nav:screen 'home)) update
+  (lambda (model area) (view:host 'pages model (l:width area) render)))
+```
+
+Return `(view:tabs key navigation label-procedure)` inside a screen to switch tabs. The procedure receives a tab symbol and returns its accessible label. Both the tab row and host send `navigation` events. Apply `nav:handle` to the navigation value in your update procedure. At the first root, Back is left to the platform.
+
+The edge gesture starts within 18 logical units. It previews the previous screen without allowing interaction with it. Release after traveling one third of the width to return. Pass `'rtl` as the last argument to `host` to use the right edge. [Shared elements](motion.md#screen-entry-and-shared-elements) carry bounds between screens. Use `ui:shared` on both controls.
+
+## Modal layers
+
+`(view:dialog key base content dismiss-message)` centers the content. `view:bottom-sheet` aligns it to the bottom. Set the panel size with `ui:size` and wrap its controls in a themed surface. Use `#f` as content when closed so the base keeps its identity. While open, only the panel participates in keyboard and accessibility traversal. Tapping the dimmed background or pressing Back sends the dismiss message. Supply a visible close control as well.

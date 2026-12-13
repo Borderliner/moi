@@ -2,7 +2,7 @@
   (export (rename (with-modifiers with)) for define-component
           text-area input-mode validation-error direction selection selected-text
           node-input-mode node-error node-multiline? node-direction
-          field-hit field-move tree-editor
+          field-hit field-move tree-editor backdrop inherit-actions constrain-like
           row column stack inset size label button checkbox field canvas spacer
           scroll-view lazy-column scroll-to scroll-by scroll-position scroll-limit
           scroll-to! scroll-by! node-visible-bounds
@@ -77,6 +77,12 @@
   (define (on-submit message el) (with el 'submit message))
   (define (on-back message el) (with el 'back message))
   (define (on-wheel proc el) (with el 'wheel proc))
+  (define (constrain-like child el)
+    (size (option child 'width #f) (option child 'height #f) el))
+  (define (inherit-actions base el)
+    (fold-left (lambda (page option-key)
+                 (let ([v (option base option-key #f)]) (if v (with page option-key v) page)))
+               el '(back wheel)))
   (define (root-option tree key)
     (and (tree-root tree) (option (node-el (tree-root tree)) key #f)))
   (define (back-message tree) (root-option tree 'back))
@@ -120,10 +126,11 @@
     (group key 'stack (list horizontal vertical) children))
   (define (inset key padding child) (group key 'inset (list padding) (list child)))
   (define (leaf key role name value action)
-    (unless (and (string? name) (or (memq role '(canvas spacer)) (> (string-length name) 0)))
+    (unless (and (string? name) (or (memq role '(canvas spacer backdrop)) (> (string-length name) 0)))
       (error role "expected a nonempty accessible name" name))
     (make-element key role
       (list (cons 'name name) (cons 'value value) (cons 'action action)) '()))
+  (define (backdrop key dim?) (leaf key 'backdrop "" dim? #f))
   (define (label key name) (leaf key 'label name #f #f))
   (define (button key name message) (leaf key 'button name #f message))
   (define (checkbox key name checked? message)

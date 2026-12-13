@@ -2,7 +2,7 @@
   (export screen screen? name argument state id
           start navigation? current active-tab tab-names screens can-go-back?
           push replace back select-tab reset-tab set-state
-          gesture progress transition snapshot restore link-parts)
+          handle gesture progress transition snapshot restore link-parts)
   (import (chezscheme))
 
   ;; Each tab stores its top screen first. The model owns all durable
@@ -71,6 +71,14 @@
 
   ;; The host sends normalized distance in [0,1] and a visit ID so a
   ;; stale release cannot pop a screen pushed during a drag.
+  (define (handle nav event)
+    (if (and (list? event) (= 4 (length event)) (eq? 'navigation (car event))
+             (eqv? (cadr event) (id (current nav))))
+        (case (caddr event)
+          [(back) (back nav)]
+          [(tab) (select-tab nav (cadddr event))]
+          [else (gesture nav event)])
+        nav))
   (define (gesture nav event)
     (cond
       [(not (and (list? event) (= 4 (length event)) (eq? 'navigation (car event))

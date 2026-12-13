@@ -136,6 +136,10 @@
            [primary? (and (eq? role 'button) (node-selected? n))])
       (case role
         [(surface) (paint-surface n)]
+        [(backdrop)
+         (if (node-value n)
+             (c:opacity .42 (lambda () (c:rectangle b #x080d18)))
+             (c:rectangle b (color 'background)))]
         [(label) (line n b #f (color (if (eq? (node-type n) 'caption) 'muted 'text)) name)]
         [(button checkbox field)
          (let* ([ring (t:space theme 'ring)] [r (t:radius theme 'control)]
@@ -160,7 +164,7 @@
           (when (and (positive? (l:width box)) (positive? (l:height box))
                      (< (l:x box) (l:width screen)) (< (l:y box) (l:height screen))
                      (> (+ (l:x box) (l:width box)) 0) (> (+ (l:y box) (l:height box)) 0)
-                     (or (node-painter n) (memq (node-role n) '(label button field checkbox surface))))
+                     (or (node-painter n) (memq (node-role n) '(label button field checkbox surface backdrop))))
             (c:clip box (lambda ()
               (c:opacity (if (or (node-enabled? n) (eq? (node-role n) 'surface)) 1 .5)
                 (lambda () ((or (node-painter n) default-paint) tree n))))))))
