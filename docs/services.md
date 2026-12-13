@@ -20,3 +20,28 @@ Paths are relative to the root and use forward slashes. `resolve` returns the OS
 Use `entries` on a root or a named directory for a sorted list, and `exists?` and `directory?` to check paths. `create-directory!` creates one level. `remove-file!` deletes a regular file. `remove-directory!` requires an empty directory. I/O failures raise Scheme conditions.
 
 Run `pwsh -File tests/native-services.ps1 -Suite files -Target windows` or substitute `-Target x86_64 -Serial DEVICE_ID` for the emulator. Tests use an isolated application and cover failed replacements, Unicode, binary data and invalid paths.
+
+## SQLite databases
+
+The [SQLite amalgamation](https://www.sqlite.org/download.html) is pinned in the SDK. Run `moi setup` when upgrading an existing checkout. Normal builds link the engine only when they import `(moi database)`. Development builds include it for live imports.
+
+```scheme
+(import (chezscheme) (prefix (moi files) fs:) (prefix (moi database) db:))
+(define files (fs:open-root "Notes"))
+(define migrations
+  (list
+    (lambda (d) (db:execute! d "CREATE TABLE notes (id INTEGER PRIMARY KEY, title TEXT NOT NULL)"))
+    (lambda (d) (db:execute! d "ALTER TABLE notes ADD COLUMN done INTEGER NOT NULL DEFAULT 0"))))
+(db:with-database files "notes.db" migrations
+  (lambda (d)
+    (db:execute! d "INSERT INTO notes(title) VALUES (?)" "First note")
+    (db:query d "SELECT id, title FROM notes WHERE done=? ORDER BY id" #f)))
+```
+
+Append one migration procedure per schema version. Opening runs the missing steps in a transaction and records progress in SQLite's `user_version`. An error rolls back the upgrade. Opening a newer database with older code raises a condition. Keep previously shipped migrations unchanged.
+
+`with-database` closes the connection on return or error. For a long-lived connection use `open-database` with the same first three arguments, then `close!` on stop. Run `(db:transaction d thunk)` for a batch of writes. Nested calls use savepoints. An exception or nonlocal exit rolls back that scope. Let the library manage transaction boundaries.
+
+Pass exactly one statement and bind values to `?` placeholders. `query` returns a list of row vectors. `execute!` returns SQLite's most recent change count for inserts, updates and deletes. `last-insert-id` returns the last inserted row ID. Parameters support signed 64-bit integers, finite numbers, booleans (0 or 1), UTF-8 strings, bytevectors and `db:sql-null`. Catch SQLite failures with `database-error?` and inspect `database-error-code`. The API is synchronous. Keep work on the app thread short.
+
+Run the service tests with `-Suite database` for bound values, duplicate keys, savepoints, upgrade recovery and reopen checks.

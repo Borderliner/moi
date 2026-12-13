@@ -26,6 +26,11 @@
                 (list (cons "scheme" (output "framework"))
                       (cons (path-parent source) (output "app")))])
   (compile-program entry (output "main.so"))
+  ;; Let the native build include optional dependencies based on imports.
+  (call-with-output-file (output "modules.txt")
+    (lambda (p)
+      (when (member '(moi database) (library-list)) (display "database\n" p)))
+    'replace)
   (let ([external (compile-whole-program (output "main.wpo") (caddr args))])
     (unless (null? external)
       (error 'moi "libraries missing from the standalone application" external)))

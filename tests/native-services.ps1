@@ -2,7 +2,7 @@
 param(
     [ValidateSet('windows','arm64-v8a','x86_64')][string]$Target = 'windows',
     [string]$Serial,
-    [ValidateSet('files')][string]$Suite = 'files'
+    [ValidateSet('files','database')][string]$Suite = 'files'
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot

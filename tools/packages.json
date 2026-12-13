@@ -1,5 +1,11 @@
 [
   {
+    "url": "https://www.sqlite.org/2026/sqlite-amalgamation-3550000.zip",
+    "sha": "c3408626159420e3096ff78825648787eb92e3e1250ecbae1ea096cfeb1fd782",
+    "path": "sqlite-amalgamation-3550000",
+    "strip": true
+  },
+  {
     "url": "https://dl.google.com/android/repository/platform-35_r02.zip",
     "sha": "0bb560a90a7a2cbd0dd8348224d518b638fe7949",
     "path": "android/platforms/android-35",

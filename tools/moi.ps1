@@ -87,7 +87,8 @@ function Initialize-MoiVisualStudio {
 
 function Test-MoiSetup {
     $missing = @()
-    $files = @("$sdl/android/SDL3-3.4.22.aar","$env:JAVA_HOME/bin/javac$exeSuffix",
+    $files = @("$sdk/sqlite-amalgamation-3550000/sqlite3.c",
+               "$sdl/android/SDL3-3.4.22.aar","$env:JAVA_HOME/bin/javac$exeSuffix",
                "$android/platforms/android-35/android.jar","$tools/apksigner$batSuffix",
                "$android/ndk/28.2.13676358/source.properties","$cmake/cmake$exeSuffix",
                "$cmake/ninja$exeSuffix",$adb)
@@ -143,9 +144,13 @@ function Build-MoiScheme {
         } else {
             Invoke-MoiTool $scheme @compile "$assets/app.boot" "$boot/petite.boot" "$assets/petite.boot"
         }
+        [IO.File]::Copy("$stage/modules.txt", "$work/modules.txt", $true)
         $licenses = foreach ($file in "$chez/NOTICE","$chez/LICENSE","$sdl/android/LICENSE.txt",
                                      "$chez/lz4/lib/LICENSE","$chez/zlib/LICENSE") {
             [IO.File]::ReadAllText($file)
+        }
+        if ((Get-Content "$work/modules.txt") -contains 'database') {
+            $licenses = @($licenses) + 'SQLite 3.55.0 is in the public domain. https://sqlite.org/copyright.html'
         }
         [IO.File]::WriteAllText("$assets/NOTICES.txt", ($licenses -join "`n`n"))
     } finally {
@@ -194,10 +199,11 @@ function Copy-MoiContent($output) {
 function Build-MoiWindows {
     Initialize-MoiVisualStudio
     $native = "$work/native"
+    $database = if ((Get-Content "$work/modules.txt") -contains 'database') { 'ON' } else { 'OFF' }
     Write-MoiWindowsResources $config "$work/resources"
     Invoke-MoiTool "$cmake/cmake.exe" -S "$root/native" -B $native -G Ninja '-DCMAKE_BUILD_TYPE=Release' `
         "-DCHEZ_ROOT=$($chez.Replace('\','/'))" "-DSDL3_DIR=$($sdl.Replace('\','/'))/cmake" "-DMOI_RENDERER=$Renderer" `
-        "-DMOI_RENDER_BENCHMARK=$benchmark"
+        "-DMOI_RENDER_BENCHMARK=$benchmark" "-DMOI_DATABASE=$database"
     Invoke-MoiTool "$cmake/cmake.exe" --build $native
     $files = 'app.boot','petite.boot','NOTICES.txt'
     foreach ($file in $files) { [IO.File]::Copy("$assets/$file", "$native/$file", $true) }

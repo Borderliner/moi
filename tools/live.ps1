@@ -62,6 +62,8 @@ function Build-MoiUpdate($file) {
 }
 
 function Initialize-MoiLive($stage) {
+    # A running development session can import the database library at any time.
+    [IO.File]::WriteAllText("$stage/modules.txt", "database`n")
     $cache = Join-Path $session 'core'
     $null = [IO.Directory]::CreateDirectory($cache)
     Invoke-MoiTool $scheme --script tools/live/compile.ss $patch $cache host $stage "$assets/app.boot" "$boot/scheme.boot"

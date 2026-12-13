@@ -7,6 +7,8 @@ def targetAbi = providers.gradleProperty('abi').getOrElse('arm64-v8a')
 def live = providers.gradleProperty('moiLive').getOrElse('false') == 'true'
 def outputDir = rootProject.file("../build/${live ? 'dev-' : ''}${targetAbi}")
 def assetsDir = new File(outputDir, 'assets')
+def modulesFile = new File(outputDir, 'modules.txt')
+def modules = modulesFile.exists() ? modulesFile.readLines('UTF-8') : []
 
 // Only opt in for a project build. A previous app must never brand the demo.
 def resourcesDir = new File(outputDir, 'resources')
@@ -30,6 +32,7 @@ android {
         externalNativeBuild {
             cmake {
                 arguments "-DCHEZ_ROOT=${sdkRoot.absolutePath.replace('\\', '/')}/csv10.4.1"
+                arguments "-DMOI_DATABASE=${modules.contains('database') ? 'ON' : 'OFF'}"
                 arguments "-DMOI_RENDERER=${providers.gradleProperty('moiRenderer').getOrElse(metadata?.renderer ?: 'default')}"
                 arguments "-DMOI_RENDER_BENCHMARK=${providers.gradleProperty('moiBenchmark').getOrElse('OFF')}"
             }

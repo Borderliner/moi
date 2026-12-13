@@ -100,7 +100,7 @@ The view returns a tree of keyed elements. Mouse, touch, keyboard and accessibil
 
 Run `pwsh -NoProfile -File moi.ps1 setup` once from the project root with PowerShell 7. The script selects and verifies pinned archives for Windows x64, Linux x64 or macOS (Intel and Apple silicon). It leaves existing installation folders in place. Set `MOI_SDK` to change the default `$HOME/.moi/sdk` location. Only Windows hosts can build desktop apps. All three hosts can target Android.
 
-The build uses Chez 10.4.1, SDL 3.4.22, Corretto JDK 17, Gradle 8.11.1, Android Gradle Plugin 8.9.2, Android SDK 35, NDK r28c and CMake 3.22.1. The first build bootstraps the compiler from the portable boot files, generates target headers and boot images, then downloads Gradle dependencies. Subsequent builds reuse this work. Build one ABI at a time.
+The build uses Chez 10.4.1, SDL 3.4.22, SQLite 3.55.0 for database apps, Corretto JDK 17, Gradle 8.11.1, Android Gradle Plugin 8.9.2, Android SDK 35, NDK r28c and CMake 3.22.1. The first build bootstraps the compiler from the portable boot files, generates target headers and boot images, then downloads Gradle dependencies. Subsequent builds reuse this work. Build one ABI at a time.
 
 ## Edit, build and run
 
@@ -165,7 +165,7 @@ The demo needs no runtime permission. The optional `request-permission` procedur
 
 ## Libraries
 
-See [native services](docs/services.md) for private files, binary I/O and atomic saves.
+See [native services](docs/services.md) for private files, atomic saves and SQLite databases with transactional migrations.
 
 The optional macros expand when Chez compiles the program. Keep using ordinary procedures wherever they read more clearly.
 

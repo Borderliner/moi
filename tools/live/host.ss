@@ -1,6 +1,7 @@
 (import (chezscheme) (prefix (moi) moi:) (prefix (moi ui) ui:)
         (prefix (moi canvas) c:) (prefix (moi android) android:)
-        (moi storage) (prefix (moi files) fs:) (moi private session))
+        (moi storage) (prefix (moi files) fs:)
+        (prefix (moi database) db:) (moi private session))
 (suppress-greeting #t)
 
 ;; Reject a bad view on a disposable tree before handing it the running tree.
