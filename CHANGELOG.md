@@ -1,5 +1,13 @@
 # Release notes
 
+## 0.18.0 · Graphics
+
+- [Canvas](docs/canvas.md) draws SVG and timed GIF assets, multi-stop linear, radial and sweep gradients, cropped and fitted images, PNG masks and scoped blend modes. SVG and GIF assets enable selected SDL_image decoders at build time.
+- [Glass and shadows](docs/canvas.md#backdrop-blur-glass-and-shadows) use bounded backdrop capture, blur and distance-based shading with SDL GPU. The theme preserves contrast and reduced-transparency settings. Daybreak uses the new shadow on its main action.
+- Supply optional project fragment shaders for Vulkan and Direct3D 12. Host tools compile the shader files and a missing variant draws the original image. SDL GPU remains opt-in after [Daybreak comparisons](docs/renderer.md#measurements) on Windows and the Android emulator.
+- Choose the standard mascot APK for a new installation. Continue with the matching `moi-legacy-*.apk` if you previously installed the legacy demo.
+- Android version code advances to 22.
+
 ## 0.17.0 · Components
 
 - [Controls](docs/controls.md) add switches, grouped radio buttons, sliders, dropdowns, search and date and time pickers. Custom painters retain keyboard, pointer and accessibility behavior.

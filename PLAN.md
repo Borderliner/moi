@@ -128,9 +128,9 @@ Exercise each feature in an application and in focused tests. Keep Scheme in con
 
 ### 0.18.0 · Graphics
 
-- [ ] Add backdrop blur, glass surfaces and GPU shadows with affordable fallbacks.
-- [ ] Support SVG, advanced gradients, masks, compositing, custom shaders, image transformations and animated images.
-- [ ] Keep SDL GPU optional and compare rendering quality, resource use and frame times.
+- [x] Add backdrop blur, glass surfaces and GPU shadows with affordable fallbacks.
+- [x] Support SVG, advanced gradients, masks, compositing, custom shaders, image transformations and animated images.
+- [x] Keep SDL GPU optional and compare rendering quality, resource use and frame times.
 
 ### 0.19.0 · Production builds and distribution
 
