@@ -165,6 +165,8 @@ The demo needs no runtime permission. The optional `request-permission` procedur
 
 ## Libraries
 
+See [native services](docs/services.md) for private files, binary I/O and atomic saves.
+
 The optional macros expand when Chez compiles the program. Keep using ordinary procedures wherever they read more clearly.
 
 | What you want to do | Forms | Example |

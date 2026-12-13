@@ -1,0 +1,20 @@
+(library (probe)
+  (export run-probe check-fails)
+  (import (chezscheme) (only (moi) log-line) (moi storage))
+  (define (check-fails thunk)
+    (unless (guard (e [else #t]) (thunk) #f)
+      (error 'probe "operation should have failed")))
+  (define (run-probe test)
+    (define (report message)
+      (log-line message)
+      (unless (eq? (machine-type) 'ta6nt)
+        (let ([path (string-append (preferences-directory "test") "result")])
+          (call-with-output-file path (lambda (p) (display message p)) 'replace))))
+    (scheme-start
+      (lambda args
+        (guard (e [else
+                   (report (string-append "FAIL " (with-output-to-string (lambda () (display-condition e)))))
+                   1])
+          (test)
+          (report "PASS native services")
+          0)))))

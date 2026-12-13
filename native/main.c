@@ -214,6 +214,12 @@ static int moi_preferences(const char *app, void *out, int capacity) {
     return n > SDL_MAX_SINT32 ? -1 : (int)n;
 }
 
+// Rename only within the application directory. In particular, Windows
+// requires replace-existing semantics for an atomic save over an old file.
+static int moi_replace_file(const char *from, const char *to) {
+    return SDL_RenamePath(from, to) ? 1 : 0;
+}
+
 static void register_api(void) {
 #ifdef MOI_RENDER_BENCHMARK
     Sforeign_symbol("moi_profile", (void *)profile_mark);
@@ -222,7 +228,7 @@ static void register_api(void) {
     moi_media_register();
     moi_ui_register();
 #define BIND(name) Sforeign_symbol(#name, (void *)name)
-    BIND(moi_preferences);
+    BIND(moi_preferences); BIND(moi_replace_file);
     BIND(moi_log); BIND(moi_clear); BIND(moi_rect); BIND(moi_text); BIND(moi_present);
     BIND(moi_x); BIND(moi_y); BIND(moi_next); BIND(moi_seconds); BIND(moi_delay);
     BIND(moi_active); BIND(moi_haptic); BIND(moi_power); BIND(moi_sensor_open);
