@@ -64,6 +64,8 @@
         (tap 'date (string-append date ", " copy ". Choose date") '(calendar)
           (lambda (tree node w h n)
             (let* ([scale (min 1 (/ hero 164))] [base (* 28 scale)]
+                   [compact? (< hero 180)] [summary (+ (* 108 scale) (if compact? 5 0))]
+                   [backing (mix #xffebc3 #x483569 n)]
                    [top (mix #xffe1c4 #x29204e n)] [col (feedback tree node (ink n) top)]
                    [a (track tree 'intro)]
                    [size (cond [(> (string-length label) 8) 35] [(> (string-length label) 6) 40] [else 52])])
@@ -72,9 +74,11 @@
                 (text 36 base date 13 medium col)
                 (chevron (+ 46 (measure date 13 medium)) base 0 3.4 col)
                 (text 12 (* 67 scale) label (* size scale) serif col)
-                (progress 23 (* 108 scale) (unit (track tree 'progress)) col
-                          (mix #xffebc3 #x483569 n))
-                (text 40 (* 108 scale) copy 13 medium col)))))))))
+                ;; On shorter displays the ridge sits behind the count.
+                (when compact?
+                  (tile 9 (- summary 13) (+ 42 (measure copy 13 medium)) 26 13 backing))
+                (progress 23 summary (unit (track tree 'progress)) col backing)
+                (text 40 summary copy 13 medium col)))))))))
   (define (theme-switch s w)
     (at (- w 56) 8 44 44
       (tap 'theme (if (get s 'night) "Switch to daylight" "Switch to night") '(night)
