@@ -76,17 +76,47 @@
   (draw)
   (moi:log-line "PASS native caret placement, Persian and Arabic input, selection and soft wrapping"))
 
+;; Exercise the public bindings in the compiled application on each ABI.
+(define (check-slide)
+  (define tree (ui:make-tree))
+  (define curve (m:tween 1 'linear))
+  (define (mount open?)
+    (ui:reconcile! tree
+      (ui:stack 'screen 'start 'start
+        (ui:slide open? [0 40 curve] [0 320 curve]
+          (ui:size 140 40 (ui:button 'action "Action" '(activate)))))
+      (l:bounds 0 0 240 320)))
+  (define (top) (l:y (ui:node-bounds (cadr (ui:nodes tree)))))
+  (mount #t)
+  (assert (= 320 (top)))
+  (ui:advance! tree .5)
+  (assert (= 180 (top)))
+  (ui:input! tree '(key tab))
+  (assert (equal? '(activate) (ui:input! tree '(key space))))
+  (mount #f)
+  (assert (and (= 180 (top)) (not (ui:focused tree)) (null? (ui:semantics tree))))
+  (assert (not (ui:input! tree '(key space))))
+  (ui:advance! tree .5)
+  (mount #t)
+  (assert (= 250 (top)))
+  (ui:set-reduced-motion! tree #t)
+  (assert (and (= 40 (top)) (not (ui:animating? tree))))
+  (mount #f)
+  (assert (and (= 320 (top)) (not (ui:animating? tree))))
+  (moi:log-line "PASS interrupted slides, reduced motion and keyboard isolation"))
+
 (define (update stage event)
   (case (car event)
     [(start)
+     (check-slide)
      (check-label-cache)
      (check-shaped-lines)
      (assert (guard (e [else #t]) (ui:system-bars! 'invalid #f) #f))
      (assert (guard (e [else #t]) (storage:preferences-directory "../bad") #f))
      (assert (file-directory? (storage:preferences-directory "test-ui")))
-     (moi:with-effects stage (moi:after 'go .25)
-       (a:perform 'background
-         (lambda (report stopped?)
+     (moi:extend-effects [next (moi:with-effects stage (moi:after 'go .25))]
+       (moi:with-effects next
+         (a:perform-when (eq? next 'ready) ['background 5] (report stopped?)
            (report 'started)
            (sleep (make-time 'time-duration 450000000 0))
            (get-thread-id))))]
@@ -114,6 +144,9 @@
       (assert (= (l:width parent) (l:width viewport)))
       (assert (= (l:height parent) (l:height viewport)))
       (assert (< (abs (- (l:x b) (l:x parent) x)) .001))
+      (assert (not (ui:marquee 'fits -1)))
+      (let ([offset (ui:marquee 'title 120)])
+        (assert (if (ui:reduced-motion? tree) (not offset) (<= 0 offset 120))))
       (when (eq? stage 'ready) (check-field))
       (c:rounded-rect b 10 #x9bf1c9)
       (case stage

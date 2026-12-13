@@ -1,5 +1,5 @@
 #Requires -Version 7.0
-param([string]$Serial)
+param([string]$Serial, [ValidateSet('x86_64','arm64-v8a')][string]$Abi = 'x86_64')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $work = Join-Path $root 'build/checks'
@@ -26,9 +26,9 @@ try {
         & "$root/moi.ps1" new $project -Name 'moi motion test' -Id $id
         if ($LASTEXITCODE) { throw 'Project creation failed' }
         Copy-Item -LiteralPath "$root/tests/animation.ss" -Destination "$project/main.ss"
-        & "$root/moi.ps1" build $project -Target x86_64
+        & "$root/moi.ps1" build $project -Target $Abi
         if ($LASTEXITCODE) { throw 'Build failed' }
-        if (((Invoke-MoiMotionAdb install "$root/build/moi-x86_64.apk") -join ' ') -notmatch 'Success') {
+        if (((Invoke-MoiMotionAdb install --abi $Abi "$root/build/moi-$Abi.apk") -join ' ') -notmatch 'Success') {
             throw 'Install failed'
         }
         $installed = $true
@@ -49,7 +49,10 @@ try {
         $log = if ($Serial) { Invoke-MoiMotionAdb logcat -d "--pid=$appPid" -v raw }
                else { Get-Content "$work/motion.log","$work/motion.out" }
         if ($log -match 'Unhandled Scheme error') { break }
-        if ($log -match 'PASS motion host') { $log -match 'PASS motion host' ; return }
+        if ($log -match 'PASS motion host' -and $log -match 'PASS interrupted slides') {
+            $log -match 'PASS interrupted slides|PASS motion host'
+            return
+        }
     } while ((Get-Date) -lt $limit)
     $log | Select-Object -Last 15
     throw 'Motion host test did not finish'
