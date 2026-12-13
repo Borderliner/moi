@@ -55,3 +55,19 @@ Use `perform` from `(moi database)` for a worker-owned connection. Create the st
 The worker opens the database, runs pending migrations, calls the procedure, then closes the connection even if the procedure raises an exception. Return rows or another value independent of the connection. Do not retain the handle. Requests for the same root object and filename run in order. Use different keys for operations that must all run. Reuse a key only when the latest result supersedes earlier ones.
 
 A timeout or cancellation suppresses a late result. It cannot undo a write that SQLite has committed. Use `db:transaction` for atomic changes. Check cancellation between batches and raise an exception inside a transaction if it must roll back.
+
+## JSON
+
+`(moi json)` works on Scheme strings. Use `utf8->string` and `string->utf8` at the byte boundary.
+
+```scheme
+(import (chezscheme) (prefix (moi json) json:))
+
+(define note (json:object (cons "title" "Morning") (cons "tags" '#("Home"))))
+(define wire (json:stringify note))
+(json:ref (json:parse wire) "title")  ; "Morning"
+```
+
+Objects keep their member order. Use `json:object?` to test for one, `json:members` to get a list of key/value pairs and `(json:ref obj key [default])` for lookup. A missing key defaults to `#f`. Choose a distinct default when a value can be false. Arrays are vectors. JSON null is `json:null-value`. Integers without a decimal point or exponent stay exact. Other numbers use finite floating point.
+
+The codec rejects duplicate object keys, invalid escapes, unpaired surrogates, nonfinite numbers, numbers longer than 1,024 characters and values deeper than 128 levels. Parsing accepts one complete value and raises a condition on malformed input.
