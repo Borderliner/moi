@@ -273,45 +273,38 @@
              (m:with-effects next (m:after 'settle .22))
              (watch d next)))]))
 
-  ;; Only the selected track needs a large texture. Switching tracks cancels
-  ;; the old request even when it came from auto-advance or the shuffle queue.
   (define (update d event)
-    (call-with-values
-      (lambda ()
-        (if (memq (car event) '(tracks select-track online search download language paste-key forget-key))
-            (track-action root d event)
-            (step d event)))
-      (lambda (next . commands)
-        (let* ([leaving (and (deck-panel d) (not (deck-panel next)))]
-               [next (if leaving (deck-update next [outgoing (deck-panel d)]) next)]
-               [path (deck-id next)] [pending (if (null? commands) '() (car commands))]
-               [motion (if leaving (cons (m:after 'retire-panel panel-duration) pending) pending)]
-               [initial (if (eq? (using-keys? d) (using-keys? next)) motion
-                            (begin
-                              (v:player-keys! (using-keys? next))
-                              (cons (if (using-keys? next) (m:every 'player-keys .035)
-                                        (m:cancel 'player-keys)) motion)))]
-              [base
-               (cond [(and (eq? (deck-status d) 'loading)
-                           (memq (deck-status next) '(paused playing))
-                           (deck-playing-video next) (not (bundled? (current next))))
-                      (cons (discover-action root next) initial)]
-                     [(or (not (equal? path (deck-id d))) (eq? (deck-status next) 'loading))
-                      (cons (a:cancel 'captions) initial)]
-                     [else initial])]
-              [effects (if (and (deck-full next) (deck-chrome next)
-                                (or (not (deck-full d)) (and (deck-panel d) (not (deck-panel next)))
-                                    (memq (car event) '(play seek speed expand))))
-                           (cons (m:after 'hide 3.2) base) base)])
-          (if (equal? path (deck-id d)) (values next effects)
-              (values next
-                (cons (if (or (not path) (bundled? (current next))) (a:cancel 'sleeve)
-                          (a:perform 'sleeve
-                            (lambda (report cancelled?)
-                              (let ([cover (p:cover-art path 640)])
-                                (and cover (not (cancelled?))
-                                     (list path cover (p:cover-art path 18))))) 12))
-                      effects)))))))
+    (m:extend-effects
+      [next (if (memq (car event) '(tracks select-track online search download language paste-key forget-key))
+                (track-action root d event)
+                (step d event))]
+      (let* ([leaving (and (deck-panel d) (not (deck-panel next)))]
+             [path (deck-id next)]
+             [changed? (not (equal? path (deck-id d)))]
+             [keys? (using-keys? next)]
+             [keys-changed? (not (eq? keys? (using-keys? d)))]
+             [ready? (and (eq? (deck-status d) 'loading)
+                          (memq (deck-status next) '(paused playing))
+                          (deck-playing-video next) (not (bundled? (current next))))])
+        (m:effects (if leaving (deck-update next [outgoing (deck-panel d)]) next)
+          [leaving (m:after 'retire-panel panel-duration)]
+          [(and leaving (eq? (deck-panel d) 'playlists)) (a:cancel 'load-music)]
+          [keys-changed?
+           (lambda (send!) (v:player-keys! keys?))]
+          [keys-changed?
+           (if keys? (m:every 'player-keys .035) (m:cancel 'player-keys))]
+          [ready? (discover-action root next)]
+          [(and (not ready?) (or changed? (eq? (deck-status next) 'loading)))
+           (a:cancel 'captions)]
+          [(and (deck-full next) (deck-chrome next)
+                (or (not (deck-full d)) leaving (memq (car event) '(play seek speed expand))))
+           (m:after 'hide 3.2)]
+          ;; Only a newly selected local track needs a large texture.
+          [changed?
+           (a:perform-when (and path (not (bundled? (current next)))) ['sleeve 12] (report cancelled?)
+             (let ([cover (p:cover-art path 640)])
+               (and cover (not (cancelled?))
+                    (list path cover (p:cover-art path 18)))))]))))
 
   (define (run-sona initial)
     (suppress-greeting #t)
