@@ -1,10 +1,12 @@
 (import (chezscheme) (prefix (moi) moi:) (prefix (moi ui) ui:)
         (prefix (moi layout) l:) (prefix (moi motion) m:) (prefix (moi canvas) c:)
         (prefix (moi storage) storage:) (prefix (moi private shaping) shape:)
-        (prefix (moi private field) f:))
+        (prefix (moi private field) f:) (prefix (moi async) a:))
 
 ;; Observe real render passes. The middle frames must arrive without model
 ;; invalidations, and a forced reduction must finish the return trip.
+(define owner (get-thread-id))
+(define worker-done? #f)
 (define builds 0)
 (define middle 0)
 (define reached? #f)
@@ -81,12 +83,23 @@
      (assert (guard (e [else #t]) (ui:system-bars! 'invalid #f) #f))
      (assert (guard (e [else #t]) (storage:preferences-directory "../bad") #f))
      (assert (file-directory? (storage:preferences-directory "test-ui")))
-     (moi:with-effects stage (moi:after 'go .25))]
+     (moi:with-effects stage (moi:after 'go .25)
+       (a:perform 'background
+         (lambda (report stopped?)
+           (report 'started)
+           (sleep (make-time 'time-duration 450000000 0))
+           (get-thread-id))))]
+    [(worker)
+     (assert (= owner (get-thread-id)))
+     (when (eq? (caddr event) 'done)
+       (assert (not (= owner (cadddr event))))
+       (set! worker-done? #t))
+     stage]
     [(timer)
      (case (cadr event)
        [(go) (moi:with-effects 'forward (moi:after 'back 1.5))]
        [(back)
-        (assert reached?)
+        (assert (and reached? worker-done?))
         (ui:reduce-motion? #t)
         'back])]
     [else stage]))

@@ -1,7 +1,8 @@
 (library (moi private loop)
   (export run run-app run-ui failure? failure-phase failure-event failure-condition)
   (import (chezscheme) (moi private native) (moi private permissions)
-          (moi private timers) (prefix (moi private session) session:))
+          (moi private timers) (only (moi private workers) with-workers poll-workers!)
+          (prefix (moi private session) session:))
 
   (define-record-type failure (fields phase event condition))
 
@@ -20,6 +21,8 @@
   ;; Each invocation owns its model, queue and timers. Effects may enqueue
   ;; messages, but only the SDL thread enters update and view.
   (define (drive args initial update view on-error legacy? input)
+    (with-workers (lambda () (drive* args initial update view on-error legacy? input))))
+  (define (drive* args initial update view on-error legacy? input)
     (define model initial)
     (define dirty? #t)
     (define phase 'start)
@@ -95,6 +98,8 @@
         (cond [(= code 7) (handle (list 'open-url (link-url)))]
               [(and input (memv code '(2 6))) (route code)]
               [(= code 2) (handle (list 'tap (pointer-x) (pointer-y)))])
+        (set! phase 'worker)
+        (poll-workers!)
         (tick)
         (drain)
         (cond
