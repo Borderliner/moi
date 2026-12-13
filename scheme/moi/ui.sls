@@ -4,6 +4,8 @@
           scroll-to! scroll-by! node-visible-bounds
           with for define-component
           row column stack inset size label button checkbox field canvas spacer
+          text-area input-mode validation-error direction selection selected-text
+          node-input-mode node-error node-multiline? node-direction
           disabled inert selected paint gestures focus-visible? default-paint
           transition offset animate animated advance! animating? reduced-motion? set-reduced-motion!
           reduce-motion? transparency?
@@ -13,6 +15,7 @@
           node-enabled? node-selected? node-painter)
   (import (chezscheme) (moi ui tree) (only (moi private loop) run-ui)
           (prefix (moi private session) session:)
+          (prefix (moi private field) f:) (prefix (moi clipboard) clip:)
           (only (moi private native) clear pointer-x pointer-y)
           (prefix (moi layout) l:) (prefix (moi canvas) c:) (prefix (moi theme) t:))
 
@@ -39,7 +42,8 @@
   (define py (foreign-procedure "moi_ui_y" () double))
   (define wheel-x (foreign-procedure "moi_ui_wheel_x" () double))
   (define wheel-y (foreign-procedure "moi_ui_wheel_y" () double))
-  (define keyboard (foreign-procedure "moi_ui_keyboard" (double double double double double) void))
+  (define keyboard (foreign-procedure "moi_ui_keyboard" (double double double double double int) void))
+  (define shifted (foreign-procedure "moi_ui_shift" () int))
   (define target-id (foreign-procedure "moi_ui_target" () int))
   (define item! (foreign-procedure "moi_ui_item"
                   (int int int string string double double double double) void))
@@ -53,16 +57,22 @@
                    (+ (if (node-enabled? n) 1 0) (if (eq? n (focused tree)) 2 0)
                       (if (node-selected? n) 4 0) (if (eq? value #t) 8 0)
                       (if (and (= role 4) (> (scroll-position n) 0)) 16 0)
-                      (if (and (= role 4) (< (scroll-position n) (scroll-limit n))) 32 0))
-                   (if (= role 4) "Scroll" (node-name n)) (if (string? value) value "")
+                      (if (and (= role 4) (< (scroll-position n) (scroll-limit n))) 32 0)
+                      (if (eq? (node-input-mode n) 'password) 64 0)
+                      (if (node-multiline? n) 128 0) (if (node-error n) 256 0))
+                   (cond [(= role 4) "Scroll"]
+                         [(node-error n) (string-append (node-name n) ". " (node-error n))]
+                         [else (node-name n)])
+                   (if (string? value) value "")
                    (inexact (l:x b)) (inexact (l:y b))
                    (inexact (l:width b)) (inexact (l:height b)))))
          (semantics tree)))
   (define (read-event now)
     (let ([tag (string->symbol (kind))])
       (case tag
-        [(up-arrow) '(key up)]
-        [(down-arrow) '(key down)]
+        [(up-arrow down-arrow left right home end)
+         (let ([key (case tag [(up-arrow) 'up] [(down-arrow) 'down] [else tag])])
+           (if (positive? (shifted)) (list 'key key 'shift) (list 'key key)))]
         [(down move up) (list tag (px) (py) now)]
         [(focus activate page-backward page-forward) (list tag (target-id))]
         [(hover) (list tag (px) (py))]
@@ -79,38 +89,16 @@
                (+ (l:y box) (/ (- (l:height box) (l:height metrics)) 2))
                (text-size n) color text (t:font (node-theme n)))))
 
-  (define (field-layout tree n)
-    (let* ([text (node-value n)] [theme (node-theme n)]
-           [edge (+ (t:space theme 'ring) 1)]
-           [pad (max edge (t:space theme 'md))]
-           [b (l:inset (node-bounds n) pad edge pad edge)]
-           [editing? (eq? n (focused tree))]
-           [pos (if editing? (cursor tree) 0)]
-           [before (string-append (substring text 0 pos) (if editing? (composition tree) ""))]
-           [caret (if (string=? before "") 0 (l:width (measure n before)))]
-           [scroll (max 0 (- (+ caret 3) (l:width b)))])
-      (values b (- (l:x b) scroll) (- caret scroll)
-              (string-append before (substring text pos (string-length text))))))
-
   (define (sync-keyboard tree)
     (let ([n (focused tree)])
       (if (and n (eq? 'field (node-role n)))
-          (let-values ([(b left caret text) (field-layout tree n)])
+          (let-values ([(b caret) (f:keyboard-area tree n)])
             (keyboard (inexact (l:x b)) (inexact (l:y b))
-                      (inexact (l:width b)) (inexact (l:height b)) (inexact caret)))
-          (keyboard 0.0 0.0 0.0 0.0 0.0))))
-
-  (define (paint-field tree n)
-    (define theme (node-theme n))
-    (let-values ([(b left offset text) (field-layout tree n)])
-      (c:clip b (lambda ()
-        (if (string=? text "")
-            (line n b left (t:color theme 'muted) (node-name n))
-            (line n b left (t:color theme 'text) text))
-        (when (eq? n (focused tree))
-          (let* ([h (min (l:height b) (* 1.3 (text-size n)))]
-                 [y (+ (l:y b) (/ (- (l:height b) h) 2))])
-            (c:rectangle (l:bounds (+ (l:x b) offset) y 2 h) (t:color theme 'accent))))))))
+                      (inexact (l:width b)) (inexact (l:height b)) (inexact caret)
+                      (case (node-input-mode n)
+                        [(password) 1] [(number) 2] [(email) 3]
+                        [else (if (node-multiline? n) 4 0)])))
+          (keyboard 0.0 0.0 0.0 0.0 0.0 0))))
 
   (define (paint-surface n)
     (let* ([theme (node-theme n)] [b (node-bounds n)] [r (t:radius theme 'panel)]
@@ -157,12 +145,12 @@
                           (cond [active? 'pressed] [over? 'hover] [else 'control]))])
            (when focus? (c:rounded-rect b (+ r ring) (color 'focus)))
            (when (and (not primary?) (node-enabled? n))
-             (c:rounded-rect face r (color 'outline)))
+             (c:rounded-rect face r (color (if (node-error n) 'danger 'outline))))
            (c:rounded-rect (l:inset face border) (max 0 (- r border)) (color fill)))
          (case role
            [(button) (line n b #f (color (if primary? 'on-accent 'text)) name)]
            [(checkbox) (paint-check n b)]
-           [(field) (paint-field tree n)])])))
+           [(field) (f:paint-field tree n)])])))
 
   (define (draw tree screen)
     (clear (t:color (node-theme (car (nodes tree))) 'background))
@@ -185,6 +173,16 @@
     (define area #f)
     (define previous #f)
     (define last-frame #f)
+    (define menu-owner #f)
+    (define menu-press #f)
+    (define touch-start #f)
+    (define (field-id)
+      (let ([n (focused tree)])
+        (and n (eq? (node-role n) 'field) (node-id n))))
+    (define (close-menu!)
+      (set! menu-owner #f)
+      (set! menu-press #f)
+      (set! touch-start #f))
     (define (display-view model now)
       (set-reduced-motion! tree (or (reduce-motion?) (not (zero? (system-reduced)))))
       ;; Advance the previous targets first. A new transition must never
@@ -215,19 +213,61 @@
             (set! previous next)))
         (sync-keyboard tree)
         (draw tree screen)
+        (when menu-owner
+          (if (eqv? menu-owner (field-id))
+              (f:paint-menu tree menu-press)
+              (close-menu!)))
         (and (animating? tree) (frame-interval))))
     (define (interaction)
-      (list (tree-revision tree) (focused tree) (focus-visible? tree) (hovered tree) (pressed tree)
-            (cursor tree) (composition tree)))
+      (list menu-owner menu-press (tree-revision tree) (focused tree) (focus-visible? tree) (hovered tree) (pressed tree)
+            (cursor tree) (selection tree) (composition tree)))
+    (define (dispatch event)
+      (let ([n (focused tree)])
+        (if (and (eq? (car event) 'key) n (eq? (node-role n) 'field))
+            (case (cadr event)
+              [(copy cut)
+               (let ([value (selected-text tree)])
+                 (and value (clip:write-text! value) (eq? (cadr event) 'cut) (input! tree event)))]
+              [(paste) (input! tree (list 'paste (clip:read-text)))]
+              [else (input! tree event)])
+            (input! tree event))))
+    (define (pointer-action event now)
+      (define (hit-action)
+        (and menu-owner (eqv? menu-owner (field-id))
+             (f:action tree (cadr event) (caddr event))))
+      (case (car event)
+        [(down)
+         (cond [(hit-action) => (lambda (item) (set! menu-press item) #f)]
+               [else
+                (close-menu!)
+                (let ([result (dispatch event)])
+                  (when (field-id) (set! touch-start now))
+                  result)])]
+        [(up)
+         (cond
+           [menu-press
+            (let ([key (and (eq? (hit-action) menu-press) menu-press)] [owner menu-owner])
+              (close-menu!)
+              (when (eq? key 'select-all) (set! menu-owner owner))
+              (and key (dispatch (list 'key key))))]
+           [else
+            (let* ([result (dispatch event)] [r (selection tree)])
+              (when (and touch-start (field-id) (or (>= (- now touch-start) .5) (< (car r) (cdr r))))
+                (set! menu-owner (field-id)))
+              (set! touch-start #f)
+              result)])]
+        [(move hover) (and (not menu-press) (dispatch event))]
+        [else (close-menu!) (dispatch event)]))
     (define (route code now)
       (let* ([before (interaction)]
              [message
-              (case code
+              (parameterize ([field-hit f:hit] [field-move f:move])
+               (case code
                 [(2) ; synthetic taps used by --smoke
                  (input! tree (list 'down (pointer-x) (pointer-y) now))
                  (input! tree (list 'up (pointer-x) (pointer-y) now))]
-                [(3) (input! tree '(cancel))]
-                [else (input! tree (read-event now))])])
+                [(3) (close-menu!) (input! tree '(cancel))]
+                [else (pointer-action (read-event now) now)]))])
         (values (or (= code 2) message (not (equal? before (interaction)))) message)))
     (c:responsive!)
     (enable!)

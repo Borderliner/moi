@@ -1,5 +1,8 @@
 (library (moi ui tree)
   (export (rename (with-modifiers with)) for define-component
+          text-area input-mode validation-error direction selection selected-text
+          node-input-mode node-error node-multiline? node-direction
+          field-hit field-move tree-editor
           row column stack inset size label button checkbox field canvas spacer
           scroll-view lazy-column scroll-to scroll-by scroll-position scroll-limit
           scroll-to! scroll-by! node-visible-bounds
@@ -11,7 +14,8 @@
           node-enabled? node-selected? node-painter node-children
           transition offset animate animated advance! animating? reduced-motion? set-reduced-motion!
           autofocus on-submit on-back on-wheel back-message input!)
-  (import (chezscheme) (prefix (moi layout) l:) (prefix (moi motion) m:)
+  (import (chezscheme) (prefix (moi private editor) e:) (prefix (moi text) txt:)
+          (prefix (moi layout) l:) (prefix (moi motion) m:)
           (prefix (moi theme) t:) (prefix (moi private scroll) s:))
 
   ;; Elements are values. Modifiers return a new description so a shared
@@ -121,6 +125,24 @@
     (unless (and (string? text) (procedure? on-change))
       (error 'field "expected text and a message constructor"))
     (leaf key 'field name text on-change))
+  (define (text-area key name text on-change)
+    (with (field key name text on-change) 'multiline #t))
+  (define (input-mode mode el)
+    (unless (and (eq? (element-kind el) 'field) (memq mode '(text password number email))
+                 (or (not (option el 'multiline #f)) (eq? mode 'text)))
+      (error 'input-mode "expected a field and a compatible input mode" mode))
+    (with el 'input-mode mode))
+  (define (validation-error message el)
+    (unless (and (eq? (element-kind el) 'field)
+                 (or (not message) (and (string? message) (positive? (string-length message)))))
+      (error 'validation-error "expected a field and a nonempty error message or #f"))
+    (with el 'error message))
+  (define (direction value el)
+    (unless (memq value '(ltr rtl auto)) (error 'direction "expected ltr, rtl or auto" value))
+    (with el 'direction value))
+  (define (node-input-mode n) (option (node-el n) 'input-mode 'text))
+  (define (node-error n) (option (node-el n) 'error #f))
+  (define (node-multiline? n) (option (node-el n) 'multiline #f))
   (define (canvas key painter) (paint painter (leaf key 'canvas "" #f #f)))
   (define (spacer key) (leaf key 'spacer "" #f #f))
 
@@ -156,7 +178,7 @@
   (define-record-type node
     (fields id el destination enabled? inert? (mutable children) curve theme
             (mutable raw) (mutable geometry) (mutable channels)
-            parents lane window))
+            parents lane window direction))
   (define (horizontal? n) (eq? 'horizontal (option (node-el n) 'axis #f)))
   (define (scroll-position n) (s:position (node-lane n)))
   (define (scroll-limit n) (s:limit (node-lane n)))
@@ -195,7 +217,11 @@
   (define (node-key n) (element-key (node-el n)))
   (define (node-role n) (element-kind (node-el n)))
   (define (node-name n) (option (node-el n) 'name ""))
-  (define (node-value n) (option (node-el n) 'value #f))
+  (define (raw-value n) (option (node-el n) 'value #f))
+  (define (node-value n)
+    (let ([v (raw-value n)])
+      (if (eq? (node-input-mode n) 'password)
+          (make-string (txt:grapheme-count v) #\•) v)))
   (define (node-selected? n) (option (node-el n) 'selected #f))
   (define (node-painter n) (option (node-el n) 'paint #f))
   (define (control? n) (memq (node-role n) '(button checkbox field)))
@@ -205,14 +231,18 @@
   (define-record-type (tree new-tree tree?)
     (fields (mutable root) (mutable flat) (mutable serial)
             (mutable focus) (mutable hover) (mutable capture)
-            (mutable cursor) (mutable composition) (mutable pointer)
+            editor (mutable pointer)
             (mutable moving) (mutable reduced?) (mutable keyboard?)
             (mutable area) (mutable scrolls) (mutable revision) (mutable dragging)))
-  (define (make-tree) (new-tree #f '() 0 #f #f #f 0 "" #f '() #f #f #f '() 0 #f))
+  (define (make-tree) (new-tree #f '() 0 #f #f #f (e:make-editor) #f '() #f #f #f '() 0 #f))
   (define (focus-visible? tree) (and (tree-focus tree) (tree-keyboard? tree)))
   (define nodes tree-flat)
-  (define cursor tree-cursor)
-  (define composition tree-composition)
+  (define (cursor tree) (e:cursor (tree-editor tree)))
+  (define (composition tree)
+    (let* ([ed (tree-editor tree)] [s (e:composition ed)])
+      (if (e:secret? ed) (make-string (txt:grapheme-count s) #\•) s)))
+  (define (selection tree) (e:selection (tree-editor tree)))
+  (define (selected-text tree) (e:selected-text (tree-editor tree)))
   (define (semantics tree)
     (filter (lambda (n) (and (not (node-inert? n)) (visible? n)
                              (or (control? n) (scrollable? n) (eq? (node-role n) 'label)))) (nodes tree)))
@@ -223,12 +253,15 @@
   (define (pressed tree)
     (let ([p (tree-capture tree)])
       (and p (not (cadddr p)) (find-id tree (car p)))))
+  (define (sync-editor! tree n new?)
+    (let ([ed (tree-editor tree)])
+      (if (and n (eq? (node-role n) 'field))
+          (e:sync! ed (raw-value n) (eq? (node-input-mode n) 'password) (node-multiline? n) new?)
+          (e:sync! ed "" #f #f #t))))
   (define (focus! tree n)
     (unless (eq? (focused tree) n)
       (tree-focus-set! tree (and n (node-id n)))
-      (tree-composition-set! tree "")
-      (tree-cursor-set! tree
-        (if (and n (eq? 'field (node-role n))) (string-length (node-value n)) 0))))
+      (sync-editor! tree n #t)))
 
   (define (spacing theme n) (if (symbol? n) (t:space theme n) n))
   (define (default-height el theme)
@@ -236,8 +269,9 @@
     (case (element-kind el)
       [(label) (max 32 (line-height))]
       [(button checkbox field)
-       (max (t:space theme (if (eq? (element-kind el) 'field) 'field 'control))
-            (+ (line-height) (* 2 (t:space theme 'ring))))]
+       (+ (max (t:space theme (if (eq? (element-kind el) 'field) 'field 'control))
+               (+ (* (if (option el 'multiline #f) 5 1) (line-height)) (* 2 (t:space theme 'ring))))
+          (if (option el 'error #f) (ceiling (* 1.6 (t:type-size theme 'caption))) 0))]
       [else #f]))
   ;; Eager viewports measure along the scrolling axis only. Explicit sizes
   ;; win. Unconstrained spacers use the leftover part of the viewport.
@@ -306,7 +340,9 @@
     (let ([theme (option el 'theme inherited)] [height (assq 'height (element-options el))])
       (l:item (element-key el) (option el 'width #f)
               (if height (cdr height) (default-height el theme)))))
-  (define (arrange el bounds theme parents)
+  (define (arrange el bounds theme parents dir)
+    (define (aligned value)
+      (if (eq? dir 'rtl) (case value [(start) 'end] [(end) 'start] [else value]) value))
     (define (child-constraint child)
       (let* ([axis (and (pair? parents) (if (horizontal? (car parents)) 'row 'column))]
              [field (if (eq? axis 'row) 'width 'height)])
@@ -323,8 +359,10 @@
          (apply l:stack (l:inset bounds (spacing theme (car args))) 'center 'center items)]
         [(row column)
          (apply (if (eq? (element-kind el) 'row) l:row l:column)
-                bounds (spacing theme (car args)) (cadr args) items)]
-        [(stack) (apply l:stack bounds (car args) (cadr args) items)]
+                bounds (spacing theme (car args))
+                (if (eq? 'column (element-kind el)) (aligned (cadr args)) (cadr args))
+                (if (and (eq? dir 'rtl) (eq? 'row (element-kind el))) (reverse items) items))]
+        [(stack) (apply l:stack bounds (aligned (car args)) (cadr args) items)]
         [else #f])))
 
   ;; The layout pass always computes destinations. Only the presentation
@@ -409,20 +447,29 @@
   (define (same-box? a b)
     (and (= (l:x a) (l:x b)) (= (l:y a) (l:y b))
          (= (l:width a) (l:width b)) (= (l:height a) (l:height b))))
-  (define (reconcile! tree el area) (arrange-tree! tree el area #f))
+  (define (reconcile! tree el area)
+    (let ([old (tree-area tree)])
+      (arrange-tree! tree el area #f)
+      ;; A soft keyboard can cover the focused field in a scroll view.
+      ;; Do this on shrink only, so subsequent drags can scroll away.
+      (let ([n (focused tree)])
+        (when (and old (< (l:height area) (l:height old)) n (eq? (node-role n) 'field))
+          (reveal! tree n)))
+      tree))
   (define (arrange-tree! tree el area scrolling?)
     (define last-id (tree-serial tree))
     (define serial last-id)
-    (define (build el box old enabled? inert? inherited parent-theme parents)
+    (define (build el box old enabled? inert? inherited parent-theme parents inherited-dir)
       (let* ([same (and old (equal? (node-key old) (element-key el))
                          (eq? (node-role old) (element-kind el)) old)]
              [theme (option el 'theme parent-theme)]
+             [dir (option el 'direction inherited-dir)]
              [curve (option el 'transition inherited)]
              [box (shift box (option el 'offset #f))]
              [enabled? (and enabled? (not (option el 'disabled #f)))]
              [inert? (or inert? (option el 'inert #f))])
         (if (and same (not scrolling?) (eq? el (node-el same)) (eq? enabled? (node-enabled? same))
-                 (eq? parents (node-parents same)) (eq? inert? (node-inert? same))
+                 (eq? parents (node-parents same)) (eq? dir (node-direction same)) (eq? inert? (node-inert? same))
                  (eq? theme (node-theme same)) (eq? curve (node-curve same))
                  (same-box? (node-destination same) box))
             same
@@ -434,12 +481,12 @@
                    [window (and src (source-window src lane (l:height box)))]
                    [n (make-node id el box enabled? inert? '() curve theme
                         (if tracks (node-raw same) box) tracks
-                        (channels same el (reduced-motion? tree) theme) parents lane window)]
+                        (channels same el (reduced-motion? tree) theme) parents lane window dir)]
                    [chain (if lane (cons n parents) parents)]
                    [previous (make-hashtable equal-hash equal?)])
               (define (place child area)
                 (build child area (hashtable-ref previous (element-key child) #f)
-                       enabled? inert? curve theme chain))
+                       enabled? inert? curve theme chain dir))
               (when same
                 (for-each (lambda (n) (hashtable-set! previous (node-key n) n))
                           (node-children same)))
@@ -453,13 +500,13 @@
                           (window-elements n same src) (iota (- (cdr window) (car window)))))]
                   [lane (list (place (car (element-children el)) (content-box n)))]
                   [else
-                   (let ([layout (arrange el box theme parents)])
+                   (let ([layout (arrange el box theme parents dir)])
                      (map (lambda (child) (place child (l:bounds-of layout (element-key child))))
                           (element-children el)))]))
               n))))
     (define (flatten n rest) (cons n (fold-right flatten rest (node-children n))))
     (constraint el t:night)
-    (let ([root (build el area (tree-root tree) #t #f #f t:night '())])
+    (let ([root (build el area (tree-root tree) #t #f #f t:night '() 'auto)])
       (tree-root-set! tree root)
       (tree-flat-set! tree (flatten root '()))
       (tree-area-set! tree area)
@@ -475,10 +522,9 @@
     (let ([n (focused tree)] [p (tree-capture tree)])
       (unless (available? n)
         (tree-focus-set! tree #f)
-        (tree-composition-set! tree "")
-        (tree-cursor-set! tree 0))
+        (sync-editor! tree #f #t))
       (when (and (available? n) (eq? (node-role n) 'field))
-        (tree-cursor-set! tree (min (cursor tree) (string-length (node-value n)))))
+        (sync-editor! tree n #f))
       (when (and p (not (available? (find-id tree (car p)))))
         (tree-capture-set! tree #f)
         (tree-dragging-set! tree #f))
@@ -573,34 +619,25 @@
     (let ([handler (and n (option (node-el n) 'gestures #f))])
       (and handler (handler event))))
 
-  (define (edit! tree n kind value)
-    (define text (node-value n))
-    (define end (string-length text))
-    (define pos (cursor tree))
-    (define (move! at) (tree-cursor-set! tree at) #f)
-    (define (replace! start stop insert)
-      (let ([next (string-append (substring text 0 start) insert (substring text stop end))])
-        (and (not (string=? next text))
-             (begin
-               (move! (+ start (string-length insert)))
-               ((option (node-el n) 'action #f) next)))))
-    (case kind
-      [(compose) (tree-composition-set! tree value) #f]
-      [(text)
-       (tree-composition-set! tree "")
-       (replace! pos pos
-         (list->string (filter (lambda (ch) (char>=? ch #\space)) (string->list value))))]
-      [(key)
-       (case value
-         [(enter) (focus! tree #f) (option (node-el n) 'submit #f)]
-         [(left) (move! (max 0 (- pos 1)))]
-         [(right) (move! (min end (+ pos 1)))]
-         [(home) (move! 0)]
-         [(end) (move! end)]
-         [(backspace) (and (> pos 0) (replace! (- pos 1) pos ""))]
-         [(delete) (and (< pos end) (replace! pos (+ pos 1) ""))]
-         [else #f])]
-      [else #f]))
+  ;; The host supplies pixel hit testing and visual movement. Headless
+  ;; callers can pass logical indices directly with select/place events.
+  (define field-hit (make-parameter #f))
+  (define field-move (make-parameter (lambda (tree n key) #f)))
+  (define (edit! tree n key payload extend?)
+    (define ed (tree-editor tree))
+    (sync-editor! tree n #f)
+    (cond
+      [(and (memq key '(enter submit)) (or (eq? key 'submit) (not (node-multiline? n))))
+       (and (not (node-error n))
+            (begin (focus! tree #f) (option (node-el n) 'submit #f)))]
+      [(eq? key 'select) (e:select! ed (car payload) (cadr payload))]
+      [else
+       (let* ([visual (and (memq key '(left right up down home end))
+                           (or extend? (= (e:anchor ed) (e:cursor ed)) (not (memq key '(left right))))
+                           ((field-move) tree n key))]
+              [next (if visual (e:command! ed 'place visual extend?)
+                        (e:command! ed key payload extend?))])
+         (and next ((option (node-el n) 'action #f) next)))]))
 
   (define (drag-viewport! tree p n viewport x y time up?)
     (define x? (horizontal? viewport))
@@ -620,19 +657,41 @@
       (tree-capture-set! tree #f))
     (refresh-scroll! tree)
     (and starting? (not (eq? n viewport)) (gesture n '(cancel))))
+  ;; A hit on a selection handle carries the opposite endpoint as
+  ;; anchor. Keep it even when the dragged endpoint crosses that anchor.
+  (define (begin-selection! tree n x y previous)
+    (and (field-hit) (eq? n (focused tree)) (eq? (node-role n) 'field)
+         (begin
+           ;; An unfocused field shows its first line, even when the
+           ;; initial keyboard caret would be at the end of the document.
+           (unless (eq? n previous) (e:select! (tree-editor tree) 0 0))
+           (let ([pos ((field-hit) tree n x y #t)])
+             (when (integer? pos) (e:select! (tree-editor tree) pos pos))
+             pos))))
+  (define (select-word! ed pos)
+    (define s (e:value ed))
+    (define n (string-length s))
+    (define (space? j) (char-whitespace? (string-ref s j)))
+    (let* ([i (if (and (positive? pos) (or (= pos n) (space? pos))) (- pos 1) pos)]
+           [a (let loop ([i i])
+                (if (or (zero? i) (space? (- i 1))) i (loop (- i 1))))]
+           [b (let loop ([i i]) (if (or (= i n) (space? i)) i (loop (+ i 1))))])
+      (e:select! ed a b)))
   (define (pointer! tree kind x y time)
     (define hit (target tree x y))
     (define p (tree-capture tree))
     (case kind
       [(down)
        (unless p
-         (let ([coasting (find (lambda (n) (s:moving? (node-lane n))) (chain hit))])
+         (let ([previous (focused tree)]
+               [coasting (find (lambda (n) (s:moving? (node-lane n))) (chain hit))])
            (when coasting
              (s:settle! (node-lane coasting))
              (refresh-scroll! tree))
            (focus! tree (and (not coasting) hit (control? hit) hit))
            (when hit (tree-capture-set! tree
-                       (list (node-id (or coasting hit)) x y #f time)))))
+                       (list (node-id (or coasting hit)) x y #f time
+                             (and (not coasting) (begin-selection! tree hit x y previous)))))))
        #f]
       [(move up)
        (and p
@@ -641,11 +700,22 @@
                 [drag? (or (cadddr p) (> (+ (* dx dx) (* dy dy)) 64))]
                 [held? (>= (- time (list-ref p 4)) .5)]
                 [x? (> (abs dx) (abs dy))]
+                [selection-start (and (pair? (list-tail p 5)) (list-ref p 5))]
                 [viewport (or (find-id tree (tree-dragging tree))
-                              (and drag? (not (cadddr p))
+                              (and drag? (not (cadddr p)) (not (pair? selection-start))
+                                   (not (and selection-start (or x? held?)))
                                    (pick-axis (chain n) x? (- (if x? dx dy)))))])
            (cond
              [viewport (drag-viewport! tree p n viewport x y time (eq? kind 'up))]
+             [(and selection-start (eq? n (focused tree)) (or drag? held?))
+              (tree-capture-set! tree
+                (and (eq? kind 'move) (list (car p) (cadr p) (caddr p) drag? (list-ref p 4) selection-start)))
+              (let* ([ed (tree-editor tree)] [pos (and (field-hit) ((field-hit) tree n x y #f))]
+                     [anchor (if (pair? selection-start) (cdr selection-start) selection-start)]
+                     [len (string-length (e:value ed))])
+                (cond [drag? (when pos (e:select! ed (min len anchor) (if (pair? pos) (car pos) pos)))]
+                      [(and (eq? kind 'up) (integer? selection-start)) (select-word! ed (min len anchor))]))
+              #f]
              [(eq? kind 'move)
               (and drag?
                    (begin
@@ -685,7 +755,7 @@
        (tree-pointer-set! tree #f)
        (tree-capture-set! tree #f)
        (tree-hover-set! tree #f)
-       (tree-composition-set! tree "")
+       (e:command! (tree-editor tree) 'compose "" #f)
        (and p (gesture (find-id tree (car p)) '(cancel)))]
       [(activate focus page-forward page-backward)
        (let ([item (find-id tree (cadr event))])
@@ -712,9 +782,11 @@
                           (memq (cadr event) '(page-up page-down))))
                  (key-scroll! tree n (cadr event))]
                 [(not n) #f]
-                [(eq? (node-role n) 'field) (edit! tree n kind (cadr event))]
+                [(eq? (node-role n) 'field) (edit! tree n (cadr event) #f (memq 'shift (cddr event)))]
                 [(memq (cadr event) '(enter space)) (activate n)]
                 [else #f])])]
-      [(compose text)
-       (and n (eq? (node-role n) 'field) (edit! tree n kind (cadr event)))]
+      [(compose text paste select place)
+       (and n (eq? (node-role n) 'field)
+            (edit! tree n kind (if (eq? kind 'select) (cdr event) (cadr event))
+                   (memq 'shift (cddr event))))]
       [else (error 'input! "unknown UI event" event)])))

@@ -7,7 +7,8 @@ extern "C" {
 
 enum { MOI_LABEL, MOI_BUTTON, MOI_CHECKBOX, MOI_FIELD, MOI_SCROLL };
 enum { MOI_ENABLED = 1, MOI_FOCUSED = 2, MOI_SELECTED = 4, MOI_CHECKED = 8,
-       MOI_BACKWARD = 16, MOI_FORWARD = 32 };
+       MOI_BACKWARD = 16, MOI_FORWARD = 32, MOI_SECRET = 64, MOI_MULTILINE = 128,
+       MOI_INVALID = 256 };
 
 typedef struct {
     int id, role, flags;

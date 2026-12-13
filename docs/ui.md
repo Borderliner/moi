@@ -95,8 +95,38 @@ The tables implement [Unicode 17 extended grapheme boundaries](https://www.unico
 
 - `(ui:button key name message)` sends the message once on release inside the button, keyboard activation or an accessibility action. Use `(ui:selected flag element)` for a selected option and `(ui:disabled flag element)` to disable interaction.
 - `(ui:checkbox key name checked? message)` sends a message on activation. Update the boolean in your model to change the check.
-- `(ui:field key name text on-change)` is a controlled single-line field. The name is its accessible label. The procedure receives the proposed string and returns an event, for example `(lambda (s) (list 'rename s))`. Store the string in your model. Composing text stays local until committed. Left, Right, Home, End, Backspace and Delete operate on Scheme characters. Selection, clipboard shortcuts, grapheme-aware editing and visual bidi cursor movement are outside this first implementation.
+- `(ui:field key name text on-change)` is a controlled single-line field. The name is its accessible label. The procedure receives the proposed string and returns an event, for example `(lambda (s) (list 'rename s))`. Store the string in your model. Composing text stays local until committed.
+- `(ui:text-area key name text on-change)` adds soft wrapping and line breaks. Enter starts a new line. Ctrl+Enter submits.
 - Tab and Shift+Tab traverse enabled controls in tree order and wrap. Enter or Space activates a focused button or checkbox. Removing or disabling the focused element releases focus.
+
+### Text editing
+
+The [editor example](../examples/editor.ss) includes a Persian and Arabic note, a validated email address, a number and a password. Run `./moi.ps1 run examples/editor.ss -Target windows` or build it for Android.
+
+```scheme
+(ui:validation-error (and (not (memv #\@ (string->list address)))
+                          "Include @ in the email address")
+  (ui:input-mode 'email
+    (ui:on-submit '(send)
+      (ui:field 'address "Email" address (lambda (s) (list 'address s))))))
+```
+
+`input-mode` accepts `text`, `number`, `email` or `password` on a single line. Modes request an appropriate keyboard. Validate values in your update procedure, especially after pasting. Use `validation-error` with a nonempty message to display an error, include it in the accessible name and block submission. Pass `#f` to clear it.
+
+Password fields show a bullet per grapheme, disable copy, cut and history, and mask the value in node inspection, accessibility and composition. Your application still owns the original string. Keep it out of logs, persisted drafts and developer snapshots.
+
+| Action | Touch or pointer | Keyboard |
+| --- | --- | --- |
+| Place or extend a selection | Tap, drag or adjust either handle | Arrows, Home, End and Shift |
+| Select a word | Hold for half a second and release | |
+| Select all, copy, cut, paste | Use the selection menu | Ctrl+A, Ctrl+C, Ctrl+X, Ctrl+V |
+| Undo or redo | Hold to open the menu | Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z |
+
+History belongs to the focused field and resets on blur to another control or an external value replacement. It retains up to 64 edits within a 262,144-character budget in each direction. Accept the proposed value in the next model to preserve it. Put a tall form in a `scroll-view` so the focused field can move above a keyboard.
+
+`(ui:direction 'rtl element)` reverses row placement, mirrors horizontal start and end alignment and right-aligns field contents. The setting is inherited. Override it with `'ltr` or restore automatic text alignment with `'auto`. Text shaping and visual cursor positions come from DirectWrite and Android system layouts. The `(moi text)` library provides `text-direction`, `grapheme-breaks`, `grapheme-count`, `previous-grapheme` and `next-grapheme`. Boundaries are Scheme string indices. A composed emoji can occupy several indices.
+
+In headless tests use `(select start end)`, `(place index)`, `(place index shift)`, `(paste "text")` or `(key right shift)`. `(ui:selection tree)` returns the ordered start and exclusive end as a pair. `(ui:selected-text tree)` returns `#f` for an empty selection or a password. Headless movement uses logical lines and their first strong character. The host also accounts for soft wraps and mixed-direction runs.
 
 ## Pointer gestures and tests
 

@@ -82,6 +82,7 @@ python tests/stability.py emulator-5584 arm64-v8a --pages 16384
 
 - **Themes.** Start the mascot demo on **Hello** in Night mode. Run `pwsh -File tests/theme-demo.ps1 -Serial emulator-5582` to check all three backgrounds, the tap count and accessible focus.
 - **Forms.** Run `pwsh -File tests/ui-android.ps1 -Serial emulator-5582 -ExpectKeyboard` to test editing, keyboard layout and accessibility. Omit `-ExpectKeyboard` when Android hides the software keyboard. See [accessibility coverage](ui.md#accessibility).
+- **Editor.** Run `pwsh -File tests/ui-android.ps1 -Serial emulator-5584 -Editor` to inspect multiline, email, numeric and password keyboards, validation and password masking on Android 15.
 - **Scrolling.** Run `pwsh -File tests/ui-android.ps1 -Serial emulator-5584 -Scroll` to swipe a [virtual list](ui.md#scrolling-and-virtualized-lists), check accessible rows, jump to the end and activate the final item.
 - **Motion.** Run `pwsh -File tests/animation.ps1 -Serial emulator-5582` to exercise animation and reduced motion.
 - **Live development.** Run `pwsh -File tests/live.ps1 -Target x86_64 -Serial emulator-5580` to test the [watcher, REPL and inspector](development.md).

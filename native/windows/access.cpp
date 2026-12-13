@@ -108,6 +108,7 @@ public:
             if (c->flags & MOI_FOCUSED) state |= STATE_SYSTEM_FOCUSED;
             if (c->flags & MOI_CHECKED) state |= STATE_SYSTEM_CHECKED;
             if (c->flags & MOI_SELECTED) state |= STATE_SYSTEM_SELECTED;
+            if (c->flags & MOI_SECRET) state |= STATE_SYSTEM_PROTECTED;
         }
         number(out, state);
         return S_OK;

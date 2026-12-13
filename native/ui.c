@@ -169,7 +169,11 @@ static const char *moi_ui_text(void) { return text ? text : ""; }
 static double moi_ui_x(void) { return px; }
 static double moi_ui_y(void) { return py; }
 
-static void moi_ui_keyboard(double x, double y, double w, double h, double caret) {
+static int active_mode;
+static int shifted;
+static int moi_ui_shift(void) { return shifted; }
+
+static void moi_ui_keyboard(double x, double y, double w, double h, double caret, int mode) {
     if (w <= 0 || h <= 0) {
         keyboard_requested = false;
         if (SDL_TextInputActive(window)) SDL_StopTextInput(window);
@@ -180,9 +184,28 @@ static void moi_ui_keyboard(double x, double y, double w, double h, double caret
         !SDL_RenderCoordinatesToWindow(renderer, (float)(x+w), (float)(y+h), &right, &bottom)) return;
     SDL_Rect area = {(int)left, (int)top, (int)(right-left), (int)(bottom-top)};
     SDL_SetTextInputArea(window, &area, (int)(SDL_clamp(caret/w, 0., 1.) * area.w));
+    if (active_mode != mode) {
+        if (SDL_TextInputActive(window)) SDL_StopTextInput(window);
+        keyboard_requested = false;
+        active_mode = mode;
+    }
     // A redraw after Android Back must not reopen a dismissed keyboard.
-    if (!keyboard_requested)
-        keyboard_requested = SDL_TextInputActive(window) || SDL_StartTextInput(window);
+    if (keyboard_requested) return;
+    if (SDL_TextInputActive(window)) {
+        keyboard_requested = true;
+        return;
+    }
+    SDL_TextInputType type = SDL_TEXTINPUT_TYPE_TEXT;
+    if (mode == 1) type = SDL_TEXTINPUT_TYPE_TEXT_PASSWORD_HIDDEN;
+    if (mode == 2) type = SDL_TEXTINPUT_TYPE_NUMBER;
+    if (mode == 3) type = SDL_TEXTINPUT_TYPE_TEXT_EMAIL;
+    SDL_PropertiesID props = SDL_CreateProperties();
+    if (!props) return;
+    SDL_SetNumberProperty(props, SDL_PROP_TEXTINPUT_TYPE_NUMBER, type);
+    SDL_SetBooleanProperty(props, SDL_PROP_TEXTINPUT_MULTILINE_BOOLEAN, mode == 4);
+    if (mode >= 1 && mode <= 3) SDL_SetBooleanProperty(props, SDL_PROP_TEXTINPUT_AUTOCORRECT_BOOLEAN, false);
+    keyboard_requested = SDL_StartTextInputWithProperties(window, props);
+    SDL_DestroyProperties(props);
 }
 
 static int emit(const char *event) {
@@ -206,6 +229,18 @@ static int press(void) {
 }
 
 static int key(const SDL_KeyboardEvent *e) {
+    shifted = (e->mod & SDL_KMOD_SHIFT) != 0;
+    if ((e->mod & SDL_KMOD_CTRL) && !(e->mod & SDL_KMOD_ALT)) {
+        switch (e->key) {
+        case SDLK_A: return emit("select-all");
+        case SDLK_X: return emit("cut");
+        case SDLK_C: return emit("copy");
+        case SDLK_V: return emit("paste");
+        case SDLK_Z: return emit(shifted ? "redo" : "undo");
+        case SDLK_Y: return emit("redo");
+        case SDLK_RETURN: case SDLK_KP_ENTER: return emit("submit");
+        }
+    }
     if (e->repeat && e->key != SDLK_BACKSPACE && e->key != SDLK_DELETE &&
         e->key != SDLK_LEFT && e->key != SDLK_RIGHT &&
         e->key != SDLK_UP && e->key != SDLK_DOWN &&
@@ -329,6 +364,6 @@ void moi_ui_register(void) {
     BIND(moi_ui_target); BIND(moi_ui_item); BIND(moi_ui_publish);
     BIND(moi_ui_enable); BIND(moi_ui_kind); BIND(moi_ui_text);
     BIND(moi_ui_wheel_x); BIND(moi_ui_wheel_y);
-    BIND(moi_ui_x); BIND(moi_ui_y); BIND(moi_ui_keyboard);
+    BIND(moi_ui_shift); BIND(moi_ui_x); BIND(moi_ui_y); BIND(moi_ui_keyboard);
 #undef BIND
 }

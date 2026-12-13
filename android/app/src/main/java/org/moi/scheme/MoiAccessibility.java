@@ -110,6 +110,9 @@ final class MoiAccessibility extends AccessibilityNodeProvider {
             node.setHintText(name);
             node.setContentDescription(name);
             node.setEditable(true);
+            node.setPassword((flags & 64) != 0);
+            node.setMultiLine((flags & 128) != 0);
+            node.setContentInvalid((flags & 256) != 0);
         } else node.setText(name);
         node.setEnabled(enabled);
         node.setFocusable(role != 0 && enabled);

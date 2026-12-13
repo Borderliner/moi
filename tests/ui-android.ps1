@@ -1,5 +1,5 @@
 #Requires -Version 7.0
-param([Parameter(Mandatory)][string]$Serial, [switch]$ExpectKeyboard, [switch]$Viewport, [switch]$Scroll)
+param([Parameter(Mandatory)][string]$Serial, [switch]$ExpectKeyboard, [switch]$Viewport, [switch]$Scroll, [switch]$Editor)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $sdk = if ($env:MOI_SDK) { $env:MOI_SDK } else { "$HOME/.moi/sdk" }
@@ -32,7 +32,7 @@ $installed = $false
 try {
     & "$root/moi.ps1" new $project -Name 'moi form test' -Id $id
     if ($LASTEXITCODE) { throw 'Project creation failed' }
-    $sample = if ($Scroll) { 'list' } else { 'form' }
+    $sample = if ($Editor) { 'editor' } elseif ($Scroll) { 'list' } else { 'form' }
     Copy-Item -LiteralPath "$root/examples/$sample.ss" -Destination "$project/main.ss"
     if ($Viewport) {
         # Opt into the same window and IME behavior as an edge-to-edge editor.
@@ -47,6 +47,45 @@ try {
     Invoke-MoiAdb shell am start -W -n "$id/org.moi.scheme.MoiActivity"
     Start-Sleep -Seconds 3
     $initial = @(Get-MoiFormNodes)
+    if ($Editor) {
+        $fields = @($initial | Where-Object class -eq 'android.widget.EditText')
+        if ($fields.Count -ne 4 -or $fields[3].password -ne 'true') {
+            throw "Incorrect field tree $($initial.'content-desc')"
+        }
+        foreach ($i in 0..3) {
+            $point = @(Get-MoiCenter $fields[$i])
+            Invoke-MoiAdb shell input tap @point
+            Start-Sleep -Milliseconds 900
+            $info = (Invoke-MoiAdb shell dumpsys input_method) -join [char]10
+            if ($info -notmatch 'mCurrentEditorInfo:\s+inputType=0x([0-9a-f]+)') {
+                throw 'Missing Android IME field information'
+            }
+            $type = [convert]::ToInt32($Matches[1],16)
+            $mode = $type -band 0xfff
+            if (($i -eq 0 -and ($type -band 0x20000) -eq 0) -or
+                ($i -eq 1 -and $mode -ne 0x21) -or ($i -eq 2 -and ($type -band 15) -ne 2) -or
+                ($i -eq 3 -and $mode -ne 0x81)) {
+                throw "Incorrect keyboard for field $i, input type $type"
+            }
+            if ($i -eq 1 -or $i -eq 3) {
+                Invoke-MoiAdb shell input text Example
+                Start-Sleep -Milliseconds 450
+                $changed = @(Get-MoiFormNodes | Where-Object focused -eq 'true')
+                if ($changed.Count -ne 1) { throw "Field $i scrolled out of view" }
+                if ($i -eq 1 -and $changed[0].'content-desc' -notmatch 'Include @') {
+                    throw 'Email error missing from the field description'
+                }
+                if ($i -eq 3 -and ($changed[0].text -ne ('•' * 7) -or $changed[0].password -ne 'true')) {
+                    throw 'Password field did not mask its value'
+                }
+            }
+            Invoke-MoiAdb shell input keyevent BACK
+            Start-Sleep -Milliseconds 800
+            $fields = @(Get-MoiFormNodes | Where-Object class -eq 'android.widget.EditText')
+        }
+        'PASS Android editor modes, validation and password redaction'
+        return
+    }
     if ($Scroll) {
         if ($initial[1].scrollable -ne 'true' -or $initial[2].text -ne 'Row 0' -or
             $initial.Count -gt 40 -or $initial[-1].text -ne '10,000 rows') {
