@@ -35,6 +35,17 @@ static double finish(JNIEnv *env, double value, double fallback) {
     return value;
 }
 
+#ifdef MOI_CINEMA
+bool moi_load_cinema(void) {
+    JNIEnv *env = SDL_GetAndroidJNIEnv();
+    if (!env || (*env)->PushLocalFrame(env, 16) < 0) return false;
+    jclass player = find_player(env, SDL_GetAndroidActivity());
+    jmethodID init = player ? (*env)->GetStaticMethodID(env, player, "loadCinema", "()V") : NULL;
+    if (init) (*env)->CallStaticVoidMethod(env, player, init);
+    return finish(env, init != NULL, 0) != 0;
+}
+#endif
+
 // Worker threads use local references only, independent of the playback bridge.
 static int metadata(void *buffer, int length, int capacity, int side) {
     JNIEnv *env = SDL_GetAndroidJNIEnv();

@@ -12,6 +12,13 @@ int moi_player_display(SDL_Renderer *renderer, const SDL_FRect *rect);
 void moi_player_reset(void);
 void moi_playback_register(SDL_Window *window);
 void moi_playback_close(void);
+#ifdef MOI_CINEMA
+void moi_cinema_register(void);
+void moi_cinema_close(void);
+void moi_cinema_reset(void);
+int moi_cinema_display(SDL_Renderer *renderer, const SDL_FRect *rect);
+double moi_cinema_command(int op, const char *path, double value);
+#endif
 #ifdef __cplusplus
 }
 #endif

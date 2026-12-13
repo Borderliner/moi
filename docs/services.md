@@ -88,6 +88,14 @@ Import `(prefix (moi playback) p:)` to add a single local media player. Windows 
 - `(p:fullscreen! #t)` requests a fullscreen window and landscape video on Android. Pass `#f` to return to the windowed layout and restore portrait mode on Android. Recalculate the display rectangle on resize.
 - `(p:video-size)` returns a layout box with zero width and height for audio. `p:video!` preserves the aspect ratio. Reserve the entire rectangle for video. On Android it sits above the SDL surface and ignores canvas transformations, clipping and opacity. Use `(p:hide-video!)` before covering the player with a sheet or changing screens. On Windows call `p:video!` on each frame to composite the latest texture.
 
+### Optional movie codecs
+
+Import `(prefix (moi cinema) v:)` alongside `(moi playback)` to decode selected files with LibVLC 3. Asset playback still uses the platform player. The first build downloads a checksum-pinned VideoLAN runtime into the SDK. Only projects importing this library ship the additional codecs. Review the [VideoLAN distribution information](https://www.videolan.org/vlc/libvlc.html) and the licenses for the plugins you distribute.
+
+Once a local file is ready, `(v:audio-tracks)` and `(v:subtitle-tracks)` return lists of `(id . label)` pairs. Pass an ID to `v:select-audio!` or `v:select-subtitle!`, or pass `-1` to disable subtitles. `v:audio-track` and `v:subtitle-track` report the selected IDs. Selection and opening tracks are asynchronous. Requery after switching files. `(v:attach-subtitle! absolute-path)` adds and selects a local subtitle. Copy a document URI into private storage before attaching it.
+
+Run `pwsh -File tests/native-services.ps1 -Suite cinema` to test switching both silent audio streams and loading a SubRip sidecar alongside the embedded subtitle in the four-second MKV fixture.
+
 ## Camera
 
 From the repository root, run [the camera sample](../examples/camera.ss) with `./moi.ps1 run examples/camera.ss -Target windows` or `./moi.ps1 run examples/camera.ss -Serial DEVICE_ID`. On Android this [standalone script](projects.md#single-file-experiments) shares the mascot demo’s package ID. Use a test device if you want to keep the mascot installed.

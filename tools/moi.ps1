@@ -200,6 +200,17 @@ function Build-MoiScheme {
                 'Apache License 2.0. See META-INF/androidx/annotation/annotation/LICENSE.txt in this APK.'
             )
         }
+        if ((Get-Content "$work/modules.txt") -contains 'cinema') {
+            $platform = if ($buildTarget -eq 'windows') { 'windows' } else { 'android' }
+            Invoke-MoiTool pwsh -NoProfile -File "$PSScriptRoot/setup.ps1" -Cinema $platform
+            $licenses = @($licenses) + 'VideoLAN LibVLC and codec plugins. https://www.videolan.org/vlc/libvlc.html'
+            if ($platform -eq 'windows') {
+                $licenses += 'VLC 3.0.24 source https://download.videolan.org/pub/videolan/vlc/3.0.24/'
+                $licenses += [IO.File]::ReadAllText("$sdk/vlc-3.0.24/COPYING.txt")
+            } else {
+                $licenses += 'LibVLC Android 3.6.5 (LGPL 2.1 or later) https://code.videolan.org/videolan/libvlcjni'
+            }
+        }
         [IO.File]::WriteAllText("$assets/NOTICES.txt", ($licenses -join "`n`n"))
     } finally {
         $actual = (Resolve-Path -LiteralPath $stage).Path
@@ -279,6 +290,7 @@ function Build-MoiWindows {
     $native = "$work/native"
     $serviceProbe = if ($env:MOI_SERVICE_PROBE -eq '1') { 'ON' } else { 'OFF' }
     $images = if ((Get-Content "$work/modules.txt") -contains 'images') { 'ON' } else { 'OFF' }
+    $cinema = if ((Get-Content "$work/modules.txt") -contains 'cinema') { 'ON' } else { 'OFF' }
     $playback = if ($development -or (Get-Content "$work/modules.txt") -contains 'playback') { 'ON' } else { 'OFF' }
     $network = if ((Get-Content "$work/modules.txt") -contains 'network') { 'ON' } else { 'OFF' }
     $database = if ((Get-Content "$work/modules.txt") -contains 'database') { 'ON' } else { 'OFF' }
@@ -287,11 +299,28 @@ function Build-MoiWindows {
     Write-MoiWindowsResources $config "$work/resources"
     Invoke-MoiTool "$cmake/cmake.exe" -S "$root/native" -B $native -G Ninja '-DCMAKE_BUILD_TYPE=Release' `
         "-DCHEZ_ROOT=$($chez.Replace('\','/'))" "-DSDL3_DIR=$($sdl.Replace('\','/'))/cmake" "-DMOI_RENDERER=$Renderer" `
-        "-DMOI_DEVELOPMENT=$metrics" "-DMOI_PRODUCTION=$production" "-DMOI_RENDER_BENCHMARK=$benchmark" "-DMOI_DATABASE=$database" "-DMOI_PLAYBACK=$playback" "-DMOI_NETWORK=$network" "-DMOI_IMAGES=$images" "-DMOI_SERVICE_PROBE=$serviceProbe"
+        "-DMOI_DEVELOPMENT=$metrics" "-DMOI_PRODUCTION=$production" "-DMOI_RENDER_BENCHMARK=$benchmark" "-DMOI_DATABASE=$database" "-DMOI_PLAYBACK=$playback" "-DMOI_CINEMA=$cinema" "-DMOI_NETWORK=$network" "-DMOI_IMAGES=$images" "-DMOI_SERVICE_PROBE=$serviceProbe"
     Invoke-MoiTool "$cmake/cmake.exe" --build $native
     $files = 'app.boot','petite.boot','NOTICES.txt'
     foreach ($file in $files) { [IO.File]::Copy("$assets/$file", "$native/$file", $true) }
     $files += @(Copy-MoiContent 'native')
+    if ($cinema -eq 'ON') {
+        # Package the runtime, without the desktop player, network inputs or installer.
+        $vlc = "$sdk/vlc-3.0.24"
+        $paths = @('libvlc.dll','libvlccore.dll','plugins/access/libimem_plugin.dll',
+                   'plugins/access/libfilesystem_plugin.dll','plugins/access/libaccess_imem_plugin.dll')
+        foreach ($group in 'audio_filter','audio_mixer','audio_output','codec','demux','misc','packetizer',
+                           'spu','stream_filter','text_renderer','video_chroma','video_filter','video_output') {
+            foreach ($plugin in Get-ChildItem -LiteralPath "$vlc/plugins/$group" -Filter '*.dll') {
+                $paths += "plugins/$group/$($plugin.Name)"
+            }
+        }
+        foreach ($path in $paths) {
+            $null = [IO.Directory]::CreateDirectory((Split-Path "$native/$path"))
+            [IO.File]::Copy("$vlc/$path", "$native/$path", $true)
+        }
+        $files += $paths
+    }
     if ($development) { return }
     $zipPath = "$root/build/moi-windows-x64.zip"
     $exe = 'moi'

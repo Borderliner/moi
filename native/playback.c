@@ -5,6 +5,9 @@
 static SDL_Window *window;
 static SDL_SpinLock lock;
 static bool choosing, fullscreen;
+#ifdef MOI_CINEMA
+static bool cinema;
+#endif
 static char **files, *last;
 static int cursor;
 
@@ -60,6 +63,15 @@ static int moi_player_name(void *buffer, int length, int capacity) {
 #endif
 
 static double moi_player_call(int op, const char *path, double value) {
+#ifdef MOI_CINEMA
+    if (op == LOAD || op == STOP) {
+        if (cinema) moi_cinema_command(STOP, "", 0);
+        else moi_player_command(STOP, "", 0);
+        cinema = op == LOAD && !value;
+        if (op == STOP) return 1;
+    }
+    if (cinema) return moi_cinema_command(op, path, value);
+#endif
     if (op == LOAD && value) {
         char *asset = moi_asset_path(path);
         if (!asset) return 0;
@@ -83,16 +95,26 @@ static int moi_player_fullscreen(int active) {
 static int moi_player_video(double x, double y, double w, double h) {
     SDL_Renderer *renderer = SDL_GetRenderer(window);
     SDL_FRect box = { (float)x, (float)y, (float)w, (float)h };
+#ifdef MOI_CINEMA
+    if (cinema) return renderer && moi_cinema_display(renderer, &box);
+#endif
     return renderer && moi_player_display(renderer, &box);
 }
 
 void moi_playback_close(void) {
     moi_player_fullscreen(0);
+#ifdef MOI_CINEMA
+    moi_cinema_close();
+    cinema = false;
+#endif
     moi_player_command(STOP, "", 0);
     while (moi_player_next() && last) {}
 }
 void moi_playback_register(SDL_Window *win) {
     window = win;
+#ifdef MOI_CINEMA
+    moi_cinema_register();
+#endif
 #define BIND(name) Sforeign_symbol(#name, (void *)name)
     BIND(moi_player_cover);
     Sforeign_symbol("moi_player_copy", (void *)SDL_memcpy);

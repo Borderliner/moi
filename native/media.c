@@ -49,6 +49,9 @@ static void release(Entry *entry) {
 void moi_media_clear(void) {
 #ifdef MOI_PLAYBACK
     moi_player_reset();
+#ifdef MOI_CINEMA
+    moi_cinema_reset();
+#endif
 #endif
 #ifdef _WIN32
     moi_text_clear();

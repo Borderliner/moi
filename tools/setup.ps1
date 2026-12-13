@@ -1,5 +1,6 @@
 #Requires -Version 7.0
-param([ValidateSet('moi16k','moi30','moiarm')][string]$Emulator)
+param([ValidateSet('moi16k','moi30','moiarm')][string]$Emulator,
+      [ValidateSet('windows','android')][string]$Cinema)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/host.ps1"
 $profileInfo = Get-MoiHostProfile
@@ -31,7 +32,7 @@ function Install-MoiDependency($package) {
     $stage = Join-Path $cache ([guid]::NewGuid().ToString('N'))
     $null = [IO.Directory]::CreateDirectory($stage)
     try {
-        if (!$IsWindows -and $archive.EndsWith('.zip')) {
+        if (!$IsWindows -and ($archive.EndsWith('.zip') -or $archive.EndsWith('.aar'))) {
             & unzip -q $archive -d $stage
         } else {
             & tar -xf $archive -C $stage
@@ -55,6 +56,24 @@ function Install-MoiDependency($package) {
             }
         }
     }
+}
+
+# Media codecs are optional and installed only for (moi cinema) projects.
+if ($Cinema) {
+    if ($Cinema -eq 'windows') {
+        Install-MoiDependency @{
+            path='vlc-3.0.24'; strip=$true
+            url='https://download.videolan.org/pub/videolan/vlc/3.0.24/win64/vlc-3.0.24-win64.zip'
+            sha='fcf30850371ad10c9373cc4f0f4501e7dee49e3e9ae9f20c72fb2661a1ca6323'
+        }
+    } else {
+        Install-MoiDependency @{
+            path='libvlc-all-3.6.5'; strip=$false
+            url='https://repo.maven.apache.org/maven2/org/videolan/android/libvlc-all/3.6.5/libvlc-all-3.6.5.aar'
+            sha='6a15a1f7acd0738a31acce0c7e5eb6f5f340b62e6b64d8f83df547da56a44b47'
+        }
+    }
+    return
 }
 
 foreach ($package in Get-MoiPackages $profileInfo.system $Emulator) {
