@@ -152,6 +152,11 @@ static SDL_Texture *label(const char *text, const char *font, double size, doubl
         return NULL;
     }
     *scale = px / size;
+#ifdef _WIN32
+    // DirectWrite already rounded the em to a device pixel size. Keep its
+    // coverage mask at native resolution, including 125% and 150% scaling.
+    if (sy > 0) *scale = sy;
+#endif
     char *key = NULL;
     if (SDL_asprintf(&key, ":%d:%s:%s", px, font, text) < 0) return NULL;
     SDL_Texture *texture = lookup(key);
@@ -184,7 +189,16 @@ static int moi_label(const MoiPaint *p, const char *text, const char *font,
                      double size, double x, double y, int tint) {
     double scale;
     SDL_Texture *t = label(text, font, size, &scale);
-    return t && moi_blit(p, t, (float)x, (float)y, (float)(t->w/scale), (float)(t->h/scale), tint);
+    if (!t) return 0;
+#ifdef _WIN32
+    // Snap only unscaled, axis-aligned labels, after canvas translation.
+    // Linear sampling at half pixels would blur an already antialiased edge.
+    if (p->a == 1 && p->d == 1 && p->b == 0 && p->c == 0) {
+        x = SDL_round((x + p->tx) * scale) / scale - p->tx;
+        y = SDL_round((y + p->ty) * scale) / scale - p->ty;
+    }
+#endif
+    return moi_blit(p, t, (float)x, (float)y, (float)(t->w/scale), (float)(t->h/scale), tint);
 }
 
 void moi_media_init(SDL_Renderer *ren) { renderer = ren; }

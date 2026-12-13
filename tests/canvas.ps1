@@ -37,6 +37,15 @@ try {
             }
             if ($count -lt 100) { throw "Missing shaped text at $y" }
         }
+        $ink = 0
+        for ($x = 20; $x -lt 180; ++$x) {
+            for ($y = 495; $y -lt 535; ++$y) {
+                $pixel = $frame.GetPixel($x, $y)
+                if ($pixel -ne $frame.GetPixel($x, ($y + 50))) { throw 'Text shifted after translation' }
+                if ($pixel -ne $background) { ++$ink }
+            }
+        }
+        if ($ink -lt 100) { throw 'Missing text alignment sample' }
     } finally { $frame.Dispose() }
     'PASS canvas pixels'
 } finally { Pop-Location }

@@ -24,6 +24,10 @@
     (c:label 16 302 26 #x9bf1c9 "سلام دنیا")
     (c:label 16 360 23 #xffbf72 "Chez • café — 42" "test.ttf")
     (c:label 16 410 24 #xddddff "Moi 🤖   שלום   ffi")
+    ;; These two masks should land at the same physical pixel phase.
+    (c:label 25 500 15 #xffffff "Sunday 09:30" "test.ttf")
+    (c:with ([translate .4 .4])
+      (c:label 24.4 549.4 15 #xffffff "Sunday 09:30" "test.ttf"))
     (c:rounded-rect (l:bounds 10 10 200 60) 20
                     (c:linear-gradient 'horizontal #xff0000 #x0000ff))
     (let ([scale 2] [calls 0])

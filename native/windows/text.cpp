@@ -93,6 +93,16 @@ HRESULT rasterize(const char *utf8, const char *file, int size, SDL_Surface **re
           D2D1_ALPHA_MODE_PREMULTIPLIED), 96, 96), &target));
     CHECK(target->CreateSolidColorBrush(D2D1::ColorF(D2D1::ColorF::White), &brush));
     target->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
+    // This bitmap is an alpha mask for later tinting on light or dark
+    // backgrounds. Screen-specific contrast boosts thicken both edges.
+    ComPtr<IDWriteFactory1> rendering;
+    ComPtr<IDWriteRenderingParams1> params;
+    if (SUCCEEDED(write.As(&rendering)) &&
+        SUCCEEDED(rendering->CreateCustomRenderingParams(
+            1.f, 0.f, 0.f, 0.f, DWRITE_PIXEL_GEOMETRY_FLAT,
+            DWRITE_RENDERING_MODE_DEFAULT, &params))) {
+        target->SetTextRenderingParams(params.Get());
+    }
     target->BeginDraw();
     target->Clear(D2D1::ColorF(0.f, 0.f, 0.f, 0.f));
     target->DrawTextLayout(D2D1::Point2F((float)pad, (float)pad), layout.Get(), brush.Get());

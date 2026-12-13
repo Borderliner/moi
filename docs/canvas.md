@@ -54,4 +54,6 @@ Use `(c:image "art/robot.png" box)` to draw a PNG into a layout rectangle. `(c:i
 
 `label` takes the top-left position, size in logical units, RGB tint, text and optional font asset path. `measure-text` takes the size, text and the same optional font. It returns a layout rectangle at zero including the rasterizer's padding. Center with these dimensions and remeasure on display changes.
 
+On Windows the renderer places unscaled, axis-aligned labels on physical pixel boundaries after translation. DirectWrite supplies grayscale coverage without additional screen contrast enhancement. This keeps small labels consistent at fractional display scales. Text metrics can shift slightly with display scaling, so measure labels with the same size and font used for drawing.
+
 Shaping and font fallback use DirectWrite on Windows and Android's StaticLayout. Metrics and available glyphs vary by device. Supply a TTF or OTF asset for a specific typeface. Use one face per file. Labels are tinted masks, including emoji. These operations target short labels. They do not provide paragraph editing or configurable wrapping. The 8192-character limit, maximum raster font size of 1024 pixels and texture budget apply. Measuring and drawing reuse the same cached mask at the current pixel scale, even when the tint or position changes.
