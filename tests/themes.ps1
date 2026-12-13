@@ -37,11 +37,12 @@ try {
             Assert-MoiPixel $bitmap 65 300 $colors[2]
             Assert-MoiPixel $bitmap 65 560 $colors[3]
             Assert-MoiPixel $bitmap 26 376 0xe2eeeb
-            if ($i -eq 1) { Assert-MoiPixel $bitmap 21 304 0x994100 }
-            if ($i -eq 2) { Assert-MoiPixel $bitmap 21 560 0xffff00 }
+            # Smoke input taps the buttons. Only keyboard input should reveal a focus ring.
+            Assert-MoiPixel $bitmap 21 330 $colors[0]
+            Assert-MoiPixel $bitmap 21 560 $colors[0]
         } finally { $bitmap.Dispose() }
     }
-    'PASS live theme changes, nested styles, focus colors and software opacity fallback'
+    'PASS live theme changes, nested styles, pointer focus and software opacity fallback'
 } finally {
     $env:SDL_VIDEODRIVER = $driver
     $env:SDL_RENDER_DRIVER = $renderer
