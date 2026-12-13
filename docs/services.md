@@ -99,3 +99,18 @@ The `peripherals` test suite creates and disconnects a virtual SDL controller. I
 Import `(prefix (moi device) device:)`. `(device:battery)` returns a percentage or `#f`. `(device:accelerometer)` returns a three-axis vector in meters per second squared. `(device:gyroscope)` returns angular velocity in radians per second. Both sensors return `#f` on unavailable hardware and open on first use. Call `(device:close-sensor)` to release both. The event loop also closes them on pause and exit.
 
 `(device:haptic)` requests a short Android tap response subject to system settings. It is a no-op on Windows. Use `(moi:haptic-effect)` from `(moi)` to schedule the same feedback as an effect.
+
+## Verification
+
+Run the following from the repository root in PowerShell 7. Use a disposable Android emulator with front and rear cameras set to **emulated**. The tests install and remove their own test packages. The camera test changes camera permission only for its disposable package. The clipboard test writes and clears text in the emulator.
+
+```powershell
+foreach ($suite in 'files','database','camera','peripherals') {
+    pwsh -File tests/native-services.ps1 -Suite $suite -Target windows
+    pwsh -File tests/native-services.ps1 -Suite $suite -Target x86_64 -Serial DEVICE_ID
+}
+```
+
+All four suites passed on Windows x64, Android 15 x86_64 and Android 15 ARM64 via the emulator's translation layer. The Android emulator used 16 KiB pages. The Windows camera and gamepad tests used synthetic input. The Android camera used emulated devices. Controller tests used SDL virtual hardware. The accelerometer, gyroscope and battery tests checked emulator readings. The haptic check exercises the callback only. Physical camera quality, controller rumble and vibration still need hardware to evaluate.
+
+`tests/release-isolation.ps1` checks the mascot demo for test-only native functions, development services, the optional SQLite engine and the Android camera permission. Use a directory containing the Windows demo ZIP and both Android APKs.

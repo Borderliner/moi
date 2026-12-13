@@ -83,7 +83,7 @@ The public [Scheme libraries](scheme/moi.sls) link at build time. [State, events
 - [x] Support [persistent SQLite databases](docs/services.md#sqlite-databases), parameter binding, transactions, schema migrations and typed records.
 - [x] [Enumerate cameras](docs/services.md#camera), request access, preview frames and save a photo. Report denial, disconnection and unavailable hardware.
 - [x] [Expose peripherals](docs/services.md#clipboard-and-controllers) through portable modules, including gamepads, clipboard access, battery, sensors and haptics.
-- [ ] Exercise the services on Windows and Android, including lifecycle changes, cleanup and error handling.
+- [x] [Exercise the services](docs/services.md#verification) on Windows and Android, including lifecycle changes, cleanup and error handling.
 
 ## UI direction
 
