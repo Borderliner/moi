@@ -73,7 +73,10 @@ try {
         $env:FOLIO_STORE = "Folio-Test-$([guid]::NewGuid().ToString('N'))"
         $launch.ArgumentList = @('--open','moi-folio://note/2')
     }
-    if ($Sona) { $env:SONA_STORE = "Sona-Test-$([guid]::NewGuid().ToString('N'))" }
+    if ($Sona) {
+        $env:SONA_STORE = "Sona-Test-$([guid]::NewGuid().ToString('N'))"
+        $launch.RedirectStandardError = Join-Path $root 'build/windows/sona-startup.log'
+    }
     $proc = Start-Process -FilePath "$dir/moi.exe" -WorkingDirectory $dir -WindowStyle Hidden -PassThru @launch
 } finally {
     $env:SONA_STORE = $priorSona
@@ -88,6 +91,10 @@ function Wait-MoiForm($pattern, [switch]$FromEnd) {
         if ($proc.HasExited) { throw 'The test form exited' }
         $window = $proc.MainWindowHandle
         if ($window) {
+            if ($Sona -and $proc.MainWindowTitle -eq 'Sona' -and
+                !(Select-String -Quiet -Pattern 'moi: first frame' -Path $launch.RedirectStandardError)) {
+                throw 'Sona was visible before its first frame'
+            }
             try { $text = [MoiAccessTest]::Read($window, $FromEnd.IsPresent) }
             catch { $text = $_.Exception.GetBaseException().ToString() }
             if ($text -match $pattern) { return $text }
@@ -137,7 +144,7 @@ try {
         Open-SonaLibrary
         Invoke-MoiControl 'Music/'
         Invoke-MoiControl 'Night Drive, Neon Atlas, music/'
-        $music = Wait-MoiForm 'Pause/.*Unmute/'
+        $music = Wait-MoiForm 'Night Drive, Neon Atlas/41/.*Pause/.*Unmute/'
         if ($music -match 'Fullscreen/') { throw 'Fullscreen remained after switching to audio' }
         'PASS Sona playback, volume, favorites, media filters and video to music transition'
         return

@@ -190,6 +190,12 @@ static void moi_present(void) {
     if (ok && !presented) {
         presented = true;
         moi_log("first frame");
+#ifdef _WIN32
+        // The responsive layout and GPU swapchain may both have resized
+        // during startup. Only expose a fully presented application frame.
+        if (!smoke && !SDL_ShowWindow(window))
+            SDL_Log("moi: cannot show window: %s", SDL_GetError());
+#endif
     }
 }
 
@@ -419,7 +425,11 @@ int main(int argc, char **argv) {
     }
     SDL_AddEventWatch(lifecycle, NULL);
     int status = 1;
+#ifdef _WIN32
+    window = SDL_CreateWindow(MOI_TITLE, 360, 640, SDL_WINDOW_HIDDEN);
+#else
     window = SDL_CreateWindow(MOI_TITLE, 360, 640, smoke ? SDL_WINDOW_HIDDEN : 0);
+#endif
     const char *choice = SDL_GetHint("MOI_RENDERER");
     renderer = window ? create_renderer(choice ? choice : MOI_RENDERER) : NULL;
     if (renderer
