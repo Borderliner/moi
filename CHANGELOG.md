@@ -1,5 +1,12 @@
 # Release notes
 
+## 0.9.0 · Hot reload
+
+- [Live development](docs/development.md) watches Scheme projects on Windows and Android. Save a view or reducer to update the running app with `moi dev`.
+- Compatible saves retain model data and keyed UI state. Syntax errors keep the previous version running. Use `moi restart` for incompatible changes and `moi stop` to exit.
+- Development packages have their own output folders and Android app IDs. Regular builds omit the watcher hooks.
+- Android version code advances to 12.
+
 ## 0.8.0 · SDL GPU
 
 - Choose `gpu`, `default` or `software` with the project [renderer setting](docs/canvas.md#choosing-a-renderer) or `-Renderer`. SDL GPU is opt-in. The [Daybreak benchmarks](docs/renderer.md) cover Windows and an Android emulator. A physical phone comparison is still pending.
