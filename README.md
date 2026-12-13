@@ -2,13 +2,13 @@
 
 The [pixel robot](examples/hello.ss) is the moi mascot. Download the [SVG logo](assets/moi.svg), [PNG logo](assets/moi.png) or [Windows icon](assets/moi.ico).
 
-[Release notes for 0.10.0](CHANGELOG.md)
+[Release notes for 0.11.0](CHANGELOG.md)
 
 Write a reactive graphical app in Chez Scheme and run the same source on Android or Windows x64. moi handles the SDL3 window, input, rendering and application lifecycle.
 
 ## Installation
 
-Run one command to install the latest stable moi SDK and the `moi` command. The installer prepares Chez Scheme for both Android targets and sets up SDL3, the JDK, Gradle and the Android build tools. Allow several GB of disk space. The first run builds the compiler and can take several minutes.
+Run one command to install the latest stable moi SDK and the `moi` command. The installer prepares Chez Scheme for both Android targets and sets up SDL3, SQLite, the JDK, Gradle and the Android build tools. Allow several GB of disk space. The first run builds the compiler and can take several minutes.
 
 **Windows x64 · Windows PowerShell 5.1 or PowerShell 7**
 
@@ -165,7 +165,7 @@ The demo needs no runtime permission. The optional `request-permission` procedur
 
 ## Libraries
 
-See [native services](docs/services.md) for private files, atomic saves, SQLite databases with transactional migrations a [camera preview](examples/camera.ss), clipboard access and gamepads.
+See [native services](docs/services.md) for private files, atomic saves, SQLite databases with transactional migrations, a [camera preview](examples/camera.ss), clipboard access and gamepads.
 
 The optional macros expand when Chez compiles the program. Keep using ordinary procedures wherever they read more clearly.
 

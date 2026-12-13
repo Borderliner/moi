@@ -1,5 +1,13 @@
 # Release notes
 
+## 0.11.0 · Native services
+
+- [App-private files](docs/services.md#app-files) support UTF-8, binary data and atomic replacement. [SQLite](docs/services.md#sqlite-databases) adds bound statements, nested transactions, schema migrations and typed records. Run `moi setup` in an existing checkout to install the pinned amalgamation.
+- [Camera capture](docs/services.md#camera) supports enumeration, permission handling, upright previews and PNG saves. Android enables the camera permission only for projects that import the module. Backgrounding closes active cameras.
+- [Clipboard, gamepads and sensors](docs/services.md#clipboard-and-controllers) include virtual controller tests, hot unplug handling and independent gyroscope and accelerometer readings.
+- The [service tests](docs/services.md#verification) cover Windows x64, Android x86_64 and translated ARM64. Physical camera and haptic quality remain hardware checks.
+- Android version code advances to 14.
+
 ## 0.10.0 · Live developer tools
 
 - [Use the REPL](docs/development.md#repl-and-inspector) to evaluate Scheme, inspect `model`, import project libraries and enqueue events with `dispatch!` in the running development app.
