@@ -24,7 +24,7 @@ The [mascot demo](examples/hello.ss) counts taps, asks Android for haptic feedba
 <p>
   <img src="docs/greeting.png" width="240" alt="The Hello tab with a pixel mascot, Scheme greeting and tap counter">
   <img src="docs/day.png" width="240" alt="The same greeting in the Day theme with a focused theme switch">
-  <img src="docs/high-contrast.png" width="240" alt="The High Contrast theme with a bright yellow keyboard focus outline">
+  <img src="docs/high-contrast.png" width="240" alt="The High Contrast theme with a bright yellow focus outline">
 </p>
 
 The [theme guide](docs/themes.md) shows how to derive a palette, choose a font, set spacing and corner radii, and share motion curves across a view. Run `./moi.ps1 run examples/themes.ss -Target windows` to try the [interactive Theme studio](examples/themes.ss). Changes preserve the text you enter. The same Scheme source builds for Android.
@@ -32,12 +32,14 @@ The [theme guide](docs/themes.md) shows how to derive a palette, choose a font, 
 ## A declarative counter in Scheme
 
 ```scheme
-(import (chezscheme) (prefix (moi ui) ui:))
+(import (chezscheme) (prefix (moi state) moi:) (prefix (moi ui) ui:))
 
 (define (update count event)
-  (if (eq? (car event) 'increment) (+ count 1) count))
+  (moi:event-case event
+    [(increment) (+ count 1)]
+    [else count]))
 
-(define (view count)
+(ui:define-component (view count)
   (ui:inset 'page 20
     (ui:column 'counter 12 'center
       (ui:spacer 'top)
@@ -117,6 +119,17 @@ The demo needs no runtime permission. The optional `request-permission` procedur
 
 ## Libraries
 
+The optional macros expand when Chez compiles the program. Keep using ordinary procedures wherever they read more clearly.
+
+| What you want to do | Forms | Example |
+| --- | --- | --- |
+| Change individual fields in an immutable record | [`moi:define-model`](docs/runtime.md#immutable-models) | [Mascot state](examples/demo/model.sls) |
+| Bind an event’s payload and schedule work conditionally | [`moi:event-case`, `moi:effects`](docs/runtime.md#matching-messages) | [Daybreak timers and haptics](examples/daybreak/main.ss) |
+| Group modifiers, compose keyed lists and declare reusable views | [`ui:with`, `ui:for`, `ui:define-component`](docs/ui.md#modifiers-components-and-lists) | [Task list](examples/daybreak/day/agenda.sls) |
+| Scope several drawing operations together | [`c:with`](docs/canvas.md#scoped-drawing) | [Balloon animation](examples/daybreak/day/sky.sls) |
+
+Use the `ui:` and `c:` import prefixes when combining the UI and canvas libraries. Both provide a `with` form with syntax specific to their operations.
+
 Use `(prefix (moi ui) ui:)` for declarative views or `(prefix (moi ui tree) ui:)` for headless control tests. Use `(prefix (moi) moi:)` for drawing directly, timers and device services. The prefix is your choice. Use `(prefix (moi android) android:)` for `android:request-permission`. The narrower `(moi draw)` and `(moi device)` imports are also available. A project can keep `(counter model)` in `counter/model.sls` beside its entry file. Build outputs stay outside the source tree. Libraries under `(moi private ...)` are internal.
 
 Use `(prefix (moi canvas) c:)` and `(prefix (moi layout) l:)` for responsive apps. The [canvas guide](docs/canvas.md) covers rendering backends, safe areas, PNG images, Unicode text, gradients and transforms. The [layout guide](docs/layout.md) shows how to share keyed rows, columns and stacks between painting and hit testing.
@@ -127,7 +140,7 @@ Scripts without an initial import use the 0.1 names in a local scope. To migrate
 
 moi follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html), beginning with `0.1.0`. The `v` in Git tags such as `v0.1.0` is a tag prefix.
 
-The public interface covers the documented commands, project settings, [runtime contract](docs/runtime.md), [canvas](docs/canvas.md), [layout](docs/layout.md), [UI controls](docs/ui.md), [motion](docs/motion.md), [themes](docs/themes.md) and the following Scheme procedures in [(moi)](scheme/moi.sls) and [(moi android)](scheme/moi/android.sls).
+The public interface covers the documented commands, project settings, [Scheme macros](#libraries), [runtime contract](docs/runtime.md), [canvas](docs/canvas.md), [layout](docs/layout.md), [UI controls](docs/ui.md), [motion](docs/motion.md), [themes](docs/themes.md) and the following Scheme procedures in [(moi)](scheme/moi.sls) and [(moi android)](scheme/moi/android.sls).
 
 | Procedures | Contract |
 | --- | --- |

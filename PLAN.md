@@ -49,6 +49,21 @@ The public [Scheme libraries](scheme/moi.sls) link at build time. [State, events
 - [x] Offer solid panels and opt-in tinted glass with opaque fallbacks for software rendering, disabled transparency and insufficient contrast.
 - [x] Exercise the [Theme studio](examples/themes.ss), Windows pixel tests and Android theme changes, including accessibility focus.
 
+## 0.7.0 · Scheme macros and Daybreak
+
+- [x] Generate immutable records with named updates and check field names at expansion time.
+- [x] Match event shapes and construct conditional effects in order.
+- [x] Group modifiers and canvas operations, compose keyed children and declare reusable components.
+- [x] Use the new forms in the generated starter, mascot demo and [Daybreak](examples/daybreak).
+- [x] Verify layout, accessibility, rendering and persisted data on Windows and Android.
+
+## 0.8.0 · SDL GPU migration
+
+- [ ] Start with an SDL GPU renderer alongside the existing SDL renderer. Keep the public Scheme drawing API stable.
+- [ ] Compare startup, peak memory, frame intervals and visual output on Windows and a physical Android phone. Include Daybreak’s calendar and editor.
+- [ ] Exercise shader effects, device recovery and fallback rendering on hardware without a suitable GPU driver.
+- [ ] Use the comparison to decide where to enable the new backend by default.
+
 ## UI direction
 
 Keep layout and behavior independent of appearance. The default should feel like moi, with the mint accent and pixel robot in the demo. Applications should be able to replace the entire theme and still use the same controls. Follow platform conventions for interaction, text input and accessibility.
