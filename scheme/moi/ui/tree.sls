@@ -175,7 +175,10 @@
   (define (intersect a b)
     (define (size horizontal?)
       (let ([x (origin a horizontal?)] [y (origin b horizontal?)])
-        (max 0 (- (min (+ x (span a horizontal?)) (+ y (span b horizontal?))) (max x y)))))
+        ;; Fractional DPI can put an exact row boundary a few ulps past
+        ;; the viewport. Never round this sliver up to a whole native pixel.
+        (let ([extent (- (min (+ x (span a horizontal?)) (+ y (span b horizontal?))) (max x y))])
+          (if (< extent 1e-7) 0 extent))))
     (l:bounds (max (l:x a) (l:x b)) (max (l:y a) (l:y b)) (size #t) (size #f)))
   (define (node-visible-bounds n)
     (fold-left (lambda (b p) (intersect b (node-bounds p))) (node-bounds n) (node-parents n)))

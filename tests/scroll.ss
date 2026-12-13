@@ -184,3 +184,18 @@
 (assert (= 25 (u:scroll-position (node 'scroll))))
 (assert (not (send '(up 21 16 8.2))))
 (display "PASS intrinsic group sizing and dragging over a disabled child\n")
+
+;; Fractional desktop scales must not leave microscopic strips of an
+;; adjacent row in the accessibility tree when advancing one row at a time.
+(for-each
+  (lambda (h)
+    (let* ([top (+ (* .275 h) (if (< h 570) 48 55))]
+           [space (- h top (if (< h 570) 64 76))]
+           [count (exact (floor (/ space 56)))] [dy (/ space count)])
+      (u:reconcile! tree (u:lazy-column 'list data values row dy) (l:bounds 0 top 288 space))
+      (do ([i 0 (+ 1 i)]) ((= i 12))
+        (u:scroll-to! tree (node 'list) (* i dy))
+        (assert (equal? (map u:node-key (cdr (u:semantics tree)))
+                        (map (lambda (k) (+ i k)) (iota count)))))))
+  '(512.0 640.0 721.0))
+(display "PASS fractional window edges exclude adjacent rows\n")
