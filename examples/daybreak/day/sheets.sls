@@ -18,9 +18,9 @@
               (close 22 21 (ink n))))))))
 
   (define (day-picker s w h)
-    (let* ([first (get s 'month)] [dt (civil first)]
-           [current (if (get s 'draft) (due (get s 'draft)) (get s 'day))]
-           [today (get s 'today)] [marked (map due (get s 'tasks))]
+    (let* ([first (plan-month s)] [dt (civil first)]
+           [current (if (plan-draft s) (due (plan-draft s)) (plan-day s))]
+           [today (plan-today s)] [marked (map due (plan-tasks s))]
            [cw (/ (- w 30) 7)] [ch (max 4 (/ (- h 118) 6))]
            [sunday (- first (date-week-day dt))])
       (define (month-button before?)
@@ -62,10 +62,10 @@
         (map day-cell (iota 42)))))
 
   (define (editor s w h)
-    (let* ([draft (get s 'draft)] [edit? (editing? s)]
+    (let* ([draft (plan-draft s)] [edit? (editing? s)]
            [gap (if (> h 240) 9 3)] [row (max 4 (min 55 (/ (- h (* 4 gap) 20) 4)))]
            [step (+ row gap)] [cw (/ (- w 40) 4)]
-           [date (date-label (due draft))] [err (get s 'error)])
+           [date (date-label (due draft))] [err (plan-error s)])
       (define (category i)
         (let ([active (= i (tag draft))] [str (vector-ref labels i)])
           (at (+ 20 (* i cw)) (* 2 step) cw row
@@ -100,7 +100,7 @@
                 (chevron (- w 16) y 0 3.4 (ink n))))))
         (at (- w 145) step 128 row
           (ui:on-submit '(save)
-            (ui:field 'time "Time (HH:MM)" (get s 'clock) (lambda (v) (list 'clock v)))))
+            (ui:field 'time "Time (HH:MM)" (plan-clock s) (lambda (v) (list 'clock v)))))
         (at 18 (+ (* step 3) 18) (if edit? 51 0) row
           (if edit?
               (tap 'remove "Delete task" '(delete)
@@ -121,8 +121,8 @@
         (map category (iota 4)))))
 
   (define (organize s w h)
-    (let* ([sort (get s 'sort)] [star? (get s 'stars)]
-           [examples? (exists example? (get s 'tasks))]
+    (let* ([sort (plan-sort s)] [star? (plan-stars s)]
+           [examples? (exists example? (plan-tasks s))]
            [rh (min 51 (/ h (if examples? 6 5)))])
       (define (choice i str event checked? danger?)
         (at 14 (* i rh) (- w 28) rh
@@ -146,13 +146,13 @@
         (if examples? (choice 5 "Remove examples" '(clean) #f #t) (ui:spacer 'none)))))
 
   (define (sheets s aw ah safe-top safe-bottom w)
-    (let* ([kind (get s 'sheet)] [shown? (get s 'shown)]
+    (let* ([kind (plan-sheet s)] [shown? (plan-shown s)]
            [h (max 1 (- ah safe-top safe-bottom))]
            [top (if (< h 390) 48 73)]
            [bottom (if (< h 390) 4 18)]
            [body (max 1 (min (- h top bottom)
                       (case kind [(editor) 276] [(calendar) 374]
-                        [else (if (exists example? (get s 'tasks)) 306 255)])))]
+                        [else (if (exists example? (plan-tasks s)) 306 255)])))]
            [height (+ top body bottom (min 56 safe-bottom))]
            [y (- (+ safe-top h) top body bottom)]
            [width (min aw (+ w 40))]

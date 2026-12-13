@@ -58,7 +58,7 @@
               (loop (+ 1 i) u v))))))
     (tick x y 7 col))
   (define (heading s hero total done)
-    (let* ([day (get s 'day)] [date (date-label day)] [label (day-label day (get s 'today))]
+    (let* ([day (plan-day s)] [date (date-label day)] [label (day-label day (plan-today s))]
            [copy (format "~a of ~a complete" done total)])
       (at 9 2 207 (- hero 20)
         (tap 'date (string-append date ", " copy ". Choose date") '(calendar)
@@ -81,7 +81,7 @@
                 (text 40 summary copy 13 medium col)))))))))
   (define (theme-switch s w)
     (at (- w 56) 8 44 44
-      (tap 'theme (if (get s 'night) "Switch to daylight" "Switch to night") '(night)
+      (tap 'theme (if (plan-night s) "Switch to daylight" "Switch to night") '(night)
         (lambda (tree node w h n)
           (let ([bg (feedback tree node (mix #xffeddb #x42385f n) (ink n))])
             (dot 22 22 17.5 bg)

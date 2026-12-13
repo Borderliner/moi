@@ -4,7 +4,7 @@
           (prefix (moi layout) l:) (prefix (moi ui) ui:) (prefix (moi motion) m:))
 
   (define (view s screen safe)
-    (let* ([modal (or (get s 'leaving) (and (get s 'sheet) s))]
+    (let* ([modal (or (plan-leaving s) (and (plan-sheet s) s))]
            [aw (l:width screen)] [ah (l:height screen)]
            [top (l:y safe)] [bottom (max 0 (- ah top (l:height safe)))]
            ;; Most controls already have a 20-unit margin. Apply only
@@ -14,14 +14,14 @@
            [h (max 1 (- ah top (min 56 bottom)))]
            [hero (max 94 (min 220 (* .275 h) (* w .56)))]
            [items (all-tasks s)] [total (length items)] [done (length (filter done? items))]
-           [mode (if (get s 'night) 1 0)] [intro (if (get s 'loaded) 1 0)]
-           [tab (case (get s 'filter) [(open) 1] [(done) 2] [else 0])])
+           [mode (if (plan-night s) 1 0)] [intro (if (plan-loaded s) 1 0)]
+           [tab (case (plan-filter s) [(open) 1] [(done) 2] [else 0])])
       (ui:system-bars! (zero? mode) (zero? mode))
       (let-values ([(board wheel) (agenda s w h hero total done)])
         (ui:themed (forms mode)
           (ui:on-wheel (and (not modal) wheel)
             (ui:on-back (and modal '(back))
-              (ui:animate 'time (get s 'wind) (m:tween 18 'linear)
+              (ui:animate 'time (plan-wind s) (m:tween 18 'linear)
                 (ui:animate 'intro intro (m:tween .65 'ease-out)
                   (ui:animate 'night mode (m:tween .47)
                     (ui:animate 'tab tab flow

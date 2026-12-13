@@ -1,9 +1,12 @@
 (library (day model)
   (export today civil day-key month-label month-start move-month day-label date-label
           clock-label parse-clock trim labels task id title due minutes tag starred? done? example?
-          make-state get change reduce visible-tasks listed-tasks all-tasks page-size page-offset
+          plan-tasks plan-next plan-today plan-day plan-night plan-filter plan-sort plan-stars
+          plan-offset plan-sheet plan-draft plan-month plan-clock plan-error plan-notice plan-undo
+          plan-shown plan-loaded plan-leaving plan-wind plan-awake plan-active plan-highlight plan-burst
+          plan-update make-state reduce visible-tasks listed-tasks all-tasks page-size page-offset
           empty-task update-task editing? encode decode)
-  (import (chezscheme))
+  (import (chezscheme) (prefix (moi state) moi:))
 
   ;; Calendar dates are local year/month/day converted to UTC day numbers.
   ;; Adding one date stays correct across local daylight-saving transitions.
@@ -67,126 +70,126 @@
           (task 4 "Read a chapter" day 1230 3 #f #f #t)
           (task 5 "Water the plants" day 495 0 #f #t #t)))
 
-  (define (get s key) (cdr (assq key s)))
-  (define (change s . args)
-    (if (null? args) s
-        (apply change (cons (cons (car args) (cadr args)) (remq (assq (car args) s) s))
-               (cddr args))))
+  (moi:define-model plan
+    [tasks '()] [next 6] [today 0] [day 0] [night #f]
+    [filter 'all] [sort 'plan] [stars #f] [offset 0] [sheet #f] [draft #f]
+    [month 0] [clock ""] [error #f] [notice #f] [undo #f]
+    [shown #f] [loaded #f] [leaving #f] [wind 0] [awake #f] [active #f]
+    [highlight #f] [burst #f])
   (define (make-state day)
-    (change '() 'tasks (samples day) 'next 6 'today day 'day day 'night #f
-            'filter 'all 'sort 'plan 'stars #f 'offset 0 'sheet #f 'draft #f
-            'month (month-start day) 'clock "" 'error #f 'undo #f 'notice #f
-            'shown #f 'loaded #f 'leaving #f 'wind 0 'awake #f 'active #f
-            'highlight #f 'burst #f))
-  (define (editing? s) (and (get s 'draft) (< (id (get s 'draft)) (get s 'next))))
+    (plan-update (make-plan) [tasks (samples day)] [today day] [day day]
+      [month (month-start day)]))
+  (define (editing? s) (and (plan-draft s) (< (id (plan-draft s)) (plan-next s))))
   (define (all-tasks s)
-    (filter (lambda (t) (= (due t) (get s 'day))) (get s 'tasks)))
+    (filter (lambda (t) (= (due t) (plan-day s))) (plan-tasks s)))
   (define (listed-tasks s)
     (let ([items (all-tasks s)])
-      (if (get s 'stars) (filter starred? items) items)))
+      (if (plan-stars s) (filter starred? items) items)))
   (define (visible-tasks s)
     (define (weight t)
       (+ (if (done? t) 10000 0)
-         (case (get s 'sort)
+         (case (plan-sort s)
            [(time) (or (minutes t) 1440)]
            [(star) (if (starred? t) 0 1)]
            [else 0])))
     (list-sort (lambda (a b) (< (weight a) (weight b)))
       (let ([items (listed-tasks s)])
-        (case (get s 'filter)
+        (case (plan-filter s)
           [(open) (remp done? items)] [(done) (filter done? items)] [else items]))))
   (define (page-size h) (max 1 (exact (floor (/ h 56)))))
-  (define (page-offset s n count) (min (get s 'offset) (max 0 (- count n))))
+  (define (page-offset s n count) (min (plan-offset s) (max 0 (- count n))))
   (define (dismiss s)
-    (change s 'sheet #f 'draft #f 'error #f 'shown #f 'highlight #f 'clock ""))
+    (plan-update s [sheet #f] [draft #f] [error #f] [shown #f] [highlight #f] [clock ""]))
   (define (open-sheet s key)
     ;; Reuse the open panel when the editor switches to the calendar.
-    (change s 'sheet key 'shown (and (get s 'sheet) (get s 'shown))
-            'notice #f 'error #f 'undo #f))
-  (define (redraw s) (change s 'offset 0))
+    (plan-update s [sheet key] [shown (and (plan-sheet s) (plan-shown s))]
+      [notice #f] [error #f] [undo #f]))
+  (define (redraw s) (plan-update s [offset 0]))
   (define (edit s t)
-    (change (open-sheet s 'editor) 'draft t 'clock
-      (if (minutes t) (format "~2,'0d:~2,'0d" (div (minutes t) 60) (mod (minutes t) 60)) "")))
+    (plan-update (open-sheet s 'editor) [draft t]
+      [clock (if (minutes t) (format "~2,'0d:~2,'0d" (div (minutes t) 60) (mod (minutes t) 60)) "")]))
   (define (save s)
-    (let* ([t (get s 'draft)] [text (trim (title t))] [time (trim (get s 'clock))]
+    (let* ([t (plan-draft s)] [text (trim (title t))] [time (trim (plan-clock s))]
            [clock (parse-clock time)])
-      (cond [(zero? (string-length text)) (change s 'error "Give your task a name")]
-            [(> (string-length text) 180) (change s 'error "Use 180 characters or fewer")]
-            [(and (not (equal? time "")) (not clock)) (change s 'error "Use 24-hour time, e.g. 16:30")]
+      (cond [(zero? (string-length text)) (plan-update s [error "Give your task a name"])]
+            [(> (string-length text) 180) (plan-update s [error "Use 180 characters or fewer"])]
+            [(and (not (equal? time "")) (not clock)) (plan-update s [error "Use 24-hour time, e.g. 16:30"])]
             [else
              (let* ([new (update-task (update-task t 'title text) 'minutes clock)]
                     [items (if (editing? s)
-                               (map (lambda (old) (if (= (id t) (id old)) new old)) (get s 'tasks))
-                               (cons new (get s 'tasks)))]
-                    [next (change (dismiss s) 'tasks items 'highlight (id t)
-                            'next (max (+ 1 (id t)) (get s 'next)) 'day (due t)
-                            'offset 0 'filter 'all 'stars #f)])
+                               (map (lambda (old) (if (= (id t) (id old)) new old)) (plan-tasks s))
+                               (cons new (plan-tasks s)))]
+                    [next (plan-update (dismiss s) [tasks items] [highlight (id t)]
+                            [next (max (+ 1 (id t)) (plan-next s))] [day (due t)]
+                            [offset 0] [filter 'all] [stars #f])])
                (let find-index ([rest (visible-tasks next)] [i 0])
                  (if (or (null? rest) (= (id t) (id (car rest))))
-                     (change next 'offset i)
+                     (plan-update next [offset i])
                      (find-index (cdr rest) (+ i 1)))))])))
   (define (remove-tasks s pred notice)
-    (change (dismiss s) 'tasks (remp pred (get s 'tasks))
-            'undo (get s 'tasks) 'notice notice))
+    (plan-update (dismiss s) [tasks (remp pred (plan-tasks s))]
+      [undo (plan-tasks s)] [notice notice]))
   (define (reduce s event)
-    (define day (get s 'day))
-    (define draft (get s 'draft))
-    (define tasks (get s 'tasks))
-    (define (arg) (cadr event))
-    (define (item) (find (lambda (t) (= (id t) (arg))) tasks))
-    (define (put key v) (change s 'draft (update-task draft key v) 'error #f))
-    (case (car event)
-      [(intro) (change s 'loaded #t)]
-      [(shown) (if (get s 'sheet) (change s 'shown #t) s)]
-      [(closed) (change s 'leaving #f)]
-      [(tick)
-       (if (= (arg) (get s 'today)) s
-           (change s 'today (arg) 'day (if (= day (get s 'today)) (arg) day)))]
-      [(night) (change s 'night (not (get s 'night)))]
-      [(filter) (redraw (change s 'filter (arg)))]
-      [(sort) (redraw (dismiss (change s 'sort (arg))))]
-      [(stars) (redraw (dismiss (change s 'stars (not (get s 'stars)))))]
+    (define day (plan-day s))
+    (define draft (plan-draft s))
+    (define tasks (plan-tasks s))
+    (define (item key) (find (lambda (t) (= (id t) key)) tasks))
+    (define (put key v) (plan-update s [draft (update-task draft key v)] [error #f]))
+    (define (toggle key check?)
+      (let ([t (item key)])
+        (if (not t) s
+            (let ([new (if check? (update-task t 'done (not (done? t)))
+                           (update-task t 'star (not (starred? t))))])
+              (plan-update s [tasks (map (lambda (old) (if (eq? old t) new old)) tasks)]
+                [notice #f] [undo #f] [burst (and check? (done? new) key)])))))
+    (moi:event-case event
+      [(intro) (plan-update s [loaded #t])]
+      [(shown) (if (plan-sheet s) (plan-update s [shown #t]) s)]
+      [(closed) (plan-update s [leaving #f])]
+      [(tick now)
+       (if (= now (plan-today s)) s
+           (plan-update s [today now] [day (if (= day (plan-today s)) now day)]))]
+      [(night) (plan-update s [night (not (plan-night s))])]
+      [(filter mode) (redraw (plan-update s [filter mode]))]
+      [(sort mode) (redraw (dismiss (plan-update s [sort mode])))]
+      [(stars) (redraw (dismiss (plan-update s [stars (not (plan-stars s))])))]
       [(organize) (open-sheet s 'organize)]
       [(calendar)
-       (change (open-sheet s 'calendar) 'month (month-start (if draft (due draft) day)))]
-      [(month) (change s 'month (move-month (get s 'month) (arg)))]
-      [(date)
-       (if draft (change (put 'date (arg)) 'sheet 'editor)
-           (redraw (change (dismiss s) 'day (arg) 'filter 'all 'stars #f)))]
-      [(scroll) (change s 'offset (max 0 (arg)))]
-      [(add) (edit s (empty-task (get s 'next) day))]
-      [(edit) (if (item) (edit s (item)) s)]
-      [(title) (if (> (string-length (arg)) 180) (change s 'error "Use 180 characters or fewer")
-                   (put 'title (arg)))]
-      [(tag) (put 'tag (arg))]
-      [(clock) (if (> (string-length (arg)) 8) (change s 'error "Use 24-hour time, e.g. 16:30")
-                   (change s 'clock (arg) 'error #f))]
+       (plan-update (open-sheet s 'calendar) [month (month-start (if draft (due draft) day))])]
+      [(month delta) (plan-update s [month (move-month (plan-month s) delta)])]
+      [(date date)
+       (if draft (plan-update (put 'date date) [sheet 'editor])
+           (redraw (plan-update (dismiss s) [day date] [filter 'all] [stars #f])))]
+      [(scroll position) (plan-update s [offset (max 0 position)])]
+      [(add) (edit s (empty-task (plan-next s) day))]
+      [(edit key) (cond [(item key) => (lambda (t) (edit s t))] [else s])]
+      [(title text)
+       (if (> (string-length text) 180) (plan-update s [error "Use 180 characters or fewer"])
+           (put 'title text))]
+      [(tag category) (put 'tag category)]
+      [(clock text)
+       (if (> (string-length text) 8) (plan-update s [error "Use 24-hour time, e.g. 16:30"])
+           (plan-update s [clock text] [error #f]))]
       [(priority) (put 'star (not (starred? draft)))]
       [(save) (if draft (save s) s)]
-      [(back) (if (and (eq? 'calendar (get s 'sheet)) draft)
-                  (change s 'sheet 'editor 'error #f)
+      [(back) (if (and (eq? 'calendar (plan-sheet s)) draft)
+                  (plan-update s [sheet 'editor] [error #f])
                   (dismiss s))]
-      [(star toggle)
-       (let ([t (item)])
-         (if (not t) s
-           (let* ([check? (eq? (car event) 'toggle)]
-                  [new (if check? (update-task t 'done (not (done? t)))
-                           (update-task t 'star (not (starred? t))))])
-             (change s 'tasks (map (lambda (old) (if (eq? old t) new old)) tasks)
-                       'notice #f 'undo #f 'burst (and check? (done? new) (id t))))))]
+      [(star key) (toggle key #f)]
+      [(toggle key) (toggle key #t)]
       [(delete) (if draft (remove-tasks s (lambda (t) (= (id t) (id draft))) "Task deleted") s)]
       [(clear) (remove-tasks s (lambda (t) (and (= day (due t)) (done? t))) "Completed tasks cleared")]
       [(clean) (remove-tasks s example? "Examples removed")]
-      [(undo) (if (get s 'undo) (change s 'tasks (get s 'undo) 'undo #f 'notice #f) s)]
-      [(timeout) (change s 'notice #f 'undo #f)]
-      [(settled) (change s 'burst #f 'highlight #f)]
-      [(warning) (change s 'notice (arg) 'undo #f)]
+      [(undo) (if (plan-undo s) (plan-update s [tasks (plan-undo s)] [undo #f] [notice #f]) s)]
+      [(timeout) (plan-update s [notice #f] [undo #f])]
+      [(settled) (plan-update s [burst #f] [highlight #f])]
+      [(warning message) (plan-update s [notice message] [undo #f])]
       [else s]))
 
   (define (encode s)
-    (list 'daybreak-v1 (get s 'next) (get s 'night) (get s 'sort)
+    (list 'daybreak-v1 (plan-next s) (plan-night s) (plan-sort s)
       (map (lambda (t) (list (id t) (title t) (due t) (minutes t) (tag t)
-                              (starred? t) (done? t) (example? t))) (get s 'tasks))))
+                              (starred? t) (done? t) (example? t))) (plan-tasks s))))
   (define (decode now data)
     (define ids (make-eqv-hashtable))
     (define (valid? item)
@@ -204,5 +207,5 @@
                  (memq (cadddr data) '(plan time star)) (list? (list-ref data 4))
                  (for-all valid? (list-ref data 4)))
       (error 'daybreak "Invalid task data"))
-    (change (make-state now) 'next (cadr data) 'night (caddr data)
-      'sort (cadddr data) 'tasks (map (lambda (v) (apply task v)) (list-ref data 4)))))
+    (plan-update (make-state now) [next (cadr data)] [night (caddr data)]
+      [sort (cadddr data)] [tasks (map (lambda (v) (apply task v)) (list-ref data 4))])))

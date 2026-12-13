@@ -5,7 +5,7 @@
 (define (load-day)
   (guard (e [else
              (set! path #f)
-             (change (make-state (today)) 'tasks '() 'notice "Storage unavailable · session only")])
+             (plan-update (make-state (today)) [tasks '()] [notice "Storage unavailable · session only"])])
     (let ([file (string-append (or (getenv "DAYBREAK_DATA")
                                    (preferences-directory "Daybreak")) "/tasks.scm")])
       (let ([s (load-tasks file (today))])
@@ -13,7 +13,9 @@
         s))))
 
 (define (persist s next)
-  (if (exists (lambda (key) (not (eq? (get s key) (get next key)))) '(tasks night sort))
+  (if (or (not (eq? (plan-tasks s) (plan-tasks next)))
+          (not (eq? (plan-night s) (plan-night next)))
+          (not (eq? (plan-sort s) (plan-sort next))))
       (guard (e [else (reduce next '(warning "Could not save · session only"))])
         (unless path (error 'daybreak "Missing data folder"))
         (store-tasks! path next)
@@ -25,37 +27,37 @@
 (define cycle 18)
 (define (breeze s)
   (moi:with-effects
-    (change s 'wind (+ (get s 'wind) cycle) 'awake #t 'active #f)
+    (plan-update s [wind (+ (plan-wind s) cycle)] [awake #t] [active #f])
     (moi:after 'rest cycle)))
 
 (define (update s event)
-  (case (car event)
+  (moi:event-case event
     [(start) (moi:with-effects (load-day) (moi:after 'intro .02) (moi:every 'date 45))]
     [(resume) (reduce s (list 'tick (today)))]
-    [(timer)
-     (case (cadr event)
+    [(timer key dt)
+     (case key
        [(intro) (breeze (reduce s '(intro)))]
-       [(rest) (if (get s 'active) (breeze s) (change s 'awake #f))]
+       [(rest) (if (plan-active s) (breeze s) (plan-update s [awake #f]))]
        [(date) (reduce s (list 'tick (today)))]
-       [else (reduce s (list (cadr event)))])]
-    [(pause stop) s]
+       [else (reduce s (list key))])]
+    [(pause) s]
+    [(stop) s]
     [else
-     (if (get s 'leaving) s
+     (if (plan-leaving s) s
          (let* ([next (persist s (reduce s event))]
-                [exit? (and (get s 'sheet) (not (get next 'sheet)))]
-                [awake? (get s 'awake)]
-                [visible (if exit? (change next 'leaving (change s 'shown #f)) next)]
-                [result (if awake? (change visible 'active #t)
-                            (change visible 'wind (+ (get s 'wind) cycle) 'awake #t))])
-           (apply moi:with-effects result
-             (filter values
-               (list (and (not awake?) (moi:after 'rest cycle))
-                     (and (get next 'sheet) (not (get next 'shown)) (moi:after 'shown .02))
-                     (and exit? (moi:after 'closed .21))
-                     (and (get next 'undo) (moi:after 'timeout 5.0))
-                     (and (or (get next 'highlight) (get next 'burst)) (moi:after 'settled .85))
-                     (and (memq (car event) '(save toggle)) (not (get next 'error))
-                          (lambda (send!) (moi:haptic))))))))]))
+                [exit? (and (plan-sheet s) (not (plan-sheet next)))]
+                [awake? (plan-awake s)]
+                [visible (if exit? (plan-update next [leaving (plan-update s [shown #f])]) next)]
+                [result (if awake? (plan-update visible [active #t])
+                            (plan-update visible [wind (+ (plan-wind s) cycle)] [awake #t]))])
+           (moi:effects result
+             [(not awake?) (moi:after 'rest cycle)]
+             [(and (plan-sheet next) (not (plan-shown next))) (moi:after 'shown .02)]
+             [exit? (moi:after 'closed .21)]
+             [(plan-undo next) (moi:after 'timeout 5.0)]
+             [(or (plan-highlight next) (plan-burst next)) (moi:after 'settled .85)]
+             [(and (memq (car event) '(save toggle)) (not (plan-error next)))
+              (moi:haptic-effect)])))]))
 
 ;; A windowed Windows launch has no console for the Chez banner.
 (suppress-greeting #t)

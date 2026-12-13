@@ -28,9 +28,9 @@
       (call-with-output-file tmp
         (lambda (p) (write (encode state) p) (newline p)) 'replace)
       (when (file-exists? path)
-        (cond [(read-state path (get state 'today))
+        (cond [(read-state path (plan-today state))
                (when (file-exists? backup) (delete-file backup))
                (rename-file path backup)]
-              [(read-state backup (get state 'today)) (delete-file path)]
+              [(read-state backup (plan-today state)) (delete-file path)]
               [else (error 'daybreak "Cannot replace damaged data")]))
       (rename-file tmp path))))

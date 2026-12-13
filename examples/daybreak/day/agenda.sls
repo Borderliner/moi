@@ -6,7 +6,7 @@
   (define (tabs s w h total done)
     (define step (min 87 (/ (- w 68) 3)))
     (define (tab i key str count)
-      (let ([active (eq? (get s 'filter) key)] [number (if (> count 99) "99+" (number->string count))])
+      (let ([active (eq? (plan-filter s) key)] [number (if (> count 99) "99+" (number->string count))])
         (at (+ 12 (* i step)) 0 step h
           (ui:selected active
             (tap key (format "~a, ~a" str count) (list 'filter key)
@@ -32,7 +32,7 @@
               (let ([bg (feedback tree node (paper n) (ink n))])
                 (dot 22 (half h) 17 bg)
                 (sliders 22 (half h) (ink n) bg))
-              (when (get s 'stars) (dot 36 11 3.5 (accent n)))))))))
+              (when (plan-stars s) (dot 36 11 3.5 (accent n)))))))))
 
   (define (burst x y v n)
     (when (< .01 v .99)
@@ -51,7 +51,7 @@
             (ring x y r 1.6 (mix (mix #xb4a9b5 #x9589a4 n) green q)
                   (feedback tree node (mix (paper n) green q) (ink n)))
             (when (> q .01) (tick x y (* 9.7 q) (mix green (paper n) q)))
-            (when (eqv? (get s 'burst) (id t)) (burst x y v n))))
+            (when (eqv? (plan-burst s) (id t)) (burst x y v n))))
         (ui:checkbox 'check (title t) (done? t) (list 'toggle (id t))))))
 
   (define (details t w)
@@ -92,14 +92,14 @@
         [else #f]))
     (define (place x width el) (at x 0 width h (ui:gestures swipe el)))
     (ui:transition flow
-      (at 0 (+ y (if (get s 'loaded) 0 (- 12 (* 2 i)))) w h
+      (at 0 (+ y (if (plan-loaded s) 0 (- 12 (* 2 i)))) w h
         (ui:stack (id t) 'start 'start
           ;; Each moving row carries its paper so titles stay legible in a reorder.
-          (ui:animate 'lift (if (eqv? (get s 'burst) (id t)) 1 0) (m:tween .4 'ease-out)
+          (ui:animate 'lift (if (eqv? (plan-burst s) (id t)) 1 0) (m:tween .4 'ease-out)
             (layer 'base (lambda (tree node w h n)
               (let* ([v (ui:animated node 'lift)]
-                     [flash (cond [(eqv? (get s 'highlight) (id t)) .5]
-                                  [(eqv? (get s 'burst) (id t)) (sin (* pi v))]
+                     [flash (cond [(eqv? (plan-highlight s) (id t)) .5]
+                                  [(eqv? (plan-burst s) (id t)) (sin (* pi v))]
                                   [else 0])])
                 (tile 0 0 w h 0 (paper n))
                 (tile 9 2 (- w 18) (- h 4) 15
@@ -110,9 +110,9 @@
           (place (- w 54) 54 (favorite t))))))
 
   (define (empty-state s)
-    (let ([str (cond [(and (get s 'stars) (null? (listed-tasks s))) "No starred tasks"]
-                     [(eq? 'done (get s 'filter)) "Nothing completed yet"]
-                     [(eq? 'open (get s 'filter)) "All caught up"]
+    (let ([str (cond [(and (plan-stars s) (null? (listed-tasks s))) "No starred tasks"]
+                     [(eq? 'done (plan-filter s)) "Nothing completed yet"]
+                     [(eq? 'open (plan-filter s)) "All caught up"]
                      [else "A fresh start"])])
       (widget
         (lambda (tree node w h n)
@@ -122,15 +122,15 @@
             (center x (+ y 11) str 24 serif (ink n))
             (when (> h 142)
               (center x (+ y 40)
-                (cond [(get s 'stars) "Use the sliders to show all tasks."]
-                      [(eq? 'done (get s 'filter)) "Check off a task to see it here."]
+                (cond [(plan-stars s) "Use the sliders to show all tasks."]
+                      [(eq? 'done (plan-filter s)) "Check off a task to see it here."]
                       [else "Enjoy the quiet or plan something new."]) 13 medium (muted n)))))
         (ui:size #f #f (ui:label 'empty str)))))
 
   (define (footer s w h more? pos max-pos scroll)
     (define (arrow up?)
       (let ([name (if up? 'earlier 'later)])
-        (if (and more? (not (get s 'notice)))
+        (if (and more? (not (plan-notice s)))
             (at (if up? 12 (- w 56)) 6 44 48
               (ui:disabled (if up? (= pos 0) (= pos max-pos))
                 (tap name (if up? "Scroll up" "Scroll down") (scroll (if up? -1 1))
@@ -138,7 +138,7 @@
                     (dot 22 24 18 (feedback tree node (line n) (ink n)))
                     (chevron 22 24 (if up? pi 0) 5 (ink n))))))
             (ui:spacer name))))
-    (let* ([undo (get s 'undo)] [notice (get s 'notice)] [x (if (and more? (not notice)) 62 20)])
+    (let* ([undo (plan-undo s)] [notice (plan-notice s)] [x (if (and more? (not notice)) 62 20)])
       (ui:stack 'foot 'start 'start
         (arrow #t) (arrow #f)
         (ui:transition flow
@@ -155,7 +155,7 @@
                           (tile (- 7 j) (+ 10 j) (+ (- w 14) (* j 2)) 48 24 #x3a1c42))))
                       (tile 2 5 (- w 4) 50 25 (feedback tree node (action n) fg))
                       (cond [undo
-                             (text 20 y (get s 'notice) 13 medium fg)
+                             (text 20 y (plan-notice s) 13 medium fg)
                              (text (- w 58) y "Undo" 14 bold fg)]
                             [notice (center mid y notice 12 bold fg)]
                             [else (plus (- mid 37) y fg)
@@ -176,7 +176,7 @@
           (heading s hero total done)
           (theme-switch s w)
           (at 0 hero w bar
-            (if (get s 'stars)
+            (if (plan-stars s)
                 (let ([listed (listed-tasks s)])
                   (tabs s w bar (length listed) (length (filter done? listed))))
                 (tabs s w bar total done)))
