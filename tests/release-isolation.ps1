@@ -31,6 +31,14 @@ foreach ($target in 'windows','x86_64','arm64-v8a') {
     # Rebuild a development boot image as a positive control for every marker.
     & $scheme --script tools/live/compile.ss $patch "$dir/core" host $dir "$dir/dev.boot" "$boot/scheme.boot"
     if ($LASTEXITCODE) { throw "Cannot create $target control" }
+    # A project can import any public framework library. Only the compiled
+    # development cache is on its framework search path during reloads.
+    foreach ($lib in Get-ChildItem -LiteralPath "$root/scheme" -Filter '*.sls' -Recurse -File) {
+        $path = [IO.Path]::GetRelativePath("$root/scheme", $lib.FullName).Replace('\','/')
+        if ($path -match '(^|/)private/') { continue }
+        $obj = [IO.Path]::ChangeExtension($path, '.so')
+        if (![IO.File]::Exists("$dir/core/$obj")) { throw "Missing $path in the $target development host" }
+    }
     $zip = [IO.Compression.ZipFile]::OpenRead("$release/$file")
     try {
         $native = if ($target -eq 'windows') { 'moi.exe' } else { "lib/$target/libmain.so" }

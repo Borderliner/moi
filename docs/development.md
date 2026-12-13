@@ -70,7 +70,7 @@ Use `(ui-graph)` in the REPL to get the same information as a list of associatio
 
 The dependency report follows mounted readers and excludes stored signal values. It does not evaluate the builders. Timing is enabled in the live host. Ordinary builds omit the inspector.
 
-Only `dev` bundles the full Chez compiler and mounts the session library. Regular `build` and `run` use Petite Chez with the standalone application. The [release isolation test](testing.md#release-packages) checks the packaged Windows and Android demos for development code.
+The development host used by `dev` and `profile` includes the Chez compiler and all public moi libraries. On Android, the project’s imports still determine whether the build includes the camera and network permissions. Regular `build` and `run` use Petite Chez with the standalone application. The [release isolation test](testing.md#release-packages) checks the packaged Windows and Android demos for development code.
 
 ## Transport and tests
 
