@@ -59,10 +59,16 @@ static int metadata(void *buffer, int length, int capacity, int side) {
     (*env)->SetByteArrayRegion(env, uri, 0, length, buffer);
     jbyteArray result = (*env)->CallStaticObjectMethod(env, player, lookup, activity, uri, side);
     int size = result ? (*env)->GetArrayLength(env, result) : 0;
-    if (size > capacity || (side && size != capacity)) size = 0;
+    if (size > capacity || (side > 0 && size != capacity)) size = 0;
     if (size) (*env)->GetByteArrayRegion(env, result, 0, size, buffer);
     return (int)finish(env, size, 0);
 }
+
+#ifdef MOI_CINEMA
+int moi_cinema_resolve(void *buffer, int length, int mode) {
+    return metadata(buffer, length, 16384, -mode);
+}
+#endif
 
 int moi_player_name(void *buffer, int length, int capacity) {
     return metadata(buffer, length, capacity, 0);

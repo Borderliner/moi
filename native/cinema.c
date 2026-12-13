@@ -271,6 +271,42 @@ static const char *track_info(int audio, int index, int *id) {
     if (list) vlc_track_description_list_release(list);
     return found ? name : NULL;
 }
+// The Scheme caller owns both buffers for the duration of a worker job.
+static int document(int mode, const char *path, Uint8 *data, int capacity) {
+    if (!path || !data || capacity < 1 || capacity > 4 * 1024 * 1024) return -1;
+    SDL_IOStream *file = SDL_IOFromFile(path, mode == 1 ? "wb" : "rb");
+    if (!file) return -1;
+    int result = -1;
+    if (mode == 1) {
+        if (SDL_WriteIO(file, data, capacity) == capacity) result = capacity;
+    } else if (mode == 2 && capacity == 16) {
+        // OpenSubtitles hash, including the full 64-bit length for large MKVs.
+        Sint64 size = SDL_GetIOSize(file);
+        Uint64 sum = (Uint64)size;
+        Uint64 block[8192];
+        for (int i = 0; i < 2; i++) {
+            if (size < 131072 || (i && SDL_SeekIO(file, size - 65536, SDL_IO_SEEK_SET) < 0) ||
+                SDL_ReadIO(file, block, sizeof(block)) != sizeof(block)) goto done;
+            for (int j = 0; j < 8192; j++) sum += SDL_Swap64LE(block[j]);
+        }
+        char hash[17];
+        SDL_snprintf(hash, sizeof(hash), "%016" SDL_PRIx64, sum);
+        SDL_memcpy(data, hash, 16);
+        result = 16;
+    } else if (mode == 0) {
+        int n = (int)SDL_ReadIO(file, data, capacity);
+        Uint8 more;
+        if (!SDL_ReadIO(file, &more, 1) && SDL_GetIOStatus(file) == SDL_IO_STATUS_EOF) result = n;
+    }
+done:
+    return SDL_CloseIO(file) ? result : -1;
+}
+
 void moi_cinema_register(void) {
+    Sforeign_symbol("moi_cinema_document", (void *)document);
+#ifdef __ANDROID__
+    extern int moi_cinema_resolve(void *, int, int);
+    Sforeign_symbol("moi_cinema_resolve", (void *)moi_cinema_resolve);
+#endif
     Sforeign_symbol("moi_cinema_track", (void *)track_info);
 }

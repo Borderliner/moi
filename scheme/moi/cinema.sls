@@ -1,7 +1,59 @@
 (library (moi cinema)
-  (export audio-tracks subtitle-tracks audio-track subtitle-track
+  (export pick! read-document write-document! movie-hash relative-document retain-document!
+          choose-folder! folder-result audio-tracks subtitle-tracks audio-track subtitle-track
           select-audio! select-subtitle! attach-subtitle!)
   (import (chezscheme) (prefix (moi playback) p:))
+  (define picker (foreign-procedure "moi_cinema_pick" (int) int))
+  (define (pick! kind)
+    (not (zero? (picker (case kind [(playlist) 1] [(save) 2] [(subtitle) 3]
+                              [else (error 'pick! "invalid picker" kind)])))))
+  (define io (foreign-procedure __collect_safe "moi_cinema_document" (int void* void* int) int))
+  (define copy-in (foreign-procedure "moi_player_copy" (void* u8* size_t) void*))
+  (define copy-out (foreign-procedure "moi_player_copy" (u8* void* size_t) void*))
+  (define (copy-bytes ptr n)
+    (and (>= n 0) (let ([dest (make-bytevector n)]) (copy-out dest ptr n) dest)))
+  (define (document mode path data)
+    (unless (and (string? path) (> (string-length path) 0) (not (memv #\nul (string->list path))))
+      (error 'document "invalid document path"))
+    (let* ([src (string->utf8 (string-append path "\x0;"))] [n (bytevector-length src)]
+           [cap (if data (bytevector-length data) (if (= mode 2) 16 4194304))]
+           [block (foreign-alloc (+ n cap))] [ptr (+ block n)])
+      (dynamic-wind void
+        (lambda ()
+          (copy-in block src n)
+          (when data (copy-in ptr data cap))
+          (let ([size (io mode block ptr cap)])
+            (if data (= size cap) (copy-bytes ptr size))))
+        (lambda () (foreign-free block)))))
+  (define (read-document path) (document 0 path #f))
+  (define (write-document! path bytes)
+    (unless (and (bytevector? bytes) (<= 1 (bytevector-length bytes) 4194304))
+      (error 'write-document! "expected 1 to 4194304 bytes"))
+    (document 1 path bytes))
+  (define (movie-hash path)
+    (let ([bytes (document 2 path #f)]) (and bytes (utf8->string bytes))))
+  (define windows? (eq? (machine-type) 'ta6nt))
+  (define resolve
+    (and (not windows?)
+         (foreign-procedure __collect_safe "moi_cinema_resolve" (void* int int) int)))
+  (define (provider mode path)
+    (and resolve
+      (let* ([src (string->utf8 path)] [n (bytevector-length src)]
+             [block (foreign-alloc (max 16384 n))])
+        (dynamic-wind void
+          (lambda ()
+            (copy-in block src n)
+            (let ([size (resolve block n mode)])
+              (and (> size 0) (utf8->string (copy-bytes block size)))))
+          (lambda () (foreign-free block))))))
+  (define (retain-document! path) (or windows? (and (provider 1 path) #t)))
+  (define (relative-document path name)
+    (if windows?
+        (let ([file (if (path-absolute? name) name (string-append (path-parent path) "/" name))])
+          (and (file-regular? file) file))
+        (provider 2 (string-append path "\n" name))))
+  (define (choose-folder!) (and (provider 3 "picker") #t))
+  (define (folder-result) (provider 4 "picker"))
   (define command (foreign-procedure "moi_player_call" (int string double) double))
   (define lookup (foreign-procedure "moi_cinema_track" (int int void*) string))
   (define (tracks audio)

@@ -13,6 +13,11 @@
   (lambda ()
     ;; Four seconds of teal H.264, two silent AAC tracks and one SubRip stream.
     (define root (f:open-root "cinema-test"))
+    (let ([path (f:resolve root "zeros.mkv")])
+      (assert (v:write-document! path (make-bytevector 131072 0)))
+      (assert (equal? (v:movie-hash path) "0000000000020000"))
+      (assert (= 131072 (bytevector-length (v:read-document path))))
+      (f:remove-file! root "zeros.mkv"))
     (f:write-bytes! root "sample.mkv" (c:asset-bytes "cinema.mkv"))
     (f:write-text! root "caption 2.srt" "1\n00:00:00,000 --> 00:00:03,500\nSidecar\n")
     (assert (not (p:load-file! "https://example.invalid/audio.mkv")))

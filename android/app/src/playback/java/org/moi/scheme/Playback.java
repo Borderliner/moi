@@ -17,6 +17,7 @@ import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
 import android.view.Gravity;
 import android.view.Surface;
@@ -49,7 +50,14 @@ public final class Playback implements TextureView.SurfaceTextureListener {
     private Playback(Activity owner) { this.owner = owner; }
     // Provider queries can block. This runs independently of the UI player.
     public static byte[] metadata(Activity owner, byte[] raw, int side) {
-        Uri uri = Uri.parse(new String(raw, StandardCharsets.UTF_8));
+        String path = new String(raw, StandardCharsets.UTF_8);
+        if (side < 0) {
+            try {
+                String result = document((MoiActivity)owner, path, -side);
+                return result == null ? null : result.getBytes(StandardCharsets.UTF_8);
+            } catch (RuntimeException e) { return null; }
+        }
+        Uri uri = Uri.parse(path);
         if (!"content".equals(uri.getScheme())) return null;
         if (side > 0) return artwork(owner, uri, side);
         String[] columns = {OpenableColumns.DISPLAY_NAME};
@@ -58,6 +66,56 @@ public final class Playback implements TextureView.SurfaceTextureListener {
                 return cursor.getString(0).getBytes(StandardCharsets.UTF_8);
         } catch (RuntimeException ignored) {
             // Access may have expired or the provider may not implement this column.
+        }
+        return null;
+    }
+
+    // A single document grant does not confer access to siblings. Resolve
+    // names only inside the folder the user picked in the system dialog.
+    private static String document(MoiActivity owner, String path, int mode) {
+        if (mode == 3) { owner.chooseMediaFolder(); return "started"; }
+        if (mode == 4) return owner.mediaFolder;
+        String[] parts = path.split("\n", 2);
+        Uri base = Uri.parse(parts[0]);
+        android.content.ContentResolver resolver = owner.getContentResolver();
+        if (mode == 1) {
+            resolver.takePersistableUriPermission(base, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            return "retained";
+        }
+        if (parts.length != 2 || !DocumentsContract.isDocumentUri(owner, base)) return null;
+        String id = DocumentsContract.getDocumentId(base);
+        String[] components = parts[1].replace('\\', '/').split("/");
+        if (components.length > 32) return null;
+        for (android.content.UriPermission permission : resolver.getPersistedUriPermissions()) {
+            Uri tree = permission.getUri();
+            if (!permission.isReadPermission() || !DocumentsContract.isTreeUri(tree) ||
+                !tree.getAuthority().equals(base.getAuthority())) continue;
+            String root = DocumentsContract.getTreeDocumentId(tree);
+            int slash = id.lastIndexOf('/');
+            String parent = slash > 0 && id.startsWith(root + "/") ? id.substring(0,slash) : root;
+            if (!contains(resolver, tree, parent, id)) continue;
+            for (String part : components) {
+                if (part.isEmpty() || part.equals(".")) continue;
+                if (part.equals("..")) return null;
+                parent = child(resolver, tree, parent, null, part);
+                if (parent == null) return null;
+            }
+            return DocumentsContract.buildDocumentUriUsingTree(tree, parent).toString();
+        }
+        return null;
+    }
+    private static boolean contains(android.content.ContentResolver resolver, Uri tree, String parent, String id) {
+        return child(resolver, tree, parent, id, null) != null;
+    }
+    private static String child(android.content.ContentResolver resolver, Uri tree, String parent,
+                                String id, String name) {
+        Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parent);
+        String[] fields = {DocumentsContract.Document.COLUMN_DOCUMENT_ID, OpenableColumns.DISPLAY_NAME};
+        try (Cursor cursor = resolver.query(children, fields, null, null, null)) {
+            while (cursor != null && cursor.moveToNext()) {
+                if (id != null ? id.equals(cursor.getString(0)) : name.equalsIgnoreCase(cursor.getString(1)))
+                    return cursor.getString(0);
+            }
         }
         return null;
     }

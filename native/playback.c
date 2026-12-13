@@ -28,7 +28,7 @@ static void SDLCALL chosen(void *unused, const char *const *list, int filter) {
     choosing = false;
     SDL_UnlockSpinlock(&lock);
 }
-static int moi_player_pick(void) {
+static int pick(int mode) {
     static const SDL_DialogFileFilter filters[] = {
         { "Music and video", "mp3;wav;m4a;aac;flac;ogg;opus;mp4;m4v;mov;mkv;webm;avi;wma;wmv" },
         { "All files", "*" }
@@ -37,9 +37,16 @@ static int moi_player_pick(void) {
     bool start = !choosing && !files;
     if (start) choosing = true;
     SDL_UnlockSpinlock(&lock);
-    if (start) SDL_ShowOpenFileDialog(chosen, NULL, window, filters, 2, NULL, true);
+    static const SDL_DialogFileFilter playlist[] = {{"Playlists", "m3u;m3u8"}, {"All files", "*"}};
+    static const SDL_DialogFileFilter subtitles[] = {{"Subtitles", "srt;ass;ssa;vtt;sub"}, {"All files", "*"}};
+    if (start) {
+        if (mode == 2) SDL_ShowSaveFileDialog(chosen, NULL, window, playlist, 1, "Playlist.m3u");
+        else SDL_ShowOpenFileDialog(chosen, NULL, window,
+            mode == 1 ? playlist : mode == 3 ? subtitles : filters, 2, NULL, mode == 0);
+    }
     return start;
 }
+static int moi_player_pick(void) { return pick(0); }
 static const char *moi_player_next(void) {
     SDL_LockSpinlock(&lock);
     SDL_free(last);
@@ -114,6 +121,7 @@ void moi_playback_register(SDL_Window *win) {
     window = win;
 #ifdef MOI_CINEMA
     moi_cinema_register();
+    Sforeign_symbol("moi_cinema_pick", (void *)pick);
 #endif
 #define BIND(name) Sforeign_symbol(#name, (void *)name)
     BIND(moi_player_cover);

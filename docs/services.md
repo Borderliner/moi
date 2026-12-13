@@ -94,6 +94,8 @@ Import `(prefix (moi cinema) v:)` alongside `(moi playback)` to decode selected 
 
 Once a local file is ready, `(v:audio-tracks)` and `(v:subtitle-tracks)` return lists of `(id . label)` pairs. Pass an ID to `v:select-audio!` or `v:select-subtitle!`, or pass `-1` to disable subtitles. `v:audio-track` and `v:subtitle-track` report the selected IDs. Selection and opening tracks are asynchronous. Requery after switching files. `(v:attach-subtitle! absolute-path)` adds and selects a local subtitle. Copy a document URI into private storage before attaching it.
 
+Use `(v:pick! kind)` for `'playlist`, `'save` or `'subtitle`, then poll `p:selection`. On a worker, `v:read-document` and `v:write-document!` transfer up to 4 MiB of bytes from or to the selected path. `v:movie-hash` returns the OpenSubtitles fingerprint of a seekable file at least 128 KiB long. `v:relative-document` resolves a sibling name. On Android use `v:retain-document!` for saved selections. For siblings, launch `v:choose-folder!` and poll `v:folder-result` for `"ready"`, `"cancel"` or `"denied"`. Resolution depends on the system document provider and the granted folder.
+
 Run `pwsh -File tests/native-services.ps1 -Suite cinema` to test switching both silent audio streams and loading a SubRip sidecar alongside the embedded subtitle in the four-second MKV fixture.
 
 ## Camera
