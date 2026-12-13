@@ -38,7 +38,28 @@ The loop calls `(update model event)` on the SDL thread. Dispatch on the first s
 
 Process death can skip shutdown. In-memory state starts fresh on the next launch. Save important changes when they happen.
 
+### Matching messages
+
+Import `(prefix (moi state) moi:)` for pure model tests or `(prefix (moi) moi:)` in an application. `event-case` evaluates its input once and matches a literal tag and exact payload length. The remaining identifiers bind the payload. Unknown tags, malformed lists and incorrect lengths reach the required final `else` clause. Duplicate tags and duplicate bindings within a pattern are syntax errors.
+
+```scheme
+(define (update count event)
+  (moi:event-case event
+    [(increment) (+ count 1)]
+    [(add amount) (+ count amount)]
+    [(timer key dt) (if (eq? key 'reset) 0 count)]
+    [else count]))
+```
+
 ## Effects and timers
+
+`moi:effects` evaluates the next model once, then checks each guard in source order. Only enabled effect expressions run, once each, to **construct** the list. The runtime executes those effects after committing the model. Use `#t` for an unconditional effect. An empty set of clauses returns the model and an empty list. `moi:haptic-effect` in `(moi)` defers the device call until the effect runs.
+
+```scheme
+(moi:effects next
+  [saving? (moi:haptic-effect)]
+  [undoable? (moi:after 'hide-undo 5)])
+```
 
 Return either one model or `(moi:with-effects next-model effect ...)`. The latter produces two values, the model and a list of effects. The loop commits the model first, then runs the effects in order. A procedure effect receives one argument, `send!`. It may call a device service and enqueue messages. Keep effects brief. Call `send!` only from the SDL thread, including moi permission callbacks.
 

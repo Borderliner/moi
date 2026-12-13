@@ -269,7 +269,7 @@ if ($Action -eq 'test') {
         }
         return
     }
-    foreach ($suite in 'services','runtime','layout','motion','theme','ui') {
+    foreach ($suite in 'services','runtime','syntax','layout','motion','theme','ui') {
         Invoke-MoiTool $scheme --libdirs 'tests/mocks;scheme' --script "tests/$suite.ss"
     }
     Invoke-MoiTool $scheme --libdirs 'tests/mocks;scheme;examples' --script tests/demo.ss
