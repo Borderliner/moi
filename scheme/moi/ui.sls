@@ -1,5 +1,6 @@
 (library (moi ui)
-  (export run row column stack inset size label button checkbox field canvas spacer
+  (export run run-sized autofocus on-submit on-back on-wheel
+          row column stack inset size label button checkbox field canvas spacer
           disabled selected paint gestures default-paint
           transition offset animate animated advance! animating? reduced-motion? set-reduced-motion!
           reduce-motion? transparency?
@@ -21,6 +22,7 @@
     (lambda (flag)
       (unless (boolean? flag) (error 'transparency? "expected a boolean" flag))
       flag)))
+  (define handle-back! (foreign-procedure "moi_ui_back" (int) void))
   (define enable! (foreign-procedure "moi_ui_enable" () void))
   (define kind (foreign-procedure "moi_ui_kind" () string))
   (define input-text (foreign-procedure "moi_ui_text" () string))
@@ -50,6 +52,7 @@
         [(down move up) (list tag (px) (py) now)]
         [(focus activate) (list tag (target-id))]
         [(hover) (list tag (px) (py))]
+        [(wheel) (list tag (py))]
         [(text compose) (list tag (input-text))]
         [(cancel blur) (list tag)]
         [else (list 'key tag)])))
@@ -159,7 +162,7 @@
                 (lambda () ((or (node-painter n) default-paint) tree n))))))))
       (nodes tree)))
 
-  (define (start initial update view on-error)
+  (define (start initial update view on-error sized?)
     (define tree (make-tree))
     (define current #f)
     (define description #f)
@@ -172,15 +175,17 @@
       ;; inherit the time spent idle before its initiating event.
       (when last-frame (advance! tree (- now last-frame)))
       (set! last-frame now)
-      (let ([next (c:safe-area)])
-        (unless (and description (eq? model current))
-          (set! description (view model))
-          (set! current model)
-          (set! area #f))
-        (let ([dimensions (list (l:x next) (l:y next) (l:width next) (l:height next))])
-          (unless (equal? area dimensions)
-            (reconcile! tree description next)
-            (set! area dimensions))))
+      (let* ([next (c:safe-area)]
+             [dimensions (list (l:x next) (l:y next) (l:width next) (l:height next))]
+             [resized? (not (equal? area dimensions))]
+             [changed? (or (not description) (not (eq? model current)))])
+        (when (or changed? (and sized? resized?))
+          (set! description (if sized? (view model next) (view model)))
+          (set! current model))
+        (when (or changed? resized?)
+          (reconcile! tree description next)
+          (handle-back! (if (back-message tree) 1 0))
+          (set! area dimensions)))
       (let ([next (cons (c:display-scale) (snapshot tree))])
         (unless (equal? previous next)
           (for-each (lambda (entry) (apply item! entry)) (cdr next))
@@ -207,5 +212,9 @@
 
   (define run
     (case-lambda
-      [(initial update view) (start initial update view #f)]
-      [(initial update view on-error) (start initial update view on-error)])))
+      [(initial update view) (start initial update view #f #f)]
+      [(initial update view on-error) (start initial update view on-error #f)]))
+  (define run-sized
+    (case-lambda
+      [(initial update view) (start initial update view #f #t)]
+      [(initial update view on-error) (start initial update view on-error #t)])))

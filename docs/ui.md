@@ -59,3 +59,9 @@ On Windows the SDL window exposes simple [Microsoft Active Accessibility childre
 Use `pwsh -File tests/access.ps1` on Windows to exercise accessible names, roles, focus, checked state, text input and activation against a separate build of the form. It runs only the test executable it builds. The checks exercise platform APIs. Manual testing with screen readers remains important.
 
 On Android, the responsive UI uses the space above the software keyboard when the OS reports an overlay. Dismissing it restores the full safe area. You can run `pwsh -File tests/ui-android.ps1 -Serial emulator-5582 -ExpectKeyboard` on the dedicated Android 11 emulator. This builds a temporary project and tests the virtual nodes, typing, keyboard layout, Tab navigation, checkbox, dragged release and Reset. The test removes its own package and leaves the x86-64 build output pointing to the fixture. Run `./moi.ps1 build -Target x86_64` to build the demo again. Omit `-ExpectKeyboard` on emulators configured with a hardware keyboard.
+
+## Responsive views and editor actions
+
+`(ui:run-sized initial update view)` calls `(view model safe-area)` again when the available bounds change, including software keyboard changes. It also accepts the optional error handler supported by `ui:run`.
+
+Wrap a field in `(ui:on-submit '(save) field)` to submit with Enter. `(ui:autofocus control)` focuses the first newly mounted, enabled control requesting focus. Reconciliation of a surviving control leaves its focus alone. On the root, `(ui:on-back '(close) root)` handles Escape and Android Back while the editor is open. Remove that modifier to restore normal platform behavior. A root `(ui:on-wheel handler root)` receives a vertical scroll delta, positive for up, and returns a message or #f.

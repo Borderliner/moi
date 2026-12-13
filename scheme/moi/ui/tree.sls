@@ -6,7 +6,7 @@
           node-id node-key node-role node-name node-value node-bounds
           node-enabled? node-selected? node-painter
           transition offset animate animated advance! animating? reduced-motion? set-reduced-motion!
-          input!)
+          autofocus on-submit on-back on-wheel back-message input!)
   (import (chezscheme) (prefix (moi layout) l:) (prefix (moi motion) m:)
           (prefix (moi theme) t:))
 
@@ -23,6 +23,13 @@
   (define (selected flag el) (with el 'selected flag))
   (define (paint painter el) (with el 'paint painter))
   (define (gestures handler el) (with el 'gestures handler))
+  (define (autofocus el) (with el 'autofocus #t))
+  (define (on-submit message el) (with el 'submit message))
+  (define (on-back message el) (with el 'back message))
+  (define (on-wheel proc el) (with el 'wheel proc))
+  (define (root-option tree key)
+    (and (tree-root tree) (option (node-el (tree-root tree)) key #f)))
+  (define (back-message tree) (root-option tree 'back))
   (define (themed theme el)
     (unless (t:theme? theme) (error 'themed "expected a theme" theme))
     (with el 'theme theme))
@@ -200,7 +207,8 @@
     (and (= (l:x a) (l:x b)) (= (l:y a) (l:y b))
          (= (l:width a) (l:width b)) (= (l:height a) (l:height b))))
   (define (reconcile! tree el area)
-    (define serial (tree-serial tree))
+    (define last-id (tree-serial tree))
+    (define serial last-id)
     (define (build el box old enabled? inherited parent-theme)
       (let* ([same (and old (equal? (node-key old) (element-key el))
                          (eq? (node-role old) (element-kind el)) old)]
@@ -234,7 +242,13 @@
       (tree-root-set! tree root)
       (tree-flat-set! tree (flatten root '()))
       (tree-moving-set! tree (filter in-flight? (nodes tree)))
-      (tree-serial-set! tree serial))
+      (tree-serial-set! tree serial)
+      (when (> serial last-id)
+        (let ([first (find (lambda (n)
+                             (and (> (node-id n) last-id) (control? n) (available? n)
+                                  (option (node-el n) 'autofocus #f)))
+                           (nodes tree))])
+          (when first (focus! tree first)))))
     (let ([n (focused tree)] [p (tree-capture tree)])
       (unless (available? n)
         (tree-focus-set! tree #f)
@@ -295,7 +309,7 @@
          (list->string (filter (lambda (ch) (char>=? ch #\space)) (string->list value))))]
       [(key)
        (case value
-         [(enter) (focus! tree #f) #f]
+         [(enter) (focus! tree #f) (option (node-el n) 'submit #f)]
          [(left) (move! (max 0 (- pos 1)))]
          [(right) (move! (min end (+ pos 1)))]
          [(home) (move! 0)]
@@ -346,6 +360,8 @@
       [(hover)
        (tree-pointer-set! tree (cdr event))
        (refresh-hover! tree) #f]
+      [(wheel)
+       (let ([handler (root-option tree 'wheel)]) (and handler (handler (cadr event))))]
       [(cancel blur)
        (tree-pointer-set! tree #f)
        (tree-capture-set! tree #f)
@@ -360,7 +376,7 @@
       [(key)
        (case (cadr event)
          [(tab backtab) (traverse! tree (eq? 'backtab (cadr event))) #f]
-         [(escape) (focus! tree #f) #f]
+         [(escape) (focus! tree #f) (back-message tree)]
          [else
           (cond [(not n) #f]
                 [(eq? (node-role n) 'field) (edit! tree n kind (cadr event))]

@@ -6,6 +6,8 @@
 static SDL_Window *window;
 static SDL_Renderer *renderer;
 static bool enabled;
+static bool handle_back;
+static void moi_ui_back(int state) { handle_back = state != 0; }
 static enum { NONE, MOUSE, FINGER } capture;
 static SDL_FingerID finger;
 static SDL_TouchID touch;
@@ -94,6 +96,7 @@ void moi_ui_init(SDL_Window *win, SDL_Renderer *ren) {
     window = win;
     renderer = ren;
     enabled = false;
+    handle_back = false;
     visible_bottom = 0;
     capture = NONE;
 }
@@ -155,7 +158,7 @@ static int key(const SDL_KeyboardEvent *e) {
     case SDLK_HOME: return emit("home");
     case SDLK_END: return emit("end");
     case SDLK_ESCAPE: case SDLK_AC_BACK:
-        return SDL_TextInputActive(window) ? emit("escape") : 1;
+        return (handle_back || SDL_TextInputActive(window)) ? emit("escape") : 1;
     default: return 0; // Printable characters arrive through SDL_EVENT_TEXT_INPUT.
     }
 }
@@ -189,6 +192,10 @@ int moi_ui_event(SDL_Event *event) {
         text = SDL_strdup(value ? value : "");
         return emit(editing ? "compose" : "text");
     }
+    case SDL_EVENT_MOUSE_WHEEL:
+        if (!event->wheel.y) return 0;
+        py = event->wheel.y * (event->wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -1 : 1);
+        return emit("wheel");
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
     case SDL_EVENT_MOUSE_BUTTON_UP: {
         bool down = event->type == SDL_EVENT_MOUSE_BUTTON_DOWN;
@@ -237,6 +244,7 @@ int moi_ui_event(SDL_Event *event) {
 
 void moi_ui_register(void) {
 #define BIND(name) Sforeign_symbol(#name, (void *)name)
+    BIND(moi_ui_back);
     BIND(moi_ui_reduced); BIND(moi_ui_interval);
     BIND(moi_ui_target); BIND(moi_ui_item); BIND(moi_ui_publish);
     BIND(moi_ui_enable); BIND(moi_ui_kind); BIND(moi_ui_text);
