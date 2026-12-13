@@ -301,7 +301,7 @@ function Build-MoiWindows {
     $serviceProbe = if ($env:MOI_SERVICE_PROBE -eq '1') { 'ON' } else { 'OFF' }
     $images = if ((Get-Content "$work/modules.txt") -contains 'images') { 'ON' } else { 'OFF' }
     $cinema = if ((Get-Content "$work/modules.txt") -contains 'cinema') { 'ON' } else { 'OFF' }
-    $playback = if ($development -or (Get-Content "$work/modules.txt") -contains 'playback') { 'ON' } else { 'OFF' }
+    $playback = if ((Get-Content "$work/modules.txt") -contains 'playback') { 'ON' } else { 'OFF' }
     $network = if ((Get-Content "$work/modules.txt") -contains 'network') { 'ON' } else { 'OFF' }
     $database = if ((Get-Content "$work/modules.txt") -contains 'database') { 'ON' } else { 'OFF' }
     $metrics = if ($development) { 'ON' } else { 'OFF' }

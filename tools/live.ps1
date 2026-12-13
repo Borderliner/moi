@@ -53,10 +53,10 @@ function Build-MoiUpdate($file) {
     $null = [IO.Directory]::CreateDirectory($temp)
     try {
         Invoke-MoiTool $scheme --script tools/live/compile.ss $patch "$session/core" $source $temp "$temp/project.so" | Out-Host
-        # Permissions depend on Android imports. Optional codecs depend on
+        # Permissions depend on Android imports. Optional media backends depend on
         # application imports on both platforms, even with a shared host.
-        foreach ($module in 'camera','network','cinema') {
-            if (($module -eq 'cinema' -or !$desktop) -and [IO.File]::Exists("$temp/$module")) {
+        foreach ($module in 'camera','network','playback','cinema') {
+            if (($module -in 'playback','cinema' -or !$desktop) -and [IO.File]::Exists("$temp/$module")) {
                 if ($file -eq 'initial.so') {
                     [IO.File]::AppendAllText("$stage/modules.txt","$module`n")
                 } elseif ((Get-Content "$work/modules.txt") -notcontains $module) {

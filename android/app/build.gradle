@@ -43,7 +43,7 @@ android {
                 arguments "-DMOI_SERVICE_PROBE=${serviceProbe ? 'ON' : 'OFF'}"
                 arguments "-DMOI_CAMERA=${live || modules.contains('camera') ? 'ON' : 'OFF'}"
                 arguments "-DMOI_CINEMA=${modules.contains('cinema') ? 'ON' : 'OFF'}"
-                arguments "-DMOI_PLAYBACK=${live || modules.contains('playback') ? 'ON' : 'OFF'}"
+                arguments "-DMOI_PLAYBACK=${modules.contains('playback') ? 'ON' : 'OFF'}"
                 arguments "-DMOI_NETWORK=${modules.contains('network') ? 'ON' : 'OFF'}"
                 arguments "-DMOI_IMAGES=${modules.contains('images') ? 'ON' : 'OFF'}"
                 arguments "-DMOI_DATABASE=${modules.contains('database') ? 'ON' : 'OFF'}"
@@ -80,7 +80,7 @@ android {
         // moi calls the C API directly and provides its own SDL renderer.
         packaging.jniLibs.excludes += ['**/libmpvkt_jni.so', '**/libmpvkt_render.so']
     }
-    if (live || modules.contains('playback') || modules.contains('cinema')) {
+    if (modules.contains('playback') || modules.contains('cinema')) {
         sourceSets.main.java.srcDir 'src/playback/java'
         androidResources.noCompress += ['m4a','mp3','mp4','wav']
     }

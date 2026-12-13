@@ -127,6 +127,8 @@ try {
         'PASS live network permission follows imports'
     }
     $modules = Get-Content -LiteralPath "$root/build/dev-$Target/modules.txt"
+    # The cinema library imports playback. A plain project needs neither.
+    if (($modules -contains 'playback') -ne $Cinema.IsPresent) { throw 'Unexpected live playback dependency' }
     if (($modules -contains 'cinema') -ne $Cinema.IsPresent) { throw 'Unexpected live cinema dependency' }
     if ($desktop -and (Test-Path -LiteralPath "$root/build/dev-windows/native/libmpv-2.dll") -ne $Cinema.IsPresent) {
         throw 'Development DLL does not match the cinema import'
