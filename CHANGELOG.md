@@ -1,5 +1,12 @@
 # Release notes
 
+## 0.10.0 · Live developer tools
+
+- [Use the REPL](docs/development.md#repl-and-inspector) to evaluate Scheme, inspect `model`, import project libraries and enqueue events with `dispatch!` in the running development app.
+- `moi inspect` shows the element hierarchy, keys, bounds and focus. `(ui-tree)` exposes the same data in Scheme.
+- Release checks decode the Windows and Android boot images and compare them with compiler, reload and inspector markers from development builds.
+- Android version code advances to 13.
+
 ## 0.9.0 · Hot reload
 
 - [Live development](docs/development.md) watches Scheme projects on Windows and Android. Save a view or reducer to update the running app with `moi dev`.
