@@ -47,4 +47,6 @@
     (c:with ([translate 200 90] [rotate (acos 0)])
       (c:fill-path '((0 60) (0 0) (60 0) (30 30) (60 60)) #x00ff00))))
 (c:responsive!)
+(assert (guard (e [else #t]) (c:window-size! 0 640) #f))
+(when (eq? (machine-type) 'ta6nt) (assert (c:window-size! 360 640)))
 (moi:run 0 (lambda (state event) (+ state 1)) view)

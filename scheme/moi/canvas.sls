@@ -1,5 +1,5 @@
 (library (moi canvas)
-  (export responsive! viewport safe-area display-scale backend accelerated? texture-limit
+  (export responsive! window-size! viewport safe-area display-scale backend accelerated? texture-limit
           with translate rotate scale opacity clip composite
           backdrop backdrop-blur glass shadow
           rectangle rounded-rect linear-gradient radial-gradient sweep-gradient fill-path
@@ -8,6 +8,11 @@
   (import (chezscheme) (prefix (moi layout) l:))
 
   (define enable (foreign-procedure "moi_responsive" () int))
+  (define resize-window (foreign-procedure "moi_window_size" (int int) int))
+  (define (window-size! width height)
+    (unless (for-all (lambda (n) (and (fixnum? n) (<= 1 n 16384))) (list width height))
+      (error 'window-size! "expected positive logical dimensions up to 16384"))
+    (not (zero? (resize-window width height))))
   (define metrics (foreign-procedure "moi_viewport" (u8*) void))
   (define backend (foreign-procedure "moi_backend" () string))
   (define texture-limit (foreign-procedure "moi_texture_limit" () int))

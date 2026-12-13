@@ -53,6 +53,25 @@ static int moi_responsive(void) {
     return 1;
 }
 
+static int moi_window_size(int width, int height) {
+#ifdef _WIN32
+    if (!responsive) return 0;
+    SDL_Rect room;
+    int w = (int)SDL_roundf(width * scale), h = (int)SDL_roundf(height * scale);
+    if (SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(window), &room)) {
+        w = SDL_min(w, SDL_max(1, room.w - 48));
+        h = SDL_min(h, SDL_max(1, room.h - 80));
+    }
+    if (!SDL_SetWindowSize(window, w, h)) return 0;
+    SDL_SetWindowPosition(window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+    moi_canvas_resize();
+    return 1;
+#else
+    (void)width; (void)height;
+    return 0;
+#endif
+}
+
 bool moi_canvas_contains(float x, float y) {
     return x >= 0 && x < width && y >= 0 && y < height;
 }
@@ -89,6 +108,6 @@ static int moi_texture_limit(void) {
 void moi_canvas_register(void) {
     moi_geometry_register();
 #define BIND(name) Sforeign_symbol(#name, (void *)name)
-    BIND(moi_responsive); BIND(moi_viewport); BIND(moi_backend); BIND(moi_texture_limit);
+    BIND(moi_responsive); BIND(moi_window_size); BIND(moi_viewport); BIND(moi_backend); BIND(moi_texture_limit);
 #undef BIND
 }
