@@ -99,7 +99,9 @@
   (define (dismiss s)
     (change s 'sheet #f 'draft #f 'error #f 'shown #f 'highlight #f 'clock ""))
   (define (open-sheet s key)
-    (change s 'sheet key 'shown #f 'notice #f 'error #f 'undo #f))
+    ;; Reuse the open panel when the editor switches to the calendar.
+    (change s 'sheet key 'shown (and (get s 'sheet) (get s 'shown))
+            'notice #f 'error #f 'undo #f))
   (define (redraw s) (change s 'offset 0))
   (define (edit s t)
     (change (open-sheet s 'editor) 'draft t 'clock

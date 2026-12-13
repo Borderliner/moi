@@ -33,6 +33,8 @@ With a mouse or touchscreen, feedback follows the painted control while the surr
 
 The pure reducer in [day/model.sls](day/model.sls) owns the calendar and task data. [main.ss](main.ss) handles timers, feedback and persistence. The view composes keyed controls with custom painters, springs and tweens. The sky rests after a quiet interval and respects moi’s reduced-motion setting.
 
+The sky and sheet backdrop use the full viewport. The safe area keeps text and controls clear of the system bars and keyboard. To check a build on Android, switch between day and night, open the calendar from **Today** and from the task editor, then dismiss it. The status icons should stay readable, the backdrop should dim the whole scene evenly and the draft should survive a trip to the calendar.
+
 [day/store.sls](day/store.sls) writes a versioned Scheme data file with one previous revision. The files are plain text in the app’s private files directory on Android and `%APPDATA%\moi\Daybreak` on Windows. The app has no sync service. Set `DAYBREAK_DATA` to an existing scratch directory for isolated Windows tests.
 
 The landscape, balloon and launcher icons were drawn for Daybreak. The bundled Outfit and DM Serif Display fonts are distributed under the SIL Open Font License. See the [Outfit license](assets/fonts/outfit-OFL.txt) and [DM Serif Display license](assets/fonts/dm-serif-display-OFL.txt).

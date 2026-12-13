@@ -21,7 +21,7 @@
     (let* ([first (get s 'month)] [dt (civil first)]
            [current (if (get s 'draft) (due (get s 'draft)) (get s 'day))]
            [today (get s 'today)] [marked (map due (get s 'tasks))]
-           [cw (/ (- w 30) 7)] [ch (/ (- h 118) 6)]
+           [cw (/ (- w 30) 7)] [ch (max 4 (/ (- h 118) 6))]
            [sunday (- first (date-week-day dt))])
       (define (month-button before?)
         (at (- w (if before? 104 60)) 4 44 44
@@ -63,7 +63,7 @@
 
   (define (editor s w h)
     (let* ([draft (get s 'draft)] [edit? (editing? s)]
-           [gap (if (> h 240) 9 3)] [row (min 55 (/ (- h (* 4 gap) 20) 4))]
+           [gap (if (> h 240) 9 3)] [row (max 4 (min 55 (/ (- h (* 4 gap) 20) 4)))]
            [step (+ row gap)] [cw (/ (- w 40) 4)]
            [date (date-label (due draft))] [err (get s 'error)])
       (define (category i)
@@ -145,13 +145,17 @@
           (choice 4 "Clear completed for this day" '(clear) #f #t))
         (if examples? (choice 5 "Remove examples" '(clean) #f #t) (ui:spacer 'none)))))
 
-  (define (sheets s w h)
+  (define (sheets s aw ah safe-top safe-bottom w)
     (let* ([kind (get s 'sheet)] [shown? (get s 'shown)]
-           [top (if (< h 390) 48 73)] [bottom (if (< h 390) 4 18)]
-           [body (min (- h top bottom)
+           [h (max 1 (- ah safe-top safe-bottom))]
+           [top (if (< h 390) 48 73)]
+           [bottom (if (< h 390) 4 18)]
+           [body (max 1 (min (- h top bottom)
                       (case kind [(editor) 276] [(calendar) 374]
-                        [else (if (exists example? (get s 'tasks)) 306 255)]))]
-           [height (+ top body bottom)]
+                        [else (if (exists example? (get s 'tasks)) 306 255)])))]
+           [height (+ top body bottom (min 56 safe-bottom))]
+           [y (- (+ safe-top h) top body bottom)]
+           [width (min aw (+ w 40))]
            [name (case kind [(editor) (if (editing? s) "Edit task" "New task")]
                    [(calendar) "Choose a date"] [else "Organize"])])
       (ui:stack 'modal 'center 'start
@@ -159,11 +163,11 @@
           (ui:animate 'veil (if shown? 1 0) (m:tween .21)
             (tap 'dismiss "Cancel" '(back)
               (lambda (tree node w h n)
-                (c:opacity (* .48 (ui:animated node 'veil))
+                (c:opacity (* .40 (ui:animated node 'veil))
                   (lambda () (tile 0 0 w h 0 #x1c1227)))))))
         (ui:transition (if shown? (m:spring 3.5 .89) (m:tween .19 'ease-in))
-          (at 0 (if shown? (- h height) h) w height
-            (ui:stack 'panel 'start 'start
+          (at 0 (if shown? y (+ safe-top h (min safe-bottom 56))) width height
+            (ui:stack 'panel 'center 'start
               (ui:gestures (lambda (e) (and (eq? (car e) 'drag-end)
                                             (> (list-ref e 4) 48) '(back)))
                 (layer 'paper (lambda (tree node w h n)

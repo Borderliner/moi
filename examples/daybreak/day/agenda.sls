@@ -173,7 +173,6 @@
                       items (iota size))])
       (values
         (ui:stack 'agenda 'start 'start
-          (landscape hero)
           (heading s hero total done)
           (theme-switch s w)
           (at 0 hero w bar (tabs s w bar total done))

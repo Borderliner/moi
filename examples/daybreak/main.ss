@@ -59,4 +59,4 @@
 
 ;; A windowed Windows launch has no console for the Chez banner.
 (suppress-greeting #t)
-(ui:run-sized (make-state (today)) update view)
+(ui:run-viewport (make-state (today)) update view)
