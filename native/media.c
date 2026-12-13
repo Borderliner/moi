@@ -3,7 +3,9 @@
 #include "text.h"
 #include <scheme.h>
 
-enum { SLOTS = 64, MAX_PIXELS = 2 * 1024 * 1024 };
+// A calendar over a task list needs more than 64 small label masks.
+// Limit the entry metadata separately from the unchanged texture budget.
+enum { SLOTS = 128, MAX_PIXELS = 2 * 1024 * 1024 };
 typedef struct {
     char *key;
     SDL_Texture *texture;
@@ -14,7 +16,10 @@ typedef struct {
 static Entry cache[SLOTS];
 static int total;
 static Uint64 clock_id;
+static Uint64 uploads;
 static SDL_Renderer *renderer;
+
+static Uint64 moi_texture_uploads(void) { return uploads; }
 
 static void release(Entry *entry) {
     if (!entry->texture) return;
@@ -77,6 +82,7 @@ static SDL_Texture *upload(const char *key, SDL_Surface *surface) {
     entry->last = ++clock_id;
     entry->pixels = pixels;
     total += pixels;
+    ++uploads;
     return texture;
 }
 
@@ -186,6 +192,7 @@ void moi_media_init(SDL_Renderer *ren) { renderer = ren; }
 void moi_media_register(void) {
 #define BIND(name) Sforeign_symbol(#name, (void *)name)
     BIND(moi_label); BIND(moi_measure);
+    BIND(moi_texture_uploads);
     BIND(moi_asset); BIND(moi_image_size); BIND(moi_image);
 #undef BIND
 }

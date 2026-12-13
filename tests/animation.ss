@@ -8,9 +8,23 @@
 (define middle 0)
 (define reached? #f)
 (define done? #f)
+(define uploads (foreign-procedure "moi_texture_uploads" () unsigned-64))
+
+;; The labels in a date picker and the planner behind it share the same
+;; small working set. Scanning them twice must not rasterize them twice.
+(define (check-label-cache)
+  (define (scan)
+    (do ([i 0 (+ i 1)]) ((= i 88))
+      (c:measure-text 10 (number->string i))))
+  (scan)
+  (let ([first (uploads)])
+    (scan)
+    (assert (= first (uploads)))))
+
 (define (update stage event)
   (case (car event)
     [(start)
+     (check-label-cache)
      (assert (guard (e [else #t]) (storage:preferences-directory "../bad") #f))
      (assert (file-directory? (storage:preferences-directory "test-ui")))
      (moi:with-effects stage (moi:after 'go .25))]
