@@ -156,17 +156,17 @@
           (tab 'hello "Hello" (not motion?))
           (tab 'motion "Motion" motion?))))))
 
-(define (mascot state)
+(ui:define-component (mascot state)
   (define drag (model-drag state))
   (define bounce (and (not drag) 'bounce))
   (define x (if drag (max -48 (min 48 (car drag))) 0))
   (define lift (cond [drag (max -12 (min 32 (- (cdr drag))))]
                      [(model-raised? state) 22] [else 0]))
-  (ui:gestures (lambda (event) (and (memq (car event) '(drag drag-end cancel)) event))
-    (ui:animate 'x x bounce
-      (ui:animate 'lift lift bounce
-        (ui:button 'greeting
-          (format "Say hello to Chez Scheme. Taps ~a" (model-taps state)) '(tap))))))
+  (ui:with ([ui:gestures (lambda (ev) (and (memq (car ev) '(drag drag-end cancel)) ev))]
+            [ui:animate 'x x bounce]
+            [ui:animate 'lift lift bounce])
+    (ui:button 'greeting
+      (format "Say hello to Chez Scheme. Taps ~a" (model-taps state)) '(tap))))
 
 (define (body state)
   (define sample (model-reading state))
@@ -174,11 +174,10 @@
     (let* ([area (ui:node-bounds node)]
            [factor (min 1 (/ (l:width area) 306) (/ (l:height area) 422))])
       (focus-ring tree node)
-      (c:translate (cx area) (cy area) (lambda ()
-        (c:scale factor factor (lambda ()
-          (if (model-motion? state)
-              (motion sample (ui:node-theme node))
-              (greet state node))))))))
+      (c:with ([translate (cx area) (cy area)] [scale factor factor])
+        (if (model-motion? state)
+            (motion sample (ui:node-theme node))
+            (greet state node)))))
   (ui:paint draw
     (ui:size #f #f
       (if (model-motion? state)

@@ -28,3 +28,11 @@
 (assert (equal? '#(0 9 1) (model-reading bright)))
 (assert (eq? 'night (model-theme (step (step bright '(hello)) '(theme)))))
 (display "PASS theme cycling preserves taps, active tab and sensor data\n")
+
+(assert (eq? initial (step initial '(drag 123))))
+(assert (eq? initial (step initial '(timer settle))))
+(let-values ([(day effects) (update daylight '(resume))]
+             [(night effects2) (update bright '(resume))])
+  (assert (and (eq? day daylight) (null? effects)))
+  (assert (and (eq? night bright) (= 1 (length effects2)))))
+(display "PASS exact demo event shapes and conditional sensor refresh\n")
