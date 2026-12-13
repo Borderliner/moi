@@ -56,6 +56,30 @@ Wrap matching controls on the source and destination screens in `(ui:shared key 
 
 Input and accessibility follow the animated bounds. Reduced motion skips the transition.
 
+## Sliding a panel
+
+A panel needs a destination, an offscreen position and a way to stop receiving input when dismissed. Before, a custom panel combined three modifiers and had to distinguish first entry from a hidden first mount.
+
+```scheme
+(let ([open? (panel-open? model)])
+  (if open?
+      (ui:enter-from 0 (- bottom y) rise (ui:offset x y panel))
+      (ui:inert #t (ui:transition fall (ui:offset x bottom panel)))))
+```
+
+After, `ui:slide` groups each position with its arrival curve.
+
+```scheme
+(ui:slide (panel-open? model)
+  [x y (m:spring 3.5 .89)]
+  [x bottom (m:tween .19 'ease-in)]
+  panel)
+```
+
+Coordinates are offsets from the child’s normal layout position. The macro evaluates the condition, both coordinate pairs, the selected curve and the child once in that order. Use finite coordinates and the same curves or theme tokens as `ui:transition`. Keep the child mounted with a stable key during dismissal so a reversal starts at the current position. A visible first mount enters from the hidden point. A hidden first mount starts there immediately. Dismissal immediately excludes the subtree from pointer input, keyboard focus and accessibility. Reduced motion snaps to the destination.
+
+Use [a modal control](controls.md) when you need a scrim and Back handling. A custom slide moves only its own child. Choose an offscreen position and mark background content inert yourself for a custom modal.
+
 ## Continuous motion in a custom painter
 
 Inside a `ui:paint` callback, `(ui:animation-time key)` requests another frame and returns elapsed seconds. The first call returns zero. The same key shares a clock across callbacks in that view. Time excludes app suspension. With reduced motion enabled the call returns `#f` and requests no frames.

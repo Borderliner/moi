@@ -14,7 +14,7 @@
           make-tree reconcile! nodes semantics focused hovered pressed composition cursor
           node-id node-key node-role node-name node-value node-bounds
           node-enabled? node-selected? node-painter node-children
-          transition enter-from shared offset animate animated animation-time make-frame-painter advance! animating? reduced-motion? set-reduced-motion!
+          transition enter-from slide shared offset animate animated animation-time make-frame-painter advance! animating? reduced-motion? set-reduced-motion!
           autofocus on-submit on-back on-wheel back-message input!)
   (import (chezscheme) (prefix (moi private trace) trace:) (prefix (moi private reactive) r:) (prefix (moi private editor) e:) (prefix (moi text) txt:)
           (prefix (moi layout) l:) (prefix (moi motion) m:)
@@ -154,6 +154,21 @@
     (unless (and (real? dx) (finite? dx) (real? dy) (finite? dy))
       (error 'enter-from "expected finite coordinates" dx dy))
     (with (transition curve el) 'entry (cons dx dy)))
+  ;; The same keyed child owns the geometry on both paths. A hidden first
+  ;; mount has no entry animation, and closing drops input immediately.
+  (define-syntax slide
+    (lambda (form)
+      (syntax-case form ()
+        [(_ visible? [x y entering] [off-x off-y leaving] child)
+         #'(let* ([shown visible?] [left x] [top y] [hidden-x off-x] [hidden-y off-y]
+                  [curve (if shown entering leaving)] [el child])
+             (unless (for-all (lambda (n) (and (real? n) (finite? n)))
+                              (list left top hidden-x hidden-y))
+               (error 'slide "expected finite coordinates"))
+             (if shown
+                 (enter-from (- hidden-x left) (- hidden-y top) curve (offset left top el))
+                 (inert #t (transition curve (offset hidden-x hidden-y el)))))]
+        [_ (syntax-violation 'slide "expected visible? [x y enter-curve] [x y exit-curve] element" form)])))
   (define (shared key el)
     (unless (or (string? key) (symbol? key) (fixnum? key))
       (error 'shared "expected a string, symbol or integer identity" key))
