@@ -67,3 +67,16 @@
                   (let ([file (string-append path suffix)])
                     (when (file-exists? file) (delete-file file)))) '("" ".prev" ".new")))))
 (display "Daybreak model and recovery tests passed\n")
+
+(let* ([base (make-state now)] [first (reduce base '(scroll 1))]
+       [again (reduce first '(scroll 1))] [filtered (reduce again '(filter done))]
+       [saved (fold-left reduce filtered '((add) (title "Carry on") (save)))])
+  (assert (and (plan-relative first) (plan-relative again)))
+  (assert (= 1 (plan-offset first) (plan-offset again)))
+  (assert (< (plan-scroll-id first) (plan-scroll-id again) (plan-scroll-id filtered)
+             (plan-scroll-id saved)))
+  (assert (and (not (plan-relative filtered)) (= (plan-offset filtered) 0)))
+  (assert (not (plan-relative saved)))
+  (assert (= (id (list-ref (visible-tasks saved) (plan-offset saved))) (plan-highlight saved)))
+  (assert (equal? (encode base) (encode again))))
+(display "PASS Daybreak relative scrolling and revealing saved tasks\n")

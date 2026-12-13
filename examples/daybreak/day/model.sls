@@ -2,9 +2,9 @@
   (export today civil day-key month-label month-start move-month day-label date-label
           clock-label parse-clock trim labels task id title due minutes tag starred? done? example?
           plan-tasks plan-next plan-today plan-day plan-night plan-filter plan-sort plan-stars
-          plan-offset plan-sheet plan-draft plan-month plan-clock plan-error plan-notice plan-undo
+          plan-offset plan-relative plan-scroll-id plan-sheet plan-draft plan-month plan-clock plan-error plan-notice plan-undo
           plan-shown plan-loaded plan-leaving plan-wind plan-awake plan-active plan-highlight plan-burst
-          plan-update make-state reduce visible-tasks listed-tasks all-tasks page-size page-offset
+          plan-update make-state reduce visible-tasks listed-tasks all-tasks
           empty-task update-task editing? encode decode)
   (import (chezscheme) (prefix (moi state) moi:))
 
@@ -72,7 +72,7 @@
 
   (moi:define-model plan
     [tasks '()] [next 6] [today 0] [day 0] [night #f]
-    [filter 'all] [sort 'plan] [stars #f] [offset 0] [sheet #f] [draft #f]
+    [filter 'all] [sort 'plan] [stars #f] [offset 0] [relative #f] [scroll-id 0] [sheet #f] [draft #f]
     [month 0] [clock ""] [error #f] [notice #f] [undo #f]
     [shown #f] [loaded #f] [leaving #f] [wind 0] [awake #f] [active #f]
     [highlight #f] [burst #f])
@@ -96,15 +96,15 @@
       (let ([items (listed-tasks s)])
         (case (plan-filter s)
           [(open) (remp done? items)] [(done) (filter done? items)] [else items]))))
-  (define (page-size h) (max 1 (exact (floor (/ h 56)))))
-  (define (page-offset s n count) (min (plan-offset s) (max 0 (- count n))))
+  (define (seek s amount relative?)
+    (plan-update s [offset amount] [relative relative?] [scroll-id (+ 1 (plan-scroll-id s))]))
   (define (dismiss s)
     (plan-update s [sheet #f] [draft #f] [error #f] [shown #f] [highlight #f] [clock ""]))
   (define (open-sheet s key)
     ;; Reuse the open panel when the editor switches to the calendar.
     (plan-update s [sheet key] [shown (and (plan-sheet s) (plan-shown s))]
       [notice #f] [error #f] [undo #f]))
-  (define (redraw s) (plan-update s [offset 0]))
+  (define (redraw s) (seek s 0 #f))
   (define (edit s t)
     (plan-update (open-sheet s 'editor) [draft t]
       [clock (if (minutes t) (format "~2,'0d:~2,'0d" (div (minutes t) 60) (mod (minutes t) 60)) "")]))
@@ -121,10 +121,10 @@
                                (cons new (plan-tasks s)))]
                     [next (plan-update (dismiss s) [tasks items] [highlight (id t)]
                             [next (max (+ 1 (id t)) (plan-next s))] [day (due t)]
-                            [offset 0] [filter 'all] [stars #f])])
+                            [filter 'all] [stars #f])])
                (let find-index ([rest (visible-tasks next)] [i 0])
                  (if (or (null? rest) (= (id t) (id (car rest))))
-                     (plan-update next [offset i])
+                     (seek next i #f)
                      (find-index (cdr rest) (+ i 1)))))])))
   (define (remove-tasks s pred notice)
     (plan-update (dismiss s) [tasks (remp pred (plan-tasks s))]
@@ -160,7 +160,7 @@
       [(date date)
        (if draft (plan-update (put 'date date) [sheet 'editor])
            (redraw (plan-update (dismiss s) [day date] [filter 'all] [stars #f])))]
-      [(scroll position) (plan-update s [offset (max 0 position)])]
+      [(scroll step) (seek s step #t)]
       [(add) (edit s (empty-task (plan-next s) day))]
       [(edit key) (cond [(item key) => (lambda (t) (edit s t))] [else s])]
       [(title text)

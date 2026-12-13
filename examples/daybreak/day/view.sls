@@ -17,9 +17,8 @@
            [mode (if (plan-night s) 1 0)] [intro (if (plan-loaded s) 1 0)]
            [tab (case (plan-filter s) [(open) 1] [(done) 2] [else 0])])
       (ui:system-bars! (zero? mode) (zero? mode))
-      (let-values ([(board wheel) (agenda s w h hero total done)])
+      (let ([board (agenda s w h hero total done)])
         (ui:with ([ui:themed (forms mode)]
-                  [ui:on-wheel (and (not modal) wheel)]
                   [ui:on-back (and modal '(back))]
                   [ui:animate 'time (plan-wind s) (m:tween 18 'linear)]
                   [ui:animate 'intro intro (m:tween .65 'ease-out)]

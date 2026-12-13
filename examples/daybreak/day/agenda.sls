@@ -81,18 +81,11 @@
           (lambda (tree node w h n)
             (dot (- w 32) (half h) 16 (feedback tree node (paper n) (sun n)))
             (star (- w 32) (half h) 9.65 (ui:animated node 'star) n))))))
-  (ui:define-component (row t s i y w h last? scroll)
-    (define (swipe e)
-      (case (car e)
-        [(long-press) (list 'edit (id t))]
-        [(drag-end)
-         (let ([dy (list-ref e 4)])
-           (and (> (abs dy) 18)
-                (scroll (* (if (> dy 0) -1 1) (max 1 (exact (round (/ (abs dy) h))))))))]
-        [else #f]))
-    (define (place x width el) (at x 0 width h (ui:gestures swipe el)))
+  (ui:define-component (row t s w h last?)
+    (define (hold e) (and (eq? 'long-press (car e)) (list 'edit (id t))))
+    (define (place x width el) (at x 0 width h (ui:gestures hold el)))
     (ui:transition flow
-      (at 0 (+ y (if (plan-loaded s) 0 (- 12 (* 2 i)))) w h
+      (at 0 (if (plan-loaded s) 0 12) w h
         (ui:stack (id t) 'start 'start
           ;; Each moving row carries its paper so titles stay legible in a reorder.
           (ui:animate 'lift (if (eqv? (plan-burst s) (id t)) 1 0) (m:tween .4 'ease-out)
@@ -127,16 +120,18 @@
                       [else "Enjoy the quiet or plan something new."]) 13 medium (muted n)))))
         (ui:size #f #f (ui:label 'empty str)))))
 
-  (define (footer s w h more? pos max-pos scroll)
+  (define (footer s w h more?)
     (define (arrow up?)
       (let ([name (if up? 'earlier 'later)])
         (if (and more? (not (plan-notice s)))
             (at (if up? 12 (- w 56)) 6 44 48
-              (ui:disabled (if up? (= pos 0) (= pos max-pos))
-                (tap name (if up? "Scroll up" "Scroll down") (scroll (if up? -1 1))
-                  (lambda (tree node w h n)
+              (tap name (if up? "Scroll up" "Scroll down") (list 'scroll (if up? -1 1))
+                (lambda (tree node w h n)
+                  (let* ([list-node (find (lambda (el) (eq? 'tasks (ui:node-key el))) (ui:nodes tree))]
+                         [pos (ui:scroll-position list-node)]
+                         [edge? (if up? (<= pos 0) (>= pos (ui:scroll-limit list-node)))])
                     (dot 22 24 18 (feedback tree node (line n) (ink n)))
-                    (chevron 22 24 (if up? pi 0) 5 (ink n))))))
+                    (chevron 22 24 (if up? pi 0) 5 (if edge? (muted n) (ink n)))))))
             (ui:spacer name))))
     (let* ([undo (plan-undo s)] [notice (plan-notice s)] [x (if (and more? (not notice)) 62 20)])
       (ui:stack 'foot 'start 'start
@@ -164,23 +159,21 @@
   (define (agenda s w h hero total done)
     (let* ([tasks (visible-tasks s)] [count (length tasks)]
            [bar (if (< h 570) 48 55)] [foot (if (< h 570) 64 76)]
-           [space (max 1 (- h hero bar foot))] [capacity (page-size space)]
-           [height (min 76 (/ space capacity))] [pos (page-offset s capacity count)]
-           [last (max 0 (- count capacity))] [size (min count capacity)]
-           [items (list-head (list-tail tasks pos) size)]
-           [scroll (lambda (step) (list 'scroll (min last (max 0 (+ step pos)))))])
-      (values
-        (ui:stack 'agenda 'start 'start
-          (heading s hero total done)
-          (theme-switch s w)
-          (at 0 hero w bar
-            (if (plan-stars s)
-                (let ([listed (listed-tasks s)])
-                  (tabs s w bar (length listed) (length (filter done? listed))))
-                (tabs s w bar total done)))
-          (at 0 (+ hero bar) w space
-            (if (null? items) (empty-state s)
-                (ui:for (ui:stack 'tasks 'start 'start) ([t items] [i (iota size)])
-                  (row t s i (* height i) w height (= i (- size 1)) scroll))))
-          (at 0 (- h foot) w foot (footer s w foot (positive? last) pos last scroll)))
-        (lambda (dy) (and (not (zero? dy)) (scroll (if (> dy 0) -1 1))))))))
+           [space (max 1 (- h hero bar foot))]
+           [height (max 56 (min 76 (/ space (max 1 (floor (/ space 56))))))]
+           [last (and (pair? tasks) (car (last-pair tasks)))]
+           [seek (if (plan-relative s) ui:scroll-by ui:scroll-to)])
+      (ui:stack 'agenda 'start 'start
+        (heading s hero total done)
+        (theme-switch s w)
+        (at 0 hero w bar
+          (if (plan-stars s)
+              (let ([listed (listed-tasks s)])
+                (tabs s w bar (length listed) (length (filter done? listed))))
+              (tabs s w bar total done)))
+        (at 0 (+ hero bar) w space
+          (if (null? tasks) (empty-state s)
+              (seek (* height (plan-offset s)) (plan-scroll-id s)
+                (ui:lazy-column 'tasks tasks id
+                  (lambda (t) (row t s w height (eq? t last))) height))))
+        (at 0 (- h foot) w foot (footer s w foot (> (* height count) space)))))))

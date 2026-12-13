@@ -1,10 +1,10 @@
 #Requires -Version 7.0
-param([switch]$Scroll)
+param([switch]$Scroll, [switch]$Daybreak)
 # Exercise MSAA from a separate process against the exact Windows form build.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
-$sample = if ($Scroll) { 'list' } else { 'form' }
-& "$root/moi.ps1" build "$root/examples/$sample.ss" -Target windows
+$sample = if ($Daybreak) { 'daybreak' } elseif ($Scroll) { 'list.ss' } else { 'form.ss' }
+& "$root/moi.ps1" build "$root/examples/$sample" -Target windows
 if ($LASTEXITCODE) { throw 'Form build failed' }
 Add-Type -AssemblyName Accessibility
 Add-Type -CompilerOptions '/nowarn:1701' -ReferencedAssemblies ([Accessibility.IAccessible].Assembly.Location) -TypeDefinition @'
@@ -43,7 +43,19 @@ public static class MoiAccessTest {
 }
 '@
 $dir = Join-Path $root 'build/windows/native'
-$proc = Start-Process -FilePath "$dir/moi.exe" -WorkingDirectory $dir -WindowStyle Hidden -PassThru
+$previous = $env:DAYBREAK_DATA
+try {
+    if ($Daybreak) {
+        $env:DAYBREAK_DATA = Join-Path $root "build/checks/list-$([guid]::NewGuid().ToString('N'))"
+        $null = [IO.Directory]::CreateDirectory($env:DAYBREAK_DATA)
+        $day = ([DateTime]::Today - [datetime]'1970-01-01').Days
+        $tasks = foreach ($i in 1..96) { "($i ""Task $i"" $day #f 0 #f #f #f)" }
+        [IO.File]::WriteAllText("$env:DAYBREAK_DATA/tasks.scm", "(daybreak-v1 97 #f plan ($tasks))")
+    }
+    $proc = Start-Process -FilePath "$dir/moi.exe" -WorkingDirectory $dir -WindowStyle Hidden -PassThru
+} finally {
+    $env:DAYBREAK_DATA = $previous
+}
 function Wait-MoiForm($pattern) {
     $limit = (Get-Date).AddSeconds(8)
     do {
@@ -59,7 +71,30 @@ function Wait-MoiForm($pattern) {
     } while ((Get-Date) -lt $limit)
     throw "Form did not match $pattern. Last tree $text"
 }
+function Invoke-MoiControl([string]$name) {
+    $pattern = '\|' + [regex]::Escape($name)
+    $snapshot = Wait-MoiForm $pattern
+    $index = [regex]::Matches($snapshot.Substring(0, $snapshot.IndexOf("|$name")), '\|').Count + 1
+    [MoiAccessTest]::Activate($proc.MainWindowHandle, $index)
+}
 try {
+    if ($Daybreak) {
+        $null = Wait-MoiForm 'Edit Task 1,'
+        Start-Sleep -Milliseconds 850
+        Invoke-MoiControl 'Scroll down/'
+        $null = Wait-MoiForm 'Scroll/16/\d+\|Task 2/'
+        Invoke-MoiControl 'Scroll down/'
+        $null = Wait-MoiForm 'Scroll/16/\d+\|Task 3/'
+        Invoke-MoiControl 'Edit Task 3,'
+        $panel = Wait-MoiForm 'Save changes/'
+        if ($panel -match 'Scroll/16/') { throw 'Task list remained accessible behind editor' }
+        Invoke-MoiControl 'Close/'
+        $null = Wait-MoiForm 'Scroll/16/\d+\|Task 3/'
+        Invoke-MoiControl 'Open, 96/'
+        $null = Wait-MoiForm 'Scroll/16/\d+\|Task 1/'
+        'PASS Daybreak list paging, modal isolation, position restoration and filter reset'
+        return
+    }
     if ($Scroll) {
         $initial = Wait-MoiForm 'Choose a row/41/0\|Scroll/16/.*\|Row 0/43/'
         if ($initial -match 'Row 1000/') { throw 'Offscreen row exposed' }
