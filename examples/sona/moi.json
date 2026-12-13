@@ -5,7 +5,6 @@
   "versionCode": 3,
   "executable": "Sona",
   "renderer": "gpu",
-  "androidReleaseExclude": ["*.m4a", "*.mp4", "art/[0-5].png", "art/small*.png", "art/wash*.png"],
   "androidIcon": "icon.png",
   "windowsIcon": "icon.ico"
 }

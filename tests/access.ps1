@@ -7,7 +7,23 @@ $sample = if ($Sona) { 'sona' } elseif ($Studio) { 'studio.ss' } elseif ($Readin
 $probe = $env:MOI_SERVICE_PROBE
 try {
     if ($Background) { $env:MOI_SERVICE_PROBE = '1' }
-    & "$root/moi.ps1" build "$root/examples/$sample" -Target windows
+    $project = "$root/examples/$sample"
+    if ($Sona) {
+        # Only the accessibility fixture starts with a populated library.
+        $fixture = Join-Path $root 'build/native-tests/sona'
+        $null = [IO.Directory]::CreateDirectory("$fixture/tests")
+        foreach ($name in 'moi.json', 'icon.ico', 'icon.png', 'assets', 'sona') {
+            Copy-Item -LiteralPath "$project/$name" -Destination $fixture -Recurse -Force
+        }
+        Copy-Item -LiteralPath "$project/tests/catalog.sls" -Destination "$fixture/tests" -Force
+        Copy-Item -Path "$project/tests/media/*" -Destination "$fixture/assets" -Recurse -Force
+        Set-Content -LiteralPath "$fixture/main.ss" -Value @(
+            '(import (chezscheme) (sona app) (tests catalog))'
+            '(run-sona (demo-deck))'
+        )
+        $project = $fixture
+    }
+    & "$root/moi.ps1" build $project -Target windows
     if ($LASTEXITCODE) { throw 'Form build failed' }
 } finally {
     $env:MOI_SERVICE_PROBE = $probe

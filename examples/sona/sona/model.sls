@@ -2,7 +2,7 @@
   (export sleeve-layout deck-audio-list deck-audio deck-sub-list deck-sub deck-results deck-language
           deck-configured deck-request deck-attached
           deck-light deck-chrome deck-hud deck-tap deck-drag adjust-video seek-offset double-tap?
-          deck-picker deck-panel deck-outgoing deck-message local-music song source title artist art movie? length-of bundled? timecode title-offset samples
+          deck-picker deck-panel deck-outgoing deck-message local-music song source title artist art movie? length-of bundled? timecode title-offset
           collection current liked? playing? sequence-step adjacent cycle-loop
           add-sources apply-names apply-covers apply-sleeve deck-sleeve toggle-like show-item learn-format next-speed
           make-deck deck-update deck-items deck-id deck-likes deck-filter deck-shuffle
@@ -14,16 +14,8 @@
     (fields (immutable source source) (immutable title title) (immutable artist artist)
             (immutable art art) (immutable video movie?) (immutable length length-of)
             (immutable bundled bundled?)))
-  (define samples
-    (list (song "0.m4a" "Afterglow" "Arden Vale" 0 #f 71 #t)
-          (song "1.m4a" "Night Drive" "Neon Atlas" 1 #f 64 #t)
-          (song "2.m4a" "Soft Focus" "Mira Sol" 2 #f 62 #t)
-          (song "3.m4a" "Low Tide" "Arden Vale" 3 #f 69 #t)
-          (song "4.mp4" "Orbit" "Neon Atlas" 4 #t 20 #t)
-          (song "5.mp4" "Solar Bloom" "Mira Sol" 5 #t 20 #t)))
-
   (m:define-model deck
-    [items samples] [id "0.m4a"] [likes '()] [filter 'all] [shuffle #f]
+    [items '()] [id #f] [likes '()] [filter 'all] [shuffle #f]
     [loop 'off] [rate 1] [gain .72] [muted #f] [sheet #f] [full #f]
     [status 'empty] [auto #f] [position 0] [duration 0] [notice #f]
     [light .5] [chrome #t] [hud #f] [tap #f] [drag #f]
