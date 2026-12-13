@@ -7,7 +7,7 @@ $null = [IO.Directory]::CreateDirectory($work)
 $token = [guid]::NewGuid().ToString('N')
 $project = Join-Path $work "Motion-$token"
 $id = "org.moi.motiontest.t$token"
-$sdk = if ($env:MOI_SDK) { $env:MOI_SDK } else { "$HOME/Lab/SDK" }
+$sdk = if ($env:MOI_SDK) { $env:MOI_SDK } else { "$HOME/.moi/sdk" }
 $adb = "$sdk/android/platform-tools/adb.exe"
 function Invoke-MoiMotionAdb {
     & $adb -s $Serial @args

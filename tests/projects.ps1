@@ -3,7 +3,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $work = Join-Path $root 'build/checks'
-$sdk = if ($env:MOI_SDK) { $env:MOI_SDK } else { "$HOME/Lab/SDK" }
+$sdk = if ($env:MOI_SDK) { $env:MOI_SDK } else { "$HOME/.moi/sdk" }
 $aapt = "$sdk/android/build-tools/35.0.0/aapt2.exe"
 $project = Join-Path $work ("Starter " + [guid]::NewGuid().ToString('N'))
 

@@ -9,7 +9,7 @@ import zipfile
 root = Path(__file__).resolve().parents[1]
 build = root / "build"
 tool = [sys.executable, str(root / "tools/moi.py")]
-sdk = Path(os.environ.get("MOI_SDK", Path.home() / "Lab/SDK"))
+sdk = Path(os.environ.get("MOI_SDK", Path.home() / ".moi/sdk"))
 chez = sdk / "csv10.4.1/ta6nt/bin/ta6nt/scheme.exe"
 
 

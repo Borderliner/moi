@@ -2,20 +2,23 @@
 & {
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'
-    $version = '0.7.0'
+    $latest = Invoke-RestMethod -Uri 'https://api.github.com/repos/Borderliner/moi/releases/latest'
+    if ($latest.tag_name -notmatch '^v(\d+\.\d+\.\d+)$') { throw 'Expected a stable moi release.' }
+    $version = $Matches[1]
     $release = "https://github.com/Borderliner/moi/releases/download/v$version"
     $windows = $env:OS -eq 'Windows_NT'
-    $sdk = if ($env:MOI_SDK) { $env:MOI_SDK } else { "$HOME/Lab/SDK" }
+    $sdk = if ($env:MOI_SDK) { $env:MOI_SDK } else { "$HOME/.moi/sdk" }
     $sdk = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($sdk)
     $base = Join-Path $sdk 'moi'
     $dest = Join-Path $base $version
-    $bin = if ($windows -or $env:MOI_NO_PATH) { Join-Path $base 'bin' } else { "$HOME/.local/bin" }
+    $bin = Join-Path $HOME '.moi/bin'
     $launcher = Join-Path $bin $(if ($windows) { 'moi.cmd' } else { 'moi' })
     $runtime = Join-Path $base 'pwsh-7.7.1'
     $stage = Join-Path $base ([guid]::NewGuid().ToString('N'))
     if ($windows -and $env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { throw 'Use an x64 PowerShell session.' }
     if ((Test-Path -LiteralPath $launcher) -and
-        !(Select-String -LiteralPath $launcher -SimpleMatch 'moi SDK launcher' -Quiet)) {
+        ((Get-Item -LiteralPath $launcher -Force).LinkType -or
+        !(Select-String -LiteralPath $launcher -SimpleMatch 'moi SDK launcher' -Quiet))) {
         throw "An unrelated launcher already exists at $launcher."
     }
     function Get-MoiArchive($url, $name, $sha) {
@@ -81,9 +84,13 @@
             '@echo off'
             'rem moi SDK launcher'
             'setlocal'
-            'for %%I in ("%~dp0..\..") do set "MOI_SDK=%%~fI"'
-            'if exist "%~dp0..\pwsh-7.7.1\pwsh.exe" set "PATH=%~dp0..\pwsh-7.7.1;%PATH%"'
-            ('pwsh -NoLogo -NoProfile -File "%~dp0..\' + $version + '\tools\moi.ps1" %*')
+            $(if ($sdk -eq (Join-Path $HOME '.moi\sdk')) {
+                'for %%I in ("%~dp0..\sdk") do set "MOI_SDK=%%~fI"'
+            } else {
+                'set "MOI_SDK=' + $sdk.Replace('%','%%') + '"'
+            })
+            'if exist "%MOI_SDK%\moi\pwsh-7.7.1\pwsh.exe" set "PATH=%MOI_SDK%\moi\pwsh-7.7.1;%PATH%"'
+            ('pwsh -NoLogo -NoProfile -File "%MOI_SDK%\moi\' + $version + '\tools\moi.ps1" %*')
             'exit /b %errorlevel%'
         )
         [IO.File]::WriteAllLines($launcher, [string[]]$lines, [Text.Encoding]::ASCII)
@@ -92,7 +99,6 @@
             if ($bin -notin ($userPath -split ';')) {
                 [Environment]::SetEnvironmentVariable('Path', "$bin;$userPath", 'User')
             }
-            if ($bin -notin ($env:PATH -split ';')) { $env:PATH = "$bin;$env:PATH" }
         }
     } else {
         $lines = @(
@@ -105,10 +111,32 @@
         [IO.File]::WriteAllLines($launcher, [string[]]$lines)
         & chmod +x $launcher
         if ($LASTEXITCODE) { throw "Could not make $launcher executable." }
-        if (!$env:MOI_NO_PATH -and $bin -notin ($env:PATH -split ':')) {
-            Write-Host 'Add moi to your shell with export PATH="$HOME/.local/bin:$PATH"'
+        if (!$env:MOI_NO_PATH) {
+            # A subprocess cannot change its parent's environment. The Unix
+            # install commands also source these snippets in the caller.
+            function Add-MoiStartup($file, $line) {
+                $marker = '# moi SDK launcher'
+                if ((Test-Path -LiteralPath $file) -and
+                    (Select-String -LiteralPath $file -SimpleMatch $marker -Quiet)) { return }
+                $null = [IO.Directory]::CreateDirectory((Split-Path $file))
+                [IO.File]::AppendAllText($file, "`n$marker`n$line`n")
+            }
+            $config = if ($env:XDG_CONFIG_HOME) { $env:XDG_CONFIG_HOME } else { "$HOME/.config" }
+            $zdir = if ($env:ZDOTDIR) { $env:ZDOTDIR } else { $HOME }
+            $login = @('.bash_profile','.bash_login','.profile') |
+                Where-Object { Test-Path -LiteralPath "$HOME/$_" } | Select-Object -First 1
+            if (!$login) { $login = '.profile' }
+            Add-MoiStartup "$HOME/.moi/env" 'case ":$PATH:" in *":$HOME/.moi/bin:"*) ;; *) export PATH="$HOME/.moi/bin:$PATH" ;; esac'
+            Add-MoiStartup "$HOME/.moi/env.fish" 'contains -- "$HOME/.moi/bin" $PATH; or set -gx PATH "$HOME/.moi/bin" $PATH'
+            foreach ($file in "$HOME/.bashrc","$HOME/$login","$zdir/.zshrc") {
+                Add-MoiStartup $file '[ ! -r "$HOME/.moi/env" ] || . "$HOME/.moi/env"'
+            }
+            Add-MoiStartup "$config/fish/conf.d/moi.fish" 'test -r "$HOME/.moi/env.fish"; and source "$HOME/.moi/env.fish"'
+            Add-MoiStartup "$config/powershell/profile.ps1" 'if ("$HOME/.moi/bin" -cnotin ($env:PATH -split ":")) { $env:PATH = "$HOME/.moi/bin:$env:PATH" }'
         }
     }
+    $sep = [IO.Path]::PathSeparator
+    if (!$env:MOI_NO_PATH -and $bin -cnotin ($env:PATH -split $sep)) { $env:PATH = "$bin$sep$env:PATH" }
     Write-Host "Installed moi $version at $dest"
     Write-Host "Try $launcher new Counter"
 }

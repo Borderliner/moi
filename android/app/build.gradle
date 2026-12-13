@@ -2,7 +2,7 @@ plugins {
     id 'com.android.application' version '8.9.2'
 }
 
-def sdkRoot = file(System.getenv('MOI_SDK') ?: "${System.properties['user.home']}/Lab/SDK")
+def sdkRoot = file(System.getenv('MOI_SDK') ?: "${System.properties['user.home']}/.moi/sdk")
 def targetAbi = providers.gradleProperty('abi').getOrElse('arm64-v8a')
 def assetsDir = rootProject.file("../build/${targetAbi}/assets")
 

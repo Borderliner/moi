@@ -4,7 +4,7 @@ param([Parameter(Mandatory)][string]$Serial)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $work = Join-Path $root 'build/checks/theme-demo'
-$sdk = if ($env:MOI_SDK) { $env:MOI_SDK } else { "$HOME/Lab/SDK" }
+$sdk = if ($env:MOI_SDK) { $env:MOI_SDK } else { "$HOME/.moi/sdk" }
 $adb = "$sdk/android/platform-tools/adb.exe"
 $xml = "/data/local/tmp/moi-$([guid]::NewGuid().ToString('N')).xml"
 function Invoke-MoiThemeAdb {

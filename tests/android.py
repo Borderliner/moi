@@ -12,7 +12,7 @@ parser.add_argument("--apk-dir", type=Path, default=Path(__file__).resolve().par
 args = parser.parse_args()
 if not args.serial.startswith("emulator-"):
     parser.error("Use a test emulator. These tests install the sample and send taps.")
-sdk = Path(os.environ.get("MOI_SDK", Path.home() / "Lab/SDK"))
+sdk = Path(os.environ.get("MOI_SDK", Path.home() / ".moi/sdk"))
 build = Path(__file__).resolve().parents[1] / "build"
 evidence = build / "checks" / args.abi
 evidence.mkdir(parents=True, exist_ok=True)

@@ -3,7 +3,7 @@
 #Requires -Version 7.0
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot)
-$sdk = if ($env:MOI_SDK) { $env:MOI_SDK } else { Join-Path $HOME 'Lab/SDK' }
+$sdk = if ($env:MOI_SDK) { $env:MOI_SDK } else { Join-Path $HOME '.moi/sdk' }
 $env:JAVA_HOME = Join-Path $sdk 'jdk17.0.21_1'
 $env:ANDROID_HOME = $env:ANDROID_SDK_ROOT = Join-Path $sdk 'android'
 $env:GRADLE_USER_HOME = Join-Path $sdk 'gradle-home'

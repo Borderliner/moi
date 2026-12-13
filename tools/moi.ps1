@@ -42,7 +42,7 @@ $batSuffix = if ($IsWindows) { '.bat' } else { '' }
 $sep = [IO.Path]::PathSeparator
 if ($Action -ne 'new' -and ($Name -or $Id)) { throw 'Edit moi.json to change an existing project.' }
 $buildTarget = $Target.ToLowerInvariant()
-$sdk = if ($env:MOI_SDK) { [IO.Path]::GetFullPath($env:MOI_SDK, $PWD.Path) } else { "$HOME/Lab/SDK" }
+$sdk = if ($env:MOI_SDK) { [IO.Path]::GetFullPath($env:MOI_SDK, $PWD.Path) } else { "$HOME/.moi/sdk" }
 $android = "$sdk/android"
 $chez = "$sdk/csv10.4.1"
 $sdl = "$sdk/SDL3-3.4.22"

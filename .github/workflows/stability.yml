@@ -24,8 +24,14 @@ jobs:
       - name: Test SDK installation and run the host Scheme tests
         run: |
           bash -n install.sh
-          MOI_SDK="$HOME/Lab/SDK" pwsh -NoProfile -File tests/install.ps1
+          MOI_SDK="$HOME/.moi/sdk" pwsh -NoProfile -File tests/install.ps1
           pwsh -NoProfile -File moi.ps1 test
+      - name: Check immediate activation and new shells
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fish zsh
+          MOI_SDK="$HOME/.moi/sdk" bash tests/shells.sh
       - name: Package the Android projects
         run: |
           pwsh -NoProfile -File moi.ps1 build examples/daybreak

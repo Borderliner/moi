@@ -8,7 +8,7 @@ param(
     [switch]$Physical
 )
 $ErrorActionPreference = 'Stop'
-$sdk = if ($env:MOI_SDK) { $env:MOI_SDK } else { Join-Path $HOME 'Lab/SDK' }
+$sdk = if ($env:MOI_SDK) { $env:MOI_SDK } else { Join-Path $HOME '.moi/sdk' }
 $adb = Join-Path $sdk 'android/platform-tools/adb.exe'
 $apk = Join-Path $ApkDir "moi-$Abi.apk"
 $package = 'org.moi.scheme'

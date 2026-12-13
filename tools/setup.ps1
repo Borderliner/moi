@@ -5,7 +5,7 @@ $ErrorActionPreference = 'Stop'
 $profileInfo = Get-MoiHostProfile
 if ($Emulator -and !$IsWindows) { throw 'The optional emulator profiles require Windows.' }
 $curl = if ($IsWindows) { 'curl.exe' } else { 'curl' }
-$sdk = if ($env:MOI_SDK) { [IO.Path]::GetFullPath($env:MOI_SDK, $PWD.Path) } else { "$HOME/Lab/SDK" }
+$sdk = if ($env:MOI_SDK) { [IO.Path]::GetFullPath($env:MOI_SDK, $PWD.Path) } else { "$HOME/.moi/sdk" }
 $cache = Join-Path $sdk 'moi-cache'
 $null = [IO.Directory]::CreateDirectory($cache)
 

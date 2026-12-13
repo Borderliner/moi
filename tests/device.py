@@ -7,7 +7,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build/stability"
-SDK = Path(os.environ.get("MOI_SDK", Path.home() / "Lab/SDK"))
+SDK = Path(os.environ.get("MOI_SDK", Path.home() / ".moi/sdk"))
 ADB = SDK / "android/platform-tools/adb.exe"
 
 

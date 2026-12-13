@@ -5,7 +5,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-SDK = Path(os.environ.get("MOI_SDK", Path.home() / "Lab/SDK")).resolve()
+SDK = Path(os.environ.get("MOI_SDK", Path.home() / ".moi/sdk")).resolve()
 ANDROID = SDK / "android"
 JDK = SDK / "jdk17.0.21_1"
 CMAKE = ANDROID / "cmake/3.22.1/bin"

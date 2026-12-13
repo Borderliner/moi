@@ -2,7 +2,7 @@
 param([Parameter(Mandatory)][string]$Serial, [switch]$ExpectKeyboard, [switch]$Viewport)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
-$sdk = if ($env:MOI_SDK) { $env:MOI_SDK } else { "$HOME/Lab/SDK" }
+$sdk = if ($env:MOI_SDK) { $env:MOI_SDK } else { "$HOME/.moi/sdk" }
 $adb = "$sdk/android/platform-tools/adb.exe"
 $work = Join-Path $root 'build/checks'
 $token = [guid]::NewGuid().ToString('N')

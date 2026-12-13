@@ -8,25 +8,33 @@ Write a reactive graphical app in Chez Scheme and run the same source on Android
 
 ## Installation
 
-Install the moi 0.7.0 SDK and the `moi` command with one line. Both installers download the framework, prepare Chez Scheme for both Android targets and set up SDL3, the JDK, Gradle and the Android build tools. Allow several GB of disk space. The first run builds the compiler and can take several minutes.
+Run one command to install the latest stable moi SDK and the `moi` command. The installer prepares Chez Scheme for both Android targets and sets up SDL3, the JDK, Gradle and the Android build tools. Allow several GB of disk space. The first run builds the compiler and can take several minutes.
 
 **Windows x64 · Windows PowerShell 5.1 or PowerShell 7**
 
 Install Visual Studio 2022 with **Desktop development with C++** and the Windows SDK first. Run this in a regular PowerShell window.
 
 ```powershell
-irm https://raw.githubusercontent.com/Borderliner/moi/v0.7.0/install.ps1 | iex
+irm https://raw.githubusercontent.com/Borderliner/moi/main/install.ps1 | iex
 ```
 
-**Linux x64 and macOS · Bash**
+**Linux x64 and macOS · Bash or Zsh**
 
 Use a glibc-based Linux distribution with a C compiler, Make, curl, tar, unzip and ICU, or install the Xcode Command Line Tools on macOS. Apple silicon may need Rosetta for the Android tools. Linux and macOS build Android apps. Windows also builds Windows desktop apps.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Borderliner/moi/v0.7.0/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Borderliner/moi/main/install.sh | bash && . "$HOME/.moi/env"
 ```
 
-The [Bash](install.sh) and [PowerShell](install.ps1) scripts use `$HOME/Lab/SDK` by default. Set `MOI_SDK` first to choose another directory. They verify the release archive and pinned dependencies and install a private copy of PowerShell 7 if needed. Windows adds the launcher to your user PATH. On Linux and macOS, if `~/.local/bin` is missing from PATH, run `export PATH="$HOME/.local/bin:$PATH"` in your shell.
+**Linux x64 and macOS · Fish**
+
+```fish
+curl -fsSL https://raw.githubusercontent.com/Borderliner/moi/main/install.sh | bash && source "$HOME/.moi/env.fish"
+```
+
+The [Bash](install.sh) and [PowerShell](install.ps1) scripts verify the release archive and pinned dependencies and install a private copy of PowerShell 7 if needed. The SDK lives in `$HOME/.moi/sdk`. Set `MOI_SDK` before installing to reuse an existing SDK directory. The launcher always goes in `$HOME/.moi/bin`.
+
+These commands activate `moi` immediately. Windows saves the launcher directory in your user PATH. On Unix, the installer adds guarded startup lines for Bash, Zsh, Fish and PowerShell. Rerun the same command to upgrade.
 
 **Create your first app**
 
@@ -88,7 +96,7 @@ The view returns a tree of keyed elements. Mouse, touch, keyboard and accessibil
 
 ## Set up from source
 
-Run `pwsh -NoProfile -File moi.ps1 setup` once from the project root with PowerShell 7. The script selects and verifies pinned archives for Windows x64, Linux x64 or macOS (Intel and Apple silicon). It leaves existing installation folders in place. Set `MOI_SDK` to change the default `$HOME/Lab/SDK` location. Only Windows hosts can build desktop apps. All three hosts can target Android.
+Run `pwsh -NoProfile -File moi.ps1 setup` once from the project root with PowerShell 7. The script selects and verifies pinned archives for Windows x64, Linux x64 or macOS (Intel and Apple silicon). It leaves existing installation folders in place. Set `MOI_SDK` to change the default `$HOME/.moi/sdk` location. Only Windows hosts can build desktop apps. All three hosts can target Android.
 
 The build uses Chez 10.4.1, SDL 3.4.22, Corretto JDK 17, Gradle 8.11.1, Android Gradle Plugin 8.9.2, Android SDK 35, NDK r28c and CMake 3.22.1. The first build bootstraps the compiler from the portable boot files, generates target headers and boot images, then downloads Gradle dependencies. Subsequent builds reuse this work. Build one ABI at a time.
 

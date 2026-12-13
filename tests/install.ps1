@@ -4,10 +4,24 @@ $ErrorActionPreference = 'Stop'
 if (!$env:MOI_SDK -or (Test-Path -LiteralPath "$env:MOI_SDK/moi")) {
     throw 'Set MOI_SDK to a test directory without an existing moi installation.'
 }
-$env:MOI_NO_PATH = '1'
+if (!$env:MOI_TEST_HOME -or $HOME -ne $env:MOI_TEST_HOME) {
+    # Keep launchers and profiles out of the developer's account.
+    $env:MOI_TEST_HOME = Join-Path $env:MOI_SDK 'installer home'
+    $null = [IO.Directory]::CreateDirectory($env:MOI_TEST_HOME)
+    $env:HOME = $env:USERPROFILE = $env:MOI_TEST_HOME
+    $env:XDG_CONFIG_HOME = "$env:HOME/.config"
+    $env:ZDOTDIR = $env:HOME
+    & pwsh -NoProfile -File $PSCommandPath
+    exit $LASTEXITCODE
+}
+if ($IsWindows) { $env:MOI_NO_PATH = '1' }
 $repo = Split-Path $PSScriptRoot
 $installer = Get-Content -Raw -LiteralPath "$repo/install.ps1"
-$version = [regex]::Match($installer, "version = '([0-9.]+)'").Groups[1].Value
+$version = '4.3.2'
+function Invoke-RestMethod($Uri) {
+    if ($Uri -ne 'https://api.github.com/repos/Borderliner/moi/releases/latest') { throw "Unexpected URL $Uri" }
+    @{tag_name="v$version"}
+}
 $fixture = Join-Path $env:MOI_SDK 'test release'
 $null = [IO.Directory]::CreateDirectory($fixture)
 git -C $repo archive --format=zip "--prefix=moi-$version/" "--output=$fixture/moi-source.zip" HEAD
@@ -33,8 +47,17 @@ if (Test-Path "$env:MOI_SDK/moi/$version") { throw 'Installed a corrupt archive.
 Invoke-Expression $installer
 Invoke-Expression $installer
 'PASS repeat install'
-$command = Join-Path $env:MOI_SDK 'moi/bin/moi'
+$command = Join-Path $HOME '.moi/bin/moi'
 if ($env:OS -eq 'Windows_NT') { $command += '.cmd' }
+if (!(Test-Path -LiteralPath $command)) { throw 'Launcher missing.' }
+if (!$IsWindows) {
+    if ((Get-Command moi).Source -ne $command) { throw 'Current PATH missing moi.' }
+    foreach ($profilePath in '.bashrc','.profile','.zshrc','.config/fish/conf.d/moi.fish','.config/powershell/profile.ps1') {
+        if (@(Select-String -LiteralPath "$HOME/$profilePath" -SimpleMatch '# moi SDK launcher').Count -ne 1) {
+            throw "Expected one startup entry in $profilePath"
+        }
+    }
+}
 Push-Location -LiteralPath $fixture
 try {
     $env:MOI_SDK = $null
