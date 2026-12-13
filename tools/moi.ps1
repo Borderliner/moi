@@ -485,6 +485,7 @@ try {
         }
         Invoke-MoiTool $scheme --libdirs "tests/mocks${sep}scheme${sep}examples" --script tests/demo.ss
         Invoke-MoiTool pwsh -NoProfile -File tests/performance-regression.ps1
+        Invoke-MoiTool pwsh -NoProfile -File tests/profile-regression.ps1
         return
     }
     $source = if ($Path) { $Path } else { "$root/examples/hello.ss" }

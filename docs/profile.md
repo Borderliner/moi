@@ -31,3 +31,16 @@ The console reports nearest-rank percentiles. Schema 1 stores a `columns` array 
 | Row `gc_count`, `gc_us` | Collections and aggregate GC pause time since the preceding sample. A long interval can contain multiple pauses. The initial interval includes development initialization after loading the tracer. |
 
 An idle screen can contain a single frame. A long interval on such a screen is expected. Check `frame_us` and the phase columns to separate work from inactivity. Avoid comparing emulator results to native phone timings.
+
+## Comparing builds
+
+The [changing label test](../tests/profile.ss) updates a number 40 times, keeps a memoized title unchanged and requests a collection. Run the same command against each revision on an otherwise idle machine. Use separate directories, for example `before` and `after`.
+
+```powershell
+foreach ($n in 1..3) {
+    ./moi.ps1 profile tests/profile.ss --target windows --seconds 3 --output "after/text-$n.json"
+}
+./tests/profile-compare.ps1 -Baseline before -Candidate after -Pattern 'text-*.json' -Metric draw_us
+```
+
+The comparison takes the median of at least three runs per side. By default it checks each run’s 95th percentile and fails above 1.25 times the baseline. Change `-Percentile` or `-MaxRatio` to set a different test budget. `-Metric first_frame_us` and `-Metric process_peak_kib` compare the whole-run readings directly. The script assumes comparable workloads. Use a single case per pattern.
