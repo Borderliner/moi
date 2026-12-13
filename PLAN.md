@@ -169,9 +169,9 @@ Exercise each feature in an application and in focused tests. Keep Scheme in con
 
 ### 0.24.0 · Plugin authoring and publishing
 
-- [ ] Scaffold Scheme, UI and native packages. Document the versioned C interface, lifecycle, event handling, drawing, cleanup and platform-specific sources.
-- [ ] Build a second native package outside the media stack and a reusable UI package. Exercise both in a real app on Windows and Android.
-- [ ] Validate and assemble reproducible publishing artifacts with a license, README and SHA-256 digest. Support installation from a local archive, HTTPS or a versioned GitHub release. Document how third parties publish independently.
+- [x] Scaffold Scheme, UI and native packages. Document the versioned C interface, lifecycle, event handling, drawing, cleanup and platform-specific sources.
+- [x] Build a second native package outside the media stack and a reusable UI package. Exercise both in a real app on Windows and Android.
+- [x] Validate and assemble reproducible publishing artifacts with a license, README and SHA-256 digest. Support installation from a local archive, HTTPS or a versioned GitHub release. Document how third parties publish independently.
 
 ### 0.25.0 · Package discovery and registry
 

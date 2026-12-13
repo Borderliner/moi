@@ -1,5 +1,12 @@
 # Release notes
 
+## 0.24.0 · Plugin authoring and publication
+
+- Create Scheme, UI or native packages with `moi new name --kind scheme|ui|native`. The [authoring guide](docs/plugins.md) covers the SDL plugin lifecycle, packaging and independent distribution.
+- Run `moi publish path` to make a reproducible ZIP and SHA-256 file locally. Install a tagged release using `moi add github:owner/package@version --sha256 HEX` or pin a direct HTTPS link.
+- [Palette](examples/palette) combines Spectrum native color conversion with accessible Swatches controls. The release includes the three standalone 1.0.0 package archives alongside the SDK.
+- Android version code advances to 28. Use the standard mascot demo for a new installation or the matching `moi-legacy-*.apk` for a legacy upgrade.
+
 ## 0.23.0 · Native packages and optional playback
 
 - Add, update and remove [pinned packages](docs/libraries.md) from the CLI. Native plugins declare their SDK range, ABI, permissions, source files and runtime dependencies. Builds verify hashes, select the current target and include notices.

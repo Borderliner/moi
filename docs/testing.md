@@ -111,14 +111,14 @@ pwsh -File tools/package-demo.ps1
 pwsh -File tests/apks.ps1 -ApkDir build/distribution
 ```
 
-For the older signing key, use `pwsh -File tests/apks.ps1 -ApkDir dist/v0.23.0 -Legacy` with the two downloaded legacy APKs. Packaging and APK verification require no Python.
+For the older signing key, use `pwsh -File tests/apks.ps1 -ApkDir dist/v0.24.0 -Legacy` with the two downloaded legacy APKs. Packaging and APK verification require no Python.
 
 The Windows ZIP is in `build/`. The APKs are in `build/distribution/`. Pass `--apk-dir build/distribution` to `tests/android.py` or `tests/stability.py` to run the exact distribution builds. Android may reject a downgrade or an upgrade signed with another key. Use a fresh test AVD for incompatible installations.
 
-To verify a downloaded release, place `moi-windows-x64.zip`, `moi-arm64-v8a.apk` and `moi-x86_64.apk` together in a directory such as `dist/v0.23.0`. Run this from the matching checkout after preparing the two Android targets.
+To verify a downloaded release, place `moi-windows-x64.zip`, `moi-arm64-v8a.apk` and `moi-x86_64.apk` together in a directory such as `dist/v0.24.0`. Run this from the matching checkout after preparing the two Android targets.
 
 ```powershell
-pwsh -File tests/release-isolation.ps1 -Directory dist/v0.23.0
+pwsh -File tests/release-isolation.ps1 -Directory dist/v0.24.0
 ```
 
 This check compares the packaged boot images with fresh development builds. It checks that the mascot excludes the reload service, REPL compiler, inspector, native test fixtures, optional SQLite and media backends, and Android camera permission. Use the [release notes](../CHANGELOG.md) to choose between the two Android signing keys for demo upgrades. The demo keys are for testing. Use your own signing configuration for store distribution.
