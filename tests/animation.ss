@@ -1,6 +1,6 @@
 (import (chezscheme) (prefix (moi) moi:) (prefix (moi ui) ui:)
         (prefix (moi layout) l:) (prefix (moi motion) m:) (prefix (moi canvas) c:)
-        (prefix (moi storage) storage:))
+        (prefix (moi storage) storage:) (prefix (moi private shaping) shape:))
 
 ;; Observe real render passes. The middle frames must arrive without model
 ;; invalidations, and a forced reduction must finish the return trip.
@@ -21,10 +21,24 @@
     (scan)
     (assert (= first (uploads)))))
 
+(define (check-shaped-lines)
+  (for-each
+    (lambda (text)
+      (let ([line (shape:shape-line text 18 #f)] [size (c:measure-text 18 text)])
+        (assert (< (abs (- (l:width size) (shape:width line))) .01))
+        (assert (< (abs (- (l:height size) (shape:height line))) .01))
+        (assert (> (shape:leading line 0) (shape:trailing line 0)))))
+    '("سلام دنیا" "مرحبا" "فارسی 123"))
+  (let ([line (shape:shape-line "A😀B سلام" 18 #f)])
+    (assert (< (shape:leading line 0) (shape:leading line 2) (shape:leading line 4)))
+    (assert (> (shape:leading line 4) (shape:trailing line 7))))
+  (moi:log-line "PASS Persian and Arabic shaping, mixed directions and UTF-16 offsets"))
+
 (define (update stage event)
   (case (car event)
     [(start)
      (check-label-cache)
+     (check-shaped-lines)
      (assert (guard (e [else #t]) (ui:system-bars! 'invalid #f) #f))
      (assert (guard (e [else #t]) (storage:preferences-directory "../bad") #f))
      (assert (file-directory? (storage:preferences-directory "test-ui")))

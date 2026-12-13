@@ -238,15 +238,14 @@ static int moi_image_effect(const MoiPaint *p, const char *name, const double *b
     return tex && moi_blit(p, tex, (float)box[0], (float)box[1], (float)box[2], (float)box[3], 0xffffff);
 }
 
-// Cache a white coverage mask independent of tint and position. A leading
-// colon cannot occur in image keys. The font path cannot contain one either.
-static SDL_Texture *label(const char *text, const char *font, double size, double *scale) {
+static int font_pixels(double size, double *scale) {
+    if (!(size > 0 && size <= 1024)) return 0;
     float sx, sy;
-    if (!SDL_GetRenderScale(renderer, &sx, &sy)) return NULL;
+    if (!SDL_GetRenderScale(renderer, &sx, &sy)) return 0;
     int px = SDL_max(1, (int)SDL_round(size * sy));
     if (px > 1024) {
         SDL_SetError("Font exceeds 1024 pixels");
-        return NULL;
+        return 0;
     }
     *scale = px / size;
 #ifdef _WIN32
@@ -254,6 +253,25 @@ static SDL_Texture *label(const char *text, const char *font, double size, doubl
     // coverage mask at native resolution, including 125% and 150% scaling.
     if (sy > 0) *scale = sy;
 #endif
+    return px;
+}
+
+static int moi_carets(const char *text, const char *font, double size, int units, double *out) {
+    double scale;
+    int px = font_pixels(size, &scale);
+    if (!px || units < 0 || units > 16384) return 0;
+    char *path = *font ? asset_path(font) : SDL_strdup("");
+    bool ok = path && moi_text_stops(text, path, px, units, out);
+    SDL_free(path);
+    if (ok) for (int i = 0; i < 2*units + 2; ++i) out[i] /= scale;
+    return ok;
+}
+
+// Cache a white coverage mask independent of tint and position. A leading
+// colon cannot occur in image keys. The font path cannot contain one either.
+static SDL_Texture *label(const char *text, const char *font, double size, double *scale) {
+    int px = font_pixels(size, scale);
+    if (!px) return NULL;
     char *key = NULL;
     if (SDL_asprintf(&key, ":%d:%s:%s", px, font, text) < 0) return NULL;
     SDL_Texture *texture = lookup(key);
@@ -305,7 +323,7 @@ void moi_media_init(SDL_Renderer *ren) {
 
 void moi_media_register(void) {
 #define BIND(name) Sforeign_symbol(#name, (void *)name)
-    BIND(moi_label); BIND(moi_measure);
+    BIND(moi_label); BIND(moi_measure); BIND(moi_carets);
     BIND(moi_texture_uploads);
     BIND(moi_asset); BIND(moi_image_size); BIND(moi_image);
     BIND(moi_image_effect);

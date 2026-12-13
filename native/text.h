@@ -2,6 +2,14 @@
 #include <SDL3/SDL.h>
 
 #ifdef __cplusplus
-extern "C"
+extern "C" {
 #endif
+
 SDL_Surface *moi_render_text(const char *utf8, const char *font_file, int pixels);
+// Pixel width and height followed by the leading and trailing x of each
+// UTF-16 code unit. The caller maps grapheme breaks onto this shaped line.
+bool moi_text_stops(const char *utf8, const char *font_file, int pixels, int units, double *out);
+
+#ifdef __cplusplus
+}
+#endif

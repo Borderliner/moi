@@ -46,3 +46,27 @@ SDL_Surface *moi_render_text(const char *text, const char *font, int pixels) {
     if (!surface) SDL_SetError("Cannot render Android text, check font file and label size");
     return surface;
 }
+
+bool moi_text_stops(const char *text, const char *font, int pixels, int units, double *out) {
+    JNIEnv *env = (JNIEnv *)SDL_GetAndroidJNIEnv();
+    if (!env || (*env)->PushLocalFrame(env, 10) < 0) {
+        if (env) (*env)->ExceptionClear(env);
+        return false;
+    }
+    jobject app = SDL_GetAndroidActivity();
+    jclass cls = app ? (*env)->GetObjectClass(env, app) : NULL;
+    jmethodID method = cls ? (*env)->GetMethodID(env, cls, "textStops",
+        "(Ljava/lang/String;Ljava/lang/String;I)[D") : NULL;
+    jstring label = method ? string(env, text) : NULL;
+    jstring path = label ? string(env, font) : NULL;
+    jdoubleArray data = path ? (*env)->CallObjectMethod(env, app, method, label, path, pixels) : NULL;
+    int count = 2*units + 2;
+    bool ok = !(*env)->ExceptionCheck(env) && data && (*env)->GetArrayLength(env, data) == count;
+    if (ok) (*env)->GetDoubleArrayRegion(env, data, 0, count, out);
+    if ((*env)->ExceptionCheck(env)) {
+        (*env)->ExceptionClear(env);
+        ok = false;
+    }
+    (*env)->PopLocalFrame(env, NULL);
+    return ok;
+}

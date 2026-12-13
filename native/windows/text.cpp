@@ -24,7 +24,8 @@ struct Wide {
 
 #define CHECK(expr) do { HRESULT hr_ = (expr); if (FAILED(hr_)) return hr_; } while (0)
 
-HRESULT rasterize(const char *utf8, const char *file, int size, SDL_Surface **result) {
+HRESULT shape(const char *utf8, const char *file, int size, SDL_Surface **result,
+              int units, double *stops) {
     Apartment com;
     if (FAILED(com.status) && com.status != RPC_E_CHANGED_MODE) return com.status;
     Wide text(utf8);
@@ -74,8 +75,22 @@ HRESULT rasterize(const char *utf8, const char *file, int size, SDL_Surface **re
                                   format.Get(), 8192, 4096, &layout));
     DWRITE_TEXT_METRICS m;
     CHECK(layout->GetMetrics(&m));
-    if (m.widthIncludingTrailingWhitespace > 8192 || m.height > 4096) return E_INVALIDARG;
     int pad = 1 + size / 8;
+    if (stops) {
+        if (units != lstrlenW(text.value)) return E_INVALIDARG;
+        stops[0] = SDL_ceilf(m.widthIncludingTrailingWhitespace) + 2*pad;
+        stops[1] = SDL_ceilf(m.height) + 2*pad;
+        for (int i = 0; i < units; ++i) {
+            float x, y;
+            DWRITE_HIT_TEST_METRICS hit;
+            CHECK(layout->HitTestTextPosition(i, FALSE, &x, &y, &hit));
+            stops[2*i+2] = x + pad;
+            CHECK(layout->HitTestTextPosition(i, TRUE, &x, &y, &hit));
+            stops[2*i+3] = x + pad;
+        }
+        return S_OK;
+    }
+    if (m.widthIncludingTrailingWhitespace > 8192 || m.height > 4096) return E_INVALIDARG;
     int w = (int)SDL_ceilf(m.widthIncludingTrailingWhitespace) + 2*pad;
     int h = (int)SDL_ceilf(m.height) + 2*pad;
     if (w*h > 2097152) return E_INVALIDARG;
@@ -113,9 +128,13 @@ HRESULT rasterize(const char *utf8, const char *file, int size, SDL_Surface **re
 }
 } // namespace
 
+bool moi_text_stops(const char *utf8, const char *file, int pixels, int units, double *out) {
+    return SUCCEEDED(shape(utf8, file, pixels, nullptr, units, out));
+}
+
 SDL_Surface *moi_render_text(const char *utf8, const char *file, int pixels) {
     SDL_Surface *surface = nullptr;
-    HRESULT hr = rasterize(utf8, file, pixels, &surface);
+    HRESULT hr = shape(utf8, file, pixels, &surface, 0, nullptr);
     if (FAILED(hr)) {
         SDL_DestroySurface(surface);
         SDL_SetError("DirectWrite text rendering failed (0x%08lx)", (unsigned long)hr);

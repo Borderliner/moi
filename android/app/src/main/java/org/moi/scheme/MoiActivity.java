@@ -127,17 +127,40 @@ public final class MoiActivity extends SDLActivity {
     }
 
     // Only private offscreen resources are touched by the SDL thread.
-    public int[] renderText(String text, String font, int pixels) {
+    private StaticLayout shapeLine(String text, String font, int pixels) {
         TextPaint paint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG | TextPaint.SUBPIXEL_TEXT_FLAG);
         paint.setColor(0xffffffff);
         paint.setTextSize(pixels);
         if (!font.isEmpty()) paint.setTypeface(Typeface.createFromAsset(getAssets(), font));
-        int pad = 1 + pixels / 8;
         int line = Math.max(1, (int)Math.ceil(Layout.getDesiredWidth(text, paint)));
-        if (line > 8192) return null;
-        StaticLayout layout = StaticLayout.Builder.obtain(text, 0, text.length(), paint, line)
+        return StaticLayout.Builder.obtain(text, 0, text.length(), paint, line)
                 .setIncludePad(true).build();
-        if (layout.getHeight() > 4096) return null;
+    }
+
+    public double[] textStops(String text, String font, int pixels) {
+        StaticLayout layout = shapeLine(text, font, pixels);
+        int pad = 1 + pixels / 8;
+        double[] out = new double[2 * text.length() + 2];
+        out[0] = layout.getWidth() + 2*pad;
+        out[1] = layout.getHeight() + 2*pad;
+        boolean rtl = layout.getParagraphDirection(0) < 0;
+        for (int i = 0; i < text.length(); ++i) {
+            // At a directional boundary the two logical neighbors may
+            // be on opposite visual sides of a run.
+            boolean secondary = layout.isRtlCharAt(i) != rtl;
+            out[2*i+2] = pad + (secondary ? layout.getSecondaryHorizontal(i)
+                                          : layout.getPrimaryHorizontal(i));
+            out[2*i+3] = pad + (secondary ? layout.getSecondaryHorizontal(i+1)
+                                          : layout.getPrimaryHorizontal(i+1));
+        }
+        return out;
+    }
+
+    public int[] renderText(String text, String font, int pixels) {
+        StaticLayout layout = shapeLine(text, font, pixels);
+        int line = layout.getWidth();
+        int pad = 1 + pixels / 8;
+        if (line > 8192 || layout.getHeight() > 4096) return null;
         int w = line + 2 * pad;
         int h = layout.getHeight() + 2 * pad;
         if (w * h > 2097152) return null;
