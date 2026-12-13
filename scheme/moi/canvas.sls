@@ -2,7 +2,7 @@
   (export responsive! viewport safe-area display-scale backend accelerated? texture-limit
           with translate rotate scale opacity clip
           rectangle rounded-rect linear-gradient fill-path
-          asset-bytes image image-size
+          asset-bytes image image-size image-effect
           label measure-text)
   (import (chezscheme) (prefix (moi layout) l:))
 
@@ -146,6 +146,15 @@
   (define (image path box)
     (check 'image (draw-image (pack-state) (asset-name path)
                               (pack (list (l:x box) (l:y box) (l:width box) (l:height box))))))
+  (define filter-image (foreign-procedure "moi_image_effect" (u8* string u8* int) int))
+  (define (image-effect path box effect)
+    (let ([result (filter-image (pack-state) (asset-name path)
+                    (pack (list (l:x box) (l:y box) (l:width box) (l:height box)))
+                    (case effect
+                      [(grayscale) 0] [(invert) 1]
+                      [else (error 'image-effect "expected grayscale or invert" effect)]))])
+      (check 'image-effect result)
+      (if (= result 2) 'gpu 'cpu)))
 
   (define text-size (foreign-procedure "moi_measure" (string string double u8*) int))
   (define draw-label

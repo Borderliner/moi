@@ -27,6 +27,7 @@ function Test-MoiRender($name, $choice, $expected, [switch]$Loss) {
     if (!$p.WaitForExit(30000)) { $p.Kill(); throw "Timed out on $name" }
     $log = Get-Content "$dir/render.log" -Raw
     if ($p.ExitCode -or $log -notmatch $expected -or $log -match 'Capture failed|Unhandled Scheme error') { throw $log }
+    if ($RequireGPU -and $name -eq 'selected' -and $log -notmatch 'image effects gpu') { throw $log }
     foreach ($n in 0..2) {
         $bitmap = [Drawing.Bitmap]::new("$dir/frame-$n.png")
         try {
@@ -34,6 +35,15 @@ function Test-MoiRender($name, $choice, $expected, [switch]$Loss) {
             if ($bitmap.GetPixel([int](88*$s),[int](234*$s)).G -lt 180 -or
                 $bitmap.GetPixel([int](22*$s),[int](35*$s)).R -lt 185) {
                 throw "Image or gradient missing in $name frame $n"
+            }
+            $gray = $bitmap.GetPixel([int](40*$s),[int](612*$s))
+            $negative = $bitmap.GetPixel([int](136*$s),[int](612*$s))
+            $original = $bitmap.GetPixel([int](232*$s),[int](612*$s))
+            foreach ($channel in 'R','G','B') {
+                if ([Math]::Abs($gray.$channel - 220) -gt 1 -or
+                    [Math]::Abs($negative.$channel + $original.$channel - 255) -gt 1) {
+                    throw "Filter or state restoration failed on $name frame $n"
+                }
             }
         } finally { $bitmap.Dispose() }
     }

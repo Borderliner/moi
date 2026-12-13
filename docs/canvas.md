@@ -12,6 +12,12 @@ Set `"renderer": "gpu"` in `moi.json` or run `moi build Counter -Renderer gpu`. 
 
 On GPU startup failure, moi retries SDL's normal selection, then software. Check `(c:backend)` or the startup log to see what actually ran. A renderer reset invalidates cached textures. An unrecoverable device-loss event switches to a software renderer and redraws using the current model, viewport and UI state. On Windows, run `pwsh -File tests/renderers.ps1 -RequireGPU` to exercise readback, forced loss and a missing driver.
 
+## Image filters
+
+Use `(c:image-effect "art/robot.png" box 'grayscale)` or `'invert` in place of `c:image`. The filter affects that draw alone. It preserves alpha, clipping and transforms and returns `'gpu` for a fragment shader or `'cpu` for a cached, filtered copy. The latter shares the texture cache's pixel budget.
+
+The native build compiles GLSL to SPIR-V with the Android NDK and HLSL to DXIL with the Windows SDK. If a shader compiler or a matching GPU backend is unavailable, the CPU path stays usable. Run the renderer checks once with the default GPU driver and once with `SDL_GPU_DRIVER=vulkan` on a Windows machine with Vulkan support.
+
 ## Drawing
 
 ```scheme

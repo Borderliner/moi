@@ -2,6 +2,12 @@
 #include "geometry.h"
 #include "text.h"
 #include <scheme.h>
+#ifdef MOI_HAS_spv
+#include "image.spv.h"
+#endif
+#ifdef MOI_HAS_dxil
+#include "image.dxil.h"
+#endif
 
 // A calendar over a task list needs more than 64 small label masks.
 // Limit the entry metadata separately from the unchanged texture budget.
@@ -18,6 +24,10 @@ static int total;
 static Uint64 clock_id;
 static Uint64 uploads;
 static SDL_Renderer *renderer;
+static SDL_GPUDevice *device;
+static SDL_GPUShader *filter;
+static SDL_GPURenderState *effects[2];
+static bool tried_filter;
 
 static Uint64 moi_texture_uploads(void) { return uploads; }
 
@@ -31,6 +41,13 @@ static void release(Entry *entry) {
 
 void moi_media_clear(void) {
     for (int i = 0; i < SLOTS; ++i) release(&cache[i]);
+    for (int i = 0; i < 2; ++i) {
+        if (effects[i]) SDL_DestroyGPURenderState(effects[i]);
+        effects[i] = NULL;
+    }
+    if (filter) SDL_ReleaseGPUShader(device, filter);
+    filter = NULL;
+    tried_filter = false;
 }
 
 static Entry *oldest(void) {
@@ -141,6 +158,86 @@ static int moi_image(const MoiPaint *p, const char *name, const double *box) {
                               (float)box[2], (float)box[3], 0xffffff);
 }
 
+// Two immutable uniform sets let alternate filtered and ordinary images
+// share the SDL batch without overwriting uniforms still needed by a draw.
+static void init_filter(void) {
+    tried_filter = true;
+    if (!device) return;
+    SDL_GPUShaderFormat formats = SDL_GetGPUShaderFormats(device);
+    SDL_GPUShaderCreateInfo info = {0};
+#ifdef MOI_HAS_spv
+    if (formats & SDL_GPU_SHADERFORMAT_SPIRV) {
+        info.code = image_spv;
+        info.code_size = sizeof(image_spv);
+        info.format = SDL_GPU_SHADERFORMAT_SPIRV;
+    }
+#endif
+#ifdef MOI_HAS_dxil
+    if (formats & SDL_GPU_SHADERFORMAT_DXIL) {
+        info.code = image_dxil;
+        info.code_size = sizeof(image_dxil);
+        info.format = SDL_GPU_SHADERFORMAT_DXIL;
+    }
+#endif
+    if (!info.code) return;
+    info.entrypoint = "main";
+    info.stage = SDL_GPU_SHADERSTAGE_FRAGMENT;
+    info.num_samplers = 1;
+    info.num_uniform_buffers = 1;
+    filter = SDL_CreateGPUShader(device, &info);
+    if (!filter) return;
+    SDL_GPURenderStateCreateInfo state = {0};
+    state.fragment_shader = filter;
+    for (int i = 0; i < 2; ++i) {
+        const float weights[] = {.2126f, .7152f, .0722f, (float)i};
+        effects[i] = SDL_CreateGPURenderState(renderer, &state);
+        if (effects[i] && !SDL_SetGPURenderStateFragmentUniforms(effects[i], 0, weights, sizeof(weights))) {
+            SDL_DestroyGPURenderState(effects[i]);
+            effects[i] = NULL;
+        }
+    }
+}
+
+static SDL_Texture *filtered_image(const char *name, int mode) {
+    char *key = NULL;
+    if (SDL_asprintf(&key, ":filter%d:%s", mode, name) < 0) return NULL;
+    SDL_Texture *texture = lookup(key);
+    if (!texture) {
+        char *path = asset_path(name);
+        SDL_Surface *source = path ? SDL_LoadPNG(path) : NULL;
+        SDL_free(path);
+        SDL_Surface *rgba = source ? SDL_ConvertSurface(source, SDL_PIXELFORMAT_RGBA32) : NULL;
+        SDL_DestroySurface(source);
+        if (rgba) {
+            for (int y = 0; y < rgba->h; ++y) {
+                Uint8 *p = (Uint8 *)rgba->pixels + y * rgba->pitch;
+                for (int x = 0; x < rgba->w; ++x, p += 4) {
+                    if (mode == 0) {
+                        Uint8 luma = (Uint8)((2126*p[0] + 7152*p[1] + 722*p[2] + 5000) / 10000);
+                        p[0] = p[1] = p[2] = luma;
+                    } else {
+                        for (int c = 0; c < 3; ++c) p[c] = 255 - p[c];
+                    }
+                }
+            }
+            texture = upload(key, rgba);
+        }
+    }
+    SDL_free(key);
+    return texture;
+}
+
+static int moi_image_effect(const MoiPaint *p, const char *name, const double *box, int mode) {
+    if (mode < 0 || mode >= 2) return 0;
+    if (!tried_filter) init_filter();
+    if (effects[mode] && SDL_SetGPURenderState(renderer, effects[mode])) {
+        int ok = moi_image(p, name, box);
+        return SDL_SetGPURenderState(renderer, NULL) && ok ? 2 : 0;
+    }
+    SDL_Texture *tex = filtered_image(name, mode);
+    return tex && moi_blit(p, tex, (float)box[0], (float)box[1], (float)box[2], (float)box[3], 0xffffff);
+}
+
 // Cache a white coverage mask independent of tint and position. A leading
 // colon cannot occur in image keys. The font path cannot contain one either.
 static SDL_Texture *label(const char *text, const char *font, double size, double *scale) {
@@ -201,12 +298,16 @@ static int moi_label(const MoiPaint *p, const char *text, const char *font,
     return moi_blit(p, t, (float)x, (float)y, (float)(t->w/scale), (float)(t->h/scale), tint);
 }
 
-void moi_media_init(SDL_Renderer *ren) { renderer = ren; }
+void moi_media_init(SDL_Renderer *ren) {
+    renderer = ren;
+    device = SDL_strcmp(SDL_GetRendererName(ren), SDL_GPU_RENDERER) == 0 ? SDL_GetGPURendererDevice(ren) : NULL;
+}
 
 void moi_media_register(void) {
 #define BIND(name) Sforeign_symbol(#name, (void *)name)
     BIND(moi_label); BIND(moi_measure);
     BIND(moi_texture_uploads);
     BIND(moi_asset); BIND(moi_image_size); BIND(moi_image);
+    BIND(moi_image_effect);
 #undef BIND
 }
