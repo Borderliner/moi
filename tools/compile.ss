@@ -22,6 +22,9 @@
 (define release? (and (= (length args) 11) (string=? (list-ref args 6) "production")))
 (define sources (list (cons "scheme" (output "framework"))
                       (cons (path-parent source) (output "app"))))
+(let ([libraries (getenv "MOI_LIBRARY_ROOT")])
+  (when (and libraries (not (string=? libraries "")))
+    (set! sources (append sources (list (cons libraries (output "app")))))))
 (when release?
   ;; Keep user data out of generated Scheme source by writing a datum.
   (for-each (lambda (path) (mkdir (output path)))

@@ -2,6 +2,7 @@
 param(
     [ValidateSet('windows','arm64-v8a','x86_64')][string]$Target = 'windows',
     [string]$Serial,
+    [switch]$Library,
     [switch]$Network
 )
 $ErrorActionPreference = 'Stop'
@@ -15,7 +16,20 @@ if ($Network) {
         '(import (prefix (moi websocket) ws:) (prefix (moi http) http:) '))
 }
 $id = 'org.moi.tests.live'
-@{id=$id;name='Live test'} | ConvertTo-Json | Set-Content "$work/project/moi.json"
+$metadata = @{id=$id;name='Live test'}
+if ($Library) {
+    $lib = "$work/library"
+    $null = [IO.Directory]::CreateDirectory("$lib/src")
+    @{name='addon';version='1.0.0'} | ConvertTo-Json | Set-Content "$lib/moi-package.json"
+    '(library (addon) (export value) (import (chezscheme)) (define value 37))' | Set-Content "$lib/src/addon.sls"
+    $archive = "$work/project/dependency.zip"
+    [IO.Compression.ZipFile]::CreateFromDirectory($lib, $archive)
+    $metadata.dependencies = @{addon=@{source='dependency.zip';version='1.0.0';sha256=(Get-FileHash $archive).Hash}}
+    $entry = "$work/project/main.ss"
+    [IO.File]::WriteAllText($entry, [IO.File]::ReadAllText($entry).Replace('(import ',
+        '(import (prefix (addon) ext:) ').Replace('(define path','(assert (= 37 ext:value)) (define path'))
+}
+$metadata | ConvertTo-Json -Depth 4 | Set-Content "$work/project/moi.json"
 $id += '.moi_dev'
 $desktop = $Target -eq 'windows'
 $flags = @()

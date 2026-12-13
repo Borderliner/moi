@@ -3,10 +3,10 @@
 [CmdletBinding()]
 param(
     [Parameter(Position=0)]
-    [ValidateSet('help','setup','doctor','prepare','new','check','build','package','run','test','dev','restart','stop','inspect','repl')]
+    [ValidateSet('help','setup','doctor','prepare','new','check','build','package','deps','run','test','dev','restart','stop','inspect','repl')]
     [string]$Action = 'help',
     [Parameter(Position=1)][string]$Path,
-    [Alias('-format')][ValidateSet('apk','aab')][string]$Format,
+    [Alias('-format')][ValidateSet('apk','aab','library')][string]$Format,
     [Alias('-release')][switch]$Release,
     [Alias('-target')][ValidateSet('windows','arm64-v8a','x86_64')][string]$Target = 'arm64-v8a',
     [ValidateSet('default','gpu','software')][string]$Renderer,
@@ -27,6 +27,8 @@ moi • Chez Scheme and SDL3
   ./moi.ps1 new counter.ss
   ./moi.ps1 check [project|entry.ss] [-Target ...]
   ./moi.ps1 test [project]
+  ./moi.ps1 deps MyApp
+  ./moi.ps1 package MyLibrary --format library
   ./moi.ps1 build [project|entry.ss] [-Target windows|arm64-v8a|x86_64] [-Renderer default|gpu|software]
   ./moi.ps1 build MyApp --release [--target windows|arm64-v8a|x86_64]
   ./moi.ps1 package MyApp --format aab [--target arm64-v8a|x86_64]
@@ -43,6 +45,7 @@ The default target is arm64-v8a. Omit the entry file for the mascot demo.
 
 $root = Split-Path $PSScriptRoot
 . "$PSScriptRoot/project.ps1"
+. "$PSScriptRoot/libraries.ps1"
 . "$PSScriptRoot/host.ps1"
 $profileInfo = Get-MoiHostProfile
 $hostMachine = $profileInfo.machine
@@ -50,7 +53,9 @@ $exeSuffix = if ($IsWindows) { '.exe' } else { '' }
 $batSuffix = if ($IsWindows) { '.bat' } else { '' }
 $sep = [IO.Path]::PathSeparator
 if ($Action -eq 'package') {
-    if (!$Format -or $Target -eq 'windows') { throw 'Use package with --format apk or aab and an Android target.' }
+    if (!$Format -or ($Format -ne 'library' -and $Target -eq 'windows')) {
+        throw 'Use --format library or specify apk or aab with an Android target.'
+    }
     $Release = $true
 } elseif ($Format) { throw 'Use --format with package.' }
 if ($Action -ne 'new' -and ($Name -or $Id)) { throw 'Edit moi.json to change an existing project.' }
@@ -161,6 +166,11 @@ function Build-MoiScheme {
         $licenses = foreach ($file in "$chez/NOTICE","$chez/LICENSE","$sdl/android/LICENSE.txt",
                                      "$chez/lz4/lib/LICENSE","$chez/zlib/LICENSE","$root/UNICODE-LICENSE.txt") {
             [IO.File]::ReadAllText($file)
+        }
+        if ($env:MOI_LIBRARY_ROOT) {
+            foreach ($notice in (Get-ChildItem -LiteralPath $env:MOI_LIBRARY_ROOT -Filter '*.LICENSE' | Sort-Object Name)) {
+                $licenses += $notice.BaseName + [char]10 + [IO.File]::ReadAllText($notice.FullName)
+            }
         }
         # Select optional decoders from packaged assets, including live projects.
         if ($project -and (Test-Path -LiteralPath "$project/assets" -PathType Container) -and
@@ -388,6 +398,7 @@ if ($Action -eq 'new') {
     return
 }
 
+if ($Action -eq 'package' -and $Format -eq 'library') { New-MoiLibrary $Path; return }
 $development = $Action -eq 'dev'
 if ($development -or $Action -in 'restart','stop','inspect','repl') {
     . "$PSScriptRoot/live.ps1"
@@ -432,32 +443,55 @@ if ($buildTarget -eq 'windows' -and !$IsWindows) { throw 'Windows desktop builds
 $machine = @{host=$hostMachine; windows='ta6nt'; 'arm64-v8a'='tarm64le'; x86_64='ta6le'}[$buildTarget]
 $boot = if ($buildTarget -in 'windows','host') { "$chez/$hostMachine/boot/$hostMachine" } else { "$chez/boot/$machine" }
 $patch = if ($machine -eq $hostMachine) { 'host' } else { "$chez/xc-$machine/s/xpatch" }
-Initialize-MoiChez
-if ($Action -eq 'prepare') { "Ready $boot"; return }
-if ($Action -eq 'test') {
-    if ($Path) {
-        if (!$project) { throw 'Pass a project directory to test.' }
-        $suites = @(Get-ChildItem -LiteralPath "$project/tests" -File -Filter '*.ss' | Sort-Object Name)
-        if (!$suites) { throw "No Scheme tests in $project/tests" }
-        foreach ($suite in $suites) {
-            Invoke-MoiTool $scheme --libdirs "scheme$sep$project" --script $suite.FullName
-        }
+$env:MOI_LIBRARY_ROOT = $null
+$libraryDir = $null
+try {
+    if ($config.Contains('dependencies')) {
+        $libraryDir = Join-Path $root "build/packages/$([guid]::NewGuid().ToString('N'))"
+        Expand-MoiLibraries $project $config.dependencies $libraryDir
+        $env:MOI_LIBRARY_ROOT = $libraryDir
+    }
+    if ($Action -eq 'deps') {
+        if (!$project) { throw 'Pass a project directory to deps.' }
+        if (!$libraryDir) { 'No dependencies' }
         return
     }
-    foreach ($suite in 'services','runtime','syntax','layout','motion','theme','ui','scroll','unicode','editor','navigation','async','json','reactive','components','controls') {
-        Invoke-MoiTool $scheme --libdirs "tests/mocks${sep}scheme" --script "tests/$suite.ss"
+    Initialize-MoiChez
+    if ($Action -eq 'prepare') { "Ready $boot"; return }
+    if ($Action -eq 'test') {
+        if ($Path) {
+            if (!$project) { throw 'Pass a project directory to test.' }
+            $suites = @(Get-ChildItem -LiteralPath "$project/tests" -File -Filter '*.ss' | Sort-Object Name)
+            if (!$suites) { throw "No Scheme tests in $project/tests" }
+            foreach ($suite in $suites) {
+                $libdirs = "scheme$sep$project"
+                if ($env:MOI_LIBRARY_ROOT) { $libdirs += "$sep$env:MOI_LIBRARY_ROOT" }
+                Invoke-MoiTool $scheme --libdirs $libdirs --script $suite.FullName
+            }
+            return
+        }
+        foreach ($suite in 'services','runtime','syntax','layout','motion','theme','ui','scroll','unicode','editor','navigation','async','json','reactive','components','controls') {
+            Invoke-MoiTool $scheme --libdirs "tests/mocks${sep}scheme" --script "tests/$suite.ss"
+        }
+        Invoke-MoiTool $scheme --libdirs "tests/mocks${sep}scheme${sep}examples" --script tests/demo.ss
+        Invoke-MoiTool pwsh -NoProfile -File tests/performance-regression.ps1
+        return
     }
-    Invoke-MoiTool $scheme --libdirs "tests/mocks${sep}scheme${sep}examples" --script tests/demo.ss
-    Invoke-MoiTool pwsh -NoProfile -File tests/performance-regression.ps1
-    return
+    $source = if ($Path) { $Path } else { "$root/examples/hello.ss" }
+    if (!(Test-Path -LiteralPath $source -PathType Leaf)) { throw "Missing Scheme entry file $source" }
+    $outputName = if ($development) { "dev-$buildTarget" } elseif ($Release) { "release-$buildTarget" } else { $buildTarget }
+    $work = Join-Path $root "build/$outputName"
+    $assets = "$work/assets"
+    if ($development) { Start-MoiDevelopment; return }
+    "Compiling $source ($buildTarget)"
+    Build-MoiScheme
+    if ($Action -eq 'check') { return }
+    if ($buildTarget -eq 'windows') { Build-MoiWindows } else { Build-MoiAndroid }
+} finally {
+    if ($libraryDir -and (Test-Path -LiteralPath $libraryDir)) {
+        $actual = (Resolve-Path -LiteralPath $libraryDir).Path
+        if ((Split-Path $actual) -eq (Join-Path $root 'build/packages') -and (Split-Path $actual -Leaf) -match '^[a-f0-9]{32}$') {
+            Remove-Item -LiteralPath $actual -Recurse -Force
+        }
+    }
 }
-$source = if ($Path) { $Path } else { "$root/examples/hello.ss" }
-if (!(Test-Path -LiteralPath $source -PathType Leaf)) { throw "Missing Scheme entry file $source" }
-$outputName = if ($development) { "dev-$buildTarget" } elseif ($Release) { "release-$buildTarget" } else { $buildTarget }
-$work = Join-Path $root "build/$outputName"
-$assets = "$work/assets"
-if ($development) { Start-MoiDevelopment; return }
-"Compiling $source ($buildTarget)"
-Build-MoiScheme
-if ($Action -eq 'check') { return }
-if ($buildTarget -eq 'windows') { Build-MoiWindows } else { Build-MoiAndroid }

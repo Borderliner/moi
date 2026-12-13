@@ -1,0 +1,155 @@
+# Source packages contain only namespaced Scheme libraries and a notice.
+# The project pins every dependency, including those required by another one.
+function Test-MoiLibraryName($name) {
+    if ($name -isnot [string] -or $name -cnotmatch '^[a-z][a-z0-9-]{0,62}\z' -or
+        $name -in 'moi','chezscheme','rnrs','scheme') { throw "Invalid package namespace $name" }
+    Test-MoiExecutable $name
+}
+
+function Read-MoiLibraryManifest([string]$json) {
+    $spec = $json | ConvertFrom-Json -AsHashtable -NoEnumerate
+    if ($spec -isnot [Collections.IDictionary] -or
+        ($spec.Keys | Where-Object { $_ -cnotin 'name','version','requires' })) { throw 'Invalid moi-package.json' }
+    Test-MoiLibraryName $spec.name
+    Test-MoiVersion $spec.version
+    if ($spec.Contains('requires')) {
+        if ($spec.requires -isnot [Collections.IDictionary]) { throw 'Expected a map of required versions' }
+        foreach ($dep in $spec.requires.psbase.Keys) {
+            Test-MoiLibraryName $dep
+            Test-MoiVersion $spec.requires[$dep]
+        }
+    }
+    return $spec
+}
+
+function Test-MoiLibraryFile($package, $file) {
+    if ($file -cnotmatch "^src/$package(/[a-z][a-z0-9-]*)*\.sls\z") {
+        throw "Expected a Scheme library under the $package namespace, found $file"
+    }
+    foreach ($segment in $file.Substring(4,$file.Length-8).Split('/')) { Test-MoiExecutable $segment }
+}
+
+function New-MoiLibrary($directory) {
+    if (!$directory) { throw 'Pass a library directory' }
+    $manifest = "$directory/moi-package.json"
+    $spec = Read-MoiLibraryManifest ([IO.File]::ReadAllText($manifest))
+    $source = Get-Item -LiteralPath "$directory/src" -Force
+    if ($source.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Linked source directory' }
+    $files = @('moi-package.json')
+    if (Test-Path -LiteralPath "$directory/LICENSE" -PathType Leaf) { $files += 'LICENSE' }
+    $entries = @(Get-ChildItem -LiteralPath $source.FullName -Recurse -File -Force | Sort-Object FullName)
+    if (!$entries.Count) { throw 'Library has no sources' }
+    foreach ($entry in $entries) {
+        $file = [IO.Path]::GetRelativePath($directory,$entry.FullName).Replace('\','/')
+        Test-MoiLibraryFile $spec.name $file
+        $files += $file
+    }
+    $dest = "$root/build/libraries"
+    $null = [IO.Directory]::CreateDirectory($dest)
+    $name = "$($spec.name)-$($spec.version).zip"
+    $tmp = "$dest/$([guid]::NewGuid().ToString('N')).tmp"
+    try {
+        $zip = [IO.Compression.ZipFile]::Open($tmp, 'Create')
+        try {
+            $total = 0
+            foreach ($file in $files) {
+                $item = Get-Item -LiteralPath "$directory/$file" -Force
+                $total += $item.Length
+                if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $total -gt 8MB -or $files.Count -gt 512) {
+                    throw 'Use ordinary files, at most 512 entries and 8 MiB per library.'
+                }
+                $member = $zip.CreateEntry($file)
+                $member.LastWriteTime = [DateTimeOffset]'2000-01-01T00:00:00Z'
+                $out = $member.Open()
+                try { $out.Write([IO.File]::ReadAllBytes($item.FullName)) } finally { $out.Dispose() }
+            }
+        } finally { $zip.Dispose() }
+        [IO.File]::Move($tmp,"$dest/$name",$true)
+    } finally { [IO.File]::Delete($tmp) }
+    "Built $dest/$name"
+    "SHA256 $((Get-FileHash -LiteralPath "$dest/$name").Hash.ToLowerInvariant())"
+}
+
+function Get-MoiLibraryArchive($project, $pin) {
+    if ($pin -isnot [Collections.IDictionary] -or $pin.Count -ne 3 -or
+        $pin.source -isnot [string] -or !$pin.source -or
+        $pin.sha256 -isnot [string] -or $pin.sha256 -notmatch '^[a-f0-9]{64}\z') {
+        throw 'Pin each library with source, version and sha256.'
+    }
+    Test-MoiVersion $pin.version
+    $digest = $pin.sha256.ToLowerInvariant()
+    if ($pin.source -match '^https://') {
+        $cache = "$sdk/moi-cache/libraries"
+        $null = [IO.Directory]::CreateDirectory($cache)
+        $file = "$cache/$digest.zip"
+        if (![IO.File]::Exists($file)) {
+            $client = [Net.Http.HttpClient]::new()
+            try {
+                $client.MaxResponseContentBufferSize = 9MB
+                $bytes = $client.GetByteArrayAsync([uri]$pin.source).GetAwaiter().GetResult()
+                if ([Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)) -ne $digest) {
+                    throw 'Downloaded library hash mismatch'
+                }
+                [IO.File]::WriteAllBytes($file,$bytes)
+            } finally { $client.Dispose() }
+        }
+    } else {
+        if ([IO.Path]::IsPathRooted($pin.source) -or $pin.source -match ':') {
+            throw 'Use a project-relative ZIP or HTTPS source.'
+        }
+        $file = [IO.Path]::GetFullPath($pin.source,$project)
+    }
+    if ((Get-Item -LiteralPath $file).Length -gt 9MB) { throw 'Package archive too large' }
+    $bytes = [IO.File]::ReadAllBytes($file)
+    if ([Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)) -ne $digest) {
+        throw "Library hash mismatch for $file"
+    }
+    return ,$bytes
+}
+
+function Expand-MoiLibraries($project, $pins, $directory) {
+    $null = [IO.Directory]::CreateDirectory($directory)
+    if ($pins -isnot [Collections.IDictionary]) { throw 'Expected a dependency map' }
+    foreach ($name in ($pins.psbase.Keys | Sort-Object)) {
+        Test-MoiLibraryName $name
+        if ((Test-Path -LiteralPath "$project/$name.sls") -or (Test-Path -LiteralPath "$project/$name")) {
+            throw "Project already defines the $name namespace"
+        }
+        $pin = $pins[$name]
+        $bytes = Get-MoiLibraryArchive $project $pin
+        $zip = [IO.Compression.ZipArchive]::new([IO.MemoryStream]::new($bytes, $false), 'Read')
+        try {
+            if ($zip.Entries.Count -gt 512) { throw 'Too many package entries' }
+            $total = 0
+            $count = 0
+            foreach ($entry in $zip.Entries) {
+                $total += $entry.Length
+                if ($total -gt 8MB) { throw 'Package too large' }
+                if ($entry.FullName -cin 'moi-package.json','LICENSE') {
+                    $dest = "$directory/$name.$($entry.FullName)"
+                } else {
+                    Test-MoiLibraryFile $name $entry.FullName
+                    $dest = "$directory/$($entry.FullName.Substring(4))"
+                    $null = [IO.Directory]::CreateDirectory((Split-Path $dest))
+                    $count++
+                }
+                # Bound actual decompression by the declared length. Refuse duplicates.
+                $stream = $entry.Open()
+                try {
+                    $data = [byte[]]::new([int]$entry.Length)
+                    $stream.ReadExactly($data,0,$data.Length)
+                    if ($stream.ReadByte() -ne -1) { throw 'Incorrect package entry length' }
+                } finally { $stream.Dispose() }
+                $out = [IO.File]::Open($dest,'CreateNew')
+                try { $out.Write($data) } finally { $out.Dispose() }
+            }
+            if (!$count) { throw 'Empty library' }
+        } finally { $zip.Dispose() }
+        $spec = Read-MoiLibraryManifest ([IO.File]::ReadAllText("$directory/$name.moi-package.json"))
+        if ($spec.name -cne $name -or $spec.version -cne $pin.version) { throw "Wrong package version or identity for $name" }
+        foreach ($dep in $spec.requires.psbase.Keys) {
+            if ($pins[$dep].version -cne $spec.requires[$dep]) { throw "$name requires $dep $($spec.requires[$dep])" }
+        }
+        "Verified $name $($spec.version)"
+    }
+}

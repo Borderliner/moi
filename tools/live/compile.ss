@@ -42,7 +42,9 @@
         ;; Prepend the target compiler to the development boot image only.
         (apply make-boot-file target '("petite") (list-ref args 5) (objects cache "host.so")))
       (parameterize ([library-directories
-                       (list cache (cons (path-parent source) (file "app")))])
+                       (let ([libs (getenv "MOI_LIBRARY_ROOT")])
+                         (append (list cache (cons (path-parent source) (file "app")))
+                           (if (and libs (not (string=? libs ""))) (list (cons libs (file "app"))) '())))])
         (compile-program (entry) (file "entry.so"))
         (when (member '(moi private network) (library-list))
           (call-with-output-file (file "network") (lambda (_) (void))))

@@ -48,6 +48,7 @@ The generator writes `moi.json`. This example adds the optional `renderer` setti
 | `version` | Application SemVer, initially `0.1.0` for a new project. Used as the Android version name. |
 | `versionCode` | Independent Android integer from 1 to 2100000000. New projects start at 1. Increase it on each release. |
 | `executable` | Optional Windows release executable name without `.exe`. Defaults to the last part of the application ID. Use up to 63 ASCII letters, digits, underscores or hyphens, beginning with a letter or digit. |
+| `dependencies` | Optional map of [pinned Scheme libraries](libraries.md). Validate with `moi deps Counter`. |
 | `renderer` | Optional. Choose `default`, `gpu` or `software`. A command-line `-Renderer` overrides the project for that invocation. See [renderer selection and fallback](canvas.md#choosing-a-renderer). |
 
 Older projects inherit the framework value for each omitted version setting. When migrating a shipped app, choose a code higher than the last one installed. The CLI rejects unknown keys. Change the settings in `moi.json` after generation. `-Name` and `-Id` apply only to `new`. Two builds with different names and the same ID still refer to the same Android app.
