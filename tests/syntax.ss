@@ -1,4 +1,5 @@
-(import (chezscheme) (prefix (moi) moi:) (only (moi private native) mock!))
+(import (chezscheme) (prefix (moi) moi:) (only (moi private native) mock!)
+        (prefix (test counter) test:))
 
 (define (syntax-error? form)
   (guard (e [(syntax-violation? e) #t])
@@ -37,3 +38,26 @@
 (let-values ([(next actions) (moi:effects 'idle)])
   (assert (and (eq? next 'idle) (null? actions))))
 (display "PASS event patterns and conditional effects\n")
+
+(moi:define-model planner
+  [tasks (record 'tasks)] [day (record 'day)] [night? #f])
+(set! history '())
+(define p (make-planner))
+(define q (planner-update (begin (record 'source) p)
+            [night? (record #t)] [tasks (record '(1 2))]))
+(assert (equal? (reverse history) '(tasks day source #t (1 2))))
+(assert (and (planner? q) (planner-night? q) (not (planner-night? p))))
+(assert (eq? (planner-day q) (planner-day p)))
+(assert (equal? (planner-tasks q) '(1 2)))
+(assert (eq? (planner-update q) q))
+(assert (guard (e [(assertion-violation? e) #t])
+          (planner-update 7 [night? #f] [day 1] [tasks '()]) #f))
+(assert (syntax-error? '(define-model bad [a 1] [a 2])))
+(assert (not (syntax-error? '(let () (define-model row [title ""]) (row-update (make-row) [title 1])))))
+(assert (syntax-error? '(let () (define-model row [title ""]) (row-update (make-row) [titel 1]))))
+(assert (syntax-error? '(let () (define-model row [x 1]) (row-update (make-row) [x 1] [x 2]))))
+(let* ([original 5] [raw #f] [counter-count #f]
+       [a (test:make-counter)] [b (test:counter-update a [count original])])
+  (assert (and (= 0 (test:counter-count a)) (= 5 (test:counter-count b))))
+  (assert (eq? (test:counter-label b) 'ready)))
+(display "PASS immutable model generation and field validation\n")

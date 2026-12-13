@@ -19,6 +19,25 @@ A counter is a complete moi program.
 
 The runtime owns one model per app. Use a number, list or immutable record. The view draws the current model. Keep changes in `update` and derive display text from that model. You can test `(update 2 '(tap 15 32))` in Chez without opening a window. This design borrows the model, update and view split from [Elm](https://guide.elm-lang.org/architecture/) and the single source of truth from [Compose](https://developer.android.com/develop/ui/compose/state).
 
+## Immutable models
+
+Use `define-model` from `(moi model)`, `(moi state)` or `(moi)` when a record has several fields and updates usually replace only a few of them.
+
+```scheme
+(import (chezscheme) (prefix (moi state) moi:))
+
+(moi:define-model planner
+  [tasks '()] [day 1] [night? #f])
+
+(define initial (make-planner))
+(define tomorrow
+  (planner-update initial [day (+ 1 (planner-day initial))] [night? #t]))
+```
+
+The declaration binds the record type `planner`, its predicate `planner?`, the zero-argument constructor `make-planner`, accessors such as `planner-tasks` and the syntax `planner-update`. Export those names individually from an app library as needed. Field names must be distinct identifiers. The name `update` is reserved for the generated updater.
+
+Each construction evaluates the defaults once in declaration order. An update evaluates its source once, then its replacements once from left to right. Other fields retain their original values, including shared lists. A call with no replacements returns the source itself. An unknown or repeated field in an update fails at expansion time. Keep nested data immutable too.
+
 ## Rendering
 
 `(moi:run initial update view)` registers the application at boot. Return the existing model from `update` for an ignored event. A new model, as determined by `eq?`, invalidates the canvas. Never mutate the existing model in place. The loop presents once after a batch and redraws on startup, resume or SDL surface changes. An idle model needs no recurring redraw. The whole canvas redraws together.
