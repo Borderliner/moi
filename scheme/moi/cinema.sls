@@ -1,5 +1,6 @@
 (library (moi cinema)
-  (export pick! read-document write-document! movie-hash relative-document retain-document!
+  (export player-keys! player-action player-level player-rate player-muted? set-player-muted! toggle-on-top! quit!
+          pick! read-document write-document! movie-hash relative-document retain-document!
           choose-folder! folder-result audio-tracks subtitle-tracks audio-track subtitle-track
           select-audio! select-subtitle! attach-subtitle!)
   (import (chezscheme) (prefix (moi playback) p:))
@@ -55,6 +56,18 @@
   (define (choose-folder!) (and (provider 3 "picker") #t))
   (define (folder-result) (provider 4 "picker"))
   (define command (foreign-procedure "moi_player_call" (int string double) double))
+  (define keys (foreign-procedure "moi_cinema_keys" (int) void))
+  (define action (foreign-procedure "moi_cinema_action" () string))
+  (define window (foreign-procedure "moi_cinema_window" (int) void))
+  (define (player-keys! enabled?) (keys (if enabled? 1 0)))
+  (define (player-action) (let ([name (action)]) (and name (string->symbol name))))
+  (define (player-level) (command 19 "" 0.0))
+  (define (player-rate)
+    (let ([v (command 20 "" 0.0)]) (if (integer? v) (exact v) v)))
+  (define (player-muted?) (not (zero? (command 21 "" 0.0))))
+  (define (set-player-muted! mute?) (not (zero? (command 22 "" (if mute? 1.0 0.0)))))
+  (define (toggle-on-top!) (window 0))
+  (define (quit!) (window 1))
   (define lookup (foreign-procedure "moi_cinema_track" (int int void*) string))
   (define (tracks audio)
     (let ([id (foreign-alloc 4)])

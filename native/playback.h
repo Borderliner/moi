@@ -17,6 +17,9 @@ void moi_playback_register(SDL_Window *window);
 void moi_playback_close(void);
 #ifdef MOI_CINEMA
 void moi_cinema_register(void);
+void moi_cinema_keys(void *handle);
+bool moi_cinema_key_event(const SDL_Event *event);
+bool moi_cinema_redraw(void);
 void moi_cinema_close(void);
 void moi_cinema_reset(void);
 int moi_cinema_display(SDL_Renderer *renderer, const SDL_FRect *rect);

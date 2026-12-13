@@ -40,6 +40,9 @@
 (define switched (sequence-step sleeve 1 #f))
 (assert (not (deck-sleeve (apply-sleeve switched "content://media/135" '(stale wash)))))
 (assert (= 1 (next-speed .75)))
+(assert (= 1.25 (next-speed 1.0)))
+(assert (= .75 (next-speed 2.0)))
+(assert (= 1 (next-speed 1.1)))
 (display "PASS Sona queue, import, repeat, shuffle history, favorites and playback metadata\n")
 
 (define film (deck-update d [duration 31] [position 4] [full #t]))

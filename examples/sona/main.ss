@@ -19,7 +19,8 @@
       (fs:write-text! root "settings.scm"
         (format "~s" (list (deck-likes d) (deck-gain d)))))))
 (define (volume d)
-  (p:volume! (if (deck-muted d) 0 (deck-gain d)))
+  (p:volume! (deck-gain d))
+  (when (deck-muted d) (v:set-player-muted! #t))
   d)
 (define (failed d)
   (p:hide-video!)
@@ -32,12 +33,21 @@
     (unless (deck-full d) (p:fullscreen! #f))
     (if ((if (bundled? t) p:load-asset! p:load-file!) (source t))
         d (failed d))))
+(define (restore-position d)
+  (guard (e [else #f])
+    (when (and (deck-playing-video d) (fs:exists? root "watch-later.scm"))
+      (let ([mark (read (open-input-string (fs:read-text root "watch-later.scm")))])
+        (when (and (pair? mark) (equal? (car mark) (deck-id d))
+                   (real? (cdr mark)) (< 0 (cdr mark) (deck-duration d)))
+          (p:seek! (cdr mark))
+          (fs:remove-file! root "watch-later.scm"))))))
 (define (ready d)
   (let ([s (learn-format d (p:duration) (positive? (l:width (p:video-size))))])
     (volume s)
-    (unless (= (deck-rate s) 1) (p:speed! (deck-rate s)))
+    (restore-position s)
+    (when (and (<= .5 (deck-rate s) 2) (not (= (deck-rate s) 1))) (p:speed! (deck-rate s)))
     (when (deck-auto d) (p:play!))
-    (deck-update s [auto #f] [status (if (deck-auto d) 'playing 'paused)])))
+    (deck-update s [auto #f] [rate (v:player-rate)] [status (if (deck-auto d) 'playing 'paused)])))
 (define (clock d)
   (let ([st (p:status)])
     (cond
@@ -152,6 +162,34 @@
          (a:perform 'load-music (lambda (report cancelled?) (load-music (car paths) cancelled?)) 45))]
       [else (import-files next paths #f)])))
 
+(define (using-keys? d)
+  (and (deck-full d) (not (deck-panel d)) (not (deck-picker d))
+       (memq (deck-status d) '(playing paused ended)) #t))
+
+(define (handle-player-key d)
+  (case (v:player-action)
+    [(sync)
+     (let ([state (p:status)] [level (v:player-level)])
+       (if (not (memq state '(playing paused))) d
+           (watch d (deck-update d [status state] [position (p:position)] [rate (v:player-rate)]
+                      [gain (if (and (deck-muted d) (zero? level)) (deck-gain d) level)]
+                      [muted (or (v:player-muted?) (zero? level))]))))]
+    [(leave) (full d #f)]
+    [(controls) (deck-update d [chrome (not (deck-chrome d))])]
+    [(ontop) (v:toggle-on-top!) d]
+    [(queue) (deck-update (full d #f) [sheet #t])]
+    [(open) (step d '(open))]
+    [(quit) (v:quit!) d]
+    [(remember)
+     (guard (e [else #f])
+       (fs:write-text! root "watch-later.scm" (format "~s" (cons (deck-id d) (p:position)))))
+     (v:quit!) d]
+    [(next) (watch d (open-item (sequence-step d 1 #f)))]
+    [(previous) (watch d (open-item (sequence-step d -1 #f)))]
+    [(first) (watch d (open-item (show-item d (car (deck-items d)) #t)))]
+    [(last) (watch d (open-item (show-item d (car (last-pair (deck-items d))) #t)))]
+    [else d]))
+
 (define (step d event)
   (m:event-case event
     [(start)
@@ -181,6 +219,7 @@
      (if (v:choose-folder!) (m:with-effects d (m:every 'folder .25)) d)]
     [(timer name elapsed)
      (case name
+       [(player-keys) (if (using-keys? d) (handle-player-key d) d)]
        [(retire-panel) (deck-update d [outgoing #f])]
        [(refresh-tracks) (if (deck-playing-video d) (refresh-tracks d) d)]
        [(tap)
@@ -245,7 +284,12 @@
       (let* ([leaving (and (deck-panel d) (not (deck-panel next)))]
              [next (if leaving (deck-update next [outgoing (deck-panel d)]) next)]
              [path (deck-id next)] [pending (if (null? commands) '() (car commands))]
-             [initial (if leaving (cons (m:after 'retire-panel panel-duration) pending) pending)]
+             [motion (if leaving (cons (m:after 'retire-panel panel-duration) pending) pending)]
+             [initial (if (eq? (using-keys? d) (using-keys? next)) motion
+                          (begin
+                            (v:player-keys! (using-keys? next))
+                            (cons (if (using-keys? next) (m:every 'player-keys .035)
+                                      (m:cancel 'player-keys)) motion)))]
             [base
              (cond [(and (eq? (deck-status d) 'loading)
                          (memq (deck-status next) '(paused playing))

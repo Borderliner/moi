@@ -235,6 +235,9 @@ static int moi_next(void) {
             moi_camera_removed(e.cdevice.which);
             continue;
         }
+#ifdef MOI_CINEMA
+        if (moi_cinema_key_event(&e)) continue;
+#endif
         int input = moi_ui_event(&e);
         if (input > 0) return input;
         if (!input) continue;
@@ -278,6 +281,9 @@ static int moi_next(void) {
             return 5;
         }
     }
+#ifdef MOI_CINEMA
+    if (moi_cinema_redraw()) return 5;
+#endif
     return 0;
 }
 

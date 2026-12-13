@@ -28,6 +28,24 @@ Extract the entire Windows ZIP and run `Sona.exe`. Android release builds need [
 - Drag the waveform or seek bar to scrub. Tap the speed to cycle between 1×, 1.25×, 1.5×, 2× and 0.75×. Double-tap either half of a video to skip back or forward ten seconds. The expand button enters fullscreen. Tap once there to toggle controls. Swipe vertically or scroll on the left to change brightness, or on the right to adjust volume. Escape or Android Back returns to the player.
 - The player remembers volume and favorite IDs in local app storage. An ID can be a path or a document URI. Selected files stay in place and the imported queue lasts for the session. Reopen a file to see its favorite again. Playback pauses when the app is suspended.
 
+## Fullscreen keyboard controls
+
+Sona passes keyboard input to [mpv’s built-in bindings](https://mpv.io/manual/stable/#keyboard-control) while a fullscreen video has focus. Opening a dialog or leaving fullscreen releases held keys. This keeps shortcuts out of the library, file picker and dialogs.
+
+| Keys | Action |
+| --- | --- |
+| ← / → | Seek backward or forward about 5 seconds, depending on keyframes |
+| ↓ / ↑ | Seek backward or forward about a minute |
+| Shift + ← / → or Shift + ↓ / ↑ | Seek exactly 1 or 5 seconds |
+| Space or P, `,` / `.` | Toggle playback or step backward / forward one frame |
+| `[` / `]`, Backspace | Change speed or restore normal speed |
+| M, 9 / 0 | Toggle mute or adjust volume |
+| J, Shift + J, V, `#` | Cycle subtitles forward or backward, toggle visibility, or cycle audio |
+| I, O | Display playback statistics or progress |
+| F or Escape | Return to the player |
+
+Sona handles the window and queue. **Delete** toggles the controls, **F8** opens the library, **<** and **>** change tracks, **Enter** advances, and **Shift + Home / End** selects the first or last item. **Ctrl + V** opens the local picker. **Q** quits and **Shift + Q** saves the current video's position for the next time you open it. Sona uses a single saved position. Standalone mpv configuration and external scripts are disabled.
+
 ## Audio and subtitles
 
 Open a local video and select **CC** beside the fullscreen button. The highlighted rows show the active audio and subtitle tracks. Select another track, **Subtitles off** or **Open subtitle file**. In fullscreen, tap once to reveal the controls.
@@ -44,7 +62,7 @@ Downloads use the account’s quota. Sona stores downloaded subtitles locally an
 
 ## How it works
 
-The [model](sona/model.sls) manages the queue and playback modes. The [entry point](main.ss) controls [native playback](../../docs/services.md#audio-and-video) and resolves Android document names on a worker. Sona uses libmpv for imported files, including MKV with DTS audio. The build downloads the optional cinema dependencies on first use. Bundled demos use platform codecs. Sona uses the filename and requests the file’s cover or video thumbnail in the background. The library stores small thumbnails. Only the current item needs a large sleeve and a reduced image for the glass backdrop. A music or video symbol identifies files without usable artwork.
+The [model](sona/model.sls) manages the queue and playback modes. The [entry point](main.ss) controls [native playback](../../docs/services.md#audio-and-video) and resolves Android document names on a worker. Sona requests SDL_GPU on Windows and Android, with the [standard renderer fallback](../../docs/renderer.md) if unavailable. Sona uses libmpv for media, including MKV with DTS audio. The build downloads the optional cinema dependencies on first use. Sona uses the filename and requests the file’s cover or video thumbnail in the background. The library stores small thumbnails. Only the current item needs a large sleeve and a reduced image for the glass backdrop. A music or video symbol identifies files without usable artwork.
 
 The [view](sona/view.sls) sizes the player from the safe area. The [icons](assets/icons) are antialiased SVG masks tinted at draw time. The [transport](sona/transport.sls) draws frosted glass over the cover backdrop and gives the title its own clipping region. Only overflowing titles request [animation frames](../../docs/motion.md#continuous-motion-in-a-custom-painter). Reduced motion replaces scrolling with an ellipsis. With transparency disabled the controls use a solid surface.
 

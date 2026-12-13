@@ -74,15 +74,19 @@ static double moi_player_call(int op, const char *path, double value) {
     if (op == LOAD || op == STOP) {
         if (cinema) moi_cinema_command(STOP, "", 0);
         else moi_player_command(STOP, "", 0);
-        cinema = op == LOAD && !value;
+        cinema = op == LOAD;
         if (op == STOP) return 1;
     }
-    if (cinema) return moi_cinema_command(op, path, value);
+    if (cinema && !(op == LOAD && value)) return moi_cinema_command(op, path, value);
 #endif
     if (op == LOAD && value) {
         char *asset = moi_asset_path(path);
         if (!asset) return 0;
+#ifdef MOI_CINEMA
+        double result = moi_cinema_command(op, asset, value);
+#else
         double result = moi_player_command(op, asset, value);
+#endif
         SDL_free(asset);
         return result;
     }
@@ -129,10 +133,22 @@ void moi_playback_close(void) {
     moi_player_command(STOP, "", 0);
     while (moi_player_next() && last) {}
 }
+#ifdef MOI_CINEMA
+static void window_action(int quit) {
+    if (quit) {
+        SDL_Event event = { .type = SDL_EVENT_QUIT };
+        SDL_PushEvent(&event);
+    } else {
+        SDL_SetWindowAlwaysOnTop(window, !(SDL_GetWindowFlags(window) & SDL_WINDOW_ALWAYS_ON_TOP));
+    }
+}
+#endif
+
 void moi_playback_register(SDL_Window *win) {
     window = win;
 #ifdef MOI_CINEMA
     moi_cinema_register();
+    Sforeign_symbol("moi_cinema_window", (void *)window_action);
     Sforeign_symbol("moi_cinema_pick", (void *)pick);
 #endif
 #define BIND(name) Sforeign_symbol(#name, (void *)name)

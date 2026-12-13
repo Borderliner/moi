@@ -104,7 +104,8 @@
   (define (cycle-loop loop)
     (case loop [(off) 'all] [(all) 'one] [else 'off]))
   (define (next-speed speed)
-    (case speed [(1) 1.25] [(1.25) 1.5] [(1.5) 2] [(2) .75] [else 1]))
+    (cond [(= speed 1) 1.25] [(= speed 1.25) 1.5] [(= speed 1.5) 2]
+          [(= speed 2) .75] [else 1]))
 
   ;; A filter limits playback while it contains the selected item. Changing
   ;; the library view alone never interrupts the playing track.

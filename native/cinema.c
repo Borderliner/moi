@@ -11,7 +11,13 @@ static mpv_render_context *context;
 static SDL_Thread *worker;
 static SDL_Semaphore *wake;
 static SDL_Mutex *lock;
-static SDL_AtomicInt quit;
+static SDL_AtomicInt quit, repaint;
+static bool changed;
+static char action[32];
+
+bool moi_cinema_redraw(void) {
+    return SDL_SetAtomicInt(&repaint, 0) != 0;
+}
 static SDL_Texture *texture;
 static char *filename;
 static int status, width, height;
@@ -96,6 +102,7 @@ static int SDLCALL draw_frames(void *unused) {
         back = old;
         dirty = true;
         SDL_UnlockMutex(lock);
+        SDL_SetAtomicInt(&repaint, 1);
     }
 }
 
@@ -120,6 +127,9 @@ int moi_cinema_display(SDL_Renderer *renderer, const SDL_FRect *rect) {
 }
 
 void moi_cinema_close(void) {
+    moi_cinema_keys(NULL);
+    *action = 0;
+    changed = false;
     if (worker) {
         mpv_render_context_set_update_callback(context, NULL, NULL);
         SDL_SetAtomicInt(&quit, 1);
@@ -140,12 +150,12 @@ void moi_cinema_close(void) {
     status = EMPTY;
 }
 
-static bool load(const char *path) {
+static bool load(const char *path, bool asset) {
 #ifdef _WIN32
     if (SDL_strncmp(path, "\\\\", 2) &&
         (!SDL_isalpha(path[0]) || path[1] != ':' || (path[2] != '\\' && path[2] != '/'))) return false;
 #else
-    if (*path != '/' && SDL_strncmp(path, "content://", 10)) return false;
+    if (!asset && *path != '/' && SDL_strncmp(path, "content://", 10)) return false;
     extern void moi_cinema_android_init(void);
     moi_cinema_android_init();
 #endif
@@ -154,10 +164,16 @@ static bool load(const char *path) {
     wake = SDL_CreateSemaphore(0);
     player = mpv_create();
     if (!filename || !lock || !wake || !player) return false;
+#ifdef __ANDROID__
+    extern void moi_cinema_android_fonts(mpv_handle *);
+    moi_cinema_android_fonts(player);
+#endif
     const char *options[][2] = {
         {"config", "no"}, {"load-scripts", "no"}, {"ytdl", "no"}, {"osc", "no"},
         {"access-references", "no"}, {"sub-auto", "no"}, {"audio-file-auto", "no"},
-        {"audio-display", "no"}, {"osd-level", "0"}, {"keep-open", "yes"},
+        {"audio-display", "no"}, {"osd-level", "1"}, {"osd-bar-align-y", "0.36"},
+        {"load-stats-overlay", "yes"}, {"input-default-bindings", "yes"},
+        {"input-builtin-bindings", "yes"}, {"volume-max", "100"}, {"keep-open", "yes"},
         {"vo", "libmpv"}, {"pause", "yes"}, {"idle", "yes"},
 #ifdef _WIN32
         {"hwdec", "d3d11va-copy"},
@@ -173,6 +189,9 @@ static bool load(const char *path) {
     }
     if (mpv_initialize(player) < 0 ||
         mpv_stream_cb_add_ro(player, "moi", filename, open_stream) < 0) return false;
+    const char *observe[] = {"volume", "mute", "speed", "pause"};
+    for (int i = 0; i < SDL_arraysize(observe); i++)
+        mpv_observe_property(player, i, observe[i], MPV_FORMAT_NONE);
     mpv_render_param params[] = {
         {MPV_RENDER_PARAM_API_TYPE, MPV_RENDER_API_TYPE_SW},
         {MPV_RENDER_PARAM_INVALID, NULL}
@@ -207,14 +226,27 @@ static void video_size(void) {
     SDL_UnlockMutex(lock);
     request_frame(NULL);
 }
-static int state(void) {
-    if (!player) return status;
+static void drain_events(void) {
+    if (!player) return;
     for (;;) {
         mpv_event *ev = mpv_wait_event(player, 0);
         if (ev->event_id == MPV_EVENT_NONE) break;
         switch (ev->event_id) {
+        case MPV_EVENT_CLIENT_MESSAGE: {
+            mpv_event_client_message *msg = ev->data;
+            if (msg->num_args == 2 && !SDL_strcmp(msg->args[0], "moi"))
+                SDL_strlcpy(action, msg->args[1], sizeof(action));
+            break;
+        }
+        case MPV_EVENT_PROPERTY_CHANGE: case MPV_EVENT_SEEK:
+            changed = true;
+            break;
+        case MPV_EVENT_SHUTDOWN:
+            SDL_strlcpy(action, "quit", sizeof(action));
+            break;
         case MPV_EVENT_VIDEO_RECONFIG: video_size(); break;
         case MPV_EVENT_PLAYBACK_RESTART:
+            changed = true;
             video_size();
             status = PAUSED;
             break;
@@ -225,7 +257,10 @@ static int state(void) {
         default: break;
         }
     }
-    if (status == LOADING || status == FAILED_MEDIA) return status;
+}
+static int state(void) {
+    drain_events();
+    if (!player || status == LOADING || status == FAILED_MEDIA || status == ENDED) return status;
     if (flag("eof-reached")) return ENDED;
     return flag("pause") ? PAUSED : PLAYING;
 }
@@ -237,7 +272,7 @@ static int select_track(const char *key, int64_t id) {
 double moi_cinema_command(int op, const char *path, double value) {
     if (op == STOP) { moi_cinema_close(); return 1; }
     if (op == LOAD) {
-        if (!load(path)) {
+        if (!load(path, value != 0)) {
             moi_cinema_close();
             status = FAILED_MEDIA;
             return 0;
@@ -254,6 +289,7 @@ double moi_cinema_command(int op, const char *path, double value) {
     }
     case SEEK: return mpv_set_property(player, "time-pos", MPV_FORMAT_DOUBLE, &value) >= 0;
     case VOLUME:
+        mpv_set_property_string(player, "mute", "no");
         value *= 100;
         return mpv_set_property(player, "volume", MPV_FORMAT_DOUBLE, &value) >= 0;
     case RATE: return mpv_set_property(player, "speed", MPV_FORMAT_DOUBLE, &value) >= 0;
@@ -261,13 +297,20 @@ double moi_cinema_command(int op, const char *path, double value) {
     case DURATION: return seconds("duration");
     case WIDTH: return width;
     case HEIGHT: return height;
+    case 19: return seconds("volume") / 100;
+    case 20: return seconds("speed");
+    case 21: return flag("mute");
+    case 22: return mpv_set_property_string(player, "mute", value ? "yes" : "no") >= 0;
     case 13: return integer("aid");
-    case 14: return integer("sid");
+    case 14: return flag("sub-visibility") ? integer("sid") : -1;
     case 15: return select_track("aid", (int64_t)value);
-    case 16: return select_track("sid", (int64_t)value);
+    case 16:
+        if (value >= 0) mpv_set_property_string(player, "sub-visibility", "yes");
+        return select_track("sid", (int64_t)value);
     case 17: {
         const char *args[] = {"sub-add", path, "select", "External file", NULL};
-        return !SDL_strncmp(path, "file:///", 8) && mpv_command(player, args) >= 0;
+        if (SDL_strncmp(path, "file:///", 8) || mpv_command(player, args) < 0) return 0;
+        return mpv_set_property_string(player, "sub-visibility", "yes") >= 0;
     }
     default: return 0;
     }
@@ -336,7 +379,29 @@ done:
     return SDL_CloseIO(file) ? result : -1;
 }
 
+static void enable_keys(int enabled) {
+    moi_cinema_keys(enabled ? player : NULL);
+    if (!enabled) *action = 0;
+}
+static const char *poll_action(void) {
+    static char result[sizeof(action)];
+    drain_events();
+    if (*action) {
+        SDL_strlcpy(result, action, sizeof(result));
+        *action = 0;
+        return result;
+    }
+    if (!changed) return NULL;
+    changed = false;
+    return "sync";
+}
 void moi_cinema_register(void) {
+#ifdef MOI_SERVICE_PROBE
+    extern int moi_cinema_test_key(const char *, int, int);
+    Sforeign_symbol("moi_cinema_test_key", (void *)moi_cinema_test_key);
+#endif
+    Sforeign_symbol("moi_cinema_keys", (void *)enable_keys);
+    Sforeign_symbol("moi_cinema_action", (void *)poll_action);
     Sforeign_symbol("moi_cinema_document", (void *)document);
 #ifdef __ANDROID__
     extern int moi_cinema_resolve(void *, int, int);

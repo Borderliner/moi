@@ -12,6 +12,7 @@ $null = [IO.Directory]::CreateDirectory($work)
 Copy-Item "$PSScriptRoot/services/probe.sls" $work
 Copy-Item "$PSScriptRoot/services/$Suite.ss" "$work/main.ss"
 if ($Suite -eq 'cinema') {
+    $env:MOI_SERVICE_PROBE = '1'
     $null = [IO.Directory]::CreateDirectory("$work/assets")
     Copy-Item "$PSScriptRoot/services/cinema.mkv" "$work/assets"
 }
