@@ -40,3 +40,18 @@ The queue holds up to 64 jobs with four running at once. Jobs with the same non-
 Cancellation is cooperative. Check `cancelled?` periodically and use bounded timeouts for blocking I/O. A deadline cannot roll back external side effects. Shutdown cancels outstanding jobs and joins running threads before Chez exits. Long-running code that ignores cancellation delays shutdown.
 
 Pass immutable data across threads. Do not call UI, graphics or device functions from a worker. Open thread-owned resources inside the work procedure and release them with `dynamic-wind` or a scoped helper.
+
+## SQLite
+
+Use `perform` from `(moi database)` for a worker-owned connection. Create the storage root once and reuse it.
+
+```scheme
+(db:perform 'read-notes root "folio.db" migrations
+  (lambda (db progress! cancelled?)
+    (db:query db "SELECT id, title FROM note WHERE folder = ?" "Travel"))
+  5)
+```
+
+The worker opens the database, runs pending migrations, calls the procedure, then closes the connection even if the procedure raises an exception. Return rows or another value independent of the connection. Do not retain the handle. Requests for the same root object and filename run in order. Use different keys for operations that must all run. Reuse a key only when the latest result supersedes earlier ones.
+
+A timeout or cancellation suppresses a late result. It cannot undo a write that SQLite has committed. Use `db:transaction` for atomic changes. Check cancellation between batches and raise an exception inside a transaction if it must roll back.

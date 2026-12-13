@@ -1,8 +1,22 @@
 (library (moi database)
-  (export open-database database? close! with-database transaction execute! query
+  (export open-database database? close! with-database perform transaction execute! query
           sql-null last-insert-id schema-version database-error? database-error-code
           define-entity create-table! save! find-by-id all delete-by-id! query-entities)
-  (import (chezscheme) (moi private sqlite))
+  (import (chezscheme) (moi private sqlite) (prefix (moi async) a:))
+
+  ;; Open and close on the worker. A lane prevents a subsequent write
+  ;; overtaking earlier work submitted for the same root and filename.
+  (define perform
+    (case-lambda
+      [(key root file migrations work) (perform key root file migrations work #f)]
+      [(key root file migrations work timeout)
+       (unless (procedure? work) (error 'perform "expected a database worker"))
+       (a:perform key
+         (lambda (report cancelled?)
+           (with-database root file migrations
+             (lambda (db)
+               (and (not (cancelled?)) (work db report cancelled?)))))
+         timeout (list 'sqlite root file))]))
 
   (define-record-type entity (fields table columns types construct extract))
   (define (identifier name)

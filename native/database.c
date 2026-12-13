@@ -3,9 +3,12 @@
 #include <stdio.h>
 #include <string.h>
 
-// The app thread is the only caller. Copy open errors before closing a
-// partially initialized connection. Other errors stay on their connection.
-static char open_error[512];
+// Failed connections have no handle to carry their error message.
+#ifdef _MSC_VER
+static __declspec(thread) char open_error[512];
+#else
+static _Thread_local char open_error[512];
+#endif
 
 static sqlite3 *moi_db_open(const char *path) {
     sqlite3 *db = NULL;

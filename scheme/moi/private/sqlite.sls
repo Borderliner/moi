@@ -8,12 +8,14 @@
     make-database-error database-error? (code database-error-code))
   (define sql-null 'sql-null)
   (define connect (foreign-procedure "moi_db_open" (string) void*))
-  (define disconnect (foreign-procedure "sqlite3_close" (void*) int))
+  (define disconnect (foreign-procedure __collect_safe "sqlite3_close" (void*) int))
   (define message (foreign-procedure "moi_db_message" (void*) string))
   (define error-code (foreign-procedure "sqlite3_extended_errcode" (void*) int))
   (define prepare (foreign-procedure "moi_db_prepare" (void* string) void*))
-  (define finalize (foreign-procedure "sqlite3_finalize" (void*) int))
-  (define step (foreign-procedure "sqlite3_step" (void*) int))
+  (define finalize (foreign-procedure __collect_safe "sqlite3_finalize" (void*) int))
+  ;; Statement handles belong to SQLite. Allow Chez to collect on the
+  ;; application thread while a worker blocks on I/O or a database lock.
+  (define step (foreign-procedure __collect_safe "sqlite3_step" (void*) int))
   (define parameter-count (foreign-procedure "sqlite3_bind_parameter_count" (void*) int))
   (define bind-null (foreign-procedure "sqlite3_bind_null" (void* int) int))
   (define bind-long (foreign-procedure "sqlite3_bind_int64" (void* int integer-64) int))

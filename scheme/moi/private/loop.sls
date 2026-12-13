@@ -144,7 +144,11 @@
                (set! paused? #f) (set! dirty? #t)
                (handle '(resume)) (log-line "resumed"))
              (if (or paused? (zero? (active)))
-                 (begin (set! previous #f) (delay-ms 50))
+                 (begin
+                   ;; Retire completed workers and unblock queued operations
+                   ;; such as draft writes. Messages wait for the next frame.
+                   (poll-workers!)
+                   (set! previous #f) (delay-ms 50))
                  (frame code))
              (loop)])))))
 
