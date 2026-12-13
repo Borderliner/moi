@@ -8,6 +8,7 @@ def serviceProbe = providers.gradleProperty('moiServiceProbe').getOrElse('OFF') 
 def live = providers.gradleProperty('moiLive').getOrElse('false') == 'true'
 def production = providers.gradleProperty('moiProduction').getOrElse('false') == 'true'
 def outputDir = rootProject.file("../build/${live ? 'dev-' : production ? 'release-' : ''}${targetAbi}")
+def pluginDir = providers.gradleProperty('moiPlugins').getOrElse('false') == 'true' ? new File(outputDir, 'plugins') : null
 def assetsDir = new File(outputDir, 'assets')
 def modulesFile = new File(outputDir, 'modules.txt')
 def modules = modulesFile.exists() ? modulesFile.readLines('UTF-8') : []
@@ -39,6 +40,7 @@ android {
         externalNativeBuild {
             cmake {
                 arguments "-DCHEZ_ROOT=${sdkRoot.absolutePath.replace('\\', '/')}/csv10.4.1"
+                arguments "-DMOI_PLUGIN_DIR=${pluginDir ? pluginDir.absolutePath.replace('\\', '/') : ''}"
                 arguments "-DMOI_DEVELOPMENT=${live ? 'ON' : 'OFF'}"
                 arguments "-DMOI_SERVICE_PROBE=${serviceProbe ? 'ON' : 'OFF'}"
                 arguments "-DMOI_CAMERA=${live || modules.contains('camera') ? 'ON' : 'OFF'}"
@@ -84,8 +86,10 @@ android {
         sourceSets.main.java.srcDir 'src/playback/java'
         androidResources.noCompress += ['m4a','mp3','mp4','wav']
     }
-    if (modules.contains('network')) {
+    if (modules.contains('network') || providers.gradleProperty('moiPermissions').getOrElse('false') == 'true') {
         sourceSets.main.manifest.srcFile new File(outputDir, 'network-manifest.xml')
+    }
+    if (modules.contains('network')) {
         sourceSets.main.java.srcDir 'src/network/java'
         sourceSets.main.res.srcDir 'src/network/res'
     }

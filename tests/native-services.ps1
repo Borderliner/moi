@@ -3,7 +3,7 @@ param(
     [ValidateSet('windows','arm64-v8a','x86_64')][string]$Target = 'windows',
     [string]$Serial,
     [int]$Port,
-    [ValidateSet('files','database','camera','peripherals','network','workers','playback','cinema')][string]$Suite = 'files'
+    [ValidateSet('files','database','camera','peripherals','network','workers','playback','cinema','plugin')][string]$Suite = 'files'
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
@@ -35,6 +35,38 @@ if ($Suite -eq 'camera' -and $Target -eq 'windows') {
     $env:SDL_CAMERA_DRIVER = 'dummy'
 }
 @{id=$id;name="moi $Suite test"} | ConvertTo-Json | Set-Content "$work/moi.json"
+if ($Suite -eq 'plugin') {
+    $package = "$work/fixture"
+    foreach ($dir in 'src','native/windows','native/android') { $null = [IO.Directory]::CreateDirectory("$package/$dir") }
+    $version = "1.0.0-test.$([guid]::NewGuid().ToString('N'))"
+    @{
+        name='test-plugin'; version=$version
+        native=@{
+            abi=1; sdk=@{min='0.22.0';before='1.0.0'}
+            targets=@{'windows-x64'=@{};'android-arm64-v8a'=@{};'android-x86_64'=@{}}
+            permissions=@('android.permission.VIBRATE')
+        }
+    } | ConvertTo-Json -Depth 6 | Set-Content "$package/moi-package.json"
+    'Plugin test fixture notice' | Set-Content "$package/LICENSE"
+    '(library (test-plugin) (export answer) (import (chezscheme)) (define answer (foreign-procedure "test_plugin_answer" (int) int)))' |
+        Set-Content "$package/src/test-plugin.sls"
+    @'
+#include "moi_plugin.h"
+extern int add_two(int);
+static void start(SDL_Window *window) {
+    if (window) moi_plugin_bind("test_plugin_answer", (void *)add_two);
+}
+const MoiPluginV1 moi_test_plugin_plugin = { .init = start };
+'@ | Set-Content "$package/native/plugin.c"
+    $platform = if ($Target -eq 'windows') { 'windows' } else { 'android' }
+    'int add_two(int n) { return n + 2; }' | Set-Content "$package/native/$platform/platform.c"
+    $other = if ($Target -eq 'windows') { 'android' } else { 'windows' }
+    '#error wrong platform' | Set-Content "$package/native/$other/platform.c"
+    & "$root/moi.ps1" package $package --format library
+    if ($LASTEXITCODE) { throw 'Failed to package native fixture' }
+    & "$root/moi.ps1" add "$root/build/libraries/test-plugin-$version.zip" --project $work
+    if ($LASTEXITCODE) { throw 'Failed to install native fixture' }
+}
 & pwsh -NoLogo -NoProfile -File "$root/moi.ps1" build $work -Target $Target *> "$work/build.log"
 if ($LASTEXITCODE) {
     Get-Content "$work/build.log" -Tail 16 | Out-Host
@@ -56,6 +88,9 @@ if ($Target -eq 'windows') {
     }
     if ([bool]($permissions -match 'android.permission.INTERNET') -ne ($Suite -eq 'network')) {
         throw "Unexpected network permission set in $Suite"
+    }
+    if ($Suite -eq 'plugin' -and !($permissions -match 'android.permission.VIBRATE')) {
+        throw 'Missing plugin permission'
     }
     $adb = "$sdk/android/platform-tools/adb"
     if ($IsWindows) { $adb += '.exe' }

@@ -8,6 +8,9 @@
 #include "camera.h"
 #include "peripherals.h"
 #include "media.h"
+#ifdef MOI_PLUGINS
+#include "plugins.h"
+#endif
 #ifdef MOI_PLAYBACK
 #include "playback.h"
 #endif
@@ -173,6 +176,9 @@ static int moi_active(void) { return !SDL_GetAtomicInt(&suspended); }
 static void moi_present(void) {
     moi_effects_end_frame();
     if (!moi_active()) return;
+#ifdef MOI_PLUGINS
+    moi_plugins_draw(renderer);
+#endif
 #ifdef MOI_RENDER_BENCHMARK
     profile_capture();
 #endif
@@ -204,7 +210,11 @@ static void moi_present(void) {
 static int moi_next(void) {
     if (SDL_GetAtomicInt(&stopping)) return 1;
     if (handled != SDL_GetAtomicInt(&transitions)) {
-        if (++handled & 1) {
+        ++handled;
+#ifdef MOI_PLUGINS
+        moi_plugins_active((handled & 1) == 0);
+#endif
+        if (handled & 1) {
             moi_camera_close();
             moi_peripherals_close();
             moi_ui_suspend();
@@ -237,6 +247,9 @@ static int moi_next(void) {
         }
 #ifdef MOI_CINEMA
         if (moi_cinema_key_event(&e)) continue;
+#endif
+#ifdef MOI_PLUGINS
+        if (moi_plugins_event(&e)) continue;
 #endif
         int input = moi_ui_event(&e);
         if (input > 0) return input;
@@ -283,6 +296,9 @@ static int moi_next(void) {
     }
 #ifdef MOI_CINEMA
     if (moi_cinema_redraw()) return 5;
+#endif
+#ifdef MOI_PLUGINS
+    if (moi_plugins_redraw()) return 5;
 #endif
     return 0;
 }
@@ -331,6 +347,9 @@ static void register_api(void) {
     moi_canvas_register();
     moi_media_register();
     moi_ui_register();
+#ifdef MOI_PLUGINS
+    moi_plugins_init(window);
+#endif
 #define BIND(name) Sforeign_symbol(#name, (void *)name)
     BIND(moi_preferences); BIND(moi_replace_file);
     BIND(moi_log); BIND(moi_clear); BIND(moi_rect); BIND(moi_text); BIND(moi_present);
@@ -397,6 +416,9 @@ static int run_chez(void) {
     moi_log("heap ready");
     const char *args[] = {"moi", smoke ? "--smoke" : NULL, NULL};
     int status = Sscheme_start(smoke ? 2 : 1, args);
+#ifdef MOI_PLUGINS
+    moi_plugins_close();
+#endif
     Sscheme_deinit();
     return status;
 }

@@ -46,7 +46,13 @@ static void release(Entry *entry) {
 #ifdef MOI_PLAYBACK
 #include "playback.h"
 #endif
+#ifdef MOI_PLUGINS
+#include "plugins.h"
+#endif
 void moi_media_clear(void) {
+#ifdef MOI_PLUGINS
+    moi_plugins_reset();
+#endif
 #ifdef MOI_PLAYBACK
     moi_player_reset();
 #ifdef MOI_CINEMA

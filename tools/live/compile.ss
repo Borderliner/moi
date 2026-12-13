@@ -1,4 +1,5 @@
 (import (chezscheme))
+(include "tools/package-imports.ss")
 ;; Build one shared framework per development session. Its object files keep
 ;; the same library identities across updates. Only project code is relinked.
 (define args (command-line-arguments))
@@ -46,6 +47,7 @@
                          (append (list cache (cons (path-parent source) (file "app")))
                            (if (and libs (not (string=? libs ""))) (list (cons libs (file "app"))) '())))])
         (compile-program (entry) (file "entry.so"))
+        (call-with-output-file (file "plugins.txt") write-plugin-imports)
         (when (member '(moi private network) (library-list))
           (call-with-output-file (file "network") (lambda (_) (void))))
         (when (member '(moi playback) (library-list))

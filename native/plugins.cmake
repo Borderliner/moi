@@ -1,0 +1,15 @@
+# Read only the CLI's allowlisted names and staged files. Never include a
+# package-supplied build script or inject arbitrary compiler options.
+target_sources(main PRIVATE plugins.c)
+target_compile_definitions(main PRIVATE MOI_PLUGINS)
+target_include_directories(main PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${MOI_PLUGIN_DIR}")
+file(STRINGS "${MOI_PLUGIN_DIR}/packages.txt" plugins)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${MOI_PLUGIN_DIR}/packages.txt")
+foreach(package IN LISTS plugins)
+    if(NOT package MATCHES "^[a-z][a-z0-9-]*$")
+        message(FATAL_ERROR "Invalid package name")
+    endif()
+    set(dir "${MOI_PLUGIN_DIR}/${package}")
+    file(GLOB sources CONFIGURE_DEPENDS "${dir}/*.c")
+    target_sources(main PRIVATE ${sources})
+endforeach()

@@ -1,4 +1,5 @@
 (import (chezscheme))
+(include "tools/package-imports.ss")
 (define args (command-line-arguments))
 (define source (cadr args))
 (define work (path-parent (caddr args)))
@@ -48,6 +49,7 @@
   ;; Let the native build include optional dependencies based on imports.
   (call-with-output-file (output "modules.txt")
     (lambda (p)
+      (write-plugin-imports p)
       (when (member '(moi cinema) (library-list)) (display "cinema\n" p))
       (when (member '(moi playback) (library-list)) (display "playback\n" p))
       (when (member '(moi camera) (library-list)) (display "camera\n" p))

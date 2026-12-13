@@ -170,6 +170,7 @@ function Build-MoiScheme {
             Invoke-MoiTool $scheme @compile "$assets/app.boot" "$boot/petite.boot" "$assets/petite.boot" @mode
         }
         [IO.File]::Copy("$stage/modules.txt", "$work/modules.txt", $true)
+        if ($buildTarget -ne 'host') { Write-MoiPlugins $work $libraryDir $buildTarget }
         $licenses = foreach ($file in "$chez/NOTICE","$chez/LICENSE","$sdl/android/LICENSE.txt",
                                      "$chez/lz4/lib/LICENSE","$chez/zlib/LICENSE","$root/UNICODE-LICENSE.txt") {
             [IO.File]::ReadAllText($file)
@@ -308,12 +309,13 @@ function Build-MoiWindows {
     $playback = if ((Get-Content "$work/modules.txt") -contains 'playback') { 'ON' } else { 'OFF' }
     $network = if ((Get-Content "$work/modules.txt") -contains 'network') { 'ON' } else { 'OFF' }
     $database = if ((Get-Content "$work/modules.txt") -contains 'database') { 'ON' } else { 'OFF' }
+    $pluginDir = if (Test-Path -LiteralPath "$work/plugins/packages.txt") { "$work/plugins".Replace('\','/') } else { '' }
     $metrics = if ($development) { 'ON' } else { 'OFF' }
     $production = if ($Release) { 'ON' } else { 'OFF' }
     Write-MoiWindowsResources $config "$work/resources"
     Invoke-MoiTool "$cmake/cmake.exe" -S "$root/native" -B $native -G Ninja '-DCMAKE_BUILD_TYPE=Release' `
         "-DCHEZ_ROOT=$($chez.Replace('\','/'))" "-DSDL3_DIR=$($sdl.Replace('\','/'))/cmake" "-DMOI_RENDERER=$Renderer" `
-        "-DMOI_DEVELOPMENT=$metrics" "-DMOI_PRODUCTION=$production" "-DMOI_RENDER_BENCHMARK=$benchmark" "-DMOI_DATABASE=$database" "-DMOI_PLAYBACK=$playback" "-DMOI_CINEMA=$cinema" "-DMOI_NETWORK=$network" "-DMOI_IMAGES=$images" "-DMOI_SERVICE_PROBE=$serviceProbe"
+        "-DMOI_PLUGIN_DIR=$pluginDir" "-DMOI_DEVELOPMENT=$metrics" "-DMOI_PRODUCTION=$production" "-DMOI_RENDER_BENCHMARK=$benchmark" "-DMOI_DATABASE=$database" "-DMOI_PLAYBACK=$playback" "-DMOI_CINEMA=$cinema" "-DMOI_NETWORK=$network" "-DMOI_IMAGES=$images" "-DMOI_SERVICE_PROBE=$serviceProbe"
     Invoke-MoiTool "$cmake/cmake.exe" --build $native
     $files = 'app.boot','petite.boot','NOTICES.txt'
     foreach ($file in $files) { [IO.File]::Copy("$assets/$file", "$native/$file", $true) }
@@ -358,15 +360,24 @@ function Build-MoiAndroid {
         Write-MoiAndroidResources $config "$work/resources"
         $options += '-PmoiProject=true'
     }
-    if ((Get-Content "$work/modules.txt") -contains 'network') {
+    $permissions = @()
+    if ([IO.File]::Exists("$work/plugins/permissions.txt")) {
+        $permissions = @(Get-Content -LiteralPath "$work/plugins/permissions.txt")
+        $options += '-PmoiPlugins=true'
+    }
+    $network = (Get-Content "$work/modules.txt") -contains 'network'
+    if ($network -or $permissions.Count) {
+        $options += '-PmoiPermissions=true'
         $manifest = if ($project -and $config.linkScheme) { "$work/resources/AndroidManifest.xml" }
                     else { "$root/android/app/src/main/AndroidManifest.xml" }
-        $entry = @'
-    <uses-permission android:name="android.permission.INTERNET" />
-    <application android:networkSecurityConfig="@xml/moi_network"
-'@
-        [IO.File]::WriteAllText("$work/network-manifest.xml",
-            [IO.File]::ReadAllText($manifest).Replace('    <application ', "$entry "))
+        if ($network) { $permissions += 'android.permission.INTERNET' }
+        $lines = foreach ($permission in $permissions | Sort-Object -Unique) {
+            '    <uses-permission android:name="' + $permission + '" />'
+        }
+        $entry = if ($network) { '    <application android:networkSecurityConfig="@xml/moi_network" ' }
+                 else { '    <application ' }
+        $manifestText = [IO.File]::ReadAllText($manifest).Replace('    <application ', (($lines -join [char]10) + [char]10 + $entry))
+        [IO.File]::WriteAllText("$work/network-manifest.xml",$manifestText)
     }
     $bundle = $Format -eq 'aab'
     $outputs = "$root/android/app/build/outputs"
@@ -494,6 +505,7 @@ if ($buildTarget -eq 'windows' -and !$IsWindows) { throw 'Windows desktop builds
 $machine = @{host=$hostMachine; windows='ta6nt'; 'arm64-v8a'='tarm64le'; x86_64='ta6le'}[$buildTarget]
 $boot = if ($buildTarget -in 'windows','host') { "$chez/$hostMachine/boot/$hostMachine" } else { "$chez/boot/$machine" }
 $patch = if ($machine -eq $hostMachine) { 'host' } else { "$chez/xc-$machine/s/xpatch" }
+$env:MOI_NATIVE_NAMES = $null
 $env:MOI_LIBRARY_ROOT = $null
 $libraryDir = $null
 try {
@@ -501,10 +513,14 @@ try {
         $libraryDir = Join-Path $root "build/packages/$([guid]::NewGuid().ToString('N'))"
         Expand-MoiLibraries $project $config.dependencies $libraryDir
         $env:MOI_LIBRARY_ROOT = $libraryDir
+        if ([IO.Directory]::Exists("$libraryDir/.native")) {
+            $env:MOI_NATIVE_NAMES = (Get-ChildItem -LiteralPath "$libraryDir/.native" -Directory | Sort-Object Name).Name -join ' '
+        }
     }
     if ($Action -eq 'deps') {
         if (!$project) { throw 'Pass a project directory to deps.' }
         if (!$libraryDir) { 'No dependencies' }
+        else { Test-MoiPluginSet $libraryDir $config.dependencies.psbase.Keys (Get-MoiPluginTarget $buildTarget) }
         return
     }
     Initialize-MoiChez

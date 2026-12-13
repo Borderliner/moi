@@ -1,4 +1,4 @@
-# Source packages contain only namespaced Scheme libraries and a notice.
+. "$PSScriptRoot/native-packages.ps1"
 # The project pins every dependency, including those required by another one.
 function Test-MoiLibraryName($name) {
     if ($name -isnot [string] -or $name -cnotmatch '^[a-z][a-z0-9-]{0,62}\z' -or
@@ -9,7 +9,7 @@ function Test-MoiLibraryName($name) {
 function Read-MoiLibraryManifest([string]$json) {
     $spec = $json | ConvertFrom-Json -AsHashtable -NoEnumerate
     if ($spec -isnot [Collections.IDictionary] -or
-        ($spec.Keys | Where-Object { $_ -cnotin 'name','version','requires' })) { throw 'Invalid moi-package.json' }
+        ($spec.Keys | Where-Object { $_ -cnotin 'name','version','requires','native' })) { throw 'Invalid moi-package.json' }
     Test-MoiLibraryName $spec.name
     Test-MoiVersion $spec.version
     if ($spec.Contains('requires')) {
@@ -19,6 +19,7 @@ function Read-MoiLibraryManifest([string]$json) {
             Test-MoiVersion $spec.requires[$dep]
         }
     }
+    if ($spec.Contains('native')) { Test-MoiNativeSpec $spec }
     return $spec
 }
 
@@ -43,6 +44,16 @@ function New-MoiLibrary($directory) {
         $file = [IO.Path]::GetRelativePath($directory,$entry.FullName).Replace('\','/')
         Test-MoiLibraryFile $spec.name $file
         $files += $file
+    }
+    if ($spec.native) {
+        if ($files -cnotcontains 'LICENSE') { throw 'Native packages need a LICENSE' }
+        $folder = Get-Item -LiteralPath "$directory/native" -Force
+        if ($folder.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Linked native directory' }
+        foreach ($entry in Get-ChildItem -LiteralPath $folder.FullName -Recurse -File -Force | Sort-Object FullName) {
+            $file = [IO.Path]::GetRelativePath($directory,$entry.FullName).Replace('\','/')
+            Test-MoiNativePath $file
+            $files += $file
+        }
     }
     $dest = "$root/build/libraries"
     $null = [IO.Directory]::CreateDirectory($dest)
@@ -135,7 +146,11 @@ function Expand-MoiLibraries($project, $pins, $directory) {
             foreach ($entry in $zip.Entries) {
                 $total += $entry.Length
                 if ($total -gt 8MB) { throw 'Package too large' }
-                if ($entry.FullName -cin 'moi-package.json','LICENSE') {
+                if ($entry.FullName.StartsWith('native/')) {
+                    Test-MoiNativePath $entry.FullName
+                    $dest = "$directory/.native/$name/$($entry.FullName.Substring(7))"
+                    $null = [IO.Directory]::CreateDirectory((Split-Path $dest))
+                } elseif ($entry.FullName -cin 'moi-package.json','LICENSE') {
                     $dest = "$directory/$name.$($entry.FullName)"
                 } else {
                     Test-MoiLibraryFile $name $entry.FullName
@@ -152,11 +167,19 @@ function Expand-MoiLibraries($project, $pins, $directory) {
         } finally { $zip.Dispose() }
         $spec = Read-MoiLibraryManifest ([IO.File]::ReadAllText("$directory/$name.moi-package.json"))
         if ($spec.name -cne $name -or $spec.version -cne $pin.version) { throw "Wrong package version or identity for $name" }
+        $nativeDir = "$directory/.native/$name"
+        if ($spec.native) {
+            if (![IO.File]::Exists("$directory/$name.LICENSE") -or ![IO.Directory]::Exists($nativeDir)) {
+                throw "Missing native sources or license for $name"
+            }
+            if ($spec.native.permissions) { "$name requests $($spec.native.permissions -join ', ')" }
+        } elseif ([IO.Directory]::Exists($nativeDir)) { throw "Undeclared native sources for $name" }
         foreach ($dep in $spec.requires.psbase.Keys) {
             if (!$pins.Contains($dep) -or $pins[$dep].version -cne $spec.requires[$dep]) { throw "$name requires $dep $($spec.requires[$dep])" }
         }
         "Verified $name $($spec.version)"
     }
+    Test-MoiPluginSet $directory $pins.psbase.Keys $null
 }
 
 # A project file doubles as the lock. Read the original JSON separately from

@@ -1,6 +1,6 @@
 # Reusable Scheme packages
 
-Use packages to share pure Chez Scheme libraries between projects. A package is a ZIP of source libraries, a manifest and an optional `LICENSE`. The consuming project records the exact versions and hashes. You can keep archives alongside your project or host them at HTTPS URLs.
+Use packages to share Chez Scheme libraries, UI components and optional native plugins between projects. A package is a ZIP of source libraries, a manifest and an optional `LICENSE`. The consuming project records the exact versions and hashes. You can keep archives alongside your project or host them at HTTPS URLs.
 
 ## Create a library
 
@@ -46,5 +46,28 @@ Only use trusted packages. The hash verifies the archive against the pin you sup
 
 - Use lowercase ASCII names starting with a letter, followed by letters, digits or hyphens. The package owns its namespace. For example, `(amounts tax)` lives at `src/amounts/tax.sls`. Use only `.sls` files under `src/`. The framework and standard Scheme namespaces are reserved.
 - A library can declare `"requires": {"amounts": "1.0.0"}`. Pin every required package explicitly in the app. A single exact version of each must satisfy all requirements.
-- Include at most 512 entries and 8 MiB uncompressed per archive. Application builds copy each package’s `LICENSE` into `NOTICES.txt`. Packages carry no native build instructions or assets.
+- Include at most 512 entries and 8 MiB uncompressed per archive. Application builds copy each package’s `LICENSE` into `NOTICES.txt`. Packages cannot provide build scripts. Native plugins may contain the declarative inputs described below.
 - `check`, `test`, `build`, `run`, `dev` and project releases use the same pins. Restart live development after changing dependencies. The [integration test](../tests/libraries.ps1) shows a project with two packages.
+
+## Native plugins
+
+A package can expose a Scheme interface backed by C. Keep bindings under `src/` and add `LICENSE`, `native/plugin.c` and a `native` object to `moi-package.json`. A minimal manifest looks like this.
+
+```json
+{
+  "name": "sample",
+  "version": "1.0.0",
+  "native": {
+    "abi": 1,
+    "sdk": { "min": "0.23.0", "before": "1.0.0" },
+    "targets": { "windows-x64": {}, "android-arm64-v8a": {}, "android-x86_64": {} },
+    "permissions": []
+  }
+}
+```
+
+The SDK range has an inclusive lower bound and an exclusive upper bound. Only list supported targets. Android permission names such as `android.permission.VIBRATE` are printed during verification and included when building the plugin. Runtime permission prompts remain the app's responsibility. The installer accepts no shell, Gradle or CMake instructions from a package. Only install trusted plugins. Native code runs with the application's privileges.
+
+Put shared C11 source and header files directly in `native/`, with optional platform files in `native/windows/` and `native/android/`. Use distinct lowercase file names. Include `moi_plugin.h` and define a `const MoiPluginV1 moi_sample_plugin` descriptor. Replace hyphens in the package name with underscores. In `init`, use `moi_plugin_bind` to register package-prefixed foreign procedures. The [header](../native/moi_plugin.h) defines optional foreground, SDL event, redraw, draw, reset and shutdown hooks. The [integration test](../tests/native-services.ps1) creates a plugin from scratch.
+
+An import of a library in the package's namespace activates its native code. An unused pin does not activate the plugin. Restart `moi dev` after changing the native dependency set. Run `moi deps MyApp --target windows` or select an Android ABI to check target support.

@@ -53,6 +53,15 @@ function Build-MoiUpdate($file) {
     $null = [IO.Directory]::CreateDirectory($temp)
     try {
         Invoke-MoiTool $scheme --script tools/live/compile.ss $patch "$session/core" $source $temp "$temp/project.so" | Out-Host
+        $imports = @(Get-Content -LiteralPath "$temp/plugins.txt")
+        if ($file -eq 'initial.so') {
+            [IO.File]::AppendAllLines("$stage/modules.txt",[string[]]$imports)
+        } else {
+            $active = @(Get-Content "$work/modules.txt" | Where-Object { $_ -like 'plugin:*' })
+            if (($active -join ',') -cne ($imports -join ',')) {
+                throw 'Rerun moi dev after changing native package imports.'
+            }
+        }
         # Permissions depend on Android imports. Optional media backends depend on
         # application imports on both platforms, even with a shared host.
         foreach ($module in 'camera','network','playback','cinema') {
