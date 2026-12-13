@@ -220,34 +220,49 @@ static SDL_Surface *rgba_image(const char *name) {
     return out;
 }
 
+static SDL_Texture *masked_texture(const char *key, SDL_Surface *dest, const char *mask, int luma) {
+    SDL_Texture *texture = NULL;
+    SDL_Surface *matte = dest ? rgba_image(mask) : NULL;
+    if (matte && (dest->w != matte->w || dest->h != matte->h)) {
+        SDL_SetError("Image and mask must have identical dimensions");
+    } else if (matte) {
+        for (int y = 0; y < dest->h; ++y) {
+            Uint8 *d = (Uint8 *)dest->pixels + y*dest->pitch;
+            const Uint8 *m = (Uint8 *)matte->pixels + y*matte->pitch;
+            for (int x = 0; x < dest->w; ++x, d += 4, m += 4) {
+                int a = m[3];
+                if (luma) a = (a*(2126*m[0] + 7152*m[1] + 722*m[2]) + 1275000)/2550000;
+                d[3] = (Uint8)((d[3]*a + 127)/255);
+            }
+        }
+        texture = moi_texture_put(key, dest);
+        dest = NULL;
+    }
+    SDL_DestroySurface(matte);
+    SDL_DestroySurface(dest);
+    return texture;
+}
+
 static int moi_masked(const MoiPaint *p, const char *name, const char *mask, const double *box, int luma) {
     char *key = NULL;
     if (SDL_asprintf(&key, ":mask%d:%s:%s", luma, name, mask) < 0) return 0;
     SDL_Texture *texture = moi_texture_find(key);
-    if (!texture) {
-        SDL_Surface *dest = rgba_image(name);
-        SDL_Surface *matte = dest ? rgba_image(mask) : NULL;
-        if (matte && (dest->w != matte->w || dest->h != matte->h)) {
-            SDL_SetError("Image and mask must have identical dimensions");
-        } else if (matte) {
-            for (int y = 0; y < dest->h; ++y) {
-                Uint8 *d = (Uint8 *)dest->pixels + y*dest->pitch;
-                const Uint8 *m = (Uint8 *)matte->pixels + y*matte->pitch;
-                for (int x = 0; x < dest->w; ++x, d += 4, m += 4) {
-                    int a = m[3];
-                    if (luma) a = (a*(2126*m[0] + 7152*m[1] + 722*m[2]) + 1275000)/2550000;
-                    d[3] = (Uint8)((d[3]*a + 127)/255);
-                }
-            }
-            texture = moi_texture_put(key, dest);
-            dest = NULL;
-        }
-        SDL_DestroySurface(matte);
-        SDL_DestroySurface(dest);
-    }
+    if (!texture) texture = masked_texture(key, rgba_image(name), mask, luma);
     SDL_free(key);
     return texture && moi_blit(p, texture, (float)box[0], (float)box[1],
                               (float)box[2], (float)box[3], 0xffffff);
+}
+
+// Copy pixels only on a cache miss. The Scheme bitmap can then move or be
+// collected independently of the texture, and can restore it after device loss.
+static int moi_bitmap(const char *key, void *pixels, int width, int height, const char *mask, int luma) {
+    if (moi_texture_find(key)) return 1;
+    SDL_Surface *src = SDL_CreateSurfaceFrom(width, height, SDL_PIXELFORMAT_RGBA32, pixels, width * 4);
+    if (!src) return 0;
+    if (!*mask) return moi_texture_put(key, src) != NULL;
+    SDL_Surface *dest = SDL_DuplicateSurface(src);
+    SDL_DestroySurface(src);
+    return dest && masked_texture(key, dest, mask, luma) != NULL;
 }
 
 static int moi_svg(const MoiPaint *p, const char *name, const double *box) {
@@ -474,7 +489,7 @@ void moi_media_register(void) {
     BIND(moi_texture_uploads);
     BIND(moi_backdrop_begin); BIND(moi_backdrop_end); BIND(moi_panel);
     BIND(moi_asset); BIND(moi_image_size); BIND(moi_image);
-    BIND(moi_shader_image); BIND(moi_region); BIND(moi_masked);
+    BIND(moi_shader_image); BIND(moi_region); BIND(moi_masked); BIND(moi_bitmap);
     BIND(moi_image_effect); BIND(moi_svg); BIND(moi_gif);
 #undef BIND
 }

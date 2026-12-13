@@ -82,6 +82,8 @@ Each scope uses its existing procedure and restores the previous state when the 
 
 Put files for distribution in the project's `assets/` directory. A build copies them into `content/` beside the Windows executable or `assets/content/` inside the APK, preserving subdirectories. Keep private data outside this directory. Links are rejected. Use ordinary filenames without a leading dot. The builder checks packaged Android files against their inputs. Rebuilding replaces the target's generated content directory. Standalone scripts do not collect nearby files.
 
+For pixels decoded at runtime, `(c:make-bitmap width height rgba)` copies a tightly packed bytevector of red, green, blue and alpha bytes into an immutable bitmap. Pass it to `image`, `image-size`, `image-region`, `fitted-image` or `masked-image` in place of the PNG name. Mask assets must match the bitmap dimensions. Keep the bitmap in the model while it is needed so the renderer can restore it after texture eviction.
+
 Use `(c:image "art/robot.png" box)` to draw a PNG into a layout rectangle. `(c:image-size "art/robot.png")` returns a rectangle rooted at zero with the original pixel dimensions. Textures load on demand. The renderer keeps up to 128 recently used textures totaling at most 2,097,152 pixels (about 8 MiB at four bytes per pixel, excluding decoding, driver and upload overhead). A larger single image raises a Scheme error. Use `(c:asset-bytes "data/info.json")` for raw files up to 32 MiB. Names use forward slashes relative to the project assets directory. Absolute paths, empty segments and dot-prefixed segments are invalid.
 
 ### Cropping, masks and compositing

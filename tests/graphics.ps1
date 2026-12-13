@@ -50,6 +50,7 @@ function Test-GraphicsFrame($path) {
                 throw "Unexpected color at $x,$y in $path ($c)"
             }
         }
+        Assert-Color 282 614 72 216 130
         if ($log -match 'moi: renderer gpu') {
             Assert-Color 35 250 51 51 51
             $left = $bmp.GetPixel([int](58*$s), [int](250*$s)).R

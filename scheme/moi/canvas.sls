@@ -3,7 +3,7 @@
           with translate rotate scale opacity clip composite
           backdrop backdrop-blur glass shadow
           rectangle rounded-rect linear-gradient radial-gradient sweep-gradient fill-path
-          asset-bytes image image-size image-region fitted-image masked-image shader-image image-effect svg animation-info animated-image camera-preview
+          asset-bytes make-bitmap bitmap? image image-size image-region fitted-image masked-image shader-image image-effect svg animation-info animated-image camera-preview
           label measure-text)
   (import (chezscheme) (prefix (moi layout) l:))
 
@@ -180,10 +180,28 @@
       (check who (get-size data))
       (l:bounds 0 0 (bytevector-ieee-double-native-ref data 0)
                     (bytevector-ieee-double-native-ref data 8))))
+  (define-record-type (bitmap new-bitmap bitmap?)
+    (fields key width height pixels))
+  (define (make-bitmap width height rgba)
+    (unless (and (fixnum? width) (positive? width) (fixnum? height) (positive? height)
+                 (<= (* width height) 2097152) (bytevector? rgba)
+                 (= (* 4 width height) (bytevector-length rgba)))
+      (error 'make-bitmap "expected up to two megapixels of packed RGBA8"))
+    (new-bitmap (string-append ":bitmap:" (gensym->unique-string (gensym)))
+                width height (bytevector-copy rgba)))
+  (define upload (foreign-procedure "moi_bitmap" (string u8* int int string int) int))
+  (define (image-key path mask luma)
+    (if (bitmap? path)
+        (let ([key (if mask (format "~a:~a:~a" (bitmap-key path) luma mask) (bitmap-key path))])
+          (check 'image (upload key (bitmap-pixels path) (bitmap-width path) (bitmap-height path)
+                                (or mask "") luma))
+          key)
+        (asset-name path)))
   (define (image-size path)
-    (measure 'image-size (lambda (out) (png-size (asset-name path) out))))
+    (if (bitmap? path) (l:bounds 0 0 (bitmap-width path) (bitmap-height path))
+        (measure 'image-size (lambda (out) (png-size (asset-name path) out)))))
   (define (image path box)
-    (check 'image (draw-image (pack-state) (asset-name path)
+    (check 'image (draw-image (pack-state) (image-key path #f 0)
                               (pack (list (l:x box) (l:y box) (l:width box) (l:height box))))))
   (define start-layer (foreign-procedure "moi_backdrop_begin" (int) int))
   (define end-layer (foreign-procedure "moi_backdrop_end" () int))
@@ -250,7 +268,7 @@
       [(path source box) (image-region path source box #xffffff)]
       [(path source box tint)
        (check 'image-region
-         (draw-region (pack-state) (asset-name path) (pack-box source) (pack-box box) (rgb tint)))]))
+         (draw-region (pack-state) (image-key path #f 0) (pack-box source) (pack-box box) (rgb tint)))]))
   (define (fitted-image path box fit)
     (unless (memq fit '(cover contain)) (error 'fitted-image "expected cover or contain" fit))
     (let* ([orig (image-size path)] [w (l:width orig)] [h (l:height orig)]
@@ -265,10 +283,12 @@
     (case-lambda
       [(path mask box) (masked-image path mask box 'alpha)]
       [(path mask box channel)
-       (check 'masked-image
-         (draw-masked (pack-state) (asset-name path) (asset-name mask) (pack-box box)
-           (case channel [(alpha) 0] [(luminance) 1]
-             [else (error 'masked-image "expected alpha or luminance" channel)])))]))
+       (let ([mode (case channel [(alpha) 0] [(luminance) 1]
+                     [else (error 'masked-image "expected alpha or luminance" channel)])])
+         (check 'masked-image
+           (if (bitmap? path)
+               (draw-image (pack-state) (image-key path (asset-name mask) mode) (pack-box box))
+               (draw-masked (pack-state) (asset-name path) (asset-name mask) (pack-box box) mode))))]))
   (define (svg path box)
     (check 'svg (render-svg (pack-state) (asset-name path) (pack-box box))))
   (define (animation-info path)
