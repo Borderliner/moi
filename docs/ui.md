@@ -68,4 +68,8 @@ For custom button painters, show the keyboard focus cue when both `(ui:focus-vis
 
 `(ui:run-sized initial update view)` calls `(view model safe-area)` again when the available bounds change, including software keyboard changes. It also accepts the optional error handler supported by `ui:run`.
 
+Use `(ui:run-viewport initial update view)` for artwork that extends under the system bars. It calls `(view model viewport safe-area)` and lays out the root across the entire viewport. Both rectangles use logical coordinates. Draw backgrounds and overlays to the edges and keep interactive content clear of cutouts, gesture regions and the keyboard. Painters entirely outside the viewport are skipped.
+
+`(ui:system-bars! dark-status? dark-navigation?)` requests dark icons for each true argument. It opts into transparent system bars on Android 11 and later, uses contrasting solid bars on older Android versions and has no effect on Windows. The host ignores repeated requests for the same appearance.
+
 Wrap a field in `(ui:on-submit '(save) field)` to submit with Enter. `(ui:autofocus control)` focuses the first newly mounted, enabled control requesting focus. Reconciliation of a surviving control leaves its focus alone. On the root, `(ui:on-back '(close) root)` handles Escape and Android Back while the editor is open. Remove that modifier to restore normal platform behavior. A root `(ui:on-wheel handler root)` receives a vertical scroll delta, positive for up, and returns a message or #f.

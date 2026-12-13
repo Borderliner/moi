@@ -25,6 +25,7 @@
   (case (car event)
     [(start)
      (check-label-cache)
+     (assert (guard (e [else #t]) (ui:system-bars! 'invalid #f) #f))
      (assert (guard (e [else #t]) (storage:preferences-directory "../bad") #f))
      (assert (file-directory? (storage:preferences-directory "test-ui")))
      (moi:with-effects stage (moi:after 'go .25))]
@@ -37,10 +38,13 @@
         'back])]
     [else stage]))
 
-(define (view stage)
+(define (view stage viewport safe)
   (define (draw tree node)
     (let* ([b (ui:node-bounds node)] [x (ui:animated node 'distance)]
            [parent (ui:node-bounds (car (ui:nodes tree)))])
+      (assert (= 0 (l:x parent) (l:y parent)))
+      (assert (= (l:width parent) (l:width viewport)))
+      (assert (= (l:height parent) (l:height viewport)))
       (assert (< (abs (- (l:x b) (l:x parent) x)) .001))
       (c:rounded-rect b 10 #x9bf1c9)
       (case stage
@@ -57,10 +61,15 @@
            (moi:log-line (format "PASS motion host, ~a intermediate frames, reduced return" middle)))])))
   (define goal (if (eq? stage 'forward) 100 0))
   (define curve (m:tween .75))
+  (assert (<= 0 (l:width safe) (l:width viewport)))
+  (assert (<= 0 (l:height safe) (l:height viewport)))
+  (ui:system-bars! (eq? stage 'forward) #t)
   (set! builds (+ 1 builds))
   (ui:stack 'root 'start 'center
+    (ui:offset 0 (l:height viewport)
+      (ui:canvas 'outside (lambda (tree node) (error 'viewport "painted offscreen"))))
     (ui:transition curve
       (ui:offset goal 0
         (ui:animate 'distance goal curve (ui:size 40 40 (ui:canvas 'sample draw)))))))
 
-(ui:run 'ready update view)
+(ui:run-viewport 'ready update view)

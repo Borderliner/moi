@@ -4,6 +4,8 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Rect;
 import android.view.WindowInsets;
+import android.view.Window;
+import android.view.WindowInsetsController;
 import android.view.View;
 import android.graphics.Typeface;
 import android.text.Layout;
@@ -18,6 +20,39 @@ import org.libsdl.app.SDLActivity;
 public final class MoiActivity extends SDLActivity {
     private volatile boolean initialWindowedStyle;
     private MoiAccessibility accessibility;
+
+    // Called on the SDL thread only for apps opting into system bar styling.
+    public void systemBars(int darkIcons) {
+        runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            Window window = getWindow();
+            boolean status = (darkIcons & 1) != 0;
+            boolean navigation = (darkIcons & 2) != 0;
+            if (Build.VERSION.SDK_INT >= 30) {
+                window.setDecorFitsSystemWindows(false);
+                window.setStatusBarColor(0);
+                window.setNavigationBarColor(0);
+                window.setNavigationBarContrastEnforced(false);
+                WindowInsetsController controller = window.getInsetsController();
+                if (controller != null) {
+                    int top = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS;
+                    int bottom = WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                    controller.setSystemBarsAppearance(
+                            (status ? top : 0) | (navigation ? bottom : 0), top | bottom);
+                }
+            } else {
+                // SDL's surface supplies system insets starting at API 30.
+                // Keep controls clear of the bars on older devices.
+                View decor = window.getDecorView();
+                int top = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                int bottom = View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                window.setStatusBarColor(status ? 0xffffffff : 0xff000000);
+                window.setNavigationBarColor(navigation ? 0xffffffff : 0xff000000);
+                decor.setSystemUiVisibility((decor.getSystemUiVisibility() & ~(top | bottom))
+                        | (status ? top : 0) | (navigation ? bottom : 0));
+            }
+        });
+    }
 
     static native boolean controlAction(int id, boolean activate);
 

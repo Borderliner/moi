@@ -16,6 +16,7 @@ static char *text;
 static float px, py;
 static Uint32 action_event;
 static int visible_bottom;
+static int bars;
 int moi_ui_visible_bottom(void) { return visible_bottom; }
 
 #ifdef __ANDROID__
@@ -32,6 +33,27 @@ JNIEXPORT void JNICALL Java_org_moi_scheme_MoiActivity_visibleBottom(
     SDL_PushEvent(&e);
 }
 #endif
+static void moi_ui_bars(int appearance) {
+    if (appearance == bars) return;
+#ifdef __ANDROID__
+    JNIEnv *env = (JNIEnv *)SDL_GetAndroidJNIEnv();
+    if (!env) return;
+    jobject activity = SDL_GetAndroidActivity();
+    if (!activity) return;
+    jclass cls = (*env)->GetObjectClass(env, activity);
+    jmethodID apply = cls ? (*env)->GetMethodID(env, cls, "systemBars", "(I)V") : NULL;
+    if (apply) (*env)->CallVoidMethod(env, activity, apply, (jint)appearance);
+    if (cls) (*env)->DeleteLocalRef(env, cls);
+    (*env)->DeleteLocalRef(env, activity);
+    if ((*env)->ExceptionCheck(env)) {
+        (*env)->ExceptionClear(env);
+        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "moi: system bar appearance unavailable");
+        return;
+    }
+#endif
+    bars = appearance;
+}
+
 static int target;
 static MoiItem *items;
 static int count, capacity;
@@ -97,6 +119,7 @@ void moi_ui_init(SDL_Window *win, SDL_Renderer *ren) {
     renderer = ren;
     enabled = false;
     handle_back = false;
+    bars = -1;
     visible_bottom = 0;
     capture = NONE;
 }
@@ -245,6 +268,7 @@ int moi_ui_event(SDL_Event *event) {
 void moi_ui_register(void) {
 #define BIND(name) Sforeign_symbol(#name, (void *)name)
     BIND(moi_ui_back);
+    BIND(moi_ui_bars);
     BIND(moi_ui_reduced); BIND(moi_ui_interval);
     BIND(moi_ui_target); BIND(moi_ui_item); BIND(moi_ui_publish);
     BIND(moi_ui_enable); BIND(moi_ui_kind); BIND(moi_ui_text);

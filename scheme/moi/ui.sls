@@ -1,5 +1,5 @@
 (library (moi ui)
-  (export run run-sized autofocus on-submit on-back on-wheel
+  (export run run-sized run-viewport system-bars! autofocus on-submit on-back on-wheel
           row column stack inset size label button checkbox field canvas spacer
           disabled inert selected paint gestures focus-visible? default-paint
           transition offset animate animated advance! animating? reduced-motion? set-reduced-motion!
@@ -13,6 +13,11 @@
           (prefix (moi layout) l:) (prefix (moi canvas) c:) (prefix (moi theme) t:))
 
   (define frame-interval (foreign-procedure "moi_ui_interval" () double))
+  (define bars (foreign-procedure "moi_ui_bars" (int) void))
+  (define (system-bars! dark-status? dark-navigation?)
+    (unless (and (boolean? dark-status?) (boolean? dark-navigation?))
+      (error 'system-bars! "expected two boolean icon settings"))
+    (bars (+ (if dark-status? 1 0) (if dark-navigation? 2 0))))
   (define system-reduced (foreign-procedure "moi_ui_reduced" () int))
   (define reduce-motion? (make-parameter #f
     (lambda (flag)
@@ -150,19 +155,21 @@
            [(checkbox) (paint-check n b)]
            [(field) (paint-field tree n)])])))
 
-  (define (draw tree)
+  (define (draw tree screen)
     (clear (t:color (node-theme (car (nodes tree))) 'background))
     (for-each
       (lambda (n)
         (let ([box (node-bounds n)])
           (when (and (positive? (l:width box)) (positive? (l:height box))
+                     (< (l:x box) (l:width screen)) (< (l:y box) (l:height screen))
+                     (> (+ (l:x box) (l:width box)) 0) (> (+ (l:y box) (l:height box)) 0)
                      (or (node-painter n) (memq (node-role n) '(label button field checkbox surface))))
             (c:clip box (lambda ()
               (c:opacity (if (or (node-enabled? n) (eq? (node-role n) 'surface)) 1 .5)
                 (lambda () ((or (node-painter n) default-paint) tree n))))))))
       (nodes tree)))
 
-  (define (start initial update view on-error sized?)
+  (define (start initial update view on-error mode)
     (define tree (make-tree))
     (define current #f)
     (define description #f)
@@ -175,25 +182,30 @@
       ;; inherit the time spent idle before its initiating event.
       (when last-frame (advance! tree (- now last-frame)))
       (set! last-frame now)
-      (let* ([next (c:safe-area)]
-             [dimensions (list (l:x next) (l:y next) (l:width next) (l:height next))]
+      (let* ([safe (c:safe-area)] [screen (c:viewport)]
+             [dimensions (list (l:x safe) (l:y safe) (l:width safe) (l:height safe)
+                               (l:width screen) (l:height screen))]
              [resized? (not (equal? area dimensions))]
              [changed? (or (not description) (not (eq? model current)))])
-        (when (or changed? (and sized? resized?))
-          (set! description (if sized? (view model next) (view model)))
+        (when (or changed? (and mode resized?))
+          (set! description
+            (case mode
+              [(viewport) (view model screen safe)]
+              [(safe) (view model safe)]
+              [else (view model)]))
           (set! current model))
         (when (or changed? resized?)
-          (reconcile! tree description next)
+          (reconcile! tree description (if (eq? mode 'viewport) screen safe))
           (handle-back! (if (back-message tree) 1 0))
-          (set! area dimensions)))
-      (let ([next (cons (c:display-scale) (snapshot tree))])
-        (unless (equal? previous next)
-          (for-each (lambda (entry) (apply item! entry)) (cdr next))
-          (publish!)
-          (set! previous next)))
-      (sync-keyboard tree)
-      (draw tree)
-      (and (animating? tree) (frame-interval)))
+          (set! area dimensions))
+        (let ([next (cons (c:display-scale) (snapshot tree))])
+          (unless (equal? previous next)
+            (for-each (lambda (entry) (apply item! entry)) (cdr next))
+            (publish!)
+            (set! previous next)))
+        (sync-keyboard tree)
+        (draw tree screen)
+        (and (animating? tree) (frame-interval))))
     (define (interaction)
       (list (focused tree) (focus-visible? tree) (hovered tree) (pressed tree)
             (cursor tree) (composition tree)))
@@ -217,5 +229,9 @@
       [(initial update view on-error) (start initial update view on-error #f)]))
   (define run-sized
     (case-lambda
-      [(initial update view) (start initial update view #f #t)]
-      [(initial update view on-error) (start initial update view on-error #t)])))
+      [(initial update view) (start initial update view #f 'safe)]
+      [(initial update view on-error) (start initial update view on-error 'safe)]))
+  (define run-viewport
+    (case-lambda
+      [(initial update view) (start initial update view #f 'viewport)]
+      [(initial update view on-error) (start initial update view on-error 'viewport)])))
