@@ -18,6 +18,18 @@ Use `(c:image-effect "art/robot.png" box 'grayscale)` or `'invert` in place of `
 
 The native build compiles GLSL to SPIR-V with the Android NDK and HLSL to DXIL with the Windows SDK. If a shader compiler or a matching GPU backend is unavailable, the CPU path stays usable. Run the renderer checks once with the default GPU driver and once with `SDL_GPU_DRIVER=vulkan` on a Windows machine with Vulkan support.
 
+### Project shaders
+
+Place fragment programs directly in the project's `shaders/` folder. Use a matching basename for `swap.frag` (GLSL for Vulkan) and `swap.hlsl` (HLSL for Direct3D 12). See the [GLSL](../tests/shaders/swap.frag) and [HLSL](../tests/shaders/swap.hlsl) fixtures. The build invokes the NDK's `glslc` and, for HLSL on Windows, the Windows SDK's `dxc`. Rebuild after changing shader code.
+
+```scheme
+(c:shader-image "tiles.png" box "swap" '(1 1 .5 1))
+```
+
+The PNG supplies the first sampler. The fragment program receives vertex color and texture coordinates followed by a single four-float uniform block. Multiply by vertex color to respect tint and opacity. Entry point `main` uses texture and sampler slot 0 in space 2, and uniform slot 0 in space 3. Supply the program name without a file extension. Bytecode is limited to 1 MiB per program per backend.
+
+The call returns `'gpu` when the program ran and `'fallback` when it drew the original image because the backend or variant was unavailable. The renderer caches up to 16 programs. Changing uniforms on a program can flush pending work, so group draws with the same settings. Only bundle shader code you control.
+
 ## Drawing
 
 ```scheme

@@ -1,4 +1,5 @@
 #include "media.h"
+#include "effects.h"
 #include "geometry.h"
 #include "text.h"
 #ifdef MOI_IMAGES
@@ -43,6 +44,7 @@ static void release(Entry *entry) {
 }
 
 void moi_media_clear(void) {
+    moi_effects_clear();
 #ifdef MOI_IMAGES
     moi_formats_clear();
 #endif
@@ -121,7 +123,7 @@ SDL_Texture *moi_white_texture(void) {
     return moi_texture_put(":white", surface);
 }
 
-static char *asset_path(const char *name) {
+char *moi_asset_path(const char *name) {
     char *path = NULL;
 #ifdef _WIN32
     const char *root = SDL_GetBasePath();
@@ -134,7 +136,7 @@ static char *asset_path(const char *name) {
 }
 
 static int moi_asset(const char *name, void *data, int capacity) {
-    char *path = asset_path(name);
+    char *path = moi_asset_path(name);
     if (!path) return -1;
     SDL_IOStream *file = SDL_IOFromFile(path, "rb");
     SDL_free(path);
@@ -155,7 +157,7 @@ static int moi_asset(const char *name, void *data, int capacity) {
 static SDL_Texture *image(const char *name) {
     SDL_Texture *texture = moi_texture_find(name);
     if (texture) return texture;
-    char *path = asset_path(name);
+    char *path = moi_asset_path(name);
     if (!path) return NULL;
     texture = moi_texture_put(name, SDL_LoadPNG(path));
     SDL_free(path);
@@ -176,6 +178,13 @@ static int moi_image(const MoiPaint *p, const char *name, const double *box) {
                               (float)box[2], (float)box[3], 0xffffff);
 }
 
+static int moi_shader_image(const MoiPaint *p, const char *name, const double *box,
+                            const char *shader, const double *uniforms) {
+    if (!moi_custom_bind(shader, uniforms)) return moi_image(p, name, box);
+    int ok = moi_image(p, name, box);
+    return moi_program_end() && ok ? 2 : 0;
+}
+
 static int moi_region(const MoiPaint *p, const char *name, const double *src, const double *dst, int tint) {
     SDL_Texture *tex = image(name);
     if (!tex) return 0;
@@ -188,7 +197,7 @@ static int moi_region(const MoiPaint *p, const char *name, const double *src, co
 }
 
 static SDL_Surface *rgba_image(const char *name) {
-    char *path = asset_path(name);
+    char *path = moi_asset_path(name);
     SDL_Surface *src = path ? SDL_LoadPNG(path) : NULL;
     SDL_free(path);
     if (!src) return NULL;
@@ -245,7 +254,7 @@ static int moi_svg(const MoiPaint *p, const char *name, const double *box) {
     if (SDL_asprintf(&key, ":svg:%dx%d:%s", (int)w, (int)h, name) < 0) return 0;
     SDL_Texture *texture = moi_texture_find(key);
     if (!texture) {
-        char *path = asset_path(name);
+        char *path = moi_asset_path(name);
         texture = path ? moi_texture_put(key, moi_decode_svg(path, (int)w, (int)h)) : NULL;
         SDL_free(path);
     }
@@ -265,7 +274,7 @@ static int moi_gif(const MoiPaint *p, const char *name, const double *box, doubl
 #ifdef MOI_IMAGES
     int index, count;
     double duration;
-    char *path = asset_path(name);
+    char *path = moi_asset_path(name);
     if (!path) return 0;
     SDL_Surface *frame = moi_decode_gif(path, seconds, repeat != 0, &index, &count, &duration);
     SDL_free(path);
@@ -388,7 +397,7 @@ static int moi_carets(const char *text, const char *font, double size, int units
     double scale;
     int px = font_pixels(size, &scale);
     if (!px || units < 0 || units > 16384) return 0;
-    char *path = *font ? asset_path(font) : SDL_strdup("");
+    char *path = *font ? moi_asset_path(font) : SDL_strdup("");
     bool ok = path && moi_text_stops(text, path, px, units, out);
     SDL_free(path);
     if (ok) for (int i = 0; i < 2*units + 2; ++i) out[i] /= scale;
@@ -404,7 +413,7 @@ static SDL_Texture *label(const char *text, const char *font, double size, doubl
     if (SDL_asprintf(&key, ":%d:%s:%s", px, font, text) < 0) return NULL;
     SDL_Texture *texture = moi_texture_find(key);
     if (!texture) {
-        char *path = *font ? asset_path(font) : SDL_strdup("");
+        char *path = *font ? moi_asset_path(font) : SDL_strdup("");
         SDL_Surface *surface = path ? moi_render_text(text, path, px) : NULL;
         SDL_free(path);
         if (surface) {
@@ -447,6 +456,7 @@ static int moi_label(const MoiPaint *p, const char *text, const char *font,
 void moi_media_init(SDL_Renderer *ren) {
     renderer = ren;
     device = SDL_strcmp(SDL_GetRendererName(ren), SDL_GPU_RENDERER) == 0 ? SDL_GetGPURendererDevice(ren) : NULL;
+    moi_effects_init(ren, device);
 }
 
 void moi_media_register(void) {
@@ -454,7 +464,7 @@ void moi_media_register(void) {
     BIND(moi_label); BIND(moi_measure); BIND(moi_carets);
     BIND(moi_texture_uploads);
     BIND(moi_asset); BIND(moi_image_size); BIND(moi_image);
-    BIND(moi_region); BIND(moi_masked);
+    BIND(moi_shader_image); BIND(moi_region); BIND(moi_masked);
     BIND(moi_image_effect); BIND(moi_svg); BIND(moi_gif);
 #undef BIND
 }

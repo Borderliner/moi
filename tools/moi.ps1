@@ -183,6 +183,35 @@ function Build-MoiScheme {
     }
 }
 
+# Compile project fragment shaders on the host. Ship the bytecode only.
+function Build-MoiShaders($directory) {
+    if (!$project -or !(Test-Path -LiteralPath "$project/shaders" -PathType Container)) { return }
+    $base = Get-Item -LiteralPath "$project/shaders"
+    if ($base.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Linked shader directory' }
+    $hostName = if ($IsWindows) { 'windows' } elseif ($IsLinux) { 'linux' } else { 'darwin' }
+    $compiler = "$android/ndk/28.2.13676358/shader-tools/$hostName-x86_64/glslc$exeSuffix"
+    $null = [IO.Directory]::CreateDirectory("$directory/shaders")
+    foreach ($file in Get-ChildItem -LiteralPath $base.FullName -File) {
+        if ($file.Extension -notin '.hlsl','.frag') { continue }
+        if ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Linked shader $file" }
+        $dx = $file.Extension -eq '.hlsl'
+        if ($dx -and $buildTarget -ne 'windows') { continue }
+        $suffix = if ($dx) { 'dxil' } else { 'spv' }
+        $name = "shaders/$($file.BaseName).$suffix"
+        $dest = "$directory/$name"
+        if (Test-Path -LiteralPath $dest) { throw "Shader conflicts with packaged asset $name" }
+        if ($dx) {
+            $dxc = "$env:WindowsSdkVerBinPath/x64/dxc.exe"
+            if (!(Test-Path -LiteralPath $dxc)) { throw 'Install Windows SDK DXC to compile .hlsl shaders.' }
+            Invoke-MoiTool $dxc -T ps_6_0 -E main -Qstrip_debug -Qstrip_reflect -Fo $dest $file.FullName | Out-Host
+        } else {
+            Invoke-MoiTool $compiler -fshader-stage=fragment -O -o $dest $file.FullName | Out-Host
+        }
+        if ((Get-Item -LiteralPath $dest).Length -gt 1MB) { throw "Compiled shader exceeds 1 MiB (file $name)" }
+        "content/$name"
+    }
+}
+
 # Only project assets are public. Keep them separate from boot files and
 # replace the complete generated tree when switching projects or ABIs.
 function Copy-MoiContent($output) {
@@ -216,6 +245,7 @@ function Copy-MoiContent($output) {
         [IO.File]::Copy("$root/assets/moi.png", "$directory/moi.png")
         'content/moi.png'
     }
+    Build-MoiShaders $directory
 }
 
 function Build-MoiWindows {

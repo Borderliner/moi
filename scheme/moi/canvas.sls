@@ -2,7 +2,7 @@
   (export responsive! viewport safe-area display-scale backend accelerated? texture-limit
           with translate rotate scale opacity clip composite
           rectangle rounded-rect linear-gradient radial-gradient sweep-gradient fill-path
-          asset-bytes image image-size image-region fitted-image masked-image image-effect svg animation-info animated-image camera-preview
+          asset-bytes image image-size image-region fitted-image masked-image shader-image image-effect svg animation-info animated-image camera-preview
           label measure-text)
   (import (chezscheme) (prefix (moi layout) l:))
 
@@ -179,6 +179,15 @@
   (define (image path box)
     (check 'image (draw-image (pack-state) (asset-name path)
                               (pack (list (l:x box) (l:y box) (l:width box) (l:height box))))))
+  (define draw-shader
+    (foreign-procedure "moi_shader_image" (u8* string u8* string u8*) int))
+  (define (shader-image path box shader uniforms)
+    (unless (and (list? uniforms) (= 4 (length uniforms)))
+      (error 'shader-image "expected four uniform values"))
+    (let ([result (draw-shader (pack-state) (asset-name path) (pack-box box)
+                               (asset-name shader) (pack uniforms))])
+      (check 'shader-image result)
+      (if (= result 2) 'gpu 'fallback)))
   (define render-svg (foreign-procedure "moi_svg" (u8* string u8*) int))
   (define render-gif (foreign-procedure "moi_gif" (u8* string u8* double int u8*) int))
   (define (pack-box box) (pack (list (l:x box) (l:y box) (l:width box) (l:height box))))

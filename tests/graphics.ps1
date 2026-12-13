@@ -9,6 +9,7 @@ $work = Join-Path $root "build/checks/graphics-$token"
 $assets = Join-Path $work 'assets'
 $null = [IO.Directory]::CreateDirectory($assets)
 @{ name='Graphics'; id=$id } | ConvertTo-Json | Set-Content "$work/moi.json"
+Copy-Item -LiteralPath "$root/tests/shaders" -Destination "$work/shaders" -Recurse
 Copy-Item -LiteralPath "$root/tests/graphics.ss" -Destination "$work/main.ss"
 '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50" viewBox="0 0 100 50"><path d="M0 0H100V50H0z" fill="#ff3300"/></svg>' | Set-Content "$assets/mark.svg"
 # Two 1x1 frames with a red/green palette and 100/200 ms delays.
@@ -32,6 +33,13 @@ foreach ($name in 'tiles','mask') {
 }
 & "$root/moi.ps1" build $work -Target $Target -Renderer $Renderer
 if ($LASTEXITCODE) { throw 'Graphics build failed' }
+$file = if ($Target -eq 'windows') { "$root/build/moi-windows-x64.zip" } else { "$root/build/moi-$Target.apk" }
+$archive = [IO.Compression.ZipFile]::OpenRead($file)
+try {
+    $shaders = @($archive.Entries | Where-Object FullName -Match 'shaders/swap\.' | ForEach-Object Name | Sort-Object)
+    $expected = if ($Target -eq 'windows') { 'swap.dxil swap.spv' } else { 'swap.spv' }
+    if (($shaders -join ' ') -ne $expected) { throw "Unexpected shader files in package ($shaders)" }
+} finally { $archive.Dispose() }
 function Test-GraphicsFrame($path) {
     $bmp = [Drawing.Bitmap]::new($path)
     try {
@@ -42,6 +50,14 @@ function Test-GraphicsFrame($path) {
                 throw "Unexpected color at $x,$y in $path ($c)"
             }
         }
+        if ($log -match 'moi: renderer gpu') {
+            Assert-Color 40 70 0 0 255
+            Assert-Color 140 70 0 0 128
+        } else {
+            Assert-Color 40 70 255 0 0
+            Assert-Color 140 70 255 0 0
+        }
+        Assert-Color 240 70 255 0 0
         Assert-Color 70 340 0 255 0
         Assert-Color 190 340 0 255 0
         Assert-Color 240 340 0 255 0
@@ -106,4 +122,4 @@ if ($Target -eq 'windows') {
         Test-GraphicsFrame "$work/frame-0.png"
     } finally { Invoke-GraphicsAdb uninstall $id }
 }
-"PASS $Target $Renderer gradients, SVG, animated GIF, masks, compositing, crop, fit and reflection in $work"
+"PASS $Target $Renderer shaders, gradients, SVG, animated GIF, masks, compositing, crop, fit and reflection in $work"
