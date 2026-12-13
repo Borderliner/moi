@@ -1,0 +1,8 @@
+(import (chezscheme) (mona playlist))
+(define files '("C:\\Music\\Déjà vu.mp3" "content://local/document/1" "Music/آهنگ.flac"))
+(assert (equal? files (read-m3u (write-m3u files) values)))
+(assert (equal? '("Album/Intro.ogg" "Track.MP3")
+  (read-m3u (string->utf8 "\xfeff;#EXTM3U\r\n#EXTINF:-1,Intro\r\nAlbum/Intro.ogg\r\n\nTrack.MP3\n#EXTVLCOPT:foo\nhttps://example.org/a.mp3\n\\\\share\\x.flac\nlist.m3u") values)))
+(assert (equal? "Episode.S01E02" (stem "Episode.S01E02.MKV")))
+(assert (not (local-path? "bad\ninjection.mp3")))
+(display "PASS local M3U, Unicode, BOM, CRLF, directives, URL and nested playlist filtering\n")

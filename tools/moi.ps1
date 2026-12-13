@@ -514,6 +514,7 @@ try {
             Invoke-MoiTool $scheme --libdirs "tests/mocks${sep}scheme" --script "tests/$suite.ss"
         }
         Invoke-MoiTool $scheme --libdirs "tests/mocks${sep}scheme${sep}examples" --script tests/demo.ss
+        Invoke-MoiTool $scheme --libdirs "scheme${sep}examples/sona${sep}examples/mona" --script tests/players.ss
         Invoke-MoiTool pwsh -NoProfile -File tests/performance-regression.ps1
         Invoke-MoiTool pwsh -NoProfile -File tests/profile-regression.ps1
         return

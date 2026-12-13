@@ -94,4 +94,6 @@ In a UI library importing `(prefix (moi ui) ui:)`, use `defview` for functions t
 
 `defview` delegates to `ui:define-component`. Its arguments are required names followed by optional `[name default]` pairs. Use `bind` inside the body for destructuring. The returned element owns the key, without an extra node. Use `defn` for helpers that return data, draw directly or return multiple values.
 
+[Mona](../examples/mona) applies these forms throughout a music and video player. Compare it with [Sona](../examples/sona) in standard Scheme.
+
 [The native comparison](../tests/animation.ss) runs both reducers and reconciles the view. [The host tests](../tests/bindings.ss) cover patterns, shadowing and expansion errors.

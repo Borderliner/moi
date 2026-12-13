@@ -1,0 +1,10 @@
+{
+  "name": "Mona",
+  "id": "org.moi.mona",
+  "version": "0.1.0",
+  "versionCode": 1,
+  "executable": "Mona",
+  "renderer": "gpu",
+  "androidIcon": "icon.png",
+  "windowsIcon": "icon.ico"
+}

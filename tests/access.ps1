@@ -1,25 +1,26 @@
 #Requires -Version 7.0
-param([switch]$Sona, [switch]$Studio, [switch]$Reading, [switch]$Scroll, [switch]$Daybreak, [switch]$Folio, [switch]$Background)
+param([switch]$Sona, [switch]$Mona, [switch]$Studio, [switch]$Reading, [switch]$Scroll, [switch]$Daybreak, [switch]$Folio, [switch]$Background)
 # Exercise MSAA from a separate process against the exact Windows form build.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
-$sample = if ($Sona) { 'sona' } elseif ($Studio) { 'studio.ss' } elseif ($Reading) { 'reading.ss' } elseif ($Folio) { 'folio' } elseif ($Daybreak) { 'daybreak' } elseif ($Scroll) { 'list.ss' } else { 'form.ss' }
+$player = if ($Mona) { 'Mona' } elseif ($Sona) { 'Sona' }
+$sample = if ($player) { $player.ToLowerInvariant() } elseif ($Studio) { 'studio.ss' } elseif ($Reading) { 'reading.ss' } elseif ($Folio) { 'folio' } elseif ($Daybreak) { 'daybreak' } elseif ($Scroll) { 'list.ss' } else { 'form.ss' }
 $probe = $env:MOI_SERVICE_PROBE
 try {
     if ($Background) { $env:MOI_SERVICE_PROBE = '1' }
     $project = "$root/examples/$sample"
-    if ($Sona) {
+    if ($player) {
         # Only the accessibility fixture starts with a populated library.
-        $fixture = Join-Path $root 'build/native-tests/sona'
+        $fixture = Join-Path $root "build/native-tests/$sample"
         $null = [IO.Directory]::CreateDirectory("$fixture/tests")
-        foreach ($name in 'moi.json', 'icon.ico', 'icon.png', 'assets', 'sona') {
+        foreach ($name in 'moi.json', 'icon.ico', 'icon.png', 'assets', $sample) {
             Copy-Item -LiteralPath "$project/$name" -Destination $fixture -Recurse -Force
         }
         Copy-Item -LiteralPath "$project/tests/catalog.sls" -Destination "$fixture/tests" -Force
-        Copy-Item -Path "$project/tests/media/*" -Destination "$fixture/assets" -Recurse -Force
+        Copy-Item -Path "$root/examples/sona/tests/media/*" -Destination "$fixture/assets" -Recurse -Force
         Set-Content -LiteralPath "$fixture/main.ss" -Value @(
-            '(import (chezscheme) (sona app) (tests catalog))'
-            '(run-sona (demo-deck))'
+            "(import (chezscheme) ($sample app) (tests catalog))"
+            "(run-$sample (demo-deck))"
         )
         $project = $fixture
     }
@@ -75,7 +76,10 @@ public static class MoiAccessTest {
 $dir = Join-Path $root 'build/windows/native'
 $previous = $env:DAYBREAK_DATA
 $priorStore = $env:FOLIO_STORE
-$priorSona = $env:SONA_STORE
+if ($player) {
+    $storeName = $player.ToUpperInvariant() + '_STORE'
+    $priorPlayerStore = [Environment]::GetEnvironmentVariable($storeName)
+}
 $launch = @{}
 try {
     if ($Daybreak) {
@@ -89,13 +93,13 @@ try {
         $env:FOLIO_STORE = "Folio-Test-$([guid]::NewGuid().ToString('N'))"
         $launch.ArgumentList = @('--open','moi-folio://note/2')
     }
-    if ($Sona) {
-        $env:SONA_STORE = "Sona-Test-$([guid]::NewGuid().ToString('N'))"
-        $launch.RedirectStandardError = Join-Path $root 'build/windows/sona-startup.log'
+    if ($player) {
+        [Environment]::SetEnvironmentVariable($storeName, "$player-Test-$([guid]::NewGuid().ToString('N'))")
+        $launch.RedirectStandardError = Join-Path $root "build/windows/$sample-startup.log"
     }
     $proc = Start-Process -FilePath "$dir/moi.exe" -WorkingDirectory $dir -WindowStyle Hidden -PassThru @launch
 } finally {
-    $env:SONA_STORE = $priorSona
+    if ($player) { [Environment]::SetEnvironmentVariable($storeName, $priorPlayerStore) }
     $env:FOLIO_STORE = $priorStore
     $env:DAYBREAK_DATA = $previous
 }
@@ -107,9 +111,9 @@ function Wait-MoiForm($pattern, [switch]$FromEnd) {
         if ($proc.HasExited) { throw 'The test form exited' }
         $window = $proc.MainWindowHandle
         if ($window) {
-            if ($Sona -and $proc.MainWindowTitle -eq 'Sona' -and
+            if ($player -and $proc.MainWindowTitle -eq $player -and
                 !(Select-String -Quiet -Pattern 'moi: first frame' -Path $launch.RedirectStandardError)) {
-                throw 'Sona was visible before its first frame'
+                throw "$player was visible before its first frame"
             }
             try { $text = [MoiAccessTest]::Read($window, $FromEnd.IsPresent) }
             catch { $text = $_.Exception.GetBaseException().ToString() }
@@ -135,8 +139,8 @@ function Invoke-MoiControl([string]$name) {
     [MoiAccessTest]::Activate($proc.MainWindowHandle, $index)
 }
 try {
-    if ($Sona) {
-        function Open-SonaLibrary {
+    if ($player) {
+        function Open-PlayerLibrary {
             $tree = Wait-MoiForm 'Seek in seconds/'
             if ($tree -match '\|Library/') { Invoke-MoiControl 'Library/' }
             $null = Wait-MoiForm 'All/.*Music/.*Videos/.*Liked/'
@@ -146,7 +150,7 @@ try {
         $null = Wait-MoiForm 'Unmute/'
         Invoke-MoiControl 'Like/'
         $null = Wait-MoiForm 'Unlike/'
-        Open-SonaLibrary
+        Open-PlayerLibrary
         Invoke-MoiControl 'Liked/'
         $liked = Wait-MoiForm 'Afterglow, Arden Vale, music/[^|]+$'
         if ($liked -match 'Night Drive,') { throw 'Liked list contains an unliked track' }
@@ -157,12 +161,12 @@ try {
         $null = Wait-MoiForm 'Play/.*Fullscreen/'
         Invoke-MoiControl 'Next/'
         $null = Wait-MoiForm 'Pause/.*Fullscreen/'
-        Open-SonaLibrary
+        Open-PlayerLibrary
         Invoke-MoiControl 'Music/'
         Invoke-MoiControl 'Night Drive, Neon Atlas, music/'
         $music = Wait-MoiForm 'Night Drive, Neon Atlas/41/.*Pause/.*Unmute/'
         if ($music -match 'Fullscreen/') { throw 'Fullscreen remained after switching to audio' }
-        'PASS Sona playback, volume, favorites, media filters and video to music transition'
+        "PASS $player playback, volume, favorites, media filters and video to music transition"
         return
     }
     if ($Studio) {
