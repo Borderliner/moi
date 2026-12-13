@@ -156,6 +156,11 @@ try {
         throw "Unexpected live tree $tree"
     }
     "PASS inspector key, bounds and focus"
+    $docs = Invoke-LiveCommand repl -Expression '(import (moi syntax)) (defn bump "Increment." [n] (+ n 1)) (list (doc bump) (bump 2))'
+    if ($docs.Trim() -ne '("Increment." 3)') { throw "Cannot inspect syntax bindings. $docs" }
+    $invalid = Invoke-LiveCommand repl -Expression '(map (lambda (x) (guard (e [(syntax-violation? e) #t]) (expand x (environment (quote (chezscheme)) (quote (moi syntax)))) #f)) (quote ((fn case [(x) x] [(y) y]) (fn [(vector x x)] x))))'
+    if ($invalid.Trim() -ne '(#t #t)') { throw "Invalid syntax accepted. $invalid" }
+    'PASS opt-in REPL documentation and expansion diagnostics'
     $observed = Invoke-LiveCommand repl -Expression "(import (counter)) (define delta 40) (+ (counter-count model) delta)"
     if ($observed.Trim() -ne '41') { throw "Cannot inspect application bindings. $observed" }
     if ($tree -notmatch 'computed increment runs=1 time=\d+us inputs=\((\d+)\)' -or

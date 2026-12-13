@@ -111,6 +111,7 @@ Save it as `Count.ss` and run `moi check Count.ss`. Use `moi run Count.ss -Targe
 | --- | --- |
 | [Projects and CLI](docs/projects.md) | Configure a project, package assets and choose a build target. |
 | [Hot reload, REPL and inspector](docs/development.md) | Change a running app, evaluate Scheme and inspect focus and layout bounds. |
+| [Opt-in Scheme syntax](docs/syntax.md) | Compare a reducer in both styles and try destructuring, pipelines and multi-arity functions. |
 | [State, events and effects](docs/runtime.md) | Update the model, schedule timers and handle lifecycle events and failures. |
 | [UI and effect helpers](docs/runtime.md#choosing-a-helper) | Compose timers and worker cancellation, animate a sheet, and scroll titles that overflow. |
 | [Controls](docs/controls.md) | Connect switches, radios, sliders and progress indicators to a model or signal. |

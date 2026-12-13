@@ -1,7 +1,37 @@
-(import (chezscheme) (prefix (moi) moi:) (prefix (moi ui) ui:)
+(import (chezscheme) (moi syntax) (prefix (moi) moi:) (prefix (moi ui) ui:)
         (prefix (moi layout) l:) (prefix (moi motion) m:) (prefix (moi canvas) c:)
         (prefix (moi storage) storage:) (prefix (moi private shaping) shape:)
         (prefix (moi private field) f:) (prefix (moi async) a:) (prefix (moi reactive) r:))
+
+;; Same small reducer in both styles, compiled by each native target.
+(moi:define-model counter [count 0])
+(define (step s msg)
+  (moi:event-case msg
+    [(add n) (counter-update s [count (+ (counter-count s) n)])]
+    [else s]))
+(defmodel Counter [count 0])
+(defevent advance [s msg]
+  [(add n)
+   (bind ([(fields Counter count) s])
+     (Counter-update s [count (+ count n)]))]
+  [else s])
+(defn replay "Apply a stream of events." case
+  [(s) s]
+  [(s msg & more) (apply replay (advance s msg) more)])
+(defview result [s] (ui:label 'value (-> s Counter-count number->string)))
+(define (check-syntax)
+  (let* ([messages '((add 4) (add 3 2) (skip) (add 1))]
+         [a (fold-left step (make-counter) messages)]
+         [b (apply replay (make-Counter) messages)]
+         [tree (ui:make-tree)])
+    (assert (equal? (doc replay) "Apply a stream of events."))
+    (assert (= 5 (counter-count a) (Counter-count b)))
+    (let ([car #f] [tmp #f] [Counter-count #f])
+      (assert (= 5 ((fn [(list (vector (fields Counter count)))] count)
+                    (list (vector b))))))
+    (ui:reconcile! tree (result b) (l:bounds 0 0 60 40))
+    (assert (eq? 'value (ui:node-key (car (ui:nodes tree)))))
+    (moi:log-line "PASS standard and opt-in syntax agree")))
 
 ;; Observe real render passes. The middle frames must arrive without model
 ;; invalidations, and a forced reduction must finish the return trip.
@@ -108,6 +138,7 @@
 (define (update stage event)
   (case (car event)
     [(start)
+     (check-syntax)
      (check-slide)
      (check-label-cache)
      (check-shaped-lines)

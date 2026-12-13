@@ -1,0 +1,97 @@
+# Opt-in Scheme syntax
+
+Import `(moi syntax)` in the files that use it. It adds macros to Chez Scheme. Ordinary imports, `let`, `lambda`, records, tail calls and the moi event loop keep their usual behavior. If a library already uses names like `bind` or `->`, use `(only (moi syntax) defn fn)` or `(prefix (moi syntax) s:)`.
+
+Chez reads `[x y]` and `(x y)` as the same list. Use brackets to make parameters and bindings easier to see. Vectors still use `#(...)`, data lists still need quoting and only `#f` is false. There is no separate reader, map literal or keyword type.
+
+## One reducer, two spellings
+
+These two snippets can live in the same file. Each takes a previous state and a message, validates the payload and produces a new immutable state.
+
+```scheme
+(import (chezscheme) (prefix (moi state) moi:) (moi syntax))
+
+(moi:define-model counter [count 0])
+(define (step s msg)
+  (moi:event-case msg
+    [(add n) (counter-update s [count (+ (counter-count s) n)])]
+    [else s]))
+```
+
+```scheme
+(defmodel Counter [count 0])
+(defevent advance [s msg]
+  [(add n)
+   (bind ([(fields Counter count) s])
+     (Counter-update s [count (+ count n)]))]
+  [else s])
+
+(assert (= (counter-count (step (make-counter) '(add 3)))
+           (Counter-count (advance (make-Counter) '(add 3)))))
+```
+
+`defmodel` uses [define-model](runtime.md#immutable-models), including default evaluation order, field validation and the generated type-specific updater. A field on the left of an update names a slot. The right side is a normal lexical expression. In the example, `count` is introduced explicitly by `fields`. There is no implicit current model or global `update`.
+
+`defevent` defines a two-argument procedure around [event-case](runtime.md#matching-messages). The second parameter is the message. Keep the final `else` for unknown or malformed messages. An event body may return a state or the usual state and effects.
+
+## Functions and documentation
+
+```scheme
+(def limit "Maximum visible rows." 10)
+(defstruct Task [id title done?])
+(defn open-titles "Titles of unfinished tasks." [tasks]
+  (->> tasks
+       (filter (fn [t] (not (Task-done? t))))
+       (map Task-title)))
+
+(defn total "Sum a list or several numbers." case
+  [() 0]
+  [((list first & rest)) (apply + first rest)]
+  [(x y & more) (apply + x y more)])
+
+(open-titles (list (Task 1 "Read" #f)))  ; => ("Read")
+(total 1 2 3)                            ; => 6
+(doc total)                              ; => "Sum a list or several numbers."
+```
+
+`def` binds a value. `defn` binds a procedure. `fn` produces an ordinary procedure, with the same argument syntax as `defn`. A docstring is optional. `(def inc (fn "Add one." [x] (+ x 1)))` also attaches documentation to `inc`. In the [development REPL](development.md), import the library and use `(doc inc)` with the identifier itself. Documentation follows the lexical binding through a rename or prefix. An undocumented binding returns `#f`. An anonymous function by itself has no name to query.
+
+Use `case` to introduce multiple `[(parameters ...) body ...]` clauses. This marker keeps a destructured first parameter unambiguous. Expansion uses `case-lambda`. A trailing `& pattern` receives extra arguments as a list. A function may have one variadic clause, and its minimum arity must exceed every fixed arity. Duplicate or overlapping arities fail during expansion.
+
+## Patterns and branching
+
+```scheme
+(bind ([(list first (vector second & tail) & rest) '(1 #(2 3 4) 5)]
+       [sum (+ first second)])
+  (list sum tail rest))                  ; => (3 #(3 4) (5))
+
+(if-let [(fields Task [title name]) (find Task? (list (Task 1 "Tea" #f)))]
+  name "No tasks")                      ; => "Tea"
+(when-let [title (getenv "TITLE")] (display title) (newline))
+```
+
+- A name binds the value. `_` discards it. `list` matches a proper list and `vector` matches a vector. Require the exact length or use a final `&` followed by a pattern. List tails share the original list. Vector tails are copies.
+- `(fields Type field [other alias] ...)` reads named fields of a `defmodel` or `defstruct`. Aliases can themselves be patterns. The defining library supplies the accessors, so a local name cannot intercept a field read. Export the type identifier for use in another library. A `defstruct` binds its positional constructor, predicate and immutable accessors, such as `Task`, `Task?` and `Task-title`.
+- `bind` evaluates each source once, in order. Later sources can use earlier bindings. A single pattern or argument list cannot bind a name twice. Malformed patterns and unknown fields are syntax errors. Values of the wrong shape raise an assertion at runtime.
+- `if-let` and `when-let` evaluate their source once and destructure only the truthy branch. A shape mismatch is still an error. The fallback of `if-let` sees the outer bindings. `when-let` skips its body on `#f`.
+
+## Pipelines and views
+
+```scheme
+(-> 10 (- 3) abs)                        ; => 7
+(->> '(1 2 3) (filter odd?) reverse)     ; => (3 1)
+(as-> 3 n (+ n n) (list n n))           ; => (6 6)
+```
+
+`->` places the previous value first in each call. `->>` places it last. A bare procedure takes the value as its only argument. `as->` binds a name for each successive expression. The input and each step run once.
+
+In a UI library importing `(prefix (moi ui) ui:)`, use `defview` for functions that return an element.
+
+```scheme
+(defview count-label [s [key 'value]]
+  (ui:label key (-> s Counter-count number->string)))
+```
+
+`defview` delegates to `ui:define-component`. Its arguments are required names followed by optional `[name default]` pairs. Use `bind` inside the body for destructuring. The returned element owns the key, without an extra node. Use `defn` for helpers that return data, draw directly or return multiple values.
+
+[The native comparison](../tests/animation.ss) runs both reducers and reconciles the view. [The host tests](../tests/bindings.ss) cover patterns, shadowing and expansion errors.

@@ -510,7 +510,7 @@ try {
             }
             return
         }
-        foreach ($suite in 'services','runtime','syntax','layout','motion','theme','ui','scroll','unicode','editor','navigation','async','json','reactive','components','controls') {
+        foreach ($suite in 'services','runtime','syntax','bindings','layout','motion','theme','ui','scroll','unicode','editor','navigation','async','json','reactive','components','controls') {
             Invoke-MoiTool $scheme --libdirs "tests/mocks${sep}scheme" --script "tests/$suite.ss"
         }
         Invoke-MoiTool $scheme --libdirs "tests/mocks${sep}scheme${sep}examples" --script tests/demo.ss

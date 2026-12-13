@@ -49,8 +49,8 @@ try {
         $log = if ($Serial) { Invoke-MoiMotionAdb logcat -d "--pid=$appPid" -v raw }
                else { Get-Content "$work/motion.log","$work/motion.out" }
         if ($log -match 'Unhandled Scheme error') { break }
-        if ($log -match 'PASS motion host' -and $log -match 'PASS interrupted slides') {
-            $log -match 'PASS interrupted slides|PASS motion host'
+        if ($log -match 'PASS motion host' -and $log -match 'PASS interrupted slides' -and $log -match 'PASS standard and opt-in') {
+            $log -match 'PASS interrupted slides|PASS motion host|PASS standard and opt-in'
             return
         }
     } while ((Get-Date) -lt $limit)

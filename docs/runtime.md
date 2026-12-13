@@ -138,6 +138,7 @@ Choose import prefixes at the call site. For example, `(prefix (moi ui) ui:)` gi
 
 | Import | Purpose | Example |
 | --- | --- | --- |
+| `(moi syntax)` | [Opt-in definitions, destructuring, pipelines and views](syntax.md) | [Equivalent reducers](../tests/animation.ss) |
 | `(moi state)` | Pure [model updates](#immutable-models), [event matching](#matching-messages), [timers and effects](#effects-and-timers) | [Starter model](../tools/starter/app/model.sls) |
 | `(moi async)` | [Conditional workers](async.md#conditional-work), cancellation, deadlines and progress | [Characters](../examples/characters/characters/model.sls) |
 | `(moi playback)`, `(moi cinema)` | [Platform playback](services.md#audio-and-video) and an [optional libmpv backend](services.md#optional-movie-codecs) | [Sona](../examples/sona) |
