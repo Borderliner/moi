@@ -43,11 +43,14 @@
                (when (memq (car xs) (cdr xs))
                  (syntax-violation 'defstruct "duplicate field" form))
                (loop (cdr xs))))
-           (with-syntax ([pred (id "?")]
+           ;; Keep the type identifier private while preserving the name
+           ;; Chez reports to the inspector and hot-reload migration.
+           (with-syntax ([type (datum->syntax #'field-info (syntax->datum #'name))]
+                         [pred (id "?")]
                          [(getter ...) (map (lambda (f) (id (string-append "-" (symbol->string f)))) keys)])
              (with-syntax ([declare
                             (if (eq? 'struct (syntax->datum #'kind))
-                                #'(define-record-type (record name pred)
+                                #'(define-record-type (type name pred)
                                     (fields (immutable field getter) ...))
                                 #'(begin))])
                #'(begin

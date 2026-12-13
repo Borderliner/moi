@@ -19,6 +19,11 @@
 (assert (= ((fn case [(x) x] [(x y) (+ x y)]) 1 2) 3))
 
 (defstruct Task [id title])
+(defstruct Note [id title])
+;; The migration check compares names even when two field lists coincide.
+(assert (eq? 'Task (record-type-name (record-rtd (Task 1 "Read")))))
+(assert (eq? 'Note (record-type-name (record-rtd (Note 1 "Read")))))
+(assert (not (Task? (Note 1 "Read"))))
 (defmodel Queue [tasks '()] [revision 0])
 (defevent change [q message]
   [(add task)
