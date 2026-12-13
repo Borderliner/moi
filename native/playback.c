@@ -94,6 +94,8 @@ void moi_playback_close(void) {
 void moi_playback_register(SDL_Window *win) {
     window = win;
 #define BIND(name) Sforeign_symbol(#name, (void *)name)
+    BIND(moi_player_cover);
+    Sforeign_symbol("moi_player_copy", (void *)SDL_memcpy);
     BIND(moi_player_fullscreen); BIND(moi_player_name);
     BIND(moi_player_call); BIND(moi_player_pick); BIND(moi_player_next); BIND(moi_player_video);
 #undef BIND

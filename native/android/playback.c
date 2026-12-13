@@ -36,21 +36,30 @@ static double finish(JNIEnv *env, double value, double fallback) {
 }
 
 // Worker threads use local references only, independent of the playback bridge.
-int moi_player_name(void *buffer, int length, int capacity) {
+static int metadata(void *buffer, int length, int capacity, int side) {
     JNIEnv *env = SDL_GetAndroidJNIEnv();
     if (!env || (*env)->PushLocalFrame(env, 16) < 0) return 0;
     jobject activity = SDL_GetAndroidActivity();
     jclass player = find_player(env, activity);
-    jmethodID lookup = player ? (*env)->GetStaticMethodID(env, player, "displayName",
-        "(Landroid/app/Activity;[B)[B") : NULL;
+    jmethodID lookup = player ? (*env)->GetStaticMethodID(env, player, "metadata",
+        "(Landroid/app/Activity;[BI)[B") : NULL;
     jbyteArray uri = lookup ? (*env)->NewByteArray(env, length) : NULL;
     if (!uri) return (int)finish(env, 0, 0);
     (*env)->SetByteArrayRegion(env, uri, 0, length, buffer);
-    jbyteArray result = (*env)->CallStaticObjectMethod(env, player, lookup, activity, uri);
+    jbyteArray result = (*env)->CallStaticObjectMethod(env, player, lookup, activity, uri, side);
     int size = result ? (*env)->GetArrayLength(env, result) : 0;
-    if (size > capacity) size = 0;
+    if (size > capacity || (side && size != capacity)) size = 0;
     if (size) (*env)->GetByteArrayRegion(env, result, 0, size, buffer);
     return (int)finish(env, size, 0);
+}
+
+int moi_player_name(void *buffer, int length, int capacity) {
+    return metadata(buffer, length, capacity, 0);
+}
+
+int moi_player_cover(void *buffer, int length, int side) {
+    if (side < 1 || side > 1024) return 0;
+    return metadata(buffer, length, side * side * 4, side) > 0;
 }
 
 double moi_player_command(int op, const char *path, double value) {

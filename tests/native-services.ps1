@@ -14,6 +14,7 @@ Copy-Item "$PSScriptRoot/services/$Suite.ss" "$work/main.ss"
 if ($Suite -eq 'playback') {
     $null = [IO.Directory]::CreateDirectory("$work/assets")
     Copy-Item "$PSScriptRoot/services/playback.mp4" "$work/assets"
+    if ($Target -eq 'windows') { Copy-Item "$PSScriptRoot/services/cover.mp3" $work }
 }
 if ($Suite -eq 'network') {
     if ($Port -lt 1 -or $Port -gt 65535) { throw 'Use tests/network.ps1 to start the loopback fixture' }

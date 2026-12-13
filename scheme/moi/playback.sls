@@ -1,7 +1,7 @@
 (library (moi playback)
   (export load-asset! load-file! play! pause! close! seek! volume! speed!
-          position duration status video-size video! hide-video! fullscreen! choose! selection display-name)
-  (import (chezscheme) (prefix (moi layout) l:))
+          position duration status video-size video! hide-video! fullscreen! choose! selection display-name cover-art)
+  (import (chezscheme) (prefix (moi layout) l:) (only (moi canvas) make-bitmap))
   (define command (foreign-procedure "moi_player_call" (int string double) double))
   (define draw (foreign-procedure "moi_player_video" (double double double double) int))
   (define screen (foreign-procedure "moi_player_fullscreen" (int) int))
@@ -17,25 +17,37 @@
         (cond [(not path) #f] [(string=? path "") (reverse acc)]
               [else (loop (cons path acc))]))))
   (define query-name (foreign-procedure __collect_safe "moi_player_name" (void* int int) int))
+  (define query-art (foreign-procedure __collect_safe "moi_player_cover" (void* int int) int))
+  (define copy-in (foreign-procedure "moi_player_copy" (void* u8* size_t) void*))
+  (define copy-out (foreign-procedure "moi_player_copy" (u8* void* size_t) void*))
+  ;; Neither the path nor the output may point into the moving Scheme heap
+  ;; while a document provider or a decoder is blocking on a worker.
+  (define (query path capacity fetch)
+    (let* ([src (string->utf8 path)] [n (bytevector-length src)]
+           [block (foreign-alloc (max n capacity))])
+      (dynamic-wind
+        void
+        (lambda ()
+          (copy-in block src n)
+          (let ([size (fetch block n)])
+            (and (positive? size)
+                 (let ([bytes (make-bytevector size)])
+                   (copy-out bytes block size) bytes))))
+        (lambda () (foreign-free block)))))
+  (define (cover-art path side)
+    (unless (and (string? path) (positive? (string-length path)) (not (memv #\nul (string->list path)))
+                 (fixnum? side) (<= 1 side 1024))
+      (error 'cover-art "expected a file selection and a square size from 1 to 1024"))
+    (let* ([size (* side side 4)]
+           [pixels (query path size (lambda (block n) (if (zero? (query-art block n side)) 0 size)))])
+      (and pixels (make-bitmap side side pixels))))
   (define (display-name path)
     (unless (and (string? path) (positive? (string-length path)))
       (error 'display-name "expected a file path or content URI"))
     (if (not (and (>= (string-length path) 10) (string=? "content://" (substring path 0 10))))
         (path-last path)
-        ;; Never retain a pointer into the Scheme heap while waiting for a provider.
-        (let* ([src (string->utf8 path)] [n (bytevector-length src)] [capacity (max n 4096)]
-               [block (foreign-alloc capacity)])
-          (dynamic-wind
-            void
-            (lambda ()
-              (do ([i 0 (+ i 1)]) ((= i n))
-                (foreign-set! 'unsigned-8 block i (bytevector-u8-ref src i)))
-              (let ([size (query-name block n capacity)])
-                (and (positive? size)
-                     (let ([dst (make-bytevector size)])
-                       (do ([i 0 (+ i 1)]) ((= i size) (utf8->string dst))
-                         (bytevector-u8-set! dst i (foreign-ref 'unsigned-8 block i)))))))
-            (lambda () (foreign-free block))))))
+        (let ([bytes (query path 4096 (lambda (block n) (query-name block n 4096)))])
+          (and bytes (utf8->string bytes)))))
   (define (load-path path asset?)
     (unless (and (string? path) (positive? (string-length path))
                  (not (memv #\nul (string->list path))))

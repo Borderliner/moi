@@ -3,10 +3,16 @@ package org.moi.scheme;
 import android.app.Activity;
 import android.content.res.AssetFileDescriptor;
 import android.database.Cursor;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Rect;
 import android.graphics.SurfaceTexture;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
+import android.media.MediaMetadataRetriever;
 import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Handler;
@@ -17,6 +23,7 @@ import android.view.Surface;
 import android.view.TextureView;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 
 // The SDL thread submits commands and reads snapshots. Only the main
@@ -38,9 +45,10 @@ public final class Playback implements TextureView.SurfaceTextureListener {
 
     private Playback(Activity owner) { this.owner = owner; }
     // Provider queries can block. This runs independently of the UI player.
-    public static byte[] displayName(Activity owner, byte[] raw) {
+    public static byte[] metadata(Activity owner, byte[] raw, int side) {
         Uri uri = Uri.parse(new String(raw, StandardCharsets.UTF_8));
         if (!"content".equals(uri.getScheme())) return null;
+        if (side > 0) return artwork(owner, uri, side);
         String[] columns = {OpenableColumns.DISPLAY_NAME};
         try (Cursor cursor = owner.getContentResolver().query(uri, columns, null, null, null)) {
             if (cursor != null && cursor.moveToFirst() && !cursor.isNull(0))
@@ -49,6 +57,47 @@ public final class Playback implements TextureView.SurfaceTextureListener {
             // Access may have expired or the provider may not implement this column.
         }
         return null;
+    }
+
+    private static byte[] artwork(Activity owner, Uri uri, int side) {
+        MediaMetadataRetriever reader = new MediaMetadataRetriever();
+        Bitmap source = null, target = null;
+        try {
+            reader.setDataSource(owner, uri);
+            byte[] data = reader.getEmbeddedPicture();
+            if (data != null) {
+                if (data.length > 16 * 1024 * 1024) return null;
+                BitmapFactory.Options opts = new BitmapFactory.Options();
+                opts.inJustDecodeBounds = true;
+                BitmapFactory.decodeByteArray(data, 0, data.length, opts);
+                int w = opts.outWidth, h = opts.outHeight;
+                if (w < 1 || h < 1 || (long)w * h > 32000000) return null;
+                opts.inJustDecodeBounds = false;
+                opts.inSampleSize = 1;
+                while (Math.max(w, h) / opts.inSampleSize > 2 * side) opts.inSampleSize *= 2;
+                source = BitmapFactory.decodeByteArray(data, 0, data.length, opts);
+            } else if (android.os.Build.VERSION.SDK_INT >= 27 &&
+                       "yes".equals(reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO))) {
+                source = reader.getScaledFrameAtTime(-1, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, side, side);
+            }
+            if (source == null) return null;
+            int edge = Math.min(source.getWidth(), source.getHeight());
+            int x = (source.getWidth() - edge) / 2, y = (source.getHeight() - edge) / 2;
+            target = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(target);
+            canvas.drawColor(0xff171b24);
+            canvas.drawBitmap(source, new Rect(x, y, x + edge, y + edge),
+                new Rect(0, 0, side, side), new Paint(Paint.FILTER_BITMAP_FLAG));
+            ByteBuffer rgba = ByteBuffer.allocate(4 * side * side);
+            target.copyPixelsToBuffer(rgba);
+            return rgba.array();
+        } catch (RuntimeException ignored) {
+            return null;
+        } finally {
+            if (source != null) source.recycle();
+            if (target != null) target.recycle();
+            try { reader.release(); } catch (Exception ignored) {}
+        }
     }
 
     public static double call(Activity owner, int op, byte[] bytes, double value) {
