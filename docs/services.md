@@ -45,3 +45,20 @@ Append one migration procedure per schema version. Opening runs the missing step
 Pass exactly one statement and bind values to `?` placeholders. `query` returns a list of row vectors. `execute!` returns SQLite's most recent change count for inserts, updates and deletes. `last-insert-id` returns the last inserted row ID. Parameters support signed 64-bit integers, finite numbers, booleans (0 or 1), UTF-8 strings, bytevectors and `db:sql-null`. Catch SQLite failures with `database-error?` and inspect `database-error-code`. The API is synchronous. Keep work on the app thread short.
 
 Run the service tests with `-Suite database` for bound values, duplicate keys, savepoints, upgrade recovery and reopen checks.
+
+### Typed records
+
+Declare an immutable record and its table together. The first field is an integer or text primary key. Subsequent required fields can be `integer`, `text`, `real` (finite flonum), `blob` or `boolean`.
+
+```scheme
+(db:define-entity task "tasks" [id integer primary-key] [title text] [done boolean])
+(define (create-tasks d) (db:create-table! d task-entity))
+(db:with-database files "tasks.db" (list create-tasks)
+  (lambda (d)
+    (db:save! d task-entity (make-task 1 "Buy lemons" #f))
+    (let ([row (db:find-by-id d task-entity 1)])
+      (when row (display (task-title row))))
+    (db:query-entities d task-entity "SELECT id, title, done FROM tasks WHERE done=?" #f)))
+```
+
+The example generates `make-task`, `task?`, field accessors and `task-entity`. Constructors check field types. `save!` inserts or updates by key. `find-by-id` returns the record or `#f`. `all` returns records ordered by key. `delete-by-id!` returns the affected row count. Select fields in declaration order when using `query-entities`. Use raw `query` for joins, nullable columns and aggregates. When changing a deployed entity, keep the old schema in the original migration and append an explicit upgrade.

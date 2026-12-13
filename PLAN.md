@@ -80,7 +80,7 @@ The public [Scheme libraries](scheme/moi.sls) link at build time. [State, events
 ## 0.11.0 · Native services
 
 - [x] Provide [app-private](docs/services.md) file and directory operations with binary and text I/O and atomic replacement.
-- [ ] Support persistent SQLite databases, parameter binding, transactions, schema migrations and typed records.
+- [x] Support [persistent SQLite databases](docs/services.md#sqlite-databases), parameter binding, transactions, schema migrations and typed records.
 - [ ] Enumerate cameras, request access, preview frames and save a photo. Report denial, disconnection and unavailable hardware.
 - [ ] Expose peripherals through portable modules, including gamepads, clipboard access, battery, sensors and haptics.
 - [ ] Exercise the services on Windows and Android, including lifecycle changes, cleanup and error handling.

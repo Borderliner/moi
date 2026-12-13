@@ -1,4 +1,6 @@
 (import (chezscheme) (prefix (moi files) fs:) (prefix (moi database) db:) (probe))
+(db:define-entity task "tasks" [id integer primary-key] [title text] [done boolean] [weight real] [raw blob])
+(db:define-entity item "items" [slug text primary-key] [quantity integer])
 (run-probe
   (lambda ()
     (define root (fs:open-root "moi-database-test"))
@@ -51,4 +53,24 @@
         (assert (= 2 (db:schema-version d)))
         (assert (equal? (rows d) (list (vector 1 text bytes 0) (vector 2 "keep" db:sql-null 0))))))
     (check-fails (lambda () (db:open-database root file (list version1))))
+    (db:with-database root file
+      (list version1 version2
+            (lambda (d) (db:create-table! d task-entity) (db:create-table! d item-entity)))
+      (lambda (d)
+        (check-fails (lambda () (make-task 4 "invalid boolean" 1 1.0 #vu8())))
+        (check-fails (lambda () (db:save! d item-entity (make-task 4 text #f 1.0 bytes))))
+        (db:save! d task-entity (make-task 4 text #f 1.25 bytes))
+        (db:save! d task-entity (make-task 2 "first" #t 0.0 #vu8()))
+        (let ([row (db:find-by-id d task-entity 4)])
+          (assert (and (task? row) (equal? text (task-title row)) (not (task-done row))
+                       (= (task-weight row) 1.25) (bytevector=? bytes (task-raw row)))))
+        (db:save! d task-entity (make-task 4 "updated" #t 1.25 bytes))
+        (assert (equal? (map task-title (db:all d task-entity)) '("first" "updated")))
+        (assert (equal? (map task-id (db:query-entities d task-entity
+                                        "SELECT * FROM tasks WHERE done=? ORDER BY id" #t))
+                        '(2 4)))
+        (assert (= 1 (db:delete-by-id! d task-entity 4)))
+        (assert (not (db:find-by-id d task-entity 4)))
+        (db:save! d item-entity (make-item text 33))
+        (assert (= 33 (item-quantity (db:find-by-id d item-entity text))))))
     (fs:remove-file! root file)))
