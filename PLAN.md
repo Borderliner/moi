@@ -162,10 +162,10 @@ Exercise each feature in an application and in focused tests. Keep Scheme in con
 
 ### 0.23.0 · Native packages and optional media backends
 
-- [ ] Extend the [Scheme package manager](docs/libraries.md) with native packages. Keep existing source packages working. Support adding and removing dependencies through the CLI, pin versions and SHA-256 digests, and resolve only the current platform and ABI.
-- [ ] Specify a declarative manifest for native libraries, Scheme bindings, SDK compatibility, permissions, dependencies and license notices. Validate archives and conflicts before building. Avoid arbitrary install scripts.
-- [ ] Move the libmpv integration into an independently versioned first-party package. Use Sona as the first consumer, keep the platform playback API usable on its own and document migration for existing projects.
-- [ ] Test installation, cache reuse, upgrades, removal and live development on Windows and Android. Verify that unrelated apps download and ship no optional codecs and that a missing or invalid dependency fails with an actionable diagnostic.
+- [x] Extend the [Scheme package manager](docs/libraries.md) with native packages. Keep existing source packages working. Support adding and removing dependencies through the CLI, pin versions and SHA-256 digests, and resolve only the current platform and ABI.
+- [x] Specify a declarative manifest for native libraries, Scheme bindings, SDK compatibility, permissions, dependencies and license notices. Validate archives and conflicts before building. Avoid arbitrary install scripts.
+- [x] Move the libmpv integration into an independently versioned first-party package. Use Sona as the first consumer, keep the platform playback API usable on its own and document migration for existing projects.
+- [x] Test installation, cache reuse, upgrades, removal and live development on Windows and Android. Verify that unrelated apps download and ship no optional codecs and that a missing or invalid dependency fails with an actionable diagnostic.
 
 ### 0.24.0 · Plugin authoring and publishing
 

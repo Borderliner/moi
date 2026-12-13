@@ -2,7 +2,7 @@
 
 **moi is a reactive UI framework for Android and Windows built with Chez Scheme and SDL3.** Write your model, event handlers and views once in Scheme. moi manages the window, input, rendering and packaging for both platforms.
 
-[Install](#installation) · [Create a project](#create-a-project) · [Live development](docs/development.md) · [Guides](#guides) · [Downloads](https://github.com/Borderliner/moi/releases/latest) · [Release notes for 0.22.0](CHANGELOG.md)
+[Install](#installation) · [Create a project](#create-a-project) · [Live development](docs/development.md) · [Guides](#guides) · [Downloads](https://github.com/Borderliner/moi/releases/latest) · [Release notes for 0.23.0](CHANGELOG.md)
 
 <p align="center">
   <img src="docs/daybreak.png" width="240" alt="Daybreak task list at sunrise with a hot air balloon above the mountains">
@@ -120,7 +120,7 @@ Save it as `Count.ss` and run `moi check Count.ss`. Use `moi run Count.ss -Targe
 | [Navigation](docs/navigation.md) | Manage screen stacks, tabs, Back gestures, modal layers, deep links and restored state. |
 | [Themes](docs/themes.md) and [motion](docs/motion.md) | Customize colors, typography and spacing. Animate transitions with interruptible springs. |
 | [Profiling](docs/profile.md) | Capture a timed run or inspect recent frames, builds, layout, drawing, memory and GC in a live session. |
-| [Libraries](docs/libraries.md) and [distribution](docs/distribution.md) | Package Scheme code, pin dependencies, sign Android releases and diagnose callback failures. |
+| [Libraries](docs/libraries.md) and [distribution](docs/distribution.md) | Share Scheme and native plugins, pin dependencies, sign Android releases and diagnose callback failures. |
 | [Canvas](docs/canvas.md) and [renderers](docs/renderer.md) | Draw gradients, SVG, animated GIFs, paths and Unicode text. Try glass, shadows and custom shaders. Compare the default renderer with SDL GPU. |
 | [Background work and networking](docs/async.md) | Run cancellable jobs, move SQLite off the UI thread, parse JSON and use HTTP or WebSockets. |
 | [Native services](docs/services.md) | Play audio and video, store files, migrate SQLite databases, capture photos and read gamepads, clipboard data and sensors. |

@@ -1,5 +1,12 @@
 # Release notes
 
+## 0.23.0 · Native packages and optional playback
+
+- Add, update and remove [pinned packages](docs/libraries.md) from the CLI. Native plugins declare their SDK range, ABI, permissions, source files and runtime dependencies. Builds verify hashes, select the current target and include notices.
+- **Migration for movie apps.** Run `moi add mpv@1.0.0` and change `(moi cinema)` imports to `(mpv)`. Keep `(moi playback)` for the basic player. [Sona](examples/sona) and [Mona](examples/mona) now use the same separately versioned plugin.
+- Live development and regular builds select plugins by import. Unrelated projects skip the codec downloads and binaries.
+- Android version code advances to 27. Use the standard mascot demo for a new installation or the matching `moi-legacy-*.apk` for a legacy upgrade.
+
 ## 0.22.0 · Opt-in Scheme syntax and Mona
 
 - Import [`(moi syntax)`](docs/syntax.md) to use `def`, `defn`, `fn`, nested patterns and pipelines. `doc` reads documentation from a binding in the REPL. The standard Chez reader and existing imports are unchanged.
