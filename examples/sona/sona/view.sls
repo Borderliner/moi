@@ -4,16 +4,20 @@
           (prefix (moi layout) l:) (prefix (moi playback) p:) (prefix (moi motion) m:)
           (sona model) (sona art) (sona transport) (sona collection) (sona icons))
 
-  (define (landscape item)
+  (define (landscape item sleeve)
     (layer 'landscape
       (lambda (tree node w h)
         (let ([area (bounds 0 0 w h)])
           (c:backdrop #x0a1018
             (lambda ()
-              (c:image (art-path "wash" item) (bounds (* -.16 w) (* -.16 h) (* 1.32 w) (* 1.32 h)))
-              ;; Keep the highlights of the sleeve visible behind the frosted panels.
-              (c:with ([opacity .47])
-                (c:image-region (art-path "small" item) (bounds 29 52 89 67) area))
+              (let ([wash (if (bundled? item) (art-path "wash" item) (and sleeve (cadr sleeve)))]
+                    [thumb (if (bundled? item) (art-path "small" item) (art item))])
+                (if wash
+                    (c:image wash (bounds (* -.16 w) (* -.16 h) (* 1.32 w) (* 1.32 h)))
+                    (c:rectangle area (c:linear-gradient 'vertical #x33535c #x10202b)))
+                (when thumb
+                  (c:with ([opacity .47])
+                    (c:image-region thumb (bounds 29 52 89 67) area))))
               (c:rectangle area
                 (c:linear-gradient 'vertical '((0 #x1a0e19 .54) (.38 #x1b1118 .37)
                                                (.78 #x03121b .55) (1 #x02080e .76))))
@@ -45,7 +49,7 @@
             (c:with ([opacity .68])
               (c:shadow (bounds (+ x 3) (+ y 5) size size) (* .056 size) 13 #x060713))
             (veil .38 (- x 1) (- y 1) (+ size 2) (+ size 2) (* .058 size) white)
-            (artwork item x y size #f))))))
+            (artwork item x y size #f (deck-sleeve d)))))))
 
   (define (video d)
     (ui:paint
@@ -109,7 +113,7 @@
               (at left top w (max 1 (- h 60)) (video d))
               (at (+ left 16) (+ top h -56) (- w 32) 52 (cinema-controls d (- w 32))))
             (ui:stack 'main 'start 'start
-              (landscape (current d))
+              (landscape (current d) (deck-sleeve d))
               (if (deck-sheet d)
                   (ui:enter-from 0 35 (m:spring 3 .89) (at x y body ah (shelf d body ah #t)))
                   (at x y deck ah (player d deck ah (not two))))

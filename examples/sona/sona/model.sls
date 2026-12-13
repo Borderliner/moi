@@ -1,7 +1,7 @@
 (library (sona model)
   (export song source title artist art movie? length-of bundled? timecode title-offset samples
           collection current liked? playing? sequence-step adjacent cycle-loop
-          add-sources apply-names toggle-like show-item learn-format next-speed
+          add-sources apply-names apply-covers apply-sleeve deck-sleeve toggle-like show-item learn-format next-speed
           make-deck deck-update deck-items deck-id deck-likes deck-filter deck-shuffle
           deck-loop deck-rate deck-gain deck-muted deck-sheet deck-full deck-status
           deck-position deck-duration deck-auto deck-notice deck-history deck-playing-video)
@@ -23,7 +23,7 @@
     [items samples] [id "0.m4a"] [likes '()] [filter 'all] [shuffle #f]
     [loop 'off] [rate 1] [gain .72] [muted #f] [sheet #f] [full #f]
     [status 'empty] [auto #f] [position 0] [duration 0] [notice #f]
-    [history '()] [playing-video #f])
+    [history '()] [playing-video #f] [sleeve #f])
 
   (define (timecode seconds)
     (define (two n) (if (< n 10) (format "0~a" n) (number->string n)))
@@ -59,7 +59,8 @@
     (let ([key (deck-id d)] [likes (deck-likes d)])
       (deck-update d [likes (if (member key likes) (remove key likes) (cons key likes))])))
   (define (show-item d item auto?)
-    (deck-update d [id (source item)] [position 0] [duration (length-of item)]
+    (deck-update d [id (source item)]
+      [sleeve (and (equal? (deck-id d) (source item)) (deck-sleeve d))] [position 0] [duration (length-of item)]
       [playing-video (movie? item)] [auto auto?] [status 'loading]
       [sheet #f] [notice #f] [full (and (deck-full d) (movie? item))]))
   (define (learn-format d seconds video?)
@@ -129,7 +130,7 @@
            [movie (and (member ext '("mp4" "mov" "webm" "mkv" "avi" "m4v" "wmv")) #t)])
       (song path (if (string=? name "") "Untitled" name)
             (if ext (string-append "Local file  ·  " (string-upcase ext)) "Local file")
-            (mod (string-hash path) 6) movie 0 #f)))
+            #f movie 0 #f)))
   ;; Keep playback, focus and metadata intact when a document provider replies.
   (define (apply-names d names)
     (define (rename item)
@@ -141,6 +142,17 @@
                     (length-of item) #f))
             item)))
     (deck-update d [items (map rename (deck-items d))]))
+  (define (apply-covers d covers)
+    (define (with-cover item)
+      (let ([entry (and (not (bundled? item)) (assoc (source item) covers))])
+        (if entry
+            (song (source item) (title item) (artist item) (cdr entry)
+                  (movie? item) (length-of item) #f)
+            item)))
+    (deck-update d [items (map with-cover (deck-items d))]))
+  (define (apply-sleeve d path images)
+    (if (equal? path (deck-id d)) (deck-update d [sleeve images]) d))
+
   (define (add-sources d paths)
     (if (null? paths) d
         (let* ([unique (fold-right (lambda (p out) (cons p (remove p out))) '() paths)]

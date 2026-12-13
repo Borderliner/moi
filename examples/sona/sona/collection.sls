@@ -41,7 +41,7 @@
               (let* ([cy (* .5 h)] [size (min 54 (- h 18))] [tx (+ size 25)]
                      [long? (>= duration 3600)] [right (+ (if (< w 310) 60 78) (if long? 17 0))] [avail (- w tx right)])
                 (veil (+ (if selected .12 0) (active? tree node)) 0 3 w (- h 6) 16 white)
-                (artwork item 12 (- cy (* .5 size)) size #t)
+                (artwork item 12 (- cy (* .5 size)) size #t #f)
                 (when selected
                   (veil .53 12 (- cy (* .5 size)) size size (* size .17) #x10131c)
                   (if playing

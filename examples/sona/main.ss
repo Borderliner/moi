@@ -104,7 +104,7 @@
          (m:with-effects next (m:cancel 'clock) (m:after 'settle .22))]
         [else next]))
 
-(define (update d event)
+(define (step d event)
   (m:event-case event
     [(start)
      (ui:system-bars! #f #f)
@@ -124,6 +124,16 @@
                (m:with-effects next
                  (m:cancel 'picker)
                  (if (active? next) (m:every 'clock (/ 1.0 30)) (m:cancel 'clock))
+                 (a:perform (cons 'covers paths)
+                   (lambda (report cancelled?)
+                     (let loop ([ps paths] [out '()])
+                       (if (or (null? ps) (cancelled?)) out
+                           (let* ([file (car ps)] [thumb (p:cover-art file 120)]
+                                  [next (cons (cons file thumb) out)])
+                             ;; Progress events can coalesce. Include the thumbnails
+                             ;; already decoded for this selection in each update.
+                             (when (zero? (mod (length out) 8)) (report next))
+                             (loop (cdr ps) next))))))
                  (a:perform (cons 'names paths)
                    (lambda (report cancelled?)
                      (map (lambda (path) (cons path (and (not (cancelled?)) (p:display-name path))))
@@ -134,8 +144,13 @@
             d)]
        [else (watch d (clock d))])]
     [(worker key status value)
-     (if (and (eq? status 'done) (pair? key) (eq? (car key) 'names))
-         (apply-names d value) d)]
+     (cond
+       [(and (eq? key 'sleeve) (eq? status 'done) value)
+        (apply-sleeve d (car value) (cdr value))]
+       [(and (pair? key) (eq? (car key) 'covers) (memq status '(progress done)))
+        (apply-covers d value)]
+       [(and (pair? key) (eq? (car key) 'names) (eq? status 'done)) (apply-names d value)]
+       [else d])]
     [(pause)
      (save d)
      (when (playing? d) (p:pause!))
@@ -146,6 +161,22 @@
        (if (and (eq? (car event) 'seek) (eq? (deck-status next) 'paused))
            (m:with-effects next (m:after 'settle .22))
            (watch d next)))]))
+
+;; Only the selected track needs a large texture. Switching tracks cancels
+;; the old request even when it came from auto-advance or the shuffle queue.
+(define (update d event)
+  (call-with-values (lambda () (step d event))
+    (lambda (next . commands)
+      (let ([path (deck-id next)] [effects (if (null? commands) '() (car commands))])
+        (if (equal? path (deck-id d)) (values next effects)
+            (values next
+              (cons (if (bundled? (current next)) (a:cancel 'sleeve)
+                        (a:perform 'sleeve
+                          (lambda (report cancelled?)
+                            (let ([cover (p:cover-art path 640)])
+                              (and cover (not (cancelled?))
+                                   (list path cover (p:cover-art path 18))))) 12))
+                    effects)))))))
 
 (suppress-greeting #t)
 (ui:run-viewport (make-deck) update view)
