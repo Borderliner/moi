@@ -2,9 +2,13 @@
 
 A local daily planner written in Chez Scheme with moi and SDL3. Tap the date to browse the calendar, or the moon to watch the landscape change. The first launch adds five examples to the current day. Open the sliders and choose **Remove examples** for an empty planner. Editing and saving an example keeps it as your own task.
 
+## Downloads
+
+The [0.7.0 release](https://github.com/Borderliner/moi/releases/tag/v0.7.0) includes prebuilt Daybreak demos for [Windows x64](https://github.com/Borderliner/moi/releases/download/v0.7.0/Daybreak-windows-x64-release.zip), [Android ARM64](https://github.com/Borderliner/moi/releases/download/v0.7.0/Daybreak-arm64-v8a-release.apk) and [Android x86-64](https://github.com/Borderliner/moi/releases/download/v0.7.0/Daybreak-x86_64-release.apk). Extract the Windows ZIP before running `Daybreak.exe`. The APKs use a demo signing key.
+
 ## Run
 
-From the repository root with the moi SDK configured, use this checkout of moi. The app uses the storage and responsive form APIs introduced alongside it.
+For the current version, follow the [source setup guide](../../docs/projects.md#building-from-source) and run the commands for your target from the repository root. You can also use the installed `moi` command with the path to this example.
 
 ```powershell
 ./moi.ps1 test examples/daybreak
@@ -19,6 +23,12 @@ Android builds use the debug signature and application ID `org.moi.daybreak`. On
 Rename-Item -LiteralPath moi.exe -NewName Daybreak.exe
 editbin.exe /SUBSYSTEM:WINDOWS Daybreak.exe
 ```
+
+## Compare renderers
+
+For the default Android renderer, run `./moi.ps1 build examples/daybreak`. To request SDL GPU, use `./moi.ps1 build examples/daybreak -Renderer gpu`. Each build replaces the previous APK. If SDL GPU cannot start, moi [tries other renderers](../../docs/canvas.md#choosing-a-renderer). Check the `moi: renderer` line in Android Logcat to confirm which backend ran. See the [benchmark results](../../docs/renderer.md#measurements) for startup time, memory use and frame intervals.
+
+For side-by-side testing, copy the example to two project directories. Give each copy a different `name` and `id` in [`moi.json`](moi.json), such as **Daybreak Base** (`org.moi.daybreak.base`) and **Daybreak GPU** (`org.moi.daybreak.gpu`). Set `"renderer": "gpu"` in the second copy. Run `./moi.ps1 run PATH -Serial DEVICE_ID` for each copy, substituting its directory and the serial from `./moi.ps1 doctor`. The two apps have independent task lists. Try opening and closing the calendar and task editor in both.
 
 ## Plan the day
 

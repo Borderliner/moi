@@ -1,0 +1,109 @@
+# Testing moi
+
+For an app you created, run `moi test Counter` from the directory containing `Counter/`. The [project guide](projects.md#check-test-and-run) explains how the CLI discovers tests.
+
+For the framework, follow [Building from source](projects.md#building-from-source). Run the commands below from the repository root in PowerShell 7.4 or newer. Run builds and integration suites one at a time. Several tests replace the generated files for their target.
+
+## Host tests
+
+```powershell
+./moi.ps1 doctor
+./moi.ps1 test
+./moi.ps1 test examples/daybreak
+```
+
+The first suite exercises Scheme services, the event loop, macros, layout, motion, themes, UI, the mascot model and performance comparison thresholds. The second checks Daybreak’s model and file recovery. Neither needs a window, an Android device or Python.
+
+The [Stability workflow](../.github/workflows/stability.yml) runs the Windows packaging job on pushes and pull requests. Release branches and manual runs also exercise the installer, Scheme tests and Android builds on Linux and macOS. The Linux job checks activation in Bash, Zsh, Fish and PowerShell. Emulator and physical device checks run separately.
+
+## Windows integration
+
+| Command | Coverage |
+| --- | --- |
+| `pwsh -File tests/projects.ps1` | Generate a project in a path with spaces. Verify overwrite protection, app metadata and assets on Windows and Android. |
+| `pwsh -File tests/canvas.ps1` | Check clipping, paths, gradients, PNGs, multilingual labels and a local Arial font. |
+| `pwsh -File tests/themes.ps1` | Check three palettes, nested themes and opaque fallbacks. |
+| `pwsh -File tests/animation.ps1` | Check animated geometry, painting, view rebuilds and reduced motion. |
+| `pwsh -File tests/access.ps1` | Exercise keyboard input, focus, state and activation through the Windows accessibility bridge. |
+| `pwsh -File tests/renderers.ps1 -RequireGPU` | Check GPU image filters, simulated device loss and fallback. Omit `-RequireGPU` when testing on a host without a supported driver. |
+| `pwsh -File tests/live.ps1 -Target windows` | Test hot reload, REPL evaluation, inspection, error recovery, file locks and restart. |
+| `python tests/windows.py` | Unpack the Windows ZIP, capture three software-rendered frames and check starter generation, mocked services and startup failures. |
+
+The `python` commands in this guide use Python 3.11 or later. Installation, the CLI, app builds and Scheme tests use PowerShell and Chez Scheme.
+
+## Android emulators
+
+The [emulator helper](../tools/emulator.py) runs on Windows x64 with hardware virtualization. It prepares a dedicated 720 × 1280 Android Virtual Device (AVD) on first use. Choose one profile, start it in a separate terminal and wait for Android to finish booting. Keep it unlocked. Add `--headless` to hide the emulator window.
+
+| Profile | Start command | ADB serial | Execution |
+| --- | --- | --- | --- |
+| Android 11 · `moi30` | `python tools/emulator.py x86_64` | `emulator-5580` | x86-64 |
+| Android 11 · `moiarm` | `python tools/emulator.py arm64-v8a` | `emulator-5582` | ARM64 through translation |
+| Android 15 · `moi16k` | `python tools/emulator.py 16k` | `emulator-5584` | x86-64 or translated ARM64, 16 KiB pages |
+
+Use disposable emulators for these checks. Tests install apps, send input, stop processes and exercise system dialogs. The clipboard test writes and clears text. A translated ARM64 run provides compatibility coverage. Measure phone performance on physical hardware.
+
+### Build the mascot demo
+
+```powershell
+./moi.ps1 build -Target arm64-v8a
+./moi.ps1 build -Target x86_64
+python tests/apks.py
+```
+
+The APK test checks both signatures, package identity, boot images, ABI and 16 KiB ZIP and ELF alignment. Rebuild the demo after tests that package a different app. The two demo APKs share the same application ID, so install one at a time.
+
+### Launch and lifecycle
+
+Run the group for your active profile in a second terminal. The launch tests save screenshots and logs in `build/checks/<abi>/`. The stability tests run five cold launches, kill the background process, verify recovery and save reports in `build/stability/`. See the [archived stability results](stability.md) for prior measurements.
+
+```powershell
+# Android 11, x86-64
+python tests/android.py emulator-5580 x86_64
+python tests/stability.py emulator-5580 x86_64 --pages 4096
+python tests/diagnostics.py emulator-5580
+python tests/permissions.py emulator-5580
+```
+
+The diagnostics fixture raises a Scheme exception and checks for one error in its log. The permission fixture requires the English Android 11 image. It exercises interruption, denial, grant and repeat requests for activity recognition without reading activity data.
+
+```powershell
+# Android 11, translated ARM64
+python tests/android.py emulator-5582 arm64-v8a
+```
+
+```powershell
+# Android 15, 16 KiB pages
+python tests/stability.py emulator-5584 x86_64 --pages 16384
+python tests/stability.py emulator-5584 arm64-v8a --pages 16384
+```
+
+### Interaction and native services
+
+- **Themes.** Start the mascot demo on **Hello** in Night mode. Run `pwsh -File tests/theme-demo.ps1 -Serial emulator-5582` to check all three backgrounds, the tap count and accessible focus.
+- **Forms.** Run `pwsh -File tests/ui-android.ps1 -Serial emulator-5582 -ExpectKeyboard` to test editing, keyboard layout and accessibility. Omit `-ExpectKeyboard` when Android hides the software keyboard. See [accessibility coverage](ui.md#accessibility).
+- **Motion.** Run `pwsh -File tests/animation.ps1 -Serial emulator-5582` to exercise animation and reduced motion.
+- **Live development.** Run `pwsh -File tests/live.ps1 -Target x86_64 -Serial emulator-5580` to test the [watcher, REPL and inspector](development.md).
+- **Native services.** Follow the [service test matrix](services.md#verification) for files, SQLite, cameras and peripherals. The emulator helper disables cameras by default. The camera suite requires a separate configuration with emulated front and rear cameras.
+
+## Release packages
+
+For a release checkout, build the Windows mascot ZIP and both non-debuggable Android demos. The packaging script also checks that the debug and release APKs use the same local demo key and include the expected boot files, notices and mascot artwork.
+
+```powershell
+./moi.ps1 build -Target windows
+pwsh -File tools/package-demo.ps1
+python tests/apks.py --apk-dir build/distribution
+```
+
+The Windows ZIP is in `build/`. The APKs are in `build/distribution/`. Pass `--apk-dir build/distribution` to `tests/android.py` or `tests/stability.py` to run the exact distribution builds. Android may reject a downgrade or an upgrade signed with another key. Use a fresh test AVD for incompatible installations.
+
+To verify a downloaded release, place `moi-windows-x64.zip`, `moi-arm64-v8a.apk` and `moi-x86_64.apk` together in a directory such as `dist/v0.11.1`. Run this from the matching checkout after preparing the two Android targets.
+
+```powershell
+pwsh -File tests/release-isolation.ps1 -Directory dist/v0.11.1
+```
+
+This check compares the packaged boot images with fresh development builds. It checks that the mascot excludes the reload service, REPL compiler, inspector, native test fixtures, optional SQLite engine and Android camera permission. Use the [release notes](../CHANGELOG.md) to choose between the two Android signing keys for demo upgrades. The demo keys are for testing. Use your own signing configuration for store distribution.
+
+For performance work, see [Android startup and memory](performance.md) and [Daybreak renderer measurements](renderer.md).

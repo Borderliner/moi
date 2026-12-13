@@ -152,4 +152,4 @@ The Android 15 Google APIs image reported 16,384 bytes through `getconf PAGE_SIZ
 
 ## Repeat the checks
 
-Follow the [verification commands](../README.md#verification) for the emulator profiles. Run one architecture at a time because both demo packages share an application ID. Pass `--apk-dir dist/v0.6.0` to `tests/apks.py`, `tests/stability.py` and `tests/android.py` to check the archived APKs. The process tests write each sample, the APK digest and a screenshot to `build/stability/<avd>-<abi>/`. Copy the pause and resume results in `build/checks/<abi>/` before testing the same ABI on another Android version.
+Follow the [emulator setup and verification commands](testing.md#android-emulators) for the emulator profiles. Run one architecture at a time because both demo packages share an application ID. Pass `--apk-dir dist/v0.6.0` to `tests/apks.py`, `tests/stability.py` and `tests/android.py` to check the archived APKs. The process tests write each sample, the APK digest and a screenshot to `build/stability/<avd>-<abi>/`. Copy the pause and resume results in `build/checks/<abi>/` before testing the same ABI on another Android version.

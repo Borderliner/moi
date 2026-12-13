@@ -57,7 +57,17 @@ Solid surfaces use the surface color and panel radius. A glass surface adds a tr
 
 ## Try the mascot demo
 
+<p align="center">
+  <img src="greeting.png" width="220" alt="Night theme with the pixel robot, greeting and tap counter">
+  <img src="day.png" width="220" alt="Day theme with the theme switch focused">
+  <img src="high-contrast.png" width="220" alt="High Contrast theme with a bright yellow focus outline">
+</p>
+
+Download the [Windows and Android demos](https://github.com/Borderliner/moi/releases/latest) or run `./moi.ps1 run -Target windows` from the repository root. Tap the robot twice, open **Motion** and return to **Hello**. The tap count should still be two.
+
 Use the button above the robot to cycle through Night, Day and High Contrast. The active tab, counter and sensor data stay in the model. The switch is local to this run. The [view](../examples/hello.ss) uses the resolved palette for its painters, a glass navigation surface, and named motion curves for the highlight and robot.
+
+The mascot is available as an [SVG](../assets/moi.svg), a [PNG](../assets/moi.png) and a [Windows icon](../assets/moi.ico).
 
 ## Theme studio
 

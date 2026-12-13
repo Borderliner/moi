@@ -1,12 +1,13 @@
 # Android startup and memory checks
 
-Use PowerShell 7 from the repository root. Start a dedicated moi emulator and let it finish booting. Use the same device, ABI, Android build and system load for both runs. The example uses the Android 11 `moiarm` profile and compares the 0.5.0 release with the new distribution build.
+Use PowerShell 7 on Windows from the repository root. These tests measure the mascot demo. For the Daybreak calendar and editor, use the [renderer comparison](renderer.md).
+
+Start a [dedicated emulator](testing.md#android-emulators) and let it finish booting. Use the same device, ABI, Android build and system load for both runs. The example uses the Android 11 `moiarm` profile. Place two successive non-debuggable demo builds signed with the same key in `build/before/` and `build/after/`. Each directory should contain `moi-arm64-v8a.apk`. For example, use the standard ARM64 demos from [0.11.0](https://github.com/Borderliner/moi/releases/tag/v0.11.0) and [0.11.1](https://github.com/Borderliner/moi/releases/tag/v0.11.1).
 
 ```powershell
-pwsh -NoProfile -File tools/package-demo.ps1
 $device = @{ Serial = 'emulator-5582'; Abi = 'arm64-v8a' }
-./tests/performance.ps1 @device -ApkDir dist/v0.5.0 -OutFile build/before.json
-./tests/performance.ps1 @device -ApkDir build/distribution -OutFile build/after.json
+./tests/performance.ps1 @device -ApkDir build/before -OutFile build/before.json
+./tests/performance.ps1 @device -ApkDir build/after -OutFile build/after.json
 ./tests/compare-performance.ps1 -Baseline build/before.json -Candidate build/after.json
 ```
 

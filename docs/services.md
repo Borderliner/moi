@@ -1,5 +1,9 @@
 # Native services
 
+[Files](#app-files) · [SQLite](#sqlite-databases) · [Typed records](#typed-records) · [Camera](#camera) · [Clipboard and controllers](#clipboard-and-controllers) · [Sensors and haptics](#sensors-power-and-haptics)
+
+Import each service in the Scheme library or program that uses it. The code below runs inside a moi app. The [build system](projects.md#how-builds-work) uses imports to decide when to link SQLite and declare Android camera access.
+
 ## App files
 
 ```scheme
@@ -11,7 +15,7 @@
 (fs:entries files "drafts")
 ```
 
-`open-root` creates a data directory under the SDL preferences directory. Use a simple, stable application name. Windows stores preferences under the user's roaming application data. Android uses the installed app's private files. Files survive app restarts. Clearing app data or uninstalling the Android app removes them.
+`open-root` creates a data directory under the SDL preferences directory. Choose a stable name of 1–127 ASCII letters, digits, hyphens or underscores. Windows stores preferences under the user's roaming application data. Android uses the installed app's private files. Files survive app restarts. Clearing app data or uninstalling the Android app removes them.
 
 Use UTF-8 strings with `read-text` and `write-text!`, or bytevectors with `read-bytes` and `write-bytes!`. Both writers close a new file beside the destination, then replace it with a single rename. A failed write keeps the previous file. This does not guarantee persistence through a power loss. `move!` also replaces an existing destination file.
 
@@ -23,7 +27,7 @@ Run `pwsh -File tests/native-services.ps1 -Suite files -Target windows` or subst
 
 ## SQLite databases
 
-The [SQLite amalgamation](https://www.sqlite.org/download.html) is pinned in the SDK. Run `moi setup` when upgrading an existing checkout. Normal builds link the engine only when they import `(moi database)`. Development builds include it for live imports.
+The [SQLite amalgamation](https://www.sqlite.org/download.html) is pinned in the SDK. Run `./moi.ps1 setup` when upgrading a source checkout. Normal builds link the engine only when they import `(moi database)`. Development builds include it for live imports.
 
 ```scheme
 (import (chezscheme) (prefix (moi files) fs:) (prefix (moi database) db:))
@@ -51,6 +55,8 @@ Run the service tests with `-Suite database` for bound values, duplicate keys, s
 Declare an immutable record and its table together. The first field is an integer or text primary key. Subsequent required fields can be `integer`, `text`, `real` (finite flonum), `blob` or `boolean`.
 
 ```scheme
+(import (chezscheme) (prefix (moi files) fs:) (prefix (moi database) db:))
+(define files (fs:open-root "Notes"))
 (db:define-entity task "tasks" [id integer primary-key] [title text] [done boolean])
 (define (create-tasks d) (db:create-table! d task-entity))
 (db:with-database files "tasks.db" (list create-tasks)
@@ -65,7 +71,9 @@ The example generates `make-task`, `task?`, field accessors and `task-entity`. C
 
 ## Camera
 
-Run [the camera sample](../examples/camera.ss) with `moi run examples/camera.ss -Target windows` or `moi run examples/camera.ss -Serial DEVICE_ID`. Tap **Open camera** to start a preview. **Save photo** writes the latest frame to the app's private `snapshot.png` and closes the stream.
+From the repository root, run [the camera sample](../examples/camera.ss) with `./moi.ps1 run examples/camera.ss -Target windows` or `./moi.ps1 run examples/camera.ss -Serial DEVICE_ID`. On Android this [standalone script](projects.md#single-file-experiments) shares the mascot demo’s package ID. Use a test device if you want to keep the mascot installed.
+
+Tap **Open camera** to start a preview. **Save photo** writes the latest frame to the app's private `snapshot.png` and closes the stream.
 
 Import `(prefix (moi camera) cam:)` to use the service. On Android this import adds the optional camera feature and permission to the APK. Rebuild when adding or removing it. Android requests runtime permission on open. The user can deny it. On Windows the OS can also restrict camera access. The service uses [Camera2](https://developer.android.com/ndk/reference/group/camera) on Android to respect each color plane's stride, and [SDL camera capture](https://wiki.libsdl.org/SDL3/SDL_OpenCamera) on Windows.
 
@@ -102,7 +110,7 @@ Import `(prefix (moi device) device:)`. `(device:battery)` returns a percentage 
 
 ## Verification
 
-Run the following from the repository root in PowerShell 7. Use a disposable Android emulator with front and rear cameras set to **emulated**. The tests install and remove their own test packages. The camera test changes camera permission only for its disposable package. The clipboard test writes and clears text in the emulator.
+Run the following from the repository root in PowerShell 7. Replace `DEVICE_ID` with the serial of a disposable Android emulator with both cameras set to **emulated**. The [standard test profiles](testing.md#android-emulators) start with cameras disabled. The tests install and remove their own test packages. The camera test changes camera permission only for its disposable package. The clipboard test writes and clears text in the emulator.
 
 ```powershell
 foreach ($suite in 'files','database','camera','peripherals') {

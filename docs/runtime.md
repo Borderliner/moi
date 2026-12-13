@@ -1,6 +1,6 @@
 # State, events and effects
 
-A counter is a complete moi program.
+This counter draws directly on the canvas. For a counter built from controls, see the [declarative example](../README.md#a-counter-in-scheme).
 
 ```scheme
 (import (chezscheme) (prefix (moi) moi:))
@@ -49,8 +49,8 @@ The loop calls `(update model event)` on the SDL thread. Dispatch on the first s
 | Event | When it arrives |
 | --- | --- |
 | `(start)` | Once before the first frame. Schedule work here. |
-| `(tap x y)` | A press inside the logical 360 × 640 canvas. |
-| `(pause)` | The app enters the background. Drawing stops and moi closes the accelerometer. |
+| `(tap x y)` | A press in logical canvas coordinates. UI apps route input to controls, which send their own messages. |
+| `(pause)` | The app enters the background. Drawing stops. moi releases the camera, gamepads and sensors. |
 | `(resume)` | Foreground operation resumes with the previous model. |
 | `(timer key dt)` | A deadline was reached. The last argument gives elapsed active seconds. |
 | `(stop)` | Normal shutdown. No further frame or queued message will run. |
@@ -100,10 +100,44 @@ Return either one model or `(moi:with-effects next-model effect ...)`. The latte
 
 ## Failures
 
-An optional fourth argument to `moi:run` receives a failure record when a callback raises. Inspect it with `moi:failure?`, `moi:failure-phase`, `moi:failure-event` and `moi:failure-condition`. Phases include `update`, `effect`, `view`, `permission`, `poll` and `present`. The event is the most recently handled message. The runtime logs the error, closes the sensor and exits with status 1. The hook is for reporting. It cannot safely resume a partially completed frame.
-
-The 0.1 `run-app` callback pair remains available. Its draw callback still receives SDL elapsed seconds and returns a redraw interval.
+An optional fourth argument to `moi:run` receives a failure record when a callback raises. Inspect it with `moi:failure?`, `moi:failure-phase`, `moi:failure-event` and `moi:failure-condition`. Phases include `update`, `effect`, `view`, `permission`, `poll` and `present`. The event is the most recently handled message. The runtime logs the error, closes the sensors and exits with status 1. The hook is for reporting. It cannot safely resume a partially completed frame.
 
 ## Local files
 
 `(import (moi storage))` provides `(preferences-directory "Daybreak")`. It returns an app-specific, writable [SDL preference directory](https://wiki.libsdl.org/SDL3/SDL_GetPrefPath) with a trailing separator. Choose a stable name of 1–127 ASCII letters, digits, hyphens or underscores. Append a filename and use ordinary Chez file ports. Keep this data separate from packaged read-only assets. Handle storage failures in the app.
+
+Use [`(moi files)`](services.md#app-files) for relative paths, directories and atomic file replacement. For structured data, [`(moi database)`](services.md#sqlite-databases) provides SQLite queries, migrations and typed records.
+
+## Public libraries
+
+Choose import prefixes at the call site. For example, `(prefix (moi ui) ui:)` gives you `ui:button`. The UI and canvas libraries both export `with`, so use distinct prefixes when combining them. Libraries under `(moi private …)` are internal.
+
+| Import | Purpose | Example |
+| --- | --- | --- |
+| `(moi state)` | Pure [model updates](#immutable-models), [event matching](#matching-messages), [timers and effects](#effects-and-timers) | [Starter model](../tools/starter/app/model.sls) |
+| `(moi)` | Application loop, state helpers, drawing, logging and basic device access | [Daybreak entry point](../examples/daybreak/main.ss) |
+| `(moi ui)`, `(moi ui tree)` | [Controls and composition](ui.md#modifiers-components-and-lists), including `ui:with`, `ui:for` and `ui:define-component`. The tree library supports headless tests. | [Keyed task rows](../examples/daybreak/day/agenda.sls) |
+| `(moi layout)`, `(moi canvas)` | [Geometry](layout.md), assets, text, paths and [scoped drawing](canvas.md#scoped-drawing) with `c:with` | [Daybreak sky](../examples/daybreak/day/sky.sls) |
+| `(moi theme)`, `(moi motion)` | [Theme inheritance](themes.md), [tweens and springs](motion.md) | [Theme studio](../examples/themes.ss) |
+| `(moi files)`, `(moi storage)`, `(moi database)` | [Persistence](services.md) in the app’s writable directory | [SQLite tests](../tests/services/database.ss) |
+| `(moi device)`, `(moi android)` | [Sensors, battery and haptics](services.md#sensors-power-and-haptics), Android permissions | [Permission fixture](../tests/permission.ss) |
+| `(moi camera)`, `(moi clipboard)`, `(moi gamepad)` | [Camera preview](services.md#camera), [clipboard and controller input](services.md#clipboard-and-controllers) | [Capture a photo](../examples/camera.ss) |
+
+### Core procedures
+
+The following procedures are exported by [`(moi)`](../scheme/moi.sls). The drawing functions are also available from `(moi draw)`. The default canvas uses 360 × 640 logical units. Use [responsive mode](canvas.md) for variable window sizes.
+
+| Procedure | Contract |
+| --- | --- |
+| `(run initial update view [on-error])` | Own the model, deliver events and redraw on change. |
+| `(run-app draw tap)` | Call `(draw elapsed-seconds)` for a frame and `(tap x y)` for a press. The draw callback returns the redraw interval in seconds. |
+| `(clear rgb)`, `(rect x y width height rgb)` | Clear the canvas or fill a rectangle using a packed RGB integer. |
+| `(text x y scale rgb label)`, `(center y scale rgb label)` | Draw ASCII text at a position or center it on the default canvas. For Unicode use [canvas labels](canvas.md#unicode-labels). |
+| `(seconds)`, `(log-line message)` | Read elapsed seconds or send a string to the application log. |
+| `(battery)`, `(accelerometer)` | Read the battery percentage or a three-axis acceleration vector in m/s². Unavailable readings return `#f`. |
+| `(close-sensor)` | Release the accelerometer and gyroscope. Import `(moi device)` for `gyroscope` readings. |
+| `(haptic)`, `(haptic-effect)` | Request Android tap feedback immediately or return an effect to run after committing the model. |
+
+Import `(prefix (moi android) android:)` separately for `(android:request-permission name callback)`. The callback receives `granted`, `denied`, `busy` or `unavailable`. A second request while one is pending reports `busy`. Declare required Android permissions in the app manifest. The [camera module](services.md#camera) handles its own declaration and request. The mascot requires no runtime permissions.
+
+For compatibility, the [compiler](../tools/compile.ss) imports the original unqualified names for scripts without an initial `import`. Use explicit imports when moving a script into a project.

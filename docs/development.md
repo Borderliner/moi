@@ -1,14 +1,27 @@
 # Live development
 
-Create a project with `moi new Counter`, then leave one of these commands running. In a source checkout use `./moi.ps1` in place of `moi`.
+Start with the [counter project](../README.md#create-a-project). Run the commands from the directory containing `Counter/`. In a source checkout, use `./moi.ps1` in place of `moi` throughout the session.
 
-```powershell
-moi dev Counter -Target windows
-moi dev Counter -Serial DEVICE_ID
-moi dev Counter -Target x86_64 -Serial EMULATOR_ID
-```
+## Start a session
 
-Try tapping **Add one** twice. Change the caption to **Add ten** in `main.ss` and change `(+ count 1)` to `(+ count 10)` in `app/model.sls`. Save both. The next tap takes the counter from 2 to 12. The watcher recompiles the entry and its imported project libraries when a `.ss`, `.sls`, `.scm` or `.sps` file changes under the entry directory. It ignores build and hidden directories. Stop and rerun `dev` for assets, manifest, native or framework changes.
+Choose a target. Leave `dev` running in one terminal and wait for `Ready. Watching`. Run the inspection commands in a second terminal. For Android, replace the serial with the one listed by `moi doctor` and keep the app in the foreground.
+
+| Target | Start the watcher | Inspect the live UI | Open the REPL |
+| --- | --- | --- | --- |
+| Windows x64 | `moi dev Counter -Target windows` | `moi inspect -Target windows` | `moi repl -Target windows` |
+| ARM64 Android | `moi dev Counter -Serial DEVICE_ID` | `moi inspect` | `moi repl` |
+| x86-64 Android | `moi dev Counter -Target x86_64 -Serial EMULATOR_ID` | `moi inspect -Target x86_64` | `moi repl -Target x86_64` |
+
+Only `dev` needs the device serial. The other commands reach the watcher for that target in the same SDK installation or checkout. Use `moi stop` with the same `-Target` to end the session.
+
+## Try a live edit
+
+1. Tap **Add one** twice. The counter shows **2**.
+2. In `Counter/main.ss`, change the caption to **Add ten**. In `Counter/app/model.sls`, change `(+ count 1)` to `(+ count 10)`. Save both files.
+3. The label changes and the count stays at **2**. Tap **Add ten**. The count becomes **12**.
+4. To keep the edit, change the first assertion in `Counter/tests/model.ss` to `(assert (= 10 (update initial '(increment))))` and run `moi test Counter`.
+
+The watcher recompiles the entry and its imported project libraries when a `.ss`, `.sls`, `.scm` or `.sps` file changes under the entry directory. It ignores build and hidden directories. Stop and rerun `dev` after changing assets, `moi.json`, native code or the framework. On Android, adding a camera import can require a new APK to declare the permission.
 
 ## What survives a save
 
@@ -19,7 +32,7 @@ Try tapping **Add one** twice. Change the caption to **Add ten** in `main.ss` an
 
 ## REPL and inspector
 
-With the counter running, open a second terminal and run `moi repl -Target windows`. Substitute your Android target if needed. The prompt accepts multiple forms, including multiline expressions. Use `,cancel` to discard incomplete input and `,quit` to leave the app running.
+Start the REPL for your target in the second terminal. The prompt accepts multiple forms, including multiline expressions. Use `,cancel` to discard incomplete input and `,quit` to leave the app running.
 
 ```scheme
 model
@@ -41,7 +54,7 @@ moi inspect -Target windows
 
 The inspector prints the hierarchy in layout order. Each line shows the node ID, role, key, label, current bounds in logical units (`x y width height`) and flags such as `focused`, `disabled` or `selected`. The REPL's `(ui-tree)` returns a nested association list with the same data. Canvas-only programs return `#f`.
 
-Only `dev` bundles the full Chez compiler and mounts the session library. Regular `build` and `run` use Petite Chez with the standalone application. To check a set of release archives, run `pwsh -File tests/release-isolation.ps1 -Directory dist/v0.10.0`. It expands both boot files in the Windows ZIP and Android APKs and checks each marker against a fresh development build of the same architecture.
+Only `dev` bundles the full Chez compiler and mounts the session library. Regular `build` and `run` use Petite Chez with the standalone application. The [release isolation test](testing.md#release-packages) checks the packaged Windows and Android demos for development code.
 
 ## Transport and tests
 

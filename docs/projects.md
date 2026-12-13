@@ -1,0 +1,124 @@
+# Projects and the moi CLI
+
+[Install the SDK](../README.md#installation) to use `moi` from any directory. The examples below assume you run commands from the parent of `Counter/`. Use `moi help` to see the command list.
+
+## Project structure
+
+```sh
+moi new Counter -Name "Tap Counter" -Id com.example.counter
+```
+
+```text
+Counter/
+├── main.ss          Entry point, theme and view
+├── app/
+│   └── model.sls    Initial state and update function
+├── tests/
+│   └── model.ss     Headless model tests
+├── assets/          Files to bundle with the app
+├── icon.png         Android launcher icon
+├── icon.ico         Windows application icon
+└── moi.json         Application name, ID and build settings
+```
+
+Start with the [view](../tools/starter/main.ss) and [model](../tools/starter/app/model.sls). The view imports `(app model)` from `app/model.sls`. Use the same convention for new libraries. For example, put `(app settings)` in `app/settings.sls`. The SDK supplies the Android activity, Windows entry point and SDL3 integration.
+
+Set `appearance` in `main.ss` to `t:night`, `t:day`, `t:high-contrast` or a [custom theme](themes.md). Put images and fonts in `assets/`. Both targets package these files under `content/`. For example, load `assets/art/robot.png` as `"art/robot.png"` with the [canvas API](canvas.md#project-assets). Use [app-private storage](services.md#app-files) for data that changes at runtime.
+
+## Project settings
+
+The generator writes `moi.json`. This example adds the optional `renderer` setting.
+
+```json
+{
+  "name": "Tap Counter",
+  "id": "com.example.counter",
+  "androidIcon": "icon.png",
+  "windowsIcon": "icon.ico",
+  "renderer": "default"
+}
+```
+
+| Key | Meaning |
+| --- | --- |
+| `name` | Required. The Android launcher label and desktop window title. Defaults to the directory name during generation. |
+| `id` | Required. The Android application ID. Use at least two dot-separated segments. Each begins with an ASCII letter and may contain letters, digits and underscores. Choose your own ID before distributing an app. |
+| `androidIcon`, `windowsIcon` | Optional PNG and ICO paths relative to `moi.json`. Omit a key to use the framework icon on that platform. |
+| `renderer` | Optional. Choose `default`, `gpu` or `software`. A command-line `-Renderer` overrides the project for that invocation. See [renderer selection and fallback](canvas.md#choosing-a-renderer). |
+
+The CLI rejects unknown keys. Change the settings in `moi.json` after generation. `-Name` and `-Id` apply only to `new`. Two builds with different names and the same ID still refer to the same Android app.
+
+## Check, test and run
+
+| Command | Result |
+| --- | --- |
+| `moi doctor` | Check SDK files and build tools, then list ADB devices and serials. |
+| `moi check Counter` | Compile the Scheme program for the host without packaging. Add `-Target arm64-v8a` or `-Target x86_64` to check cross-compilation. |
+| `moi test Counter` | Run the `.ss` files directly under `tests/` in filename order, each in a fresh Chez process. |
+| `moi build Counter` | Build an ARM64 Android APK. The command prints its location. |
+| `moi run Counter -Serial DEVICE_ID` | Build, install and launch on an authorized ARM64 device. |
+| `moi run Counter -Target x86_64 -Serial EMULATOR_ID` | Build, install and launch on an x86-64 emulator. |
+| `moi run Counter -Target windows` | Build and open the desktop app on Windows x64. |
+| `moi dev Counter -Target windows` | Start a live session. See [hot reload, inspection and the REPL](development.md) for all targets. |
+
+For Android, substitute the serial shown by `moi doctor`. If a phone appears as `unauthorized`, unlock it and accept the USB debugging prompt. With several devices connected, use `-Serial` to select one.
+
+Pass the project directory or its `main.ss` to `check`, `build`, `run` or `dev`. Omitting the path builds or runs the [mascot demo](../examples/hello.ss). Running `moi test` without a path runs the framework tests.
+
+### Single-file experiments
+
+```sh
+moi new Sketch.ss
+moi check Sketch.ss
+moi build Sketch.ss
+```
+
+A destination ending in `.ss`, `.scm` or `.sps` creates a copy of the [minimal example](../examples/minimal.ss). The generator leaves existing files and directories untouched. A standalone script uses the demo identity `org.moi.scheme` and skips project assets. Use a project directory when you need a separate app ID or bundled files.
+
+## Build outputs
+
+Each build writes into the SDK’s `build/` directory, or the repository’s `build/` when using a checkout. Copy an artifact elsewhere before building another project for the same target. Build one target at a time.
+
+| Target | File | How to use it |
+| --- | --- | --- |
+| `arm64-v8a` (default) | `build/moi-arm64-v8a.apk` | Install on an ARM64 Android device. |
+| `x86_64` | `build/moi-x86_64.apk` | Install on a matching Android emulator. |
+| `windows` | `build/moi-windows-x64.zip` | Extract the entire ZIP. Keep `moi.exe` with the DLLs, boot images and any `content/` directory. |
+
+The CLI creates debuggable APKs for development. Android requires the same signing key for an in-place upgrade. A locally built demo can have a different signature from the GitHub download. Use a separate project ID to keep both installations and their data. See [demo packaging](testing.md#release-packages) for the non-debuggable samples.
+
+## SDK locations
+
+The [installer](../install.ps1) reads the latest stable GitHub release, checks the SHA-256 digest of `moi-source.zip` against its release manifest and installs the matching SDK sources. [Setup](../tools/setup.ps1) checks downloaded dependency archives against [pinned digests](../tools/packages.json) and reuses existing installation directories.
+
+| Location | Contents |
+| --- | --- |
+| `$HOME/.moi/bin` | The `moi` launcher, named `moi.cmd` on Windows. |
+| `$HOME/.moi/sdk` | The default toolchain and download cache. Set `MOI_SDK` before installation to use another directory. |
+| `<SDK>/moi/<version>` | The installed framework, examples and build outputs for that version. |
+
+Rerun the [installation command](../README.md#installation) to upgrade the launcher. Each launcher uses the SDK location selected during installation. Set `MOI_NO_PATH=1` before installing to manage PATH yourself. On Unix, omit the final `&& . …` or `&& source …` in that case.
+
+## Building from source
+
+Use a checkout when modifying moi or running its integration tests. Install the [host prerequisites](../README.md#installation) and PowerShell 7. Run the following in PowerShell from the repository root.
+
+```powershell
+./moi.ps1 setup
+./moi.ps1 doctor
+./moi.ps1 test
+./moi.ps1 build examples/daybreak -Target arm64-v8a
+```
+
+From Bash or Zsh, use `pwsh -NoProfile -File ./moi.ps1` in place of `./moi.ps1`. The checkout uses the same `MOI_SDK` override and default toolchain location. `setup` installs dependencies for this checkout. The first build prepares the host compiler and target boot files. Gradle also downloads build dependencies on its first run.
+
+For older scripts, `python tools/setup.py` and `python tools/moi.py` forward to PowerShell 7. The SDK installer, CLI and application builds work without Python.
+
+The [host profiles](../tools/host.ps1) select Windows x64, Linux x64, macOS x64 or macOS arm64 packages. The current toolchain includes Chez Scheme 10.4.1, SDL 3.4.22 and SQLite 3.55.0. Android uses Corretto JDK 17, Gradle 8.11.1, Android Gradle Plugin 8.9.2, SDK 35, NDK r28c and CMake 3.22.1.
+
+## How builds work
+
+1. The [CLI](../tools/moi.ps1) prepares Chez on the host. For Android it also generates a cross-compiler and target headers.
+2. For `build` and `run`, [whole-program compilation](../tools/compile.ss) links the app and its Scheme libraries into a target-specific `app.boot`. The package includes `petite.boot`. Only [live development](development.md) needs the full Chez compiler in the app.
+3. [CMake](../native/CMakeLists.txt) builds the Android kernel from the matching Chez source or links the Chez DLL on Windows. The [native entry point](../native/main.c) registers foreign procedures, loads the boot files and starts Scheme on the SDL thread.
+4. The [event loop](runtime.md) applies updates and effects. The [UI library](ui.md) reconciles keyed controls and draws the current view. Device calls use [platform services](services.md) behind Scheme procedures.
