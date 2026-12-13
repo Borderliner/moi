@@ -1,5 +1,12 @@
 # Release notes
 
+## 0.8.0 · SDL GPU
+
+- Choose `gpu`, `default` or `software` with the project [renderer setting](docs/canvas.md#choosing-a-renderer) or `-Renderer`. SDL GPU is opt-in. The [Daybreak benchmarks](docs/renderer.md) cover Windows and an Android emulator. A physical phone comparison is still pending.
+- Draw grayscale and inverted images with `c:image-effect`. Hardware shaders and a cached CPU fallback share the canvas API. Lost devices fall back to software.
+- The [install commands](README.md#installation) follow main and select the latest stable SDK. New installations use `~/.moi/sdk` and `~/.moi/bin`. To keep an existing SDK directory, set `MOI_SDK` to that directory before installing.
+- Android version code advances to 11.
+
 ## 0.7.0 · 13 December 2026
 
 ### Scheme macros and Daybreak

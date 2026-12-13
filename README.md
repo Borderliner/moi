@@ -2,7 +2,7 @@
 
 The [pixel robot](examples/hello.ss) is the moi mascot. Download the [SVG logo](assets/moi.svg), [PNG logo](assets/moi.png) or [Windows icon](assets/moi.ico).
 
-[Release notes for 0.7.0](CHANGELOG.md)
+[Release notes for 0.8.0](CHANGELOG.md)
 
 Write a reactive graphical app in Chez Scheme and run the same source on Android or Windows x64. moi handles the SDL3 window, input, rendering and application lifecycle.
 
@@ -60,6 +60,8 @@ Try Daybreak on [Windows x64](https://github.com/Borderliner/moi/releases/downlo
 Run `./moi.ps1 run examples/daybreak -Target windows` or build the Android app with `./moi.ps1 build examples/daybreak -Target arm64-v8a`. Explore the [planner model](examples/daybreak/day/model.sls), [animated view](examples/daybreak/day/view.sls) and [keyed task list](examples/daybreak/day/agenda.sls). These screenshots and the demo below use the Windows renderer at 200% display scale.
 
 ## Design system
+
+Try SDL GPU with `moi run Counter -Target windows -Renderer gpu`. The [renderer comparison](docs/renderer.md) explains why it remains opt-in. See the [canvas guide](docs/canvas.md#image-filters) for image filters and fallback behavior.
 
 The [mascot demo](examples/hello.ss) counts taps, asks Android for haptic feedback and plots the accelerometer's three axes. Tap the robot to make it hop or drag and release it to see the spring. The battery indicator and motion view handle unavailable hardware. Tap the theme button above the robot to cycle through Night, Day and High Contrast.
 
