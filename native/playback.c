@@ -50,6 +50,15 @@ static const char *moi_player_next(void) {
     return pending ? NULL : (last ? last : "");
 }
 
+#ifdef __ANDROID__
+extern int moi_player_name(void *buffer, int length, int capacity);
+#else
+static int moi_player_name(void *buffer, int length, int capacity) {
+    (void)buffer; (void)length; (void)capacity;
+    return 0;
+}
+#endif
+
 static double moi_player_call(int op, const char *path, double value) {
     if (op == LOAD && value) {
         char *asset = moi_asset_path(path);
@@ -85,7 +94,7 @@ void moi_playback_close(void) {
 void moi_playback_register(SDL_Window *win) {
     window = win;
 #define BIND(name) Sforeign_symbol(#name, (void *)name)
-    BIND(moi_player_fullscreen);
+    BIND(moi_player_fullscreen); BIND(moi_player_name);
     BIND(moi_player_call); BIND(moi_player_pick); BIND(moi_player_next); BIND(moi_player_video);
 #undef BIND
 }

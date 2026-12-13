@@ -4,18 +4,21 @@
 static jclass bridge;
 static jmethodID command, display;
 
-static bool ready(JNIEnv *env) {
-    if (bridge) return true;
-    jobject activity = SDL_GetAndroidActivity();
-    if (!activity) return false;
+static jclass find_player(JNIEnv *env, jobject activity) {
+    if (!activity) return NULL;
     jclass owner = (*env)->GetObjectClass(env, activity);
     jmethodID getter = (*env)->GetMethodID(env, owner, "getClassLoader", "()Ljava/lang/ClassLoader;");
     jobject loader = getter ? (*env)->CallObjectMethod(env, activity, getter) : NULL;
-    if (!loader) return false;
+    if (!loader) return NULL;
     jclass cls = (*env)->GetObjectClass(env, loader);
     jmethodID load = (*env)->GetMethodID(env, cls, "loadClass", "(Ljava/lang/String;)Ljava/lang/Class;");
     jstring name = (*env)->NewStringUTF(env, "org.moi.scheme.Playback");
-    jclass player = load && name ? (*env)->CallObjectMethod(env, loader, load, name) : NULL;
+    return load && name ? (*env)->CallObjectMethod(env, loader, load, name) : NULL;
+}
+
+static bool ready(JNIEnv *env) {
+    if (bridge) return true;
+    jclass player = find_player(env, SDL_GetAndroidActivity());
     if (!player) return false;
     command = (*env)->GetStaticMethodID(env, player, "call", "(Landroid/app/Activity;I[BD)D");
     display = (*env)->GetStaticMethodID(env, player, "display", "(IIII)V");
@@ -30,6 +33,24 @@ static double finish(JNIEnv *env, double value, double fallback) {
     }
     (*env)->PopLocalFrame(env, NULL);
     return value;
+}
+
+// Worker threads use local references only, independent of the playback bridge.
+int moi_player_name(void *buffer, int length, int capacity) {
+    JNIEnv *env = SDL_GetAndroidJNIEnv();
+    if (!env || (*env)->PushLocalFrame(env, 16) < 0) return 0;
+    jobject activity = SDL_GetAndroidActivity();
+    jclass player = find_player(env, activity);
+    jmethodID lookup = player ? (*env)->GetStaticMethodID(env, player, "displayName",
+        "(Landroid/app/Activity;[B)[B") : NULL;
+    jbyteArray uri = lookup ? (*env)->NewByteArray(env, length) : NULL;
+    if (!uri) return (int)finish(env, 0, 0);
+    (*env)->SetByteArrayRegion(env, uri, 0, length, buffer);
+    jbyteArray result = (*env)->CallStaticObjectMethod(env, player, lookup, activity, uri);
+    int size = result ? (*env)->GetArrayLength(env, result) : 0;
+    if (size > capacity) size = 0;
+    if (size) (*env)->GetByteArrayRegion(env, result, 0, size, buffer);
+    return (int)finish(env, size, 0);
 }
 
 double moi_player_command(int op, const char *path, double value) {

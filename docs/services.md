@@ -81,6 +81,7 @@ Import `(prefix (moi playback) p:)` to add a single local media player. Windows 
 ```
 
 - Call `(p:choose!)` on the application thread. When it returns `#t`, poll `(p:selection)` on a timer. It returns `#f` while the dialog is open, then a list of Windows paths or Android content URIs. An empty list means no files. The list is consumed once. Use `(p:load-file! path)` with each selection. Android access may expire when the app exits.
+- Use `(p:display-name path)` in a worker to get the filename for a selection. Android may need to query the document provider and returns `#f` if no name is available. Keep the original selection for playback.
 - Both load calls replace the current item and prepare asynchronously. `(p:status)` returns `empty`, `loading`, `paused`, `playing`, `ended` or `failed`. An accepted load can still fail, for example when a codec is unavailable. Call `(p:play!)` once prepared. Pause on lifecycle suspension with `(p:pause!)` and release resources with `(p:close!)` on stop.
 - `(p:position)` and `(p:duration)` use seconds. Use `(p:seek! seconds)`, `(p:volume! level)` from 0 to 1, and `(p:speed! rate)` from 0.5 to 2. Position can lag an asynchronous seek. Android requests audio focus and pauses on loss.
 - `(p:fullscreen! #t)` requests a fullscreen window and landscape video on Android. Pass `#f` to return to the windowed layout and restore portrait mode on Android. Recalculate the display rectangle on resize.

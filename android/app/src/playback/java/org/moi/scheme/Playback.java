@@ -2,6 +2,7 @@ package org.moi.scheme;
 
 import android.app.Activity;
 import android.content.res.AssetFileDescriptor;
+import android.database.Cursor;
 import android.graphics.SurfaceTexture;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
@@ -10,6 +11,7 @@ import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.OpenableColumns;
 import android.view.Gravity;
 import android.view.Surface;
 import android.view.TextureView;
@@ -35,6 +37,20 @@ public final class Playback implements TextureView.SurfaceTextureListener {
     private float speed = 1;
 
     private Playback(Activity owner) { this.owner = owner; }
+    // Provider queries can block. This runs independently of the UI player.
+    public static byte[] displayName(Activity owner, byte[] raw) {
+        Uri uri = Uri.parse(new String(raw, StandardCharsets.UTF_8));
+        if (!"content".equals(uri.getScheme())) return null;
+        String[] columns = {OpenableColumns.DISPLAY_NAME};
+        try (Cursor cursor = owner.getContentResolver().query(uri, columns, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst() && !cursor.isNull(0))
+                return cursor.getString(0).getBytes(StandardCharsets.UTF_8);
+        } catch (RuntimeException ignored) {
+            // Access may have expired or the provider may not implement this column.
+        }
+        return null;
+    }
+
     public static double call(Activity owner, int op, byte[] bytes, double value) {
         if (op == 12) {
             ui.post(() -> {

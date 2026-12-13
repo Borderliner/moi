@@ -1,6 +1,6 @@
 (library (moi playback)
   (export load-asset! load-file! play! pause! close! seek! volume! speed!
-          position duration status video-size video! hide-video! fullscreen! choose! selection)
+          position duration status video-size video! hide-video! fullscreen! choose! selection display-name)
   (import (chezscheme) (prefix (moi layout) l:))
   (define command (foreign-procedure "moi_player_call" (int string double) double))
   (define draw (foreign-procedure "moi_player_video" (double double double double) int))
@@ -16,6 +16,26 @@
       (let ([path (next)])
         (cond [(not path) #f] [(string=? path "") (reverse acc)]
               [else (loop (cons path acc))]))))
+  (define query-name (foreign-procedure __collect_safe "moi_player_name" (void* int int) int))
+  (define (display-name path)
+    (unless (and (string? path) (positive? (string-length path)))
+      (error 'display-name "expected a file path or content URI"))
+    (if (not (and (>= (string-length path) 10) (string=? "content://" (substring path 0 10))))
+        (path-last path)
+        ;; Never retain a pointer into the Scheme heap while waiting for a provider.
+        (let* ([src (string->utf8 path)] [n (bytevector-length src)] [capacity (max n 4096)]
+               [block (foreign-alloc capacity)])
+          (dynamic-wind
+            void
+            (lambda ()
+              (do ([i 0 (+ i 1)]) ((= i n))
+                (foreign-set! 'unsigned-8 block i (bytevector-u8-ref src i)))
+              (let ([size (query-name block n capacity)])
+                (and (positive? size)
+                     (let ([dst (make-bytevector size)])
+                       (do ([i 0 (+ i 1)]) ((= i size) (utf8->string dst))
+                         (bytevector-u8-set! dst i (foreign-ref 'unsigned-8 block i)))))))
+            (lambda () (foreign-free block))))))
   (define (load-path path asset?)
     (unless (and (string? path) (positive? (string-length path))
                  (not (memv #\nul (string->list path))))
