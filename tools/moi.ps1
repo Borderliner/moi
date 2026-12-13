@@ -43,6 +43,7 @@ $batSuffix = if ($IsWindows) { '.bat' } else { '' }
 $sep = [IO.Path]::PathSeparator
 if ($Action -ne 'new' -and ($Name -or $Id)) { throw 'Edit moi.json to change an existing project.' }
 $buildTarget = $Target.ToLowerInvariant()
+$benchmark = if ($env:MOI_RENDER_BENCHMARK -eq '1') { 'ON' } else { 'OFF' }
 $sdk = if ($env:MOI_SDK) { [IO.Path]::GetFullPath($env:MOI_SDK, $PWD.Path) } else { "$HOME/.moi/sdk" }
 $android = "$sdk/android"
 $chez = "$sdk/csv10.4.1"
@@ -187,7 +188,8 @@ function Build-MoiWindows {
     $native = "$work/native"
     Write-MoiWindowsResources $config "$work/resources"
     Invoke-MoiTool "$cmake/cmake.exe" -S "$root/native" -B $native -G Ninja '-DCMAKE_BUILD_TYPE=Release' `
-        "-DCHEZ_ROOT=$($chez.Replace('\','/'))" "-DSDL3_DIR=$($sdl.Replace('\','/'))/cmake" "-DMOI_RENDERER=$Renderer"
+        "-DCHEZ_ROOT=$($chez.Replace('\','/'))" "-DSDL3_DIR=$($sdl.Replace('\','/'))/cmake" "-DMOI_RENDERER=$Renderer" `
+        "-DMOI_RENDER_BENCHMARK=$benchmark"
     Invoke-MoiTool "$cmake/cmake.exe" --build $native
     $files = 'app.boot','petite.boot','NOTICES.txt'
     foreach ($file in $files) { [IO.File]::Copy("$assets/$file", "$native/$file", $true) }
@@ -207,7 +209,7 @@ function Build-MoiAndroid {
     $content = @(Copy-MoiContent 'assets')
     $gradle = "$sdk/gradle-8.11.1/bin/gradle$batSuffix"
     if (!(Test-Path $gradle)) { $gradle = "$root/android/gradlew$batSuffix" }
-    $options = @("-Pabi=$buildTarget", "-PmoiRenderer=$Renderer")
+    $options = @("-Pabi=$buildTarget", "-PmoiRenderer=$Renderer", "-PmoiBenchmark=$benchmark")
     if ($project) {
         Write-MoiAndroidResources $config "$work/resources"
         $options += '-PmoiProject=true'

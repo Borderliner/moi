@@ -59,10 +59,11 @@ The public [Scheme libraries](scheme/moi.sls) link at build time. [State, events
 
 ## 0.8.0 · SDL GPU migration
 
-- [ ] Start with an SDL GPU renderer alongside the existing SDL renderer. Keep the public Scheme drawing API stable.
-- [ ] Compare startup, peak memory, frame intervals and visual output on Windows and a physical Android phone. Include Daybreak’s calendar and editor.
-- [ ] Exercise shader effects, device recovery and fallback rendering on hardware without a suitable GPU driver.
-- [ ] Use the comparison to decide where to enable the new backend by default.
+- [x] Add an SDL GPU renderer alongside the existing SDL renderer. Keep the public Scheme drawing API stable.
+- [x] Compare startup, peak memory, frame intervals and visual output on Windows and an Android emulator. Include Daybreak’s calendar and editor.
+- [ ] Repeat the [comparison](docs/renderer.md) on a physical Android phone.
+- [x] Exercise shader effects, simulated device loss and fallback rendering with no suitable GPU driver.
+- [x] Keep the new backend opt-in based on the [renderer results](docs/renderer.md).
 
 ## 0.9.0 · Hot reload
 

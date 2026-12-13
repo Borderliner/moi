@@ -24,6 +24,9 @@ static bool smoke;
 static bool presented;
 static int frames;
 static bool simulate_loss;
+#ifdef MOI_RENDER_BENCHMARK
+#include "../tests/renderer-profile.h"
+#endif
 
 // Keep the usual SDL_Renderer draw queue on top of SDL_GPU. SDL owns the
 // device and swapchain, so textures and shaders share the renderer lifetime.
@@ -114,6 +117,9 @@ static int moi_active(void) { return !SDL_GetAtomicInt(&suspended); }
 
 static void moi_present(void) {
     if (!moi_active()) return;
+#ifdef MOI_RENDER_BENCHMARK
+    profile_capture();
+#endif
     if (smoke) {
         char filename[48];
         SDL_snprintf(filename, sizeof(filename), "frame-%d.png", frames++);
@@ -121,7 +127,11 @@ static void moi_present(void) {
         if (!pixels || !SDL_SavePNG(pixels, filename)) SDL_Log("Capture failed: %s", SDL_GetError());
         SDL_DestroySurface(pixels);
     }
-    if (SDL_RenderPresent(renderer) && !presented) {
+    bool ok = SDL_RenderPresent(renderer);
+#ifdef MOI_RENDER_BENCHMARK
+    if (ok) profile_frame();
+#endif
+    if (ok && !presented) {
         presented = true;
         moi_log("first frame");
     }
@@ -205,6 +215,9 @@ static int moi_preferences(const char *app, void *out, int capacity) {
 }
 
 static void register_api(void) {
+#ifdef MOI_RENDER_BENCHMARK
+    Sforeign_symbol("moi_profile", (void *)profile_mark);
+#endif
     moi_canvas_register();
     moi_media_register();
     moi_ui_register();
@@ -275,6 +288,9 @@ static int run_chez(void) {
 }
 
 int main(int argc, char **argv) {
+#ifdef MOI_RENDER_BENCHMARK
+    profile_begin();
+#endif
     smoke = argc > 1 && !SDL_strcmp(argv[1], "--smoke");
     simulate_loss = smoke && argc > 2 && !SDL_strcmp(argv[2], "--device-lost");
     presented = false;
