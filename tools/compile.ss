@@ -19,12 +19,28 @@
             'replace)
           path))))
 
+(define release? (and (= (length args) 11) (string=? (list-ref args 6) "production")))
+(define sources (list (cons "scheme" (output "framework"))
+                      (cons (path-parent source) (output "app"))))
+(when release?
+  ;; Keep user data out of generated Scheme source by writing a datum.
+  (for-each (lambda (path) (mkdir (output path)))
+            '("build" "build/moi" "build/moi/private"))
+  (call-with-output-file (output "build/moi/private/build.sls")
+    (lambda (port)
+      (write `(library (moi private build)
+                (export release-info namespace)
+                (import (chezscheme))
+                (define release-info
+                  '((target . ,(list-ref args 7)) (id . ,(list-ref args 8)) (version . ,(list-ref args 9))))
+                (define namespace ,(list-ref args 10))) port)))
+  (set! sources (append (list (cons (output "build") (output "framework"))
+                              (cons "tools/production" (output "framework"))) sources)))
 (unless (string=? (car args) "host") (load (car args)))
 (parameterize ([fasl-compressed #t] [compress-format 'gzip] [compress-level 'maximum]
                [compile-file-message #f] [compile-imported-libraries #t] [generate-wpo-files #t]
-               [library-directories
-                (list (cons "scheme" (output "framework"))
-                      (cons (path-parent source) (output "app")))])
+               [generate-inspector-information (and (not release?) (generate-inspector-information))]
+               [library-directories sources])
   (compile-program entry (output "main.so"))
   ;; Let the native build include optional dependencies based on imports.
   (call-with-output-file (output "modules.txt")
@@ -36,11 +52,16 @@
   (let ([external (compile-whole-program (output "main.wpo") (caddr args))])
     (unless (null? external)
       (error 'moi "libraries missing from the standalone application" external)))
-  (if (member "windows-gui" (list-tail args 4))
-      (begin
-        (compile-program "tools/gui.ss" (output "gui.so"))
-        (make-boot-file (cadddr args) '("petite") (output "gui.so") (caddr args)))
-      (make-boot-file (cadddr args) '("petite") (caddr args)))
+  (let ([program (caddr args)])
+    (when release?
+      (strip-fasl-file program (output "stripped.so")
+        (fasl-strip-options inspector-source profile-source source-annotations))
+      (set! program (output "stripped.so")))
+    (if (and release? (string=? (list-ref args 7) "windows"))
+        (begin
+          (compile-program "tools/gui.ss" (output "gui.so"))
+          (make-boot-file (cadddr args) '("petite") (output "gui.so") program))
+        (make-boot-file (cadddr args) '("petite") program)))
   (when (>= (length args) 6)
     (strip-fasl-file (list-ref args 4) (list-ref args 5)
       (fasl-strip-options inspector-source profile-source source-annotations))))

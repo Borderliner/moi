@@ -151,7 +151,10 @@ function Build-MoiScheme {
             Initialize-MoiLive $stage
         } else {
             $mode = @()
-            if ($Release -and $buildTarget -eq 'windows') { $mode += 'windows-gui' }
+            if ($Release) {
+                $idHash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($config.id)))
+                $mode = @('production', $buildTarget, $config.id, $appVersion, "reports-$idHash")
+            }
             Invoke-MoiTool $scheme @compile "$assets/app.boot" "$boot/petite.boot" "$assets/petite.boot" @mode
         }
         [IO.File]::Copy("$stage/modules.txt", "$work/modules.txt", $true)

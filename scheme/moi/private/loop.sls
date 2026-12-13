@@ -1,16 +1,13 @@
 (library (moi private loop)
   (export run run-app run-ui failure? failure-phase failure-event failure-condition)
-  (import (chezscheme) (moi private native) (moi private permissions)
+  (import (chezscheme) (moi private diagnostics) (moi private native) (moi private permissions)
           (moi private timers) (only (moi private workers) with-workers poll-workers!)
           (prefix (moi private session) session:) (only (moi private reactive) epoch))
 
   (define-record-type failure (fields phase event condition))
 
   (define (report issue)
-    (log-line
-      (format "Unhandled Scheme error: ~a [~a ~s]"
-        (with-output-to-string (lambda () (display-condition (failure-condition issue))))
-        (failure-phase issue) (failure-event issue))))
+    (report! (failure-phase issue) (failure-event issue) (failure-condition issue)))
 
   (define (smoke-check)
     (let ([probe (map (lambda (x) (* x 7)) '(4 5 6))])
