@@ -146,7 +146,7 @@ function Build-MoiScheme {
         }
         [IO.File]::Copy("$stage/modules.txt", "$work/modules.txt", $true)
         $licenses = foreach ($file in "$chez/NOTICE","$chez/LICENSE","$sdl/android/LICENSE.txt",
-                                     "$chez/lz4/lib/LICENSE","$chez/zlib/LICENSE") {
+                                     "$chez/lz4/lib/LICENSE","$chez/zlib/LICENSE","$root/UNICODE-LICENSE.txt") {
             [IO.File]::ReadAllText($file)
         }
         if ((Get-Content "$work/modules.txt") -contains 'database') {
@@ -319,7 +319,7 @@ if ($Action -eq 'test') {
         }
         return
     }
-    foreach ($suite in 'services','runtime','syntax','layout','motion','theme','ui','scroll') {
+    foreach ($suite in 'services','runtime','syntax','layout','motion','theme','ui','scroll','unicode') {
         Invoke-MoiTool $scheme --libdirs "tests/mocks${sep}scheme" --script "tests/$suite.ss"
     }
     Invoke-MoiTool $scheme --libdirs "tests/mocks${sep}scheme${sep}examples" --script tests/demo.ss

@@ -77,6 +77,20 @@ The last argument is the row height in logical units, defaulting to 56. The key 
 
 Use `(ui:make-tree)` for a new independent tree and `(ui:reconcile! tree (view model) bounds)` to update it. `(ui:nodes tree)` lists nodes in paint order. `(ui:semantics tree)` lists labels and controls in reading order. Inspect them with `node-id`, `node-key`, `node-role`, `node-name`, `node-value`, `node-bounds`, `node-enabled?` and `node-selected?`. Disabled containers disable their descendants. The tree owns interaction state. The application owns the values displayed by fields and checkboxes.
 
+## Text boundaries
+
+Import `(moi text)` to work with user-perceived characters. The functions take Scheme string indices. `grapheme-breaks` returns all boundary indices, including zero and the length. `previous-grapheme` and `next-grapheme` return the adjacent boundary and stop at either end. `text-direction` returns `rtl`, `ltr` or `neutral` based on the first strong character.
+
+```scheme
+(import (chezscheme) (moi text))
+(grapheme-breaks "سَ👩🏽‍💻")    ; (0 2 6)
+(grapheme-count "سَ👩🏽‍💻")     ; 2
+(previous-grapheme "سَ👩🏽‍💻" 6) ; 2
+(text-direction "۱. سلام")    ; rtl
+```
+
+The tables implement [Unicode 17 extended grapheme boundaries](https://www.unicode.org/reports/tr29/tr29-47.html#Grapheme_Cluster_Boundaries). Regenerate them and the conformance cases with `pwsh -File tools/unicode.ps1`. The [Unicode data notice](../UNICODE-LICENSE.txt) ships in `NOTICES.txt`.
+
 ## Controls and editing
 
 - `(ui:button key name message)` sends the message once on release inside the button, keyboard activation or an accessibility action. Use `(ui:selected flag element)` for a selected option and `(ui:disabled flag element)` to disable interaction.
