@@ -4,15 +4,28 @@ The [pixel robot](examples/hello.ss) is the moi mascot. Download the [SVG logo](
 
 [Release notes for 0.6.0](CHANGELOG.md)
 
-Write a reactive graphical app in Chez Scheme and run the same source on Android or Windows x64. The [demo](examples/hello.ss) displays a greeting, counts taps, asks Android for haptic feedback and plots the accelerometer's three axes. Tap the robot to make it hop or drag and release it to see the spring. The battery indicator and motion view handle unavailable hardware. Tap the theme button above the robot to cycle through Night, Day and High Contrast.
+Write a reactive graphical app in Chez Scheme and run the same source on Android or Windows x64. moi handles the SDL3 window, input, rendering and application lifecycle.
+
+## Daybreak
+
+[Daybreak](examples/daybreak) is a daily planner built with moi. Tap **Today** to browse the calendar, add a task or switch from sunrise to a starry sky. Tasks stay on the device.
+
+<p>
+  <img src="docs/daybreak.png" width="300" alt="Daybreak in daylight with a mountain sunrise, a balloon and five tasks">
+  <img src="docs/daybreak-night.png" width="300" alt="The same task list under a starry sky in Daybreak’s night theme">
+</p>
+
+Run `./moi.ps1 run examples/daybreak -Target windows` or build the Android app with `./moi.ps1 build examples/daybreak -Target arm64-v8a`. Explore the [planner model](examples/daybreak/day/model.sls), [animated view](examples/daybreak/day/view.sls) and [keyed task list](examples/daybreak/day/agenda.sls). These screenshots and the demo below use the Windows renderer at 200% display scale.
+
+## Design system
+
+The [mascot demo](examples/hello.ss) counts taps, asks Android for haptic feedback and plots the accelerometer's three axes. Tap the robot to make it hop or drag and release it to see the spring. The battery indicator and motion view handle unavailable hardware. Tap the theme button above the robot to cycle through Night, Day and High Contrast.
 
 <p>
   <img src="docs/greeting.png" width="240" alt="The Hello tab with a pixel mascot, Scheme greeting and tap counter">
   <img src="docs/day.png" width="240" alt="The same greeting in the Day theme with a focused theme switch">
-  <img src="docs/motion.png" width="240" alt="The Motion tab with three accelerometer readings">
+  <img src="docs/high-contrast.png" width="240" alt="The High Contrast theme with a bright yellow keyboard focus outline">
 </p>
-
-## Design system
 
 The [theme guide](docs/themes.md) shows how to derive a palette, choose a font, set spacing and corner radii, and share motion curves across a view. Run `./moi.ps1 run examples/themes.ss -Target windows` to try the [interactive Theme studio](examples/themes.ss). Changes preserve the text you enter. The same Scheme source builds for Android.
 
