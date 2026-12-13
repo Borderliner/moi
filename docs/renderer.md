@@ -1,6 +1,6 @@
 # SDL GPU evaluation
 
-The SDL GPU renderer is opt-in. Set `"renderer": "gpu"` in `moi.json` or use `moi run Counter -Target windows -Renderer gpu`. The usual driver selection remains the default. GPU adds a shader path for [image filters](canvas.md#image-filters), but the measurements below do not show consistent frame-time improvements that justify the startup and memory costs.
+The SDL GPU renderer is opt-in. Set `"renderer": "gpu"` in `moi.json` or use `moi run Counter -Target windows -Renderer gpu`. The usual driver selection remains the default. GPU adds [image filters](canvas.md#image-filters), project shaders, glass and soft shadows, but the measurements below do not show consistent frame-time improvements that justify the startup and memory costs.
 
 ## Reproduce
 
@@ -15,6 +15,21 @@ pwsh -File tests/renderer-summary.ps1 -Directory PATH_PRINTED_BY_RUN
 For an x86-64 emulator substitute `-Target x86_64`. Each run writes a CSV, logs and paired PNGs under `build/renderer`. The summary computes medians and, on Windows, compares pixels. Inspect `SNAP` in the logs for equal safe areas before comparing captures. Each run uses the Daybreak model, assets and view with a fixed date and automated transitions. It exercises opening and closing the calendar and the editor for “Evening run”. Only the final screenshots suppress motion and wait for keyboard insets to settle.
 
 ## Measurements
+
+### 0.18.0
+
+The [Windows runs](render-018-windows.csv) and [Android emulator runs](render-018-emulator.csv) use the Daybreak planner with the new action shadow. Each transition reports the median and 95th percentile in milliseconds. These runs measure the app as a whole. The separate [graphics tests](testing.md) verify blur boundaries, shadow falloff and shader behavior.
+
+| Host and renderer | First frame (ms) | Peak (MiB) | Calendar open | Calendar close | Editor open | Editor close |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Windows D3D11 | 616 | 99.1 | 16.7 / 47.7 | 16.7 / 17.1 | 16.7 / 17.6 | 16.7 / 17.2 |
+| Windows GPU D3D12 | 748 | 117.2 | 16.7 / 46.2 | 16.7 / 17.2 | 16.7 / 17.5 | 16.7 / 17.2 |
+| Android GLES 2 | 1466 | 194.6 | 28.7 / 84.1 | 24.1 / 32.2 | 32.3 / 58.1 | 27.5 / 49.4 |
+| Android GPU Vulkan | 1449 | 201.2 | 31.7 / 121.1 | 24.5 / 36.8 | 31.8 / 94.3 | 31.3 / 62.2 |
+
+All five pairs of calendar and editor stills had matching safe areas. Mean absolute RGB differences on a 0–255 scale were 0.0000 on Windows (376 × 648), 0.0006 for the Android calendar and 0.0175 for the Android editor (720 × 1280). The emulator used SwiftShader. These timings do not predict phone performance. Other work on the host can affect individual launches.
+
+### Method and earlier baseline
 
 Five fresh processes per backend, alternating the launch order. Startup measures entry into native main through the first successful present. It excludes process creation and the Android activity launch. Peak memory is the process high-water mark through the measured transitions, before readback (Windows peak working set and Android maximum resident set). It excludes dedicated GPU memory. Each cell below gives the median of the five per-run observations. Frame intervals come from completed calls to present, including the first frame of each transition. They do not measure display scanout.
 
