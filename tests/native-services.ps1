@@ -2,7 +2,7 @@
 param(
     [ValidateSet('windows','arm64-v8a','x86_64')][string]$Target = 'windows',
     [string]$Serial,
-    [ValidateSet('files','database')][string]$Suite = 'files'
+    [ValidateSet('files','database','camera')][string]$Suite = 'files'
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
@@ -11,6 +11,10 @@ $null = [IO.Directory]::CreateDirectory($work)
 Copy-Item "$PSScriptRoot/services/probe.sls" $work
 Copy-Item "$PSScriptRoot/services/$Suite.ss" "$work/main.ss"
 $id = "org.moi.tests.$Suite"
+if ($Suite -eq 'camera' -and $Target -eq 'windows') {
+    $env:MOI_SERVICE_PROBE = '1'
+    $env:SDL_CAMERA_DRIVER = 'dummy'
+}
 @{id=$id;name="moi $Suite test"} | ConvertTo-Json | Set-Content "$work/moi.json"
 & pwsh -NoLogo -NoProfile -File "$root/moi.ps1" build $work -Target $Target *> "$work/build.log"
 if ($LASTEXITCODE) {
@@ -25,6 +29,12 @@ if ($Target -eq 'windows') {
     if ($app.ExitCode -or $result -notmatch 'PASS native services') { throw "Probe failed in $work. $result" }
 } else {
     $sdk = if ($env:MOI_SDK) { $env:MOI_SDK } else { "$HOME/.moi/sdk" }
+    $aapt = "$sdk/android/build-tools/35.0.0/aapt2"
+    if ($IsWindows) { $aapt += '.exe' }
+    $permissions = & $aapt dump permissions "$root/build/moi-$Target.apk"
+    if ($LASTEXITCODE -or ([bool]($permissions -match 'android.permission.CAMERA') -ne ($Suite -eq 'camera'))) {
+        throw "Unexpected camera permission set in $Suite"
+    }
     $adb = "$sdk/android/platform-tools/adb"
     if ($IsWindows) { $adb += '.exe' }
     if (!$Serial) { throw 'Pass -Serial for an unlocked test device.' }
@@ -35,15 +45,45 @@ if ($Target -eq 'windows') {
     if (Invoke-TestDevice shell pm list packages $id | Where-Object { $_.Trim() -eq "package:$id" }) {
         throw "$id already installed"
     }
-    Invoke-TestDevice install "$root/build/moi-$Target.apk"
-    try {
-        Invoke-TestDevice shell am start -W -n "$id/org.moi.scheme.MoiActivity" | Out-Null
+    if ($Suite -eq 'camera' -and (Invoke-TestDevice shell getprop ro.kernel.qemu) -ne '1') {
+        throw 'Use an emulator configured with synthetic cameras for this test.'
+    }
+    function Wait-TestFile($name) {
         $watch = [Diagnostics.Stopwatch]::StartNew()
         do {
             Start-Sleep -Milliseconds 250
-            $result = Invoke-TestDevice shell -T "run-as $id sh -c 'cat files/result 2>/dev/null || true'"
-        } while (!$result -and $watch.Elapsed.TotalSeconds -lt 30)
+            $result = Invoke-TestDevice shell -T "run-as $id sh -c 'cat files/$name 2>/dev/null || true'"
+            if (!$result -and $name -ne 'result') {
+                $failure = Invoke-TestDevice shell -T "run-as $id sh -c 'cat files/result 2>/dev/null || true'"
+                if ($failure) { throw "Probe failed. $failure" }
+            }
+        } while (!$result -and $watch.Elapsed.TotalSeconds -lt 28)
+        if (!$result) { throw "Timeout waiting for $name in $work" }
+        $result
+    }
+    Invoke-TestDevice install "$root/build/moi-$Target.apk"
+    try {
+        if ($Suite -eq 'camera') { Invoke-TestDevice shell pm grant $id android.permission.CAMERA }
+        Invoke-TestDevice shell am start -W -n "$id/org.moi.scheme.MoiActivity" | Out-Null
+        if ($Suite -eq 'camera') {
+            $null = Wait-TestFile preview
+            Invoke-TestDevice shell input keyevent KEYCODE_HOME
+            $null = Wait-TestFile paused
+            Invoke-TestDevice shell am start -W -n "$id/org.moi.scheme.MoiActivity" | Out-Null
+        }
+        $result = Wait-TestFile result
         if ($result -ne 'PASS native services') { throw "Probe failed in $work. $result" }
+        if ($Suite -eq 'camera') {
+            "PASS preview, PNG save, suspend and resume"
+            Invoke-TestDevice shell am force-stop $id
+            Invoke-TestDevice shell pm revoke $id android.permission.CAMERA
+            Invoke-TestDevice shell pm set-permission-flags $id android.permission.CAMERA user-set user-fixed
+            Invoke-TestDevice shell run-as $id mv files/result files/deny
+            Invoke-TestDevice shell am start -W -n "$id/org.moi.scheme.MoiActivity" | Out-Null
+            $result = Wait-TestFile result
+            if ($result -ne 'PASS native services') { throw "Denial handling failed. $result" }
+            "PASS camera permission denied"
+        }
     } finally { Invoke-TestDevice uninstall $id }
 }
 "PASS $Suite on $Target"

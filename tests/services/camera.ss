@@ -1,0 +1,76 @@
+(import (chezscheme) (prefix (moi camera) cam:) (prefix (moi files) fs:)
+        (prefix (moi canvas) c:) (prefix (moi layout) l:) (moi storage)
+        (only (moi private native) poll seconds present log-line delay-ms)
+        (probe))
+
+(define (wait-for test)
+  (let ([end (+ (seconds) 15)])
+    (let loop ()
+      (let ([code (poll)])
+        (cond [(test code) (void)]
+              [(> (seconds) end) (error 'wait "camera timeout" (cam:status))]
+              [else (delay-ms 10) (loop)])))))
+(define (receive device)
+  (let ([state (cam:open! device)])
+    (unless (memq state '(pending ready)) (error 'open "unexpected camera state" state)))
+  (wait-for
+    (lambda (code)
+      (unless (memq (cam:status) '(pending ready))
+        (error 'frame "cannot obtain a frame" (cam:status)))
+      (cam:update!)))
+  (assert (eq? (cam:status) 'ready))
+  (assert (eq? (cam:open! device) 'busy)))
+
+(run-probe
+  (lambda ()
+    (define windows? (eq? (machine-type) 'ta6nt))
+    (define root (fs:open-root "moi-camera-test"))
+    (define file (format "frame-~x-~x.png" (get-process-id) (random 999999)))
+    (define devices (cam:devices))
+    (define path (preferences-directory "moi-camera-test"))
+    (define (write-marker name)
+      (call-with-output-file (string-append path name) (lambda (p) (display "ok" p)) 'replace))
+    (check-fails cam:png)
+    (assert (not (cam:update!)))
+    (cond
+      [windows?
+       (assert (null? devices))
+       (assert (= 1 ((foreign-procedure "moi_camera_test_frame" () int))))
+       (assert (and (= 48 (cam:width)) (= 64 (cam:height))))]
+      [(null? devices) (error 'test "expected an emulated camera")]
+      [else
+       (log-line (format "emulated devices ~s" (map cam:device-position devices)))
+       (unless (file-exists? (string-append path "deny"))
+         (receive (car devices)))])
+    (cond
+      [(and (not windows?) (file-exists? (string-append path "deny")))
+       (cam:open! (car devices))
+       (wait-for (lambda (_) (eq? (cam:status) 'denied)))
+       (assert (not (cam:update!)))]
+      [else
+       (assert (and (positive? (cam:width)) (positive? (cam:height))))
+       (assert (cam:preview (l:bounds 0 0 320 240)))
+       (present)
+       (cam:save! root file)
+       (let ([png (fs:read-bytes root file)])
+         (assert (> (bytevector-length png) 80))
+         (assert (= (bytevector-u32-ref png 0 'big) #x89504e47))
+         (assert (= (bytevector-u32-ref png 16 'big) (cam:width)))
+         (assert (= (bytevector-u32-ref png 20 'big) (cam:height))))
+       (fs:remove-file! root file)
+       (if windows?
+           (begin
+             ((foreign-procedure "moi_camera_test_remove" () void))
+             (wait-for (lambda (_) (eq? (cam:status) 'disconnected))))
+           (begin
+             (write-marker "preview")
+             (wait-for (lambda (code) (= code 3)))
+             (assert (eq? (cam:status) 'closed))
+             (write-marker "paused")
+             (wait-for (lambda (code) (= code 4)))
+             (receive (car (cam:devices)))))])
+    (cam:close!)
+    (cam:close!)
+    (assert (eq? (cam:status) 'closed))
+    (assert (not (cam:preview (l:bounds 0 0 100 100))))
+    (check-fails cam:png)))

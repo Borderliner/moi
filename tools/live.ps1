@@ -53,6 +53,13 @@ function Build-MoiUpdate($file) {
     $null = [IO.Directory]::CreateDirectory($temp)
     try {
         Invoke-MoiTool $scheme --script tools/live/compile.ss $patch "$session/core" $source $temp "$temp/project.so" | Out-Host
+        if (!$desktop -and [IO.File]::Exists("$temp/camera")) {
+            if ($file -eq 'initial.so') {
+                [IO.File]::AppendAllText("$stage/modules.txt","camera`n")
+            } elseif ((Get-Content "$work/modules.txt") -notcontains 'camera') {
+                throw 'Rerun moi dev to include the new camera permission.'
+            }
+        }
         [IO.File]::Move("$temp/project.so", "$session/$file", $true)
     } finally {
         if ((Split-Path (Resolve-Path -LiteralPath $temp).Path) -eq $session) {

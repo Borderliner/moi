@@ -5,6 +5,7 @@
 #include <string.h>
 #include "platform.h"
 #include "canvas.h"
+#include "camera.h"
 #include "media.h"
 #include "ui.h"
 #ifdef _WIN32
@@ -60,6 +61,7 @@ static SDL_Renderer *create_renderer(const char *choice) {
 }
 
 static int renderer_lost(void) {
+    moi_camera_rebind(NULL);
     moi_media_clear();
     SDL_DestroyRenderer(renderer);
     renderer = create_renderer("software");
@@ -68,6 +70,7 @@ static int renderer_lost(void) {
         return 1;
     }
     moi_media_init(renderer);
+    moi_camera_rebind(renderer);
     moi_ui_rebind(renderer);
     SDL_Log("moi: recovered on %s", SDL_GetRendererName(renderer));
     return 5;
@@ -142,7 +145,7 @@ static void moi_present(void) {
 static int moi_next(void) {
     if (SDL_GetAtomicInt(&stopping)) return 1;
     if (handled != SDL_GetAtomicInt(&transitions)) {
-        if (++handled & 1) { moi_ui_suspend(); return 3; }
+        if (++handled & 1) { moi_camera_close(); moi_ui_suspend(); return 3; }
         return 4;
     }
     if (smoke) {
@@ -159,6 +162,10 @@ static int moi_next(void) {
     }
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
+        if (e.type == SDL_EVENT_CAMERA_DEVICE_REMOVED) {
+            moi_camera_removed(e.cdevice.which);
+            continue;
+        }
         int input = moi_ui_event(&e);
         if (input > 0) return input;
         if (!input) continue;
@@ -190,6 +197,7 @@ static int moi_next(void) {
             return renderer_lost();
         case SDL_EVENT_RENDER_DEVICE_RESET:
         case SDL_EVENT_RENDER_TARGETS_RESET:
+            moi_camera_rebind(renderer);
             moi_media_clear();
             moi_canvas_resize();
             return 5;
@@ -231,6 +239,7 @@ static void register_api(void) {
 #ifdef MOI_RENDER_BENCHMARK
     Sforeign_symbol("moi_profile", (void *)profile_mark);
 #endif
+    moi_camera_register();
     moi_canvas_register();
     moi_media_register();
     moi_ui_register();
@@ -315,6 +324,10 @@ int main(int argc, char **argv) {
 #ifdef _WIN32
     SDL_SetHint(SDL_HINT_WINDOWS_INTRESOURCE_ICON, "1");
     SDL_SetHint(SDL_HINT_WINDOWS_INTRESOURCE_ICON_SMALL, "1");
+#elif defined(__ANDROID__)
+    // Return from SDL_PollEvent on pause so the app thread can close
+    // cameras and sensors immediately. The paused Scheme loop sleeps.
+    SDL_SetHint(SDL_HINT_ANDROID_BLOCK_ON_PAUSE, "0");
 #endif
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         SDL_Log("SDL initialization failed: %s", SDL_GetError());
@@ -328,12 +341,14 @@ int main(int argc, char **argv) {
     if (renderer
         && SDL_SetRenderLogicalPresentation(renderer, 360, 640, SDL_LOGICAL_PRESENTATION_LETTERBOX)) {
         moi_canvas_init(window, renderer);
+        moi_camera_rebind(renderer);
         moi_media_init(renderer);
         moi_ui_init(window, renderer);
         SDL_SetRenderVSync(renderer, 1);
         status = run_chez();
     } else SDL_Log("SDL display failed: %s", SDL_GetError());
     SDL_RemoveEventWatch(lifecycle, NULL);
+    moi_camera_close();
     moi_sensor_close();
     moi_ui_destroy();
     moi_media_clear();

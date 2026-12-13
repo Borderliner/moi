@@ -32,6 +32,7 @@ android {
         externalNativeBuild {
             cmake {
                 arguments "-DCHEZ_ROOT=${sdkRoot.absolutePath.replace('\\', '/')}/csv10.4.1"
+                arguments "-DMOI_CAMERA=${live || modules.contains('camera') ? 'ON' : 'OFF'}"
                 arguments "-DMOI_DATABASE=${modules.contains('database') ? 'ON' : 'OFF'}"
                 arguments "-DMOI_RENDERER=${providers.gradleProperty('moiRenderer').getOrElse(metadata?.renderer ?: 'default')}"
                 arguments "-DMOI_RENDER_BENCHMARK=${providers.gradleProperty('moiBenchmark').getOrElse('OFF')}"
@@ -50,6 +51,10 @@ android {
         }
     }
     buildFeatures { prefab true }
+    if (modules.contains('camera')) {
+        sourceSets.debug.manifest.srcFile 'src/camera/AndroidManifest.xml'
+        if (!live) sourceSets.release.manifest.srcFile 'src/camera/AndroidManifest.xml'
+    }
     if (live) {
         sourceSets.debug.assets.srcDir assetsDir
     } else {

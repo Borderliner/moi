@@ -62,3 +62,17 @@ Declare an immutable record and its table together. The first field is an intege
 ```
 
 The example generates `make-task`, `task?`, field accessors and `task-entity`. Constructors check field types. `save!` inserts or updates by key. `find-by-id` returns the record or `#f`. `all` returns records ordered by key. `delete-by-id!` returns the affected row count. Select fields in declaration order when using `query-entities`. Use raw `query` for joins, nullable columns and aggregates. When changing a deployed entity, keep the old schema in the original migration and append an explicit upgrade.
+
+## Camera
+
+Run [the camera sample](../examples/camera.ss) with `moi run examples/camera.ss -Target windows` or `moi run examples/camera.ss -Serial DEVICE_ID`. Tap **Open camera** to start a preview. **Save photo** writes the latest frame to the app's private `snapshot.png` and closes the stream.
+
+Import `(prefix (moi camera) cam:)` to use the service. On Android this import adds the optional camera feature and permission to the APK. Rebuild when adding or removing it. Android requests runtime permission on open. The user can deny it. On Windows the OS can also restrict camera access. The service uses [Camera2](https://developer.android.com/ndk/reference/group/camera) on Android to respect each color plane's stride, and [SDL camera capture](https://wiki.libsdl.org/SDL3/SDL_OpenCamera) on Windows.
+
+1. Enumerate `(cam:devices)` and inspect `device-id`, `device-name` and `device-position` (`front`, `back` or `unknown`). An empty list means no devices were found.
+2. After an explicit user action call `(cam:open! device)` or supply a preferred width and height in sensor coordinates. The default is 640 by 480. One stream can be open at a time. A second open returns `busy`.
+3. Poll `(cam:status)` on a timer. Handle `pending`, `ready`, `denied`, `disconnected`, `unavailable` and `closed`. Call `(cam:update!)` when ready. It returns true when a new frame is available. Redraw only then.
+4. Draw `(cam:preview bounds)` in a canvas painter. It respects the current transform, clip and opacity. Use `(cam:width)` and `(cam:height)` for the upright image dimensions. Both are zero until the first frame.
+5. `(cam:png)` returns a bytevector. `(cam:save! root name)` uses the atomic file writer. Both require a frame. Call `(cam:close!)` when leaving the preview. The runtime also closes the stream on pause and exit. Reopen after resume when the user requests it.
+
+Run `tests/native-services.ps1 -Suite camera` with a Windows target for a synthetic rotated surface, device absence and simulated disconnect. The Android test needs an emulator configured with emulated front and back cameras. It checks permission denial, capture, saving, background release and reopening. The Windows test never opens a webcam.

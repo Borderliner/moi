@@ -12,6 +12,7 @@
   (define validate #f)
   (define changed #f)
   (define next-check 0.0)
+  (define close-camera (foreign-procedure "moi_camera_close" () void))
 
   (define (refreshed?)
     (let ([result changed]) (set! changed #f) result))
@@ -58,6 +59,7 @@
                 [(equal? command "restart")
                  (let ([app (load-app "update.so")])
                    (finish)
+                   (close-camera)
                    (escape app))]
                 [(equal? command "stop") (finish) (reply "Stopped") (escape 0)]
                 [else (reply "Unknown development command")])))))))

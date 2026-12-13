@@ -44,4 +44,6 @@
       (parameterize ([library-directories
                        (list cache (cons (path-parent source) (file "app")))])
         (compile-program (entry) (file "entry.so"))
+        (when (member '(moi camera) (library-list))
+          (call-with-output-file (file "camera") (lambda (_) (void))))
         (apply make-boot-file target '("petite") (objects (file "app") "entry.so")))))

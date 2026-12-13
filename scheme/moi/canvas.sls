@@ -2,7 +2,7 @@
   (export responsive! viewport safe-area display-scale backend accelerated? texture-limit
           with translate rotate scale opacity clip
           rectangle rounded-rect linear-gradient fill-path
-          asset-bytes image image-size image-effect
+          asset-bytes image image-size image-effect camera-preview
           label measure-text)
   (import (chezscheme) (prefix (moi layout) l:))
 
@@ -146,6 +146,10 @@
   (define (image path box)
     (check 'image (draw-image (pack-state) (asset-name path)
                               (pack (list (l:x box) (l:y box) (l:width box) (l:height box))))))
+  (define draw-camera (foreign-procedure "moi_camera_preview" (u8* u8*) int))
+  (define (camera-preview box)
+    (positive? (draw-camera (pack-state)
+                 (pack (list (l:x box) (l:y box) (l:width box) (l:height box))))))
   (define filter-image (foreign-procedure "moi_image_effect" (u8* string u8* int) int))
   (define (image-effect path box effect)
     (let ([result (filter-image (pack-state) (asset-name path)
