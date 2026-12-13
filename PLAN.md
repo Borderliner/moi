@@ -73,9 +73,9 @@ The public [Scheme libraries](scheme/moi.sls) link at build time. [State, events
 
 ## 0.10.0 · REPL and developer tools
 
-- [ ] Connect an interactive Scheme REPL to a running development build to inspect app state and evaluate expressions.
-- [ ] Add a UI inspector for the live element tree, layout bounds and focus.
-- [ ] Verify that release builds exclude the reload service, REPL and inspector.
+- [x] Connect an [interactive Scheme REPL](docs/development.md#repl-and-inspector) to a running development build to inspect app state and evaluate expressions.
+- [x] Add a UI inspector for the live element tree, layout bounds and focus.
+- [x] Verify that release builds exclude the reload service, REPL and inspector.
 
 ## 0.11.0 · Native services
 

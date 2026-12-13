@@ -1,7 +1,7 @@
 ;; Only tools/live/compile.ss puts this library ahead of the empty hooks.
 (library (moi private session)
-  (export attach poll! refreshed? serve)
-  (import (chezscheme) (moi private migrate)
+  (export attach poll! refreshed? serve observe!)
+  (import (chezscheme) (moi private migrate) (moi private console)
           (only (moi private native) seconds log-line))
 
   (define-record-type application (fields start initial update view on-error mode))
@@ -36,20 +36,25 @@
         (error 'reload "entry point changed, run moi restart"))
       (let ([replacement (migrate (application-initial active) (application-initial app) model)])
         (validate (application-mode app) (application-view app) replacement)
+        (reset-console!)
         (set! active app)
         (set! changed #t)
         (accept replacement)
         "Reloaded")))
-  (define (poll! model accept finish)
+  (define (poll! model send! accept finish)
     (let ([now (seconds)])
       (when (>= now next-check)
         (set! next-check (+ now .04))
         (when (file-exists? (path "request"))
           (guard (e [else (reply (explain e))])
-            (let ([command (call-with-input-file (path "request") get-line)])
+            (let* ([text (call-with-input-file (path "request") get-string-all)]
+                   [input (open-input-string text)]
+                   [command (get-line input)])
               (delete-file (path "request"))
               (cond
                 [(equal? command "reload") (reply (reload model accept))]
+                [(equal? command "inspect") (reply (inspect-tree))]
+                [(equal? command "eval") (reply (evaluate input model send!))]
                 [(equal? command "restart")
                  (let ([app (load-app "update.so")])
                    (finish)
@@ -64,6 +69,7 @@
       (lambda args
         (guard (e [else (log-line (explain e)) (reply (explain e)) 1])
           (let loop ([app (load-app "initial.so")] [message "Ready"])
+            (reset-console!)
             (set! active app)
             (set! changed #t)
             ((application-start app) (application-initial app)

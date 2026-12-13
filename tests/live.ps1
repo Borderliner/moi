@@ -49,7 +49,7 @@ function Wait-LiveTest($label, $probe, $seconds = 14) {
 }
 function Get-LiveReport {
     if ($desktop) { return Get-Content "$work/report" -Raw -ErrorAction Ignore }
-    Invoke-TestDevice shell -T "run-as $id sh -c 'if test -f files/report; then cat files/report; fi'"
+    Invoke-TestDevice shell -T "run-as $id sh -c 'cat files/report 2>/dev/null || true'"
 }
 function Send-TestTap {
     if ($desktop) {
@@ -96,6 +96,19 @@ try {
     Send-TestTap
     Wait-LiveTest 'first update' { (Get-LiveReport) -match '^First 1 \d+ #t' }
     $key = (Get-LiveReport).Split(' ')[2]
+    $tree = Invoke-LiveCommand inspect
+    if ($tree -notmatch "#$key button increment .First 1. \[[-0-9. ]+\] focused") {
+        throw "Unexpected live tree $tree"
+    }
+    "PASS inspector key, bounds and focus"
+    $observed = Invoke-LiveCommand repl -Expression "(import (counter)) (define delta 40) (+ (counter-count model) delta)"
+    if ($observed.Trim() -ne '41') { throw "Cannot inspect application bindings. $observed" }
+    $answers = @('(error ''live "expected-test-condition")','(+ delta',' 2)',',quit') |
+        & pwsh -NoLogo -NoProfile -File "$root/moi.ps1" repl -Target $Target
+    if ($LASTEXITCODE -or !($answers -match 'expected-test-condition') -or !($answers -match '^42$')) {
+        throw "REPL did not recover. $answers"
+    }
+    "PASS interactive multiline REPL, imports, definitions and error recovery"
     $model = "$work/project/counter.sls"
     $view = "$work/project/main.ss"
     $text = [IO.File]::ReadAllText($model)
@@ -122,6 +135,10 @@ try {
     Wait-LiveTest 'incompatible update leaves live model intact' { (Get-LiveReport) -eq "Second 22 $key #t" }
     Invoke-LiveCommand restart
     Wait-LiveTest 'explicit fresh model and tree' { (Get-LiveReport) -match '^Second 3 \d+ #f' }
+    $answer = Invoke-LiveCommand repl -Expression "(cdr (assq 'key (ui-tree)))"
+    if ($answer.Trim() -ne 'increment') { throw "Missing UI tree. $answer" }
+    Invoke-LiveCommand repl -Expression "(dispatch! '(increment))" | Out-Null
+    Wait-LiveTest 'dispatch through the live event queue' { (Get-LiveReport) -match '^Second 13 ' }
     if ($desktop) {
         if ($app.HasExited) { throw 'Lost desktop process' }
     } elseif ($original -ne (Invoke-TestDevice shell pidof $id)) { throw 'Android process changed' }

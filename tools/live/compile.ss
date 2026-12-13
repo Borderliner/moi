@@ -39,7 +39,8 @@
   (if (string=? source "host")
       (parameterize ([library-directories (list (cons "tools/live" cache) (cons "scheme" cache))])
         (compile-program "tools/live/host.ss" (file "host.so"))
-        (apply make-boot-file target '("petite") (objects cache "host.so")))
+        ;; Prepend the target compiler to the development boot image only.
+        (apply make-boot-file target '("petite") (list-ref args 5) (objects cache "host.so")))
       (parameterize ([library-directories
                        (list cache (cons (path-parent source) (file "app")))])
         (compile-program (entry) (file "entry.so"))

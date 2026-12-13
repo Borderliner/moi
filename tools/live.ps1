@@ -15,10 +15,37 @@ function Send-MoiControl([string]$command) {
         $writer.Flush()
         $line = $reader.ReadLine()
         if (!$line) { throw 'Development session disconnected.' }
-        $answer = $line | ConvertFrom-Json
+        $answer = $line | ConvertFrom-Json -NoEnumerate
         if ($answer -like 'Error:*') { throw $answer }
         $answer
     } finally { $client.Dispose() }
+}
+
+function Start-MoiRepl {
+    if ($Expression) {
+        $value = Send-MoiControl "eval`n$Expression"
+        if ($value -eq 'Incomplete') { throw 'Incomplete Scheme expression.' }
+        $value.Substring(8)
+        return
+    }
+    "moi REPL ($buildTarget). Use model, dispatch! and (ui-tree). Type ,quit to leave the app running."
+    $buffer = ''
+    while ($true) {
+        if (![Console]::IsInputRedirected) {
+            $prompt = if ($buffer) { '... ' } else { 'moi> ' }
+            [Console]::Write($prompt)
+        }
+        $line = [Console]::ReadLine()
+        if ($null -eq $line -or $line -eq ',quit') { break }
+        if ($line -eq ',cancel') { $buffer = ''; continue }
+        $buffer += $line + "`n"
+        try {
+            $answer = Send-MoiControl "eval`n$buffer"
+            if ($answer -eq 'Incomplete') { continue }
+            $answer.Substring(8)
+        } catch { Write-Warning $_ }
+        $buffer = ''
+    }
 }
 
 function Build-MoiUpdate($file) {
@@ -37,7 +64,7 @@ function Build-MoiUpdate($file) {
 function Initialize-MoiLive($stage) {
     $cache = Join-Path $session 'core'
     $null = [IO.Directory]::CreateDirectory($cache)
-    Invoke-MoiTool $scheme --script tools/live/compile.ss $patch $cache host $stage "$assets/app.boot"
+    Invoke-MoiTool $scheme --script tools/live/compile.ss $patch $cache host $stage "$assets/app.boot" "$boot/scheme.boot"
     [IO.File]::Copy("$boot/petite.boot", "$assets/petite.boot", $true)
     if ($patch -ne 'host') {
         # The target code is already inside app.boot. Future imports on the
@@ -155,7 +182,7 @@ function Start-MoiDevelopment {
                     $read = $reader.ReadLineAsync()
                     if (!$read.Wait(2000)) { throw 'Incomplete command.' }
                     $command = $read.Result | ConvertFrom-Json
-                    if ($command -notin 'restart','stop') { throw 'Unknown command.' }
+                    if ($command -notin 'restart','stop','inspect' -and !$command.StartsWith("eval`n")) { throw 'Unknown command.' }
                     $message = Invoke-MoiRequest $command
                     $writer.WriteLine(($message | ConvertTo-Json -Compress))
                     $writer.Flush()

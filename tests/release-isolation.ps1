@@ -1,0 +1,59 @@
+#Requires -Version 7.0
+param([Parameter(Mandatory)][string]$Directory)
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot
+$release = (Resolve-Path -LiteralPath $Directory).Path
+Set-Location -LiteralPath $root
+. "$root/tools/host.ps1"
+$hostMachine = (Get-MoiHostProfile).machine
+$sdk = if ($env:MOI_SDK) { $env:MOI_SDK } else { "$HOME/.moi/sdk" }
+$chez = "$sdk/csv10.4.1"
+$scheme = "$chez/$hostMachine/bin/$hostMachine/scheme"
+if ($IsWindows) { $scheme += '.exe' }
+$probes = 'MOI_LIVE_DIR','initial.so','moi-live','unable to locate expanded library file','No mounted UI tree.','dispatch!'
+$work = Join-Path $root "build/isolation/$([guid]::NewGuid().ToString('N'))"
+foreach ($target in 'windows','x86_64','arm64-v8a') {
+    $dir = Join-Path $work $target
+    $null = [IO.Directory]::CreateDirectory("$dir/core")
+    if ($target -eq 'windows') {
+        if (!$IsWindows) { continue }
+        $patch = 'host'
+        $boot = "$chez/$hostMachine/boot/$hostMachine"
+        $file = 'moi-windows-x64.zip'
+        $prefix = ''
+    } else {
+        $machine = if ($target -eq 'x86_64') { 'ta6le' } else { 'tarm64le' }
+        $patch = if ($machine -eq $hostMachine) { 'host' } else { "$chez/xc-$machine/s/xpatch" }
+        $boot = "$chez/boot/$machine"
+        $file = "moi-$target.apk"
+        $prefix = 'assets/'
+    }
+    # Rebuild a development boot image as a positive control for every marker.
+    & $scheme --script tools/live/compile.ss $patch "$dir/core" host $dir "$dir/dev.boot" "$boot/scheme.boot"
+    if ($LASTEXITCODE) { throw "Cannot create $target control" }
+    $zip = [IO.Compression.ZipFile]::OpenRead("$release/$file")
+    try {
+        $boots = @($zip.Entries | Where-Object FullName -Match '\.boot$')
+        if ($boots.Count -ne 2) { throw "Unexpected boot images in $file" }
+        foreach ($name in 'app.boot','petite.boot') {
+            $entry = $zip.GetEntry("$prefix$name")
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($entry,"$dir/$name")
+        }
+        foreach ($entry in $zip.Entries) {
+            if ($entry.FullName -match '(^|/)(moi-live|update\.so|initial\.so|.*\.(ss|sls|wpo))$') {
+                throw "Unexpected development file $entry in $file"
+            }
+        }
+    } finally { $zip.Dispose() }
+    & $scheme --script tests/release-isolation.ss "$dir/dev.boot" "$dir/app.boot" "$dir/petite.boot"
+    if ($LASTEXITCODE) { throw "Could not decode $file" }
+    foreach ($name in 'dev','app','petite') {
+        $contents = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes("$dir/$name.boot.raw"))
+        foreach ($probe in $probes) {
+            if ($contents.Contains($probe) -ne ($name -eq 'dev')) {
+                throw "Unexpected presence or absence of $probe in $target $name"
+            }
+        }
+    }
+    "PASS $file has no reload service, REPL compiler or UI inspector"
+}

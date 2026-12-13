@@ -198,6 +198,7 @@
           (set! current model))
         (when (or changed? resized?)
           (reconcile! tree description (if (eq? mode 'viewport) screen safe))
+          (session:observe! tree)
           (handle-back! (if (back-message tree) 1 0))
           (set! area dimensions))
         (let ([next (cons (c:display-scale) (snapshot tree))])

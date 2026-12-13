@@ -3,13 +3,14 @@
 [CmdletBinding()]
 param(
     [Parameter(Position=0)]
-    [ValidateSet('help','setup','doctor','prepare','new','check','build','run','test','dev','restart','stop')]
+    [ValidateSet('help','setup','doctor','prepare','new','check','build','run','test','dev','restart','stop','inspect','repl')]
     [string]$Action = 'help',
     [Parameter(Position=1)][string]$Path,
     [ValidateSet('windows','arm64-v8a','x86_64')][string]$Target = 'arm64-v8a',
     [ValidateSet('default','gpu','software')][string]$Renderer,
     [string]$Serial,
     [string]$Name,
+    [string]$Expression,
     [string]$Id
 )
 $ErrorActionPreference = 'Stop'
@@ -27,7 +28,8 @@ moi • Chez Scheme and SDL3
   ./moi.ps1 build [project|entry.ss] [-Target windows|arm64-v8a|x86_64] [-Renderer default|gpu|software]
   ./moi.ps1 run [project|entry.ss] [-Target ...] [-Renderer ...] [-Serial DEVICE_ID]
   ./moi.ps1 dev [project|entry.ss] [-Target ...] [-Renderer ...] [-Serial DEVICE_ID]
-  ./moi.ps1 restart|stop [-Target ...]
+  ./moi.ps1 restart|stop|inspect [-Target ...]
+  ./moi.ps1 repl [-Target ...] [-Expression '(+ 1 2)']
 
 The default target is arm64-v8a. Omit the entry file for the mascot demo.
 '@
@@ -270,8 +272,9 @@ if ($Action -eq 'new') {
 }
 
 $development = $Action -eq 'dev'
-if ($development -or $Action -in 'restart','stop') {
+if ($development -or $Action -in 'restart','stop','inspect','repl') {
     . "$PSScriptRoot/live.ps1"
+    if ($Action -eq 'repl') { Start-MoiRepl; return }
     if (!$development) { Send-MoiControl $Action.ToLowerInvariant(); return }
 }
 $project = $null

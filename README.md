@@ -104,7 +104,7 @@ The build uses Chez 10.4.1, SDL 3.4.22, Corretto JDK 17, Gradle 8.11.1, Android 
 
 ## Edit, build and run
 
-Run `moi dev Counter -Target windows` or `moi dev Counter -Serial DEVICE_ID` for ARM64 Android. Save a Scheme file to update the running app. [Hot reload](docs/development.md) preserves compatible models and keyed UI state and reports compile errors in your terminal.
+Run `moi dev Counter -Target windows` or `moi dev Counter -Serial DEVICE_ID` for ARM64 Android. Save a Scheme file to update the running app. [Hot reload](docs/development.md) preserves compatible models and keyed UI state and reports compile errors in your terminal. In a second terminal, use `moi repl -Target windows` to evaluate Scheme or `moi inspect -Target windows` to see the [live UI tree](docs/development.md#repl-and-inspector).
 
 Use `./moi.ps1 help` to see the commands. `./moi.ps1 check` compiles the program for the host without packaging it. Pass `-Target arm64-v8a` or `-Target x86_64` to check cross-compilation. `./moi.ps1 test` runs the deterministic Scheme tests and performance comparison checks. These commands and builds run without Python. The emulator helper and integration suites still use Python 3.11 or later. Existing `python tools/setup.py` and `python tools/moi.py` commands work through PowerShell 7.
 

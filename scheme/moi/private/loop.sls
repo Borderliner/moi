@@ -84,7 +84,7 @@
         (when event (handle event))))
 
     (define (frame code)
-      (session:poll! model
+      (session:poll! model send!
         (lambda (replacement) (set! model replacement) (set! dirty? #t))
         (lambda () (handle '(stop)) (close-sensor)))
       (let ([time (seconds)])

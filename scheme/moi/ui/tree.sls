@@ -5,7 +5,7 @@
           disabled inert selected paint gestures focus-visible?
           make-tree reconcile! nodes semantics focused hovered pressed composition cursor
           node-id node-key node-role node-name node-value node-bounds
-          node-enabled? node-selected? node-painter
+          node-enabled? node-selected? node-painter node-children
           transition offset animate animated advance! animating? reduced-motion? set-reduced-motion!
           autofocus on-submit on-back on-wheel back-message input!)
   (import (chezscheme) (prefix (moi layout) l:) (prefix (moi motion) m:)
