@@ -1,18 +1,6 @@
 (library (sona matches)
-  (export track-label movie-title matches search-path valid-key? subtitle-link? trim-key)
+  (export movie-title matches search-path valid-key? subtitle-link? trim-key)
   (import (chezscheme) (prefix (moi json) j:))
-  ;; LibVLC appends the language or an external file path in brackets.
-  ;; Keep the language visible even when the track title is a long release name.
-  (define (track-label name)
-    (let ([n (string-length name)])
-      (let loop ([i (- n 2)])
-        (cond [(or (< i 0) (not (char=? #\] (string-ref name (- n 1))))) name]
-              [(char=? #\[ (string-ref name i))
-               (let ([detail (substring name (+ i 1) (- n 1))])
-                 (cond [(string=? detail "") name]
-                       [(exists (lambda (c) (memv c '(#\/ #\\))) (string->list detail)) "External file"]
-                       [else detail]))]
-              [else (loop (- i 1))]))))
   (define (valid-key? key)
     (and (string? key) (<= 16 (string-length key) 128)
          (for-all (lambda (c) (or (char<=? #\A c #\Z) (char<=? #\a c #\z)

@@ -76,7 +76,9 @@ android {
     }
     if (metadata?.linkScheme) sourceSets.main.manifest.srcFile new File(resourcesDir, 'AndroidManifest.xml')
     if (modules.contains('cinema')) {
-        sourceSets.main.jniLibs.srcDir new File(sdkRoot, 'libvlc-all-3.6.5/jni')
+        sourceSets.main.jniLibs.srcDir new File(sdkRoot, "libmpvkt-0.3.0-$targetAbi")
+        // moi calls the C API directly and provides its own SDL renderer.
+        packaging.jniLibs.excludes += ['**/libmpvkt_jni.so', '**/libmpvkt_render.so']
     }
     if (live || modules.contains('playback') || modules.contains('cinema')) {
         sourceSets.main.java.srcDir 'src/playback/java'

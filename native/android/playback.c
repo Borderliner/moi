@@ -36,13 +36,13 @@ static double finish(JNIEnv *env, double value, double fallback) {
 }
 
 #ifdef MOI_CINEMA
-bool moi_load_cinema(void) {
+// FFmpeg needs the VM to use Android's MediaCodec decoders.
+extern int av_jni_set_java_vm(void *vm, void *log_ctx);
+void moi_cinema_android_init(void) {
+    JavaVM *vm = NULL;
     JNIEnv *env = SDL_GetAndroidJNIEnv();
-    if (!env || (*env)->PushLocalFrame(env, 16) < 0) return false;
-    jclass player = find_player(env, SDL_GetAndroidActivity());
-    jmethodID init = player ? (*env)->GetStaticMethodID(env, player, "loadCinema", "()V") : NULL;
-    if (init) (*env)->CallStaticVoidMethod(env, player, init);
-    return finish(env, init != NULL, 0) != 0;
+    if (env && (*env)->GetJavaVM(env, &vm) == JNI_OK)
+        av_jni_set_java_vm(vm, NULL);
 }
 #endif
 

@@ -92,7 +92,9 @@ Use `(p:brightness! level)` during fullscreen playback. Values between 0 and 1 c
 
 ### Optional movie codecs
 
-Import `(prefix (moi cinema) v:)` alongside `(moi playback)` to decode selected files with LibVLC 3. Asset playback still uses the platform player. The first build downloads a checksum-pinned VideoLAN runtime into the SDK. Only projects importing this library ship the additional codecs. Review the [VideoLAN distribution information](https://www.videolan.org/vlc/libvlc.html) and the licenses for the plugins you distribute.
+Import `(prefix (moi cinema) v:)` alongside `(moi playback)` to decode selected files with libmpv. Asset playback still uses the platform player. The first build downloads checksum-pinned [headers](https://github.com/mpv-player/mpv/tree/v0.41.0/include/mpv) and the [Windows](https://github.com/shinchiro/mpv-winbuild-cmake/releases/tag/20261210) or [Android](https://github.com/yuroyami/libmpv-kotlin-multiplatform/releases/tag/v0.3.0) runtime into the SDK. Only projects importing this library ship the additional codecs. Review the [upstream licenses](https://github.com/mpv-player/mpv/blob/v0.41.0/Copyright) and the specific build and dependency licenses before distributing your application.
+
+The player reads local selections through SDL streams and requests MediaCodec or Direct3D 11 hardware decoding with a software fallback. A separate worker uses libmpv's software render API to composite subtitles and frames up to 1920 × 1080. The SDL renderer draws the last completed texture on every repaint, including during paused playback. This path still includes a CPU frame copy.
 
 Once a local file is ready, `(v:audio-tracks)` and `(v:subtitle-tracks)` return lists of `(id . label)` pairs. Pass an ID to `v:select-audio!` or `v:select-subtitle!`, or pass `-1` to disable subtitles. `v:audio-track` and `v:subtitle-track` report the selected IDs. Selection and opening tracks are asynchronous. Requery after switching files. `(v:attach-subtitle! absolute-path)` adds and selects a local subtitle. Copy a document URI into private storage before attaching it.
 

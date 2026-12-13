@@ -44,8 +44,6 @@ public final class Playback implements TextureView.SurfaceTextureListener {
     private AudioManager audio;
     private float speed = 1;
 
-    // LibVLC's JNI_OnLoad records the Java VM before native initialization.
-    public static void loadCinema() { System.loadLibrary("vlc"); }
 
     private Playback(Activity owner) { this.owner = owner; }
     // Provider queries can block. This runs independently of the UI player.

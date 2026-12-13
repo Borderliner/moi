@@ -203,12 +203,15 @@ function Build-MoiScheme {
         if ((Get-Content "$work/modules.txt") -contains 'cinema') {
             $platform = if ($buildTarget -eq 'windows') { 'windows' } else { 'android' }
             Invoke-MoiTool pwsh -NoProfile -File "$PSScriptRoot/setup.ps1" -Cinema $platform
-            $licenses = @($licenses) + 'VideoLAN LibVLC and codec plugins. https://www.videolan.org/vlc/libvlc.html'
+            $licenses = @($licenses) + 'libmpv, FFmpeg and supporting libraries. https://mpv.io/'
+            $licenses += [IO.File]::ReadAllText("$sdk/mpv-0.41.0/Copyright")
+            $licenses += [IO.File]::ReadAllText("$sdk/mpv-0.41.0/LICENSE.GPL")
+            $licenses += [IO.File]::ReadAllText("$sdk/mpv-0.41.0/LICENSE.LGPL")
             if ($platform -eq 'windows') {
-                $licenses += 'VLC 3.0.24 source https://download.videolan.org/pub/videolan/vlc/3.0.24/'
-                $licenses += [IO.File]::ReadAllText("$sdk/vlc-3.0.24/COPYING.txt")
+                $licenses += 'Windows build https://github.com/shinchiro/mpv-winbuild-cmake/releases/tag/20261210'
             } else {
-                $licenses += 'LibVLC Android 3.6.5 (LGPL 2.1 or later) https://code.videolan.org/videolan/libvlcjni'
+                $licenses += 'Android build https://github.com/yuroyami/libmpv-kotlin-multiplatform/releases/tag/v0.3.0'
+                $licenses += [IO.File]::ReadAllText("$sdk/libmpvkt-0.3.0-$buildTarget/BUILD-INFO.txt")
             }
         }
         [IO.File]::WriteAllText("$assets/NOTICES.txt", ($licenses -join "`n`n"))
@@ -312,21 +315,8 @@ function Build-MoiWindows {
     foreach ($file in $files) { [IO.File]::Copy("$assets/$file", "$native/$file", $true) }
     $files += @(Copy-MoiContent 'native')
     if ($cinema -eq 'ON') {
-        # Package the runtime, without the desktop player, network inputs or installer.
-        $vlc = "$sdk/vlc-3.0.24"
-        $paths = @('libvlc.dll','libvlccore.dll','plugins/access/libimem_plugin.dll',
-                   'plugins/access/libfilesystem_plugin.dll','plugins/access/libaccess_imem_plugin.dll')
-        foreach ($group in 'audio_filter','audio_mixer','audio_output','codec','demux','misc','packetizer',
-                           'spu','stream_filter','text_renderer','video_chroma','video_filter','video_output') {
-            foreach ($plugin in Get-ChildItem -LiteralPath "$vlc/plugins/$group" -Filter '*.dll') {
-                $paths += "plugins/$group/$($plugin.Name)"
-            }
-        }
-        foreach ($path in $paths) {
-            $null = [IO.Directory]::CreateDirectory((Split-Path "$native/$path"))
-            [IO.File]::Copy("$vlc/$path", "$native/$path", $true)
-        }
-        $files += $paths
+        [IO.File]::Copy("$sdk/mpv-windows-20261210/libmpv-2.dll", "$native/libmpv-2.dll", $true)
+        $files += 'libmpv-2.dll'
     }
     if ($development) { return }
     $zipPath = "$root/build/moi-windows-x64.zip"

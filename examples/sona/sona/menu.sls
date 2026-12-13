@@ -1,7 +1,7 @@
 (library (sona menu)
   (export menu)
   (import (chezscheme) (prefix (moi ui) ui:) (prefix (moi canvas) c:)
-          (prefix (moi layout) l:) (sona model) (sona matches) (sona art) (sona icons))
+          (prefix (moi layout) l:) (sona model) (sona art) (sona icons))
   (define mint #x8cecd8)
   (define android? (not (eq? (machine-type) 'ta6nt)))
   (define (option title action selected?)
@@ -19,7 +19,7 @@
     (define (entries kind choices id)
       (map (lambda (item i)
              (option (format "~a ~a   ·   ~a" (if (eq? kind 'audio) "Audio" "CC")
-                             (+ i 1) (track-label (cdr item)))
+                             (+ i 1) (cdr item))
                      (list 'select-track kind (car item)) (= id (car item))))
            choices (iota (length choices))))
     (append

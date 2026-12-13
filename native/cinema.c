@@ -1,279 +1,310 @@
-// Optional LibVLC 3 backend for selected files. Bundled assets continue to
-// use the system player. Only the SDL thread calls the player API.
+// File playback with libmpv. The SDL thread owns the player and texture.
+// A render worker composites video and subtitles into a pair of frame buffers.
 #include "playback.h"
 #include <scheme.h>
+#include <mpv/client.h>
+#include <mpv/render.h>
+#include <mpv/stream_cb.h>
 
-typedef struct track {
-    int id;
-    char *name;
-    struct track *next;
-} track;
-typedef void *(*lock_fn)(void *, void **);
-typedef void (*show_fn)(void *, void *);
-typedef void (*unlock_fn)(void *, void *, void *const *);
-typedef unsigned (*format_fn)(void **, char *, unsigned *, unsigned *, unsigned *, unsigned *);
-typedef void (*cleanup_fn)(void *);
-typedef int (*open_fn)(void *, void **, uint64_t *);
-typedef int64_t (*read_fn)(void *, unsigned char *, size_t);
-typedef int (*seek_fn)(void *, uint64_t);
-typedef void (*close_fn)(void *);
-
-// Both supported targets use the 64-bit C ABI. Resolve only the stable
-// functions we use from the pinned player, never a system VLC installation.
-#define VLC_API(X) \
-    X(void *, new, (int, const char *const *)) \
-    X(void, release, (void *)) \
-    X(void *, media_new_callbacks, (void *, open_fn, read_fn, seek_fn, close_fn, void *)) \
-    X(void, media_add_option, (void *, const char *)) \
-    X(void, media_release, (void *)) \
-    X(void *, media_player_new_from_media, (void *)) \
-    X(void, media_player_release, (void *)) \
-    X(int, media_player_get_state, (void *)) \
-    X(int, media_player_play, (void *)) \
-    X(void, media_player_stop, (void *)) \
-    X(void, media_player_set_pause, (void *, int)) \
-    X(int64_t, media_player_get_time, (void *)) \
-    X(int64_t, media_player_get_length, (void *)) \
-    X(void, media_player_set_time, (void *, int64_t)) \
-    X(int, media_player_set_rate, (void *, float)) \
-    X(int, media_player_add_slave, (void *, int, const char *, bool)) \
-    X(int, audio_set_volume, (void *, int)) \
-    X(int, audio_get_track, (void *)) \
-    X(int, audio_set_track, (void *, int)) \
-    X(track *, audio_get_track_description, (void *)) \
-    X(int, video_get_spu, (void *)) \
-    X(int, video_set_spu, (void *, int)) \
-    X(track *, video_get_spu_description, (void *)) \
-    X(void, track_description_list_release, (track *)) \
-    X(int, video_get_size, (void *, unsigned, unsigned *, unsigned *)) \
-    X(void, video_set_callbacks, (void *, lock_fn, unlock_fn, show_fn, void *)) \
-    X(void, video_set_format_callbacks, (void *, format_fn, cleanup_fn))
-
-#define DECLARE(result, name, args) static result (*vlc_##name) args;
-VLC_API(DECLARE)
-static SDL_SharedObject *library;
-static void *engine, *player;
-static char *filename;
-static SDL_Mutex *mutex;
+static mpv_handle *player;
+static mpv_render_context *context;
+static SDL_Thread *worker;
+static SDL_Semaphore *wake;
+static SDL_Mutex *lock;
+static SDL_AtomicInt quit;
 static SDL_Texture *texture;
-static bool dirty, failed;
-static unsigned width, height, pitch;
-static void *pixels;
+static char *filename;
+static int status, width, height;
 
-static bool initialize(void) {
-    if (engine) return true;
-    if (!library) {
-#ifdef _WIN32
-        char *path = NULL;
-        SDL_asprintf(&path, "%slibvlc.dll", SDL_GetBasePath());
-        if (!path) return false;
-        library = SDL_LoadObject(path);
-        SDL_free(path);
-#else
-        extern bool moi_load_cinema(void);
-        if (!moi_load_cinema()) return false;
-        library = SDL_LoadObject("libvlc.so");
-#endif
-        if (!library) {
-            SDL_Log("moi: cannot load cinema runtime: %s", SDL_GetError());
-            return false;
-        }
-#define RESOLVE(result, name, args) \
-        vlc_##name = (result (*) args)SDL_LoadFunction(library, "libvlc_" #name); \
-        if (!vlc_##name) { SDL_UnloadObject(library); library = NULL; return false; }
-        VLC_API(RESOLVE)
-    }
-    const char *args[] = {
-        "--ignore-config", "--no-video-title-show", "--no-sub-autodetect-file",
-#ifdef __ANDROID__
-        "--aout=opensles",
-#endif
-    };
-    if (!mutex) mutex = SDL_CreateMutex();
-    if (mutex) engine = vlc_new(SDL_arraysize(args), args);
-    return engine != NULL;
+struct frame {
+    int w, h;
+    size_t stride;
+    void *data;
+};
+static struct frame front, back;
+static bool dirty;
+
+// Restrict the custom protocol to the current selection. Android's scoped
+// document URIs and Windows UTF-8 filenames both go through SDL.
+static int64_t read_stream(void *file, char *bytes, uint64_t count) {
+    size_t n = SDL_ReadIO(file, bytes, (size_t)count);
+    return n || SDL_GetIOStatus(file) != SDL_IO_STATUS_ERROR ? (int64_t)n : -1;
 }
-
-// Use SDL for both UTF-8 paths and scoped Android document URIs. LibVLC
-// never interprets user-provided filenames as options or network URLs.
-static int open_stream(void *name, void **out, uint64_t *size) {
+static int64_t seek_stream(void *file, int64_t position) {
+    return SDL_SeekIO(file, position, SDL_IO_SEEK_SET);
+}
+static int64_t size_stream(void *file) { return SDL_GetIOSize(file); }
+static void close_stream(void *file) { SDL_CloseIO(file); }
+static int open_stream(void *name, char *uri, mpv_stream_cb_info *info) {
+    if (SDL_strcmp(uri, "moi://selection")) return MPV_ERROR_LOADING_FAILED;
     SDL_IOStream *file = SDL_IOFromFile(name, "rb");
-    if (!file) return -1;
-    *out = file;
-    *size = (uint64_t)SDL_GetIOSize(file);
+    if (!file) return MPV_ERROR_LOADING_FAILED;
+    info->cookie = file;
+    info->read_fn = read_stream;
+    info->close_fn = close_stream;
+    if (SDL_GetIOSize(file) >= 0 && SDL_SeekIO(file, 0, SDL_IO_SEEK_SET) == 0) {
+        info->size_fn = size_stream;
+        info->seek_fn = seek_stream;
+    }
     return 0;
 }
-static int64_t read_stream(void *file, unsigned char *data, size_t n) {
-    size_t read = SDL_ReadIO(file, data, n);
-    return read || SDL_GetIOStatus(file) != SDL_IO_STATUS_ERROR ? (int64_t)read : -1;
-}
-static int seek_stream(void *file, uint64_t offset) {
-    return SDL_SeekIO(file, (int64_t)offset, SDL_IO_SEEK_SET) < 0 ? -1 : 0;
-}
-static void close_stream(void *file) { SDL_CloseIO(file); }
 
-// Allocate per decoder format. The display callback publishes a completed
-// frame and recycles the old one. GPU objects stay on the SDL thread.
-struct frame { void *data; unsigned w, h, stride; };
-static unsigned setup(void **opaque, char *format, unsigned *w, unsigned *h,
-                      unsigned *pitches, unsigned *lines) {
-    if (!*w || !*h) return 0;
-    double scale = SDL_min(1.0, SDL_min(1920.0 / *w, 1080.0 / *h));
-    *w = SDL_max(1, (unsigned)(*w * scale));
-    *h = SDL_max(1, (unsigned)(*h * scale));
-    *pitches = (*w * 4 + 31) & ~31u;
-    *lines = (*h + 31) & ~31u;
-    SDL_memcpy(format, "RV32", 4);
-    struct frame *f = SDL_calloc(1, sizeof(*f));
-    if (!f) return 0;
-    f->w = *w; f->h = *h; f->stride = *pitches;
-    f->data = SDL_aligned_alloc(32, *pitches * *lines);
-    if (!f->data) { SDL_free(f); return 0; }
-    *opaque = f;
-    return 1;
+static void request_frame(void *unused) {
+    (void)unused;
+    SDL_SignalSemaphore(wake);
 }
-static void *lock_frame(void *opaque, void **planes) {
-    struct frame *f = opaque;
-    *planes = f->data;
-    return f;
+
+static bool allocate_frame(int w, int h) {
+    if (back.data && back.w == w && back.h == h) return true;
+    SDL_aligned_free(back.data);
+    back.w = w;
+    back.h = h;
+    back.stride = (w * 4 + 63) & ~63u;
+    back.data = SDL_aligned_alloc(64, back.stride * h);
+    return back.data != NULL;
 }
-static void show_frame(void *opaque, void *picture) {
-    struct frame *f = picture;
-    SDL_LockMutex(mutex);
-    if (!pixels || width != f->w || height != f->h) {
-        SDL_aligned_free(pixels);
-        pixels = SDL_aligned_alloc(32, f->stride * ((f->h + 31) & ~31u));
+
+// No blocking player API calls on this thread. mpv wakes us for new frames
+// (including a paused seek). Keep the last published frame for UI repaints.
+static int SDLCALL draw_frames(void *unused) {
+    (void)unused;
+    int last_w = 0, last_h = 0;
+    for (;;) {
+        SDL_WaitSemaphore(wake);
+        if (SDL_GetAtomicInt(&quit)) return 0;
+        uint64_t flags = mpv_render_context_update(context);
+        SDL_LockMutex(lock);
+        int w = width, h = height;
+        SDL_UnlockMutex(lock);
+        if (w <= 0 || h <= 0) continue;
+        if (!(flags & MPV_RENDER_UPDATE_FRAME) && last_w == w && last_h == h) continue;
+        double scale = SDL_min(1.0, SDL_min(1920.0 / w, 1080.0 / h));
+        int size[] = { SDL_max(1, (int)(w * scale)), SDL_max(1, (int)(h * scale)) };
+        if (!allocate_frame(size[0], size[1])) continue;
+        mpv_render_param params[] = {
+            {MPV_RENDER_PARAM_SW_SIZE, size},
+            {MPV_RENDER_PARAM_SW_FORMAT, "bgr0"},
+            {MPV_RENDER_PARAM_SW_STRIDE, &back.stride},
+            {MPV_RENDER_PARAM_SW_POINTER, back.data},
+            {MPV_RENDER_PARAM_INVALID, NULL}
+        };
+        if (mpv_render_context_render(context, params) < 0) continue;
+        last_w = w; last_h = h;
+        SDL_LockMutex(lock);
+        struct frame old = front;
+        front = back;
+        back = old;
+        dirty = true;
+        SDL_UnlockMutex(lock);
     }
-    if (pixels) {
-        void *old = pixels;
-        pixels = f->data; f->data = old;
-        width = f->w; height = f->h; pitch = f->stride; dirty = true;
-    }
-    SDL_UnlockMutex(mutex);
 }
-static void cleanup(void *opaque) {
-    struct frame *f = opaque;
-    SDL_aligned_free(f->data);
-    SDL_free(f);
-}
+
 void moi_cinema_reset(void) {
     if (texture) SDL_DestroyTexture(texture);
     texture = NULL;
 }
 int moi_cinema_display(SDL_Renderer *renderer, const SDL_FRect *rect) {
-    if (!player || rect->w <= 0 || rect->h <= 0) return 0;
-    SDL_LockMutex(mutex);
-    if (pixels && (dirty || !texture)) {
-        if (texture && (texture->w != width || texture->h != height)) moi_cinema_reset();
+    if (!worker || rect->w <= 0 || rect->h <= 0) return 0;
+    SDL_LockMutex(lock);
+    if (front.data && (dirty || !texture)) {
+        if (texture && (texture->w != front.w || texture->h != front.h)) moi_cinema_reset();
         if (!texture) texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_XRGB8888,
-                                                SDL_TEXTUREACCESS_STREAMING, width, height);
-        if (texture) dirty = !SDL_UpdateTexture(texture, NULL, pixels, pitch);
+                                                 SDL_TEXTUREACCESS_STREAMING, front.w, front.h);
+        if (texture) dirty = !SDL_UpdateTexture(texture, NULL, front.data, (int)front.stride);
     }
-    SDL_UnlockMutex(mutex);
+    SDL_UnlockMutex(lock);
 #ifdef _WIN32
     if (texture) SDL_SetTextureColorModFloat(texture, moi_player_gain, moi_player_gain, moi_player_gain);
 #endif
     return texture && SDL_RenderTexture(renderer, texture, NULL, rect);
 }
-static void stop(void) {
-    if (player) {
-        vlc_media_player_stop(player);
-        vlc_media_player_release(player);
-        player = NULL;
+
+void moi_cinema_close(void) {
+    if (worker) {
+        mpv_render_context_set_update_callback(context, NULL, NULL);
+        SDL_SetAtomicInt(&quit, 1);
+        SDL_SignalSemaphore(wake);
+        SDL_WaitThread(worker, NULL);
+        worker = NULL;
     }
+    if (context) { mpv_render_context_free(context); context = NULL; }
+    if (player) { mpv_terminate_destroy(player); player = NULL; }
+    if (wake) { SDL_DestroySemaphore(wake); wake = NULL; }
+    if (lock) { SDL_DestroyMutex(lock); lock = NULL; }
     moi_cinema_reset();
-    SDL_aligned_free(pixels); pixels = NULL;
+    SDL_aligned_free(front.data); SDL_aligned_free(back.data);
+    SDL_zero(front); SDL_zero(back);
     SDL_free(filename); filename = NULL;
     width = height = 0;
-    failed = false;
+    dirty = false;
+    status = EMPTY;
 }
-void moi_cinema_close(void) {
-    stop();
-    if (engine) { vlc_release(engine); engine = NULL; }
-    if (mutex) { SDL_DestroyMutex(mutex); mutex = NULL; }
-}
+
 static bool load(const char *path) {
 #ifdef _WIN32
     if (SDL_strncmp(path, "\\\\", 2) &&
         (!SDL_isalpha(path[0]) || path[1] != ':' || (path[2] != '\\' && path[2] != '/'))) return false;
 #else
     if (*path != '/' && SDL_strncmp(path, "content://", 10)) return false;
+    extern void moi_cinema_android_init(void);
+    moi_cinema_android_init();
 #endif
-    if (!initialize()) return false;
     filename = SDL_strdup(path);
-    if (!filename) return false;
-    void *media = vlc_media_new_callbacks(engine, open_stream, read_stream, seek_stream, close_stream, filename);
-    if (!media) return false;
-    vlc_media_add_option(media, ":start-paused");
-    player = vlc_media_player_new_from_media(media);
-    vlc_media_release(media);
-    if (!player) return false;
-    vlc_video_set_callbacks(player, lock_frame, NULL, show_frame, NULL);
-    vlc_video_set_format_callbacks(player, setup, cleanup);
-    return vlc_media_player_play(player) == 0;
-}
-
-static int state(void) {
-    if (failed) return FAILED_MEDIA;
-    if (!player) return EMPTY;
-    switch (vlc_media_player_get_state(player)) {
-    case 3: return PLAYING;
-    case 4: return PAUSED;
-    case 5: case 6: return ENDED;
-    case 7: return FAILED_MEDIA;
-    default: return LOADING;
+    lock = SDL_CreateMutex();
+    wake = SDL_CreateSemaphore(0);
+    player = mpv_create();
+    if (!filename || !lock || !wake || !player) return false;
+    const char *options[][2] = {
+        {"config", "no"}, {"load-scripts", "no"}, {"ytdl", "no"}, {"osc", "no"},
+        {"access-references", "no"}, {"sub-auto", "no"}, {"audio-file-auto", "no"},
+        {"audio-display", "no"}, {"osd-level", "0"}, {"keep-open", "yes"},
+        {"vo", "libmpv"}, {"pause", "yes"}, {"idle", "yes"},
+#ifdef _WIN32
+        {"hwdec", "d3d11va-copy"},
+#else
+        {"hwdec", "mediacodec-copy"},
+#endif
+    };
+    for (int i = 0; i < SDL_arraysize(options); ++i) {
+        if (mpv_set_option_string(player, options[i][0], options[i][1]) < 0) {
+            SDL_Log("moi: unsupported mpv option %s", options[i][0]);
+            return false;
+        }
     }
+    if (mpv_initialize(player) < 0 ||
+        mpv_stream_cb_add_ro(player, "moi", filename, open_stream) < 0) return false;
+    mpv_render_param params[] = {
+        {MPV_RENDER_PARAM_API_TYPE, MPV_RENDER_API_TYPE_SW},
+        {MPV_RENDER_PARAM_INVALID, NULL}
+    };
+    if (mpv_render_context_create(&context, player, params) < 0) return false;
+    SDL_SetAtomicInt(&quit, 0);
+    worker = SDL_CreateThread(draw_frames, "moi-video", NULL);
+    if (!worker) return false;
+    mpv_render_context_set_update_callback(context, request_frame, NULL);
+    const char *args[] = {"loadfile", "moi://selection", "replace", NULL};
+    return mpv_command(player, args) >= 0;
 }
 
+static int flag(const char *key) {
+    int value = 0;
+    return mpv_get_property(player, key, MPV_FORMAT_FLAG, &value) >= 0 && value;
+}
+static int integer(const char *key) {
+    int64_t value = -1;
+    return mpv_get_property(player, key, MPV_FORMAT_INT64, &value) >= 0 ? (int)value : -1;
+}
+static double seconds(const char *key) {
+    double value = 0;
+    return mpv_get_property(player, key, MPV_FORMAT_DOUBLE, &value) >= 0 ? value : 0;
+}
+static void video_size(void) {
+    int w = integer("dwidth"), h = integer("dheight");
+    if (w <= 0 || h <= 0 || (w == width && h == height)) return;
+    SDL_LockMutex(lock);
+    width = w;
+    height = h;
+    SDL_UnlockMutex(lock);
+    request_frame(NULL);
+}
+static int state(void) {
+    if (!player) return status;
+    for (;;) {
+        mpv_event *ev = mpv_wait_event(player, 0);
+        if (ev->event_id == MPV_EVENT_NONE) break;
+        switch (ev->event_id) {
+        case MPV_EVENT_VIDEO_RECONFIG: video_size(); break;
+        case MPV_EVENT_PLAYBACK_RESTART:
+            video_size();
+            status = PAUSED;
+            break;
+        case MPV_EVENT_END_FILE:
+            status = ((mpv_event_end_file *)ev->data)->reason == MPV_END_FILE_REASON_EOF
+                ? ENDED : FAILED_MEDIA;
+            break;
+        default: break;
+        }
+    }
+    if (status == LOADING || status == FAILED_MEDIA) return status;
+    if (flag("eof-reached")) return ENDED;
+    return flag("pause") ? PAUSED : PLAYING;
+}
+
+static int select_track(const char *key, int64_t id) {
+    if (id < 0) return mpv_set_property_string(player, key, "no") >= 0;
+    return mpv_set_property(player, key, MPV_FORMAT_INT64, &id) >= 0;
+}
 double moi_cinema_command(int op, const char *path, double value) {
-    if (op == STOP) { stop(); return 1; }
-    if (op == LOAD) { failed = !load(path); return !failed; }
+    if (op == STOP) { moi_cinema_close(); return 1; }
+    if (op == LOAD) {
+        if (!load(path)) {
+            moi_cinema_close();
+            status = FAILED_MEDIA;
+            return 0;
+        }
+        status = LOADING;
+        return 1;
+    }
     if (op == STATE) return state();
     if (!player) return 0;
     switch (op) {
-    case PLAY:
-        if (state() == ENDED) { vlc_media_player_stop(player); return vlc_media_player_play(player) == 0; }
-        vlc_media_player_set_pause(player, 0); break;
-    case PAUSE: vlc_media_player_set_pause(player, 1); break;
-    case SEEK: vlc_media_player_set_time(player, (int64_t)(1000 * value)); break;
-    case VOLUME: return !vlc_audio_set_volume(player, (int)SDL_round(value * 100));
-    case RATE: return !vlc_media_player_set_rate(player, (float)value);
-    case POSITION: return vlc_media_player_get_time(player) / 1000.0;
-    case DURATION: return vlc_media_player_get_length(player) / 1000.0;
-    case WIDTH: case HEIGHT: {
-        unsigned w = 0, h = 0;
-        if (vlc_video_get_size(player, 0, &w, &h)) {
-            SDL_LockMutex(mutex);
-            w = width; h = height;
-            SDL_UnlockMutex(mutex);
-        }
-        return op == WIDTH ? w : h;
+    case PLAY: case PAUSE: {
+        int pause = op == PAUSE;
+        return mpv_set_property(player, "pause", MPV_FORMAT_FLAG, &pause) >= 0;
     }
-    case 13: return vlc_audio_get_track(player);
-    case 14: return vlc_video_get_spu(player);
-    case 15: return !vlc_audio_set_track(player, (int)value);
-    case 16: return !vlc_video_set_spu(player, (int)value);
-    case 17: return !SDL_strncmp(path, "file:///", 8) &&
-                    !vlc_media_player_add_slave(player, 0, path, true);
+    case SEEK: return mpv_set_property(player, "time-pos", MPV_FORMAT_DOUBLE, &value) >= 0;
+    case VOLUME:
+        value *= 100;
+        return mpv_set_property(player, "volume", MPV_FORMAT_DOUBLE, &value) >= 0;
+    case RATE: return mpv_set_property(player, "speed", MPV_FORMAT_DOUBLE, &value) >= 0;
+    case POSITION: return seconds("time-pos");
+    case DURATION: return seconds("duration");
+    case WIDTH: return width;
+    case HEIGHT: return height;
+    case 13: return integer("aid");
+    case 14: return integer("sid");
+    case 15: return select_track("aid", (int64_t)value);
+    case 16: return select_track("sid", (int64_t)value);
+    case 17: {
+        const char *args[] = {"sub-add", path, "select", "External file", NULL};
+        return !SDL_strncmp(path, "file:///", 8) && mpv_command(player, args) >= 0;
+    }
     default: return 0;
     }
-    return 1;
 }
 
 static const char *track_info(int audio, int index, int *id) {
     static char name[1024];
     if (!player || index < 0) return NULL;
-    track *list = audio ? vlc_audio_get_track_description(player) : vlc_video_get_spu_description(player);
-    track *item = list;
-    while (item && index-- > 0) item = item->next;
-    if (item) {
-        *id = item->id;
-        SDL_utf8strlcpy(name, item->name ? item->name : "", sizeof(name));
+    int count = integer("track-list/count");
+    for (int i = 0; i < count; ++i) {
+        char key[64];
+        SDL_snprintf(key, sizeof(key), "track-list/%d/type", i);
+        char *type = mpv_get_property_string(player, key);
+        bool match = type && !SDL_strcmp(type, audio ? "audio" : "sub");
+        mpv_free(type);
+        if (!match || index-- > 0) continue;
+        SDL_snprintf(key, sizeof(key), "track-list/%d/id", i);
+        *id = integer(key);
+        SDL_snprintf(key, sizeof(key), "track-list/%d/title", i);
+        char *title = mpv_get_property_string(player, key);
+        SDL_snprintf(key, sizeof(key), "track-list/%d/lang", i);
+        char *lang = mpv_get_property_string(player, key);
+        const char *label = lang;
+        if (lang && (!SDL_strcasecmp(lang, "eng") || !SDL_strcasecmp(lang, "en"))) label = "English";
+        if (lang && (!SDL_strcasecmp(lang, "per") || !SDL_strcasecmp(lang, "fas") ||
+                     !SDL_strcasecmp(lang, "fa"))) label = "Persian";
+        if (lang && (!SDL_strcasecmp(lang, "fra") || !SDL_strcasecmp(lang, "fre") ||
+                     !SDL_strcasecmp(lang, "fr"))) label = "French";
+        if (label && *label && title && *title && SDL_strcasecmp(label, title))
+            SDL_snprintf(name, sizeof(name), "%s - %s", label, title);
+        else SDL_utf8strlcpy(name, label && *label ? label : title && *title ? title : "Track", sizeof(name));
+        mpv_free(title); mpv_free(lang);
+        return name;
     }
-    bool found = item != NULL;
-    if (list) vlc_track_description_list_release(list);
-    return found ? name : NULL;
+    return NULL;
 }
+
 // The Scheme caller owns both buffers for the duration of a worker job.
 static int document(int mode, const char *path, Uint8 *data, int capacity) {
     if (!path || !data || capacity < 1 || capacity > 4 * 1024 * 1024) return -1;
