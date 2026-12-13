@@ -7,14 +7,25 @@
 (define (today)
   (let ([d (current-date)]) (list (date-year d) (date-month d) (date-day d))))
 (define-model plan [page 'schedule] [room 'loft] [day (today)] [start 570]
-                   [expanded? #f] [panel #f])
+                   [expanded? #f] [panel #f] [undo #f] [notice #f])
 
 (define (update m event)
   (event-case event
     [(day v) (plan-update m [day v])]
     [(time v) (plan-update m [start v])]
     [(toggle) (plan-update m [expanded? (not (plan-expanded? m))])]
-    [(room v) (plan-update m [room v] [expanded? #f] [page 'schedule])]
+    [(room v)
+     (with-effects
+       (plan-update m [room v] [expanded? #f] [page 'schedule]
+         [undo (and (not (eq? v (plan-room m))) (plan-room m))]
+         [notice (string-append "Room · " (cdr (assq v rooms)))])
+       (after 'dismiss 8))]
+    [(undo)
+     (with-effects
+       (plan-update m [room (or (plan-undo m) (plan-room m))] [undo #f] [notice "Restored"])
+       (after 'dismiss 2))]
+    [(timer key elapsed)
+     (if (eq? key 'dismiss) (plan-update m [undo #f] [notice #f]) m)]
     [(tab v) (plan-update m [page v] [expanded? #f])]
     [(panel v) (plan-update m [panel v] [expanded? #f])]
     [(reset) (make-plan)]
@@ -30,7 +41,8 @@
         (ctl:time-picker 'clock "Start" (plan-start m) (lambda (t) (list 'time t)))
         (ctl:dropdown 'room "Room" rooms (plan-room m) (plan-expanded? m)
           '(toggle) (lambda (room) (list 'room room)))
-        (ui:selected #t (ui:button 'review "Review plan" '(panel details))))))
+        (ctl:tooltip "Check your room and time"
+          (ui:selected #t (ui:button 'review "Review plan" '(panel details)))))))
   (let ([height (if (plan-expanded? m) 530 406)])
     (ui:size #f (if (< width 640) (+ 12 (* 2 height)) height)
       (ctl:split-view 'planner width 640 12 day slot))))
@@ -54,8 +66,12 @@
           (ui:row 'head 8 'center
             (ui:type-style 'display (ui:label 'brand "Studio"))
             (ui:size 96 #f (ui:button 'menu "Menu" '(panel menu)))))
-        (ui:scroll-view (plan-page m) 'vertical
-          (if (eq? (plan-page m) 'rooms) (room-grid m width) (schedule m width)))
+        (apply ui:stack 'body 'center 'end
+          (ui:scroll-view (plan-page m) 'vertical
+            (if (eq? (plan-page m) 'rooms) (room-grid m width) (schedule m width)))
+          (cond [(plan-undo m) (list (ctl:snackbar 'undo (plan-notice m) "Undo" '(undo)))]
+                [(plan-notice m) (list (ctl:toast 'notice (plan-notice m)))]
+                [else '()]))
         (ctl:navigation-bar 'nav '((schedule . "Schedule") (rooms . "Rooms"))
           (plan-page m) (lambda (tab) (list 'tab tab))))))
   (define menu

@@ -4,7 +4,7 @@
           text-area input-mode validation-error direction selection selected-text
           node-input-mode node-error node-multiline? node-direction
           field-hit field-move tree-editor hidden-source? backdrop inherit-actions constrain-like
-          switch radio slider progress-bar choice matrix node-range slider-track accessible-name node-accessible-name
+          switch radio slider progress-bar choice matrix tooltip active-tooltip placeholder node-range slider-track accessible-name node-accessible-name
           row column stack inset size label button text-button node-text-button? checkbox field canvas spacer
           scroll-view lazy-column scroll-to scroll-by scroll-position scroll-limit
           scroll-to! scroll-by! node-visible-bounds
@@ -175,7 +175,7 @@
     (group key 'stack (list horizontal vertical) children))
   (define (inset key padding child) (group key 'inset (list padding) (list child)))
   (define (leaf key role name value action)
-    (unless (and (string? name) (or (memq role '(canvas spacer backdrop)) (> (string-length name) 0)))
+    (unless (and (string? name) (or (memq role '(canvas spacer backdrop skeleton)) (> (string-length name) 0)))
       (error role "expected a nonempty accessible name" name))
     (make-element key role
       (list (cons 'name name) (cons 'value value) (cons 'action action)) '()))
@@ -216,7 +216,15 @@
     (unless (and (string? name) (positive? (string-length name)))
       (error 'accessible-name "expected a nonempty name"))
     (with el 'accessible-name name))
-  (define (node-accessible-name n) (option (node-el n) 'accessible-name (node-name n)))
+  (define (tooltip hint el)
+    (unless (and (string? hint) (positive? (string-length hint)))
+      (error 'tooltip "expected a nonempty hint"))
+    (with el 'tooltip hint))
+  (define (node-hint n) (option (node-el n) 'tooltip #f))
+  (define (node-accessible-name n)
+    (let ([name (option (node-el n) 'accessible-name (node-name n))])
+      (if (node-hint n) (string-append name ". " (node-hint n)) name)))
+  (define (placeholder key) (leaf key 'skeleton "" #f #f))
   (define (node-range n) (option (node-el n) 'range #f))
   (define (slider-track n)
     (let* ([b (node-bounds n)] [inset (min 16 (/ (l:width b) 2))])
@@ -378,6 +386,9 @@
   (define (pressed tree)
     (let ([p (tree-capture tree)])
       (and p (not (cadddr p)) (find-id tree (car p)))))
+  (define (active-tooltip tree)
+    (let ([n (or (pressed tree) (and (focus-visible? tree) (focused tree)) (hovered tree))])
+      (and (available? n) (visible? n) (node-hint n) (cons n (node-hint n)))))
   (define (sync-editor! tree n new?)
     (let ([ed (tree-editor tree)])
       (if (and n (eq? (node-role n) 'field))

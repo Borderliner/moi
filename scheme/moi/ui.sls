@@ -201,6 +201,7 @@
            [primary? (and (eq? role 'button) (node-selected? n))])
       (case role
         [(surface) (paint-surface n)]
+        [(skeleton) (c:rounded-rect b (t:radius theme 'mark) (color 'control))]
         [(backdrop)
          (if (node-value n)
              (c:opacity .42 (lambda () (c:rectangle b #x080d18)))
@@ -227,6 +228,24 @@
            [(choice) (paint-choice n b)]
            [(field) (f:paint-field tree n)])])))
 
+  (define (draw-tooltip active)
+    (let* ([n (car active)] [hint (cdr active)] [anchor (node-visible-bounds n)]
+           [safe (l:inset (c:safe-area) 4)] [theme (node-theme n)]
+           [size (t:type-size theme 'caption)] [font (t:font theme)]
+           [text (c:measure-text size hint font)]
+           [w (min (l:width safe) (+ 24 (l:width text)))]
+           [h (min (l:height safe) (+ 16 (l:height text)))]
+           [x (max (l:x safe) (min (+ (l:x anchor) (/ (- (l:width anchor) w) 2))
+                                   (- (+ (l:x safe) (l:width safe)) w)))]
+           [above (- (l:y anchor) 6 h)]
+           [y (if (>= above (l:y safe)) above
+                  (min (+ (l:y anchor) (l:height anchor) 6)
+                       (- (+ (l:y safe) (l:height safe)) h)))]
+           [box (l:bounds x y w h)])
+      (c:rounded-rect box 8 (t:color theme 'text))
+      (c:clip (l:inset box 8)
+        (lambda () (c:label (+ x 12) (+ y 8) size (t:color theme 'surface) hint font)))))
+
   (define (draw tree screen)
     (clear (t:color (node-theme (car (nodes tree))) 'background))
     (for-each
@@ -236,11 +255,12 @@
                      (< (l:x box) (l:width screen)) (< (l:y box) (l:height screen))
                      (> (+ (l:x box) (l:width box)) 0) (> (+ (l:y box) (l:height box)) 0)
                      (not (hidden-source? tree n))
-                     (or (node-painter n) (memq (node-role n) '(label button field checkbox switch radio slider progress choice surface backdrop))))
+                     (or (node-painter n) (memq (node-role n) '(label button field checkbox switch radio slider progress choice surface backdrop skeleton))))
             (c:clip box (lambda ()
               (c:opacity (if (or (node-enabled? n) (eq? (node-role n) 'surface)) 1 .5)
                 (lambda () ((or (node-painter n) default-paint) tree n))))))))
-      (nodes tree)))
+      (nodes tree))
+    (cond [(active-tooltip tree) => draw-tooltip]))
 
   (define (mount initial update view on-error mode)
     (define tree (make-tree))

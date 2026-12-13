@@ -1,8 +1,10 @@
 (library (moi controls)
   (export search-field dropdown date-picker time-picker card grid split-view
-          tabs navigation-bar drawer dialog bottom-sheet)
+          tabs navigation-bar drawer dialog bottom-sheet
+          tooltip toast snackbar skeleton loading)
   (import (chezscheme) (prefix (moi ui tree) ui:)
-          (only (moi navigation ui) drawer dialog bottom-sheet))
+          (only (moi navigation ui) drawer dialog bottom-sheet)
+          (only (moi ui tree) tooltip))
 
   (define card
     (case-lambda
@@ -32,6 +34,34 @@
              items))))
   (define (navigation-bar key items value choose)
     (ui:size #f 68 (card key 8 (tabs 'destinations items value choose))))
+
+  ;; Keep dismissal and timing explicit. The surface consumes taps on the
+  ;; message itself so an overlay never invokes a control underneath.
+  (define (notice key height content)
+    (ui:size #f height
+      (ui:enter-from 0 16 'quick
+        (ui:gestures (lambda (event) #f) (ui:surface key 'solid 8 content)))))
+  (define (toast key text)
+    (notice key 52 (ui:label 'message text)))
+  (define (snackbar key text action-label action)
+    (notice key 68
+      (ui:row 'notice 4 'center
+        (ui:label 'message text)
+        (ui:size 104 #f (ui:selected #t (ui:button 'action action-label action))))))
+  (define (skeleton key height)
+    (unless (and (length-value? height) (positive? height))
+      (error 'skeleton "expected a positive height"))
+    (ui:size #f height (ui:placeholder key)))
+  (define (loading key status content)
+    (if status
+        (ui:inset key 16
+          (ui:column 'loading 12 'center
+            (ui:label 'status status)
+            (skeleton 'title 28)
+            (skeleton 'body 80)
+            (skeleton 'footer 20)))
+        (let ([page (content)])
+          (ui:inherit-actions page (ui:stack key 'center 'center page)))))
 
   ;; Selection and visibility belong to the caller. Reusing the field key
   ;; keeps the selection stable when the clear action appears.

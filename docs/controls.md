@@ -73,3 +73,22 @@ Use `(ctl:tabs key items current choose)` for a row of destinations. `ctl:naviga
 ```
 
 Keep the wrapper mounted and supply `#f` while closed. The page stays mounted and becomes inert when a panel opens. The drawer uses a physical `'left` or `'right` edge, independent of text direction. Escape, Android Back and a scrim tap send the dismissal message. Include a visible close action in the panel. The wrappers share the implementation in `(moi navigation ui)`.
+
+## Loading and feedback
+
+```scheme
+(ctl:loading 'results (and pending? "Opening notes…")
+  (lambda () (results-view model)))
+
+(ctl:tooltip "Show the selected date and room"
+  (ui:button 'review "Review" '(review)))
+
+(ctl:toast 'notice "Restored")
+(ctl:snackbar 'notice "Archived" "Undo" '(undo))
+```
+
+`loading` displays a status label and three placeholder shapes while its status is a string. The placeholders stay out of the accessibility tree. Passing `#f` builds the content and forwards its Back and wheel handlers. Use `(ctl:skeleton key height)` for individual placeholders in a custom layout.
+
+Keep tooltips short. A hint appears near its control on hover, keyboard focus or pointer press. It is also part of the accessible name. The tooltip takes no focus.
+
+Place a toast or snackbar last in a bottom-aligned stack to show it over content. Both consume taps on the notice while allowing interaction elsewhere. Set their lifetime in the model. Studio uses keyed `after` timers to clear notices, replacing an earlier dismissal when another action arrives. Keep essential actions available elsewhere or keep the notice mounted until dismissed. Reduced motion skips the entry slide.

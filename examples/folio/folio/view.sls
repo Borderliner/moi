@@ -89,9 +89,8 @@
     (define (render visit)
       (if (eq? 'note (n:name visit)) (editor m visit) (library-view m visit)))
     (define page
-      (if (eq? (pending m) 'loading)
-          (ui:label 'loading "Opening Folio…")
-          (ui:inert (pending m) (v:host 'pages (navigation m) (l:width area) render))))
+      (ctl:loading 'content (and (eq? (pending m) 'loading) "Opening Folio…")
+        (lambda () (ui:inert (pending m) (v:host 'pages (navigation m) (l:width area) render)))))
     (define sheet
       (and (eq? (layer m) 'folders)
         (ui:size #f 198

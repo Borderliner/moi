@@ -31,12 +31,15 @@ public static class MoiAccessTest {
         Marshal.ThrowExceptionForHR(AccessibleObjectFromWindow(hwnd, 0xfffffffc, ref guid, out acc));
         return acc;
     }
-    public static string Read(IntPtr hwnd) {
+    public static string Read(IntPtr hwnd, bool fromEnd) {
         IAccessible acc = Client(hwnd);
         try {
             string s = "";
-            for (int i = 1; i <= acc.accChildCount; i++) {
-                s += "|" + acc.get_accName(i) + "/" + acc.get_accRole(i) + "/" + acc.get_accState(i);
+            int count = acc.accChildCount;
+            for (int j = 0; j < count; j++) {
+                int i = fromEnd ? count - j : j + 1;
+                string row = "|" + acc.get_accName(i) + "/" + acc.get_accRole(i) + "/" + acc.get_accState(i);
+                s = fromEnd ? row + s : s + row;
             }
             return s;
         } finally { Marshal.ReleaseComObject(acc); }
@@ -74,7 +77,7 @@ try {
     $env:FOLIO_STORE = $priorStore
     $env:DAYBREAK_DATA = $previous
 }
-function Wait-MoiForm($pattern) {
+function Wait-MoiForm($pattern, [switch]$FromEnd) {
     $limit = (Get-Date).AddSeconds(8)
     do {
         Start-Sleep -Milliseconds 120
@@ -82,7 +85,7 @@ function Wait-MoiForm($pattern) {
         if ($proc.HasExited) { throw 'The test form exited' }
         $window = $proc.MainWindowHandle
         if ($window) {
-            try { $text = [MoiAccessTest]::Read($window) }
+            try { $text = [MoiAccessTest]::Read($window, $FromEnd.IsPresent) }
             catch { $text = $_.Exception.GetBaseException().ToString() }
             if ($text -match $pattern) { return $text }
         }
@@ -112,6 +115,13 @@ try {
         $null = Wait-MoiForm 'Rehearsal, .* 2, '
         Invoke-MoiControl 'Rooms/'
         $null = Wait-MoiForm 'Loft/43/.*Garden/43/'
+        Invoke-MoiControl 'Garden/'
+        $notice = Wait-MoiForm 'Next month/43/.*Undo/43/'
+        $undo = [regex]::Matches($notice.Substring(0, $notice.IndexOf('|Undo/')), '\|').Count + 1
+        [MoiAccessTest]::Activate($proc.MainWindowHandle, $undo)
+        # Read the transient toast first, before querying every day in the calendar.
+        $null = Wait-MoiForm 'Restored/41/' -FromEnd
+        Invoke-MoiControl 'Rooms/'
         Invoke-MoiControl 'Garden/'
         $null = Wait-MoiForm 'Next month/43/'
         Invoke-MoiControl 'Menu/'
