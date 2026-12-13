@@ -32,21 +32,28 @@ The default target is arm64-v8a. Omit the entry file for the mascot demo.
 
 $root = Split-Path $PSScriptRoot
 . "$PSScriptRoot/project.ps1"
+. "$PSScriptRoot/host.ps1"
+$profileInfo = Get-MoiHostProfile
+$hostMachine = $profileInfo.machine
+$exeSuffix = if ($IsWindows) { '.exe' } else { '' }
+$batSuffix = if ($IsWindows) { '.bat' } else { '' }
+$sep = [IO.Path]::PathSeparator
 if ($Action -ne 'new' -and ($Name -or $Id)) { throw 'Edit moi.json to change an existing project.' }
 $target = $Target.ToLowerInvariant()
 $sdk = if ($env:MOI_SDK) { [IO.Path]::GetFullPath($env:MOI_SDK, $PWD.Path) } else { "$HOME/Lab/SDK" }
 $android = "$sdk/android"
 $chez = "$sdk/csv10.4.1"
 $sdl = "$sdk/SDL3-3.4.22"
-$scheme = "$chez/ta6nt/bin/ta6nt/scheme.exe"
+$scheme = "$chez/$hostMachine/bin/$hostMachine/scheme$exeSuffix"
 $tools = "$android/build-tools/35.0.0"
 $cmake = "$android/cmake/3.22.1/bin"
-$adb = "$android/platform-tools/adb.exe"
+$adb = "$android/platform-tools/adb$exeSuffix"
 $env:MOI_SDK = $sdk
 $env:JAVA_HOME = "$sdk/jdk17.0.21_1"
+if ($IsMacOS) { $env:JAVA_HOME += '/Contents/Home' }
 $env:ANDROID_HOME = $env:ANDROID_SDK_ROOT = $android
 $env:GRADLE_USER_HOME = "$sdk/gradle-home"
-$env:Path = "$env:JAVA_HOME/bin;$cmake;$env:Path"
+$env:PATH = "$env:JAVA_HOME/bin$sep$cmake$sep$env:PATH"
 
 function Invoke-MoiTool {
     # No named parameters here. Tool flags such as Gradle's -p must pass through.
@@ -72,31 +79,42 @@ function Initialize-MoiVisualStudio {
 
 function Test-MoiSetup {
     $missing = @()
-    foreach ($file in "$chez/build.bat","$sdl/android/SDL3-3.4.22.aar","$sdl/lib/x64/SDL3.dll",
-             "$env:JAVA_HOME/bin/javac.exe","$android/platforms/android-35/android.jar",
-             "$tools/apksigner.bat","$android/ndk/28.2.13676358/source.properties",
-             "$cmake/cmake.exe","$cmake/ninja.exe",$adb) {
+    $files = @("$sdl/android/SDL3-3.4.22.aar","$env:JAVA_HOME/bin/javac$exeSuffix",
+               "$android/platforms/android-35/android.jar","$tools/apksigner$batSuffix",
+               "$android/ndk/28.2.13676358/source.properties","$cmake/cmake$exeSuffix",
+               "$cmake/ninja$exeSuffix",$adb)
+    if ($IsWindows) { $files += "$chez/build.bat","$sdl/lib/x64/SDL3.dll" }
+    else { $files += "$chez/configure" }
+    foreach ($file in $files) {
         if (Test-Path -LiteralPath $file -PathType Leaf) { "OK      $file" }
         else { "MISSING $file"; $missing += $file }
     }
     if ($missing) { throw 'Missing build tools. See the setup instructions in README.md.' }
-    Initialize-MoiVisualStudio
-    Invoke-MoiTool "$env:JAVA_HOME/bin/java.exe" -version
-    Invoke-MoiTool "$cmake/cmake.exe" --version
+    if ($IsWindows) { Initialize-MoiVisualStudio }
+    else { Get-Command cc,make -ErrorAction Stop | Select-Object -ExpandProperty Source }
+    Invoke-MoiTool "$env:JAVA_HOME/bin/java$exeSuffix" -version
+    Invoke-MoiTool "$cmake/cmake$exeSuffix" --version
     Invoke-MoiTool $adb devices -l
 }
 
 function Initialize-MoiChez {
     Push-Location -LiteralPath $chez
     try {
-        if (!(Test-Path $scheme) -or !(Test-Path "$chez/ta6nt/boot/ta6nt/scheme.boot")) {
-            Invoke-MoiTool cmd.exe /d /c 'build.bat ta6nt /only'
+        if (!(Test-Path $scheme) -or !(Test-Path "$chez/$hostMachine/boot/$hostMachine/scheme.boot")) {
+            if ($IsWindows) { Invoke-MoiTool cmd.exe /d /c 'build.bat ta6nt /only' }
+            else {
+                Invoke-MoiTool ./configure "-m=$hostMachine" --disable-x11 --disable-curses
+                Invoke-MoiTool make
+            }
         }
-        if ($target -ne 'windows' -and (!(Test-Path $patch) -or !(Test-Path "$boot/petite.boot") -or
+        if ($patch -ne 'host' -and (!(Test-Path $patch) -or !(Test-Path "$boot/petite.boot") -or
                 !(Test-Path "$boot/scheme.h") -or !(Test-Path "$boot/equates.h"))) {
-            Initialize-MoiVisualStudio
-            Invoke-MoiTool "$chez/zuo.exe" . bootquick $machine
+            if ($IsWindows) {
+                Initialize-MoiVisualStudio
+                Invoke-MoiTool "$chez/zuo.exe" . bootquick $machine
+            } else { Invoke-MoiTool make bootquick "XM=$machine" }
         }
+        if (!$IsWindows) { $env:SCHEMEHEAPDIRS = "$chez/$hostMachine/boot/$hostMachine" }
     } finally { Pop-Location }
 }
 
@@ -113,7 +131,7 @@ function Build-MoiScheme {
         }
         $null = [IO.Directory]::CreateDirectory($assets)
         Invoke-MoiTool $scheme @compile "$assets/app.boot" "$boot/petite.boot" "$assets/petite.boot"
-        $licenses = foreach ($file in "$chez/NOTICE","$chez/LICENSE","$sdl/LICENSE.txt",
+        $licenses = foreach ($file in "$chez/NOTICE","$chez/LICENSE","$sdl/android/LICENSE.txt",
                                      "$chez/lz4/lib/LICENSE","$chez/zlib/LICENSE") {
             [IO.File]::ReadAllText($file)
         }
@@ -184,8 +202,8 @@ function Build-MoiWindows {
 
 function Build-MoiAndroid {
     $content = @(Copy-MoiContent 'assets')
-    $gradle = "$sdk/gradle-8.11.1/bin/gradle.bat"
-    if (!(Test-Path $gradle)) { $gradle = "$root/android/gradlew.bat" }
+    $gradle = "$sdk/gradle-8.11.1/bin/gradle$batSuffix"
+    if (!(Test-Path $gradle)) { $gradle = "$root/android/gradlew$batSuffix" }
     $options = @("-Pabi=$target")
     if ($project) {
         Write-MoiAndroidResources $config "$work/resources"
@@ -207,8 +225,8 @@ function Build-MoiAndroid {
             if (!$zip.GetEntry("lib/$target/$lib")) { throw "Missing $lib for $target" }
         }
     } finally { $zip.Dispose() }
-    Invoke-MoiTool "$tools/apksigner.bat" verify $apk
-    Invoke-MoiTool "$tools/zipalign.exe" -c -P 16 4 $apk
+    Invoke-MoiTool "$tools/apksigner$batSuffix" verify $apk
+    Invoke-MoiTool "$tools/zipalign$exeSuffix" -c -P 16 4 $apk
     $output = "$root/build/moi-$target.apk"
     [IO.File]::Copy($apk, $output, $true)
     "Built $output"
@@ -252,11 +270,12 @@ if ($project) {
     $config = @{name='moi'; id='org.moi.scheme'}
 }
 if ($Action -eq 'test' -or ($Action -eq 'check' -and !$PSBoundParameters.ContainsKey('Target'))) {
-    $target = 'windows'
+    $target = if ($IsWindows) { 'windows' } else { 'host' }
 }
-$machine = @{windows='ta6nt'; 'arm64-v8a'='tarm64le'; x86_64='ta6le'}[$target]
-$boot = if ($target -eq 'windows') { "$chez/ta6nt/boot/ta6nt" } else { "$chez/boot/$machine" }
-$patch = if ($target -eq 'windows') { 'host' } else { "$chez/xc-$machine/s/xpatch" }
+if ($target -eq 'windows' -and !$IsWindows) { throw 'Windows desktop builds require a Windows x64 host.' }
+$machine = @{host=$hostMachine; windows='ta6nt'; 'arm64-v8a'='tarm64le'; x86_64='ta6le'}[$target]
+$boot = if ($target -in 'windows','host') { "$chez/$hostMachine/boot/$hostMachine" } else { "$chez/boot/$machine" }
+$patch = if ($machine -eq $hostMachine) { 'host' } else { "$chez/xc-$machine/s/xpatch" }
 Initialize-MoiChez
 if ($Action -eq 'prepare') { "Ready $boot"; return }
 if ($Action -eq 'test') {
@@ -265,14 +284,14 @@ if ($Action -eq 'test') {
         $suites = @(Get-ChildItem -LiteralPath "$project/tests" -File -Filter '*.ss' | Sort-Object Name)
         if (!$suites) { throw "No Scheme tests in $project/tests" }
         foreach ($suite in $suites) {
-            Invoke-MoiTool $scheme --libdirs "scheme;$project" --script $suite.FullName
+            Invoke-MoiTool $scheme --libdirs "scheme$sep$project" --script $suite.FullName
         }
         return
     }
     foreach ($suite in 'services','runtime','syntax','layout','motion','theme','ui') {
-        Invoke-MoiTool $scheme --libdirs 'tests/mocks;scheme' --script "tests/$suite.ss"
+        Invoke-MoiTool $scheme --libdirs "tests/mocks${sep}scheme" --script "tests/$suite.ss"
     }
-    Invoke-MoiTool $scheme --libdirs 'tests/mocks;scheme;examples' --script tests/demo.ss
+    Invoke-MoiTool $scheme --libdirs "tests/mocks${sep}scheme${sep}examples" --script tests/demo.ss
     Invoke-MoiTool pwsh -NoProfile -File tests/performance-regression.ps1
     return
 }

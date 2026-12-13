@@ -1,6 +1,10 @@
 #Requires -Version 7.0
 param([ValidateSet('moi16k','moi30','moiarm')][string]$Emulator)
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/host.ps1"
+$profileInfo = Get-MoiHostProfile
+if ($Emulator -and !$IsWindows) { throw 'The optional emulator profiles require Windows.' }
+$curl = if ($IsWindows) { 'curl.exe' } else { 'curl' }
 $sdk = if ($env:MOI_SDK) { [IO.Path]::GetFullPath($env:MOI_SDK, $PWD.Path) } else { "$HOME/Lab/SDK" }
 $cache = Join-Path $sdk 'moi-cache'
 $null = [IO.Directory]::CreateDirectory($cache)
@@ -15,7 +19,7 @@ function Install-MoiDependency($package) {
     $inputFile = $archive
     if (!(Test-Path -LiteralPath $archive)) {
         $inputFile = "$archive.partial"
-        & curl.exe --fail --location --retry 3 --output $inputFile $package.url
+        & $curl --fail --location --retry 3 --output $inputFile $package.url
         if ($LASTEXITCODE) { throw "Download failed for $($package.url)" }
     }
     # Android publishes SHA-1 for these pinned repository packages.
@@ -27,12 +31,20 @@ function Install-MoiDependency($package) {
     $stage = Join-Path $cache ([guid]::NewGuid().ToString('N'))
     $null = [IO.Directory]::CreateDirectory($stage)
     try {
-        $flags = @()
-        if ($package.strip) { $flags = @('--strip-components','1') }
-        & tar.exe -xf $archive -C $stage @flags
+        if (!$IsWindows -and $archive.EndsWith('.zip')) {
+            & unzip -q $archive -d $stage
+        } else {
+            & tar -xf $archive -C $stage
+        }
         if ($LASTEXITCODE) { throw "Extraction failed for $archive" }
+        $folder = $stage
+        if ($package.strip) {
+            $entries = @(Get-ChildItem -LiteralPath $stage -Force | Where-Object Name -ne '__MACOSX')
+            if ($entries.Count -ne 1 -or !$entries[0].PSIsContainer) { throw "Unexpected layout in $archive" }
+            $folder = $entries[0].FullName
+        }
         $null = [IO.Directory]::CreateDirectory((Split-Path $target))
-        [IO.Directory]::Move($stage, $target)
+        [IO.Directory]::Move($folder, $target)
         "Installed $target"
     } finally {
         if (Test-Path -LiteralPath $stage) {
@@ -45,9 +57,6 @@ function Install-MoiDependency($package) {
     }
 }
 
-foreach ($package in (Get-Content "$PSScriptRoot/packages.json" -Raw | ConvertFrom-Json)) {
-    if ($Emulator) {
-        if ($package.group -notin @('emulator', $Emulator)) { continue }
-    } elseif ($package.group) { continue }
+foreach ($package in Get-MoiPackages $profileInfo.system $Emulator) {
     Install-MoiDependency $package
 }

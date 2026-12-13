@@ -9,31 +9,113 @@
     "url": "https://dl.google.com/android/repository/build-tools_r35_windows.zip",
     "sha": "af059bb67cf7786f45ee0db85e2d24985df1b4b6",
     "path": "android/build-tools/35.0.0",
-    "strip": true
+    "strip": true,
+    "system": "windows"
+  },
+  {
+    "url": "https://dl.google.com/android/repository/build-tools_r35_linux.zip",
+    "sha": "2cfaa0bbb2336e9ec18ed3ecea84fa2e2af607bc",
+    "path": "android/build-tools/35.0.0",
+    "strip": true,
+    "system": "linux"
+  },
+  {
+    "url": "https://dl.google.com/android/repository/build-tools_r35_macosx.zip",
+    "sha": "93ab8ce91230e067b5add4bfa79919c52b27f072",
+    "path": "android/build-tools/35.0.0",
+    "strip": true,
+    "system": "macos"
   },
   {
     "url": "https://dl.google.com/android/repository/platform-tools_r37.0.4-win.zip",
     "sha": "1f41bf0a29e264e62226a9800c7e5b7c0f2b39e8",
     "path": "android/platform-tools",
-    "strip": true
+    "strip": true,
+    "system": "windows"
+  },
+  {
+    "url": "https://dl.google.com/android/repository/platform-tools_r37.0.4-linux.zip",
+    "sha": "ea47cb02c83c6194957d618fe62c3d68bccd7f38",
+    "path": "android/platform-tools",
+    "strip": true,
+    "system": "linux"
+  },
+  {
+    "url": "https://dl.google.com/android/repository/platform-tools_r37.0.4-darwin.zip",
+    "sha": "d3a7b6bec229a1f6d4a820ca5b22eefbafdeb08f",
+    "path": "android/platform-tools",
+    "strip": true,
+    "system": "macos"
   },
   {
     "url": "https://dl.google.com/android/repository/cmake-3.22.1-windows.zip",
     "sha": "292778f32a7d5183e1c49c7897b870653f2d2c1b",
     "path": "android/cmake/3.22.1",
-    "strip": false
+    "strip": false,
+    "system": "windows"
+  },
+  {
+    "url": "https://dl.google.com/android/repository/cmake-3.22.1-linux.zip",
+    "sha": "fd0a48b4a758310df8c7aa51f59840ed48fe7ed8",
+    "path": "android/cmake/3.22.1",
+    "strip": false,
+    "system": "linux"
+  },
+  {
+    "url": "https://dl.google.com/android/repository/cmake-3.22.1-darwin.zip",
+    "sha": "8604eeef9adadb626dbb70a7ff58a87e6a7b967a",
+    "path": "android/cmake/3.22.1",
+    "strip": false,
+    "system": "macos"
   },
   {
     "url": "https://dl.google.com/android/repository/android-ndk-r28c-windows.zip",
     "sha": "086bba43ff2f5eb0e387b15c8278bb4e0d89ba1d",
     "path": "android/ndk/28.2.13676358",
-    "strip": true
+    "strip": true,
+    "system": "windows"
+  },
+  {
+    "url": "https://dl.google.com/android/repository/android-ndk-r28c-linux.zip",
+    "sha": "a7b54a5de87fecd125a17d54f73c446199e72a64",
+    "path": "android/ndk/28.2.13676358",
+    "strip": true,
+    "system": "linux"
+  },
+  {
+    "url": "https://dl.google.com/android/repository/android-ndk-r28c-darwin.zip",
+    "sha": "fc20a6bf15a30fb3428c9b60a7308793a362dc6d",
+    "path": "android/ndk/28.2.13676358",
+    "strip": true,
+    "system": "macos"
   },
   {
     "url": "https://corretto.aws/downloads/resources/17.0.21.1.2/amazon-corretto-17.0.21.1.2-windows-x64-jdk.zip",
     "sha": "2c8f079d861a42574718085186dccd0a15376dd6922f6abd395b4be436d780c2",
     "path": "jdk17.0.21_1",
-    "strip": true
+    "strip": true,
+    "system": "windows"
+  },
+  {
+    "url": "https://corretto.aws/downloads/resources/17.0.21.1.2/amazon-corretto-17.0.21.1.2-linux-x64.tar.gz",
+    "sha": "d8a350b5988f58e6186ddc1db584af170e9d56862816d4a578e9570d85307e2c",
+    "path": "jdk17.0.21_1",
+    "strip": true,
+    "system": "linux"
+  },
+  {
+    "url": "https://corretto.aws/downloads/resources/17.0.21.1.2/amazon-corretto-17.0.21.1.2-macosx-x64.tar.gz",
+    "sha": "015521f588ea39cb595a05b8b40ae7151ee6b68ea56813f3011924e2e21cfcb0",
+    "path": "jdk17.0.21_1",
+    "strip": true,
+    "system": "macos-x64"
+  },
+  {
+    "url": "https://corretto.aws/downloads/resources/17.0.21.1.2/amazon-corretto-17.0.21.1.2-macosx-aarch64.tar.gz",
+    "sha": "111f743800958e4b013f46a53c7f86dd43a0815a0ca8407a52ed699d2d855b60",
+    "path": "jdk17.0.21_1",
+    "strip": true,
+    "system": "macos-arm64"
   },
   {
     "url": "https://services.gradle.org/distributions/gradle-8.11.1-bin.zip",
@@ -51,7 +133,8 @@
     "url": "https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-devel-3.4.22-VC.zip",
     "sha": "8e2abf2c6a0d91593b1cc9af6da5368f916da7fc8defae1bb1921247ba30954b",
     "path": "SDL3-3.4.22",
-    "strip": true
+    "strip": true,
+    "system": "windows"
   },
   {
     "url": "https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-devel-3.4.22-android.zip",
@@ -64,27 +147,31 @@
     "sha": "7599293267e61ce67423f87848ff8219da09258b",
     "path": "android/emulator",
     "strip": true,
-    "group": "emulator"
+    "group": "emulator",
+    "system": "windows"
   },
   {
     "url": "https://dl.google.com/android/repository/sys-img/google_apis/x86_64-ps16k-35_r05.zip",
     "sha": "d709cf26b375abecfbbf5803afd20749ddfa2865",
     "path": "android/system-images/android-35/google_apis_ps16k/x86_64",
     "strip": true,
-    "group": "moi16k"
+    "group": "moi16k",
+    "system": "windows"
   },
   {
     "url": "https://dl.google.com/android/repository/sys-img/android/x86_64-30_r11.zip",
     "sha": "5e4de3946d46f88856c35efcc4d797b381456347",
     "path": "android/system-images/android-30/default/x86_64",
     "strip": true,
-    "group": "moi30"
+    "group": "moi30",
+    "system": "windows"
   },
   {
     "url": "https://dl.google.com/android/repository/sys-img/google_apis/x86_64-30_r16.zip",
     "sha": "6ae21030eaadc041078444d3798e4b399f3e787d",
     "path": "android/system-images/android-30/google_apis/x86_64",
     "strip": true,
-    "group": "moiarm"
+    "group": "moiarm",
+    "system": "windows"
   }
 ]

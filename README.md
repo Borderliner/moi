@@ -54,9 +54,9 @@ The [theme guide](docs/themes.md) shows how to derive a palette, choose a font, 
 
 The view returns a tree of keyed elements. Mouse, touch, keyboard and accessibility activation can all send the same message to `update`. The [UI guide](docs/ui.md) covers controls, focus, gestures, painting and headless tests. Use [motion](docs/motion.md) for interruptible springs, timed transitions and animated painter values. See [State, events and effects](docs/runtime.md) for timers, lifecycle and device callbacks.
 
-## Set up Windows x64
+## Set up from source
 
-Install PowerShell 7 and Visual Studio 2022 with the C++ desktop workload and Windows SDK. Run `./moi.ps1 setup` once from the project root in PowerShell. The script downloads and verifies pinned archives with Windows curl and tar. It leaves existing installation folders in place. Set `MOI_SDK` before running setup to change the default `$HOME\Lab\SDK` location.
+Run `pwsh -NoProfile -File moi.ps1 setup` once from the project root with PowerShell 7. The script selects and verifies pinned archives for Windows x64, Linux x64 or macOS (Intel and Apple silicon). It leaves existing installation folders in place. Set `MOI_SDK` to change the default `$HOME/Lab/SDK` location. Only Windows hosts can build desktop apps. All three hosts can target Android.
 
 The build uses Chez 10.4.1, SDL 3.4.22, Corretto JDK 17, Gradle 8.11.1, Android Gradle Plugin 8.9.2, Android SDK 35, NDK r28c and CMake 3.22.1. The first build bootstraps the compiler from the portable boot files, generates target headers and boot images, then downloads Gradle dependencies. Subsequent builds reuse this work. Build one ABI at a time.
 
@@ -112,7 +112,7 @@ Each build replaces the output for that target. Omit the filename to build the o
 
 ## How it works
 
-1. [tools/moi.ps1](tools/moi.ps1) builds Windows Chez, then uses its cross-compiler patch for Android. [Chez whole-program compilation](https://cisco.github.io/ChezScheme/csug/system.html) links the [moi libraries](scheme/moi.sls), the selected app and its local libraries into a target-specific `app.boot`. The compiler stays on the host.
+1. [tools/moi.ps1](tools/moi.ps1) builds native Chez on the host and generates cross-compiler patches for other architectures. [Chez whole-program compilation](https://cisco.github.io/ChezScheme/csug/system.html) links the [moi libraries](scheme/moi.sls), the selected app and its local libraries into a target-specific `app.boot`. The compiler stays on the host.
 2. [native/main.c](native/main.c) registers C functions and loads `petite.boot` and `app.boot` from the APK or from the executable directory. [CMake](native/CMakeLists.txt) builds the Android kernel from the matching Chez source. The Windows host links the Chez DLL.
 3. [The demo model](examples/demo/model.sls) handles input, timers and device readings. `(ui:run initial update view)` reconciles the element tree when the model changes and uses the responsive canvas automatically. Touch and mouse events use the same logical coordinates as drawing. Existing apps keep their 360 × 640 canvas by default.
 4. [native/platform.c](native/platform.c) provides power and sensor readings. [Android services](native/android/services.c) use JNI to post haptic feedback to [MoiActivity](android/app/src/main/java/org/moi/scheme/MoiActivity.java). The [Windows adapter](native/windows/services.c) leaves haptics and Android permissions unavailable. Lifecycle callbacks record transitions without calling Scheme from a foreign thread.
