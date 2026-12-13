@@ -30,14 +30,17 @@ void moi_access_publish(SDL_Window *window, const MoiItem *items, int count) {
     jclass cls = app ? (*env)->GetObjectClass(env, app) : NULL;
     jmethodID send = cls ? (*env)->GetMethodID(env, cls, "publishControls", "([I[Ljava/lang/String;)V") : NULL;
     jclass string = send ? (*env)->FindClass(env, "java/lang/String") : NULL;
-    jintArray data = string ? (*env)->NewIntArray(env, count*7) : NULL;
+    jintArray data = string ? (*env)->NewIntArray(env, count*10) : NULL;
     jobjectArray labels = data ? (*env)->NewObjectArray(env, count*2, string, NULL) : NULL;
     if (labels) {
         for (int i = 0; i < count; ++i) {
             const MoiItem *n = items+i;
             SDL_Rect b = n->bounds;
-            jint row[] = {n->id, n->role, n->flags, b.x, b.y, b.x+b.w, b.y+b.h};
-            (*env)->SetIntArrayRegion(env, data, i*7, 7, row);
+            jint row[10] = {n->id, n->role, n->flags, b.x, b.y, b.x+b.w, b.y+b.h};
+            SDL_memcpy(row+7, &n->minimum, sizeof(float));
+            SDL_memcpy(row+8, &n->maximum, sizeof(float));
+            SDL_memcpy(row+9, &n->current, sizeof(float));
+            (*env)->SetIntArrayRegion(env, data, i*10, 10, row);
             if ((*env)->ExceptionCheck(env) || !put(env, labels, 2*i, n->name) ||
                 !put(env, labels, 2*i+1, n->value)) goto done;
         }

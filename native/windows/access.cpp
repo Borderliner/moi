@@ -88,11 +88,14 @@ public:
     }
     HRESULT STDMETHODCALLTYPE get_accValue(VARIANT id,BSTR *out) override {
         Control *c = child(id);
-        return result(out, c && c->role == MOI_FIELD ? c->value.c_str() : nullptr);
+        return result(out, c && (c->role == MOI_FIELD || c->role == MOI_SLIDER ||
+                                 c->role == MOI_PROGRESS || c->role == MOI_CHOICE) ? c->value.c_str() : nullptr);
     }
     HRESULT STDMETHODCALLTYPE get_accRole(VARIANT id,VARIANT *out) override {
         static const long roles[] = {ROLE_SYSTEM_STATICTEXT, ROLE_SYSTEM_PUSHBUTTON,
-                                     ROLE_SYSTEM_CHECKBUTTON, ROLE_SYSTEM_TEXT, ROLE_SYSTEM_PANE};
+                                     ROLE_SYSTEM_CHECKBUTTON, ROLE_SYSTEM_TEXT, ROLE_SYSTEM_PANE,
+                                     ROLE_SYSTEM_CHECKBUTTON, ROLE_SYSTEM_RADIOBUTTON, ROLE_SYSTEM_SLIDER,
+                                     ROLE_SYSTEM_PROGRESSBAR, ROLE_SYSTEM_COMBOBOX};
         Control *c = child(id);
         if (!c && !self(id)) return E_INVALIDARG;
         number(out, c ? roles[c->role] : ROLE_SYSTEM_CLIENT);
@@ -104,10 +107,12 @@ public:
         long state = 0;
         if (c) {
             if (!(c->flags & MOI_ENABLED)) state |= STATE_SYSTEM_UNAVAILABLE;
-            else if (c->role != MOI_LABEL) state |= STATE_SYSTEM_FOCUSABLE;
+            else if (c->role != MOI_LABEL && c->role != MOI_PROGRESS) state |= STATE_SYSTEM_FOCUSABLE;
             if (c->flags & MOI_FOCUSED) state |= STATE_SYSTEM_FOCUSED;
             if (c->flags & MOI_CHECKED) state |= STATE_SYSTEM_CHECKED;
-            if (c->flags & MOI_SELECTED) state |= STATE_SYSTEM_SELECTED;
+            if (c->role == MOI_CHOICE)
+                state |= (c->flags & MOI_SELECTED) ? STATE_SYSTEM_EXPANDED : STATE_SYSTEM_COLLAPSED;
+            else if (c->flags & MOI_SELECTED) state |= STATE_SYSTEM_SELECTED;
             if (c->flags & MOI_SECRET) state |= STATE_SYSTEM_PROTECTED;
         }
         number(out, state);
@@ -122,13 +127,15 @@ public:
     HRESULT STDMETHODCALLTYPE get_accSelection(VARIANT *out) override { VariantInit(out); return S_FALSE; }
     HRESULT STDMETHODCALLTYPE get_accDefaultAction(VARIANT id,BSTR *out) override {
         Control *c = child(id);
-        return result(out, !c || c->role == MOI_LABEL ? nullptr :
+        return result(out, !c || c->role == MOI_LABEL || c->role == MOI_PROGRESS ? nullptr :
                       c->role == MOI_SCROLL ? (c->flags & MOI_FORWARD ? L"Scroll forward" : L"Scroll back") :
-                      c->role == MOI_FIELD ? L"Focus" : c->role == MOI_CHECKBOX ? L"Toggle" : L"Press");
+                      c->role == MOI_FIELD ? L"Focus" : c->role == MOI_SLIDER ? L"Adjust" :
+                      c->role == MOI_CHECKBOX || c->role == MOI_SWITCH ? L"Toggle" : L"Press");
     }
     HRESULT action(VARIANT id, bool activate) {
         Control *c = child(id);
-        if (!window || !c || !(c->flags & MOI_ENABLED) || c->role == MOI_LABEL) return E_INVALIDARG;
+        if (!window || !c || !(c->flags & MOI_ENABLED) || c->role == MOI_LABEL ||
+            c->role == MOI_PROGRESS) return E_INVALIDARG;
         return moi_access_action(c->id, activate) ? S_OK : E_FAIL;
     }
     HRESULT STDMETHODCALLTYPE accDoDefaultAction(VARIANT id) override { return action(id, true); }
@@ -176,7 +183,15 @@ public:
     HRESULT STDMETHODCALLTYPE get_accKeyboardShortcut(VARIANT,BSTR *out) override { return result(out,nullptr); }
     HRESULT STDMETHODCALLTYPE get_accHelpTopic(BSTR *,VARIANT,long *) override { return E_NOTIMPL; }
     HRESULT STDMETHODCALLTYPE put_accName(VARIANT,BSTR) override { return E_NOTIMPL; }
-    HRESULT STDMETHODCALLTYPE put_accValue(VARIANT,BSTR) override { return E_NOTIMPL; }
+    HRESULT STDMETHODCALLTYPE put_accValue(VARIANT id, BSTR text) override {
+        Control *c = child(id);
+        if (!c || c->role != MOI_SLIDER) return E_NOTIMPL;
+        if (!window || !(c->flags & MOI_ENABLED) || !text || !*text) return E_INVALIDARG;
+        wchar_t *end = nullptr;
+        float value = wcstof(text, &end);
+        if (end != text + SysStringLen(text)) return E_INVALIDARG;
+        return moi_access_progress(c->id, value) ? S_OK : E_INVALIDARG;
+    }
 };
 
 Client *client;

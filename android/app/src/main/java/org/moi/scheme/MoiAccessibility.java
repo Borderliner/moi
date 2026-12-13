@@ -14,8 +14,12 @@ import static android.view.accessibility.AccessibilityEvent.*;
 // The SDL surface owns the virtual children. Only Android's UI thread
 // touches this snapshot. Actions return through the SDL event queue.
 final class MoiAccessibility extends AccessibilityNodeProvider {
+    private static final int STRIDE = 10;
+    private static final int SWITCH = 5, RADIO = 6, SLIDER = 7, PROGRESS = 8, CHOICE = 9;
     private static final String[] CLASSES = {"android.widget.TextView", "android.widget.Button",
-            "android.widget.CheckBox", "android.widget.EditText", "android.widget.ScrollView"};
+            "android.widget.CheckBox", "android.widget.EditText", "android.widget.ScrollView",
+            "android.widget.Switch", "android.widget.RadioButton", "android.widget.SeekBar",
+            "android.widget.ProgressBar", "android.widget.Spinner"};
     private static final int NONE = Integer.MIN_VALUE;
     private final View host;
     private final AccessibilityManager manager;
@@ -37,7 +41,7 @@ final class MoiAccessibility extends AccessibilityNodeProvider {
     }
 
     private int index(int id) {
-        for (int i = 0; i < data.length; i += 7) if (data[i] == id) return i;
+        for (int i = 0; i < data.length; i += STRIDE) if (data[i] == id) return i;
         return -1;
     }
 
@@ -52,7 +56,7 @@ final class MoiAccessibility extends AccessibilityNodeProvider {
         if (index(reading) < 0) reading = NONE;
         if (index(hovering) < 0) hovering = NONE;
         typing = NONE;
-        for (int i = 0; i < data.length; i += 7)
+        for (int i = 0; i < data.length; i += STRIDE)
             if ((data[i+2] & 2) != 0) typing = data[i];
         if (manager.isEnabled()) {
             host.sendAccessibilityEvent(TYPE_WINDOW_CONTENT_CHANGED);
@@ -67,7 +71,7 @@ final class MoiAccessibility extends AccessibilityNodeProvider {
         e.setSource(host, id);
         e.setPackageName(host.getContext().getPackageName());
         e.setClassName(CLASSES[data[i+1]]);
-        e.setContentDescription(strings[i/7*2]);
+        e.setContentDescription(strings[i/STRIDE*2]);
         e.setEnabled((data[i+2] & 1) != 0);
         e.setChecked((data[i+2] & 8) != 0);
         host.getParent().requestSendAccessibilityEvent(host, e);
@@ -77,7 +81,7 @@ final class MoiAccessibility extends AccessibilityNodeProvider {
         if (!manager.isTouchExplorationEnabled()) return false;
         int target = NONE;
         if (e.getAction() != MotionEvent.ACTION_HOVER_EXIT) {
-            for (int i = 0; i < data.length; i += 7)
+            for (int i = 0; i < data.length; i += STRIDE)
                 if (bounds(i).contains((int)e.getX(), (int)e.getY())) target = data[i];
         }
         if (hovering != target) {
@@ -92,7 +96,7 @@ final class MoiAccessibility extends AccessibilityNodeProvider {
         if (id == HOST_VIEW_ID) {
             AccessibilityNodeInfo root = AccessibilityNodeInfo.obtain(host);
             host.onInitializeAccessibilityNodeInfo(root);
-            for (int i = 0; i < data.length; i += 7) root.addChild(host, data[i]);
+            for (int i = 0; i < data.length; i += STRIDE) root.addChild(host, data[i]);
             return root;
         }
         int i = index(id);
@@ -104,29 +108,39 @@ final class MoiAccessibility extends AccessibilityNodeProvider {
         node.setParent(host);
         node.setPackageName(host.getContext().getPackageName());
         node.setClassName(CLASSES[role]);
-        String name = strings[i/7*2];
+        String name = strings[i/STRIDE*2];
         if (role == 3) {
-            node.setText(strings[i/7*2+1]);
+            node.setText(strings[i/STRIDE*2+1]);
             node.setHintText(name);
             node.setContentDescription(name);
             node.setEditable(true);
             node.setPassword((flags & 64) != 0);
             node.setMultiLine((flags & 128) != 0);
             node.setContentInvalid((flags & 256) != 0);
+        } else if (role == CHOICE) {
+            node.setText(strings[i/STRIDE*2+1]);
+            node.setContentDescription(name + ", " + strings[i/STRIDE*2+1]);
+            if (enabled) node.addAction((flags & 4) == 0 ? ACTION_EXPAND : ACTION_COLLAPSE);
         } else node.setText(name);
+        if (role == SLIDER || role == PROGRESS) {
+            node.setRangeInfo(RangeInfo.obtain(RangeInfo.RANGE_TYPE_FLOAT,
+                    Float.intBitsToFloat(data[i+7]), Float.intBitsToFloat(data[i+8]),
+                    Float.intBitsToFloat(data[i+9])));
+            if (role == SLIDER && enabled) node.addAction(AccessibilityAction.ACTION_SET_PROGRESS);
+        }
         node.setEnabled(enabled);
-        node.setFocusable(role != 0 && enabled);
+        node.setFocusable(role != 0 && role != PROGRESS && enabled);
         node.setFocused(typing == id);
         node.setSelected((flags & 4) != 0);
-        node.setCheckable(role == 2);
+        node.setCheckable(role == 2 || role == SWITCH || role == RADIO);
         node.setChecked((flags & 8) != 0);
-        if (role == 4 && enabled) {
+        if ((role == 4 || role == SLIDER) && enabled) {
             node.setScrollable(true);
             if ((flags & 16) != 0) node.addAction(ACTION_SCROLL_BACKWARD);
             if ((flags & 32) != 0) node.addAction(ACTION_SCROLL_FORWARD);
             node.addAction(ACTION_FOCUS);
         }
-        node.setClickable(role != 0 && role != 4 && enabled);
+        node.setClickable(role != 0 && role != 4 && role != SLIDER && role != PROGRESS && enabled);
         if (node.isClickable()) {
             node.addAction(ACTION_CLICK);
             node.addAction(ACTION_FOCUS);
@@ -163,9 +177,17 @@ final class MoiAccessibility extends AccessibilityNodeProvider {
             send(id, TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED);
             return true;
         }
-        if (data[i+1] == 4 && action != ACTION_FOCUS) {
+        int role = data[i+1];
+        if (role == PROGRESS) return false;
+        if (role == CHOICE && (data[i+2] & 1) != 0 &&
+                action == ((data[i+2] & 4) == 0 ? ACTION_EXPAND : ACTION_COLLAPSE))
+            return MoiActivity.controlAction(id, true);
+        if ((role == 4 || role == SLIDER) && action != ACTION_FOCUS) {
             int flags = data[i+2];
             if ((flags & 1) == 0) return false;
+            if (role == SLIDER && action == AccessibilityAction.ACTION_SET_PROGRESS.getId() &&
+                    args != null && args.containsKey(ACTION_ARGUMENT_PROGRESS_VALUE))
+                return MoiActivity.progressAction(id, args.getFloat(ACTION_ARGUMENT_PROGRESS_VALUE));
             if (action == ACTION_SCROLL_FORWARD && (flags & 32) != 0)
                 return MoiActivity.scrollAction(id, true);
             if (action == ACTION_SCROLL_BACKWARD && (flags & 16) != 0)

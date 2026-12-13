@@ -59,6 +59,7 @@ public final class MoiActivity extends SDLActivity {
         });
     }
 
+    static native boolean progressAction(int id, float value);
     static native boolean scrollAction(int id, boolean forward);
     static native boolean controlAction(int id, boolean activate);
 

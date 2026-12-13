@@ -58,6 +58,8 @@ static void moi_ui_bars(int appearance) {
 }
 
 static int target;
+static double progress;
+static double moi_ui_progress(void) { return progress; }
 static MoiItem *items;
 static int count, capacity;
 static bool failed;
@@ -77,7 +79,24 @@ bool moi_access_action(int id, bool activate) {
     return action_event && SDL_PushEvent(&e);
 }
 
+bool moi_access_progress(int id, float value) {
+    if (!action_event || id <= 0 || SDL_isnan(value) || SDL_isinf(value)) return false;
+    SDL_Event e;
+    SDL_zero(e);
+    e.type = action_event + 3;
+    e.user.code = id;
+    SDL_memcpy(&e.user.data1, &value, sizeof(value));
+    return SDL_PushEvent(&e);
+}
+
 #ifdef __ANDROID__
+JNIEXPORT jboolean JNICALL Java_org_moi_scheme_MoiActivity_progressAction(
+    JNIEnv *env, jclass cls, jint id, jfloat value) {
+    (void)env;
+    (void)cls;
+    return moi_access_progress(id, value);
+}
+
 JNIEXPORT jboolean JNICALL Java_org_moi_scheme_MoiActivity_scrollAction(
     JNIEnv *env, jclass cls, jint id, jboolean forward) {
     (void)env;
@@ -91,7 +110,8 @@ JNIEXPORT jboolean JNICALL Java_org_moi_scheme_MoiActivity_scrollAction(
 #endif
 
 static void moi_ui_item(int id, int role, int flags, const char *name, const char *value,
-                        double x, double y, double w, double h) {
+                        double x, double y, double w, double h,
+                        double minimum, double maximum, double current) {
     if (failed) return;
     if (count == capacity) {
         int next = capacity ? capacity*2 : 16;
@@ -106,6 +126,9 @@ static void moi_ui_item(int id, int role, int flags, const char *name, const cha
     MoiItem *item = &items[count++];
     item->id = id;
     item->role = role;
+    item->minimum = (float)minimum;
+    item->maximum = (float)maximum;
+    item->current = (float)current;
     item->flags = flags;
     item->bounds.x = (int)left;
     item->bounds.y = (int)top;
@@ -161,7 +184,7 @@ void moi_ui_destroy(void) {
 }
 
 static void moi_ui_enable(void) {
-    action_event = SDL_RegisterEvents(3);
+    action_event = SDL_RegisterEvents(4);
     enabled = true;
 }
 static const char *moi_ui_kind(void) { return kind; }
@@ -275,6 +298,13 @@ int moi_ui_event(SDL_Event *event) {
         visible_bottom = event->user.code;
         return 5;
     }
+    if (action_event && event->type == action_event + 3) {
+        float value;
+        SDL_memcpy(&value, &event->user.data1, sizeof(value));
+        progress = value;
+        target = event->user.code;
+        return emit("set-progress");
+    }
     if (action_event && event->type == action_event + 2) {
         target = SDL_abs(event->user.code);
         return emit(event->user.code > 0 ? "page-forward" : "page-backward");
@@ -361,7 +391,7 @@ void moi_ui_register(void) {
     BIND(moi_ui_back);
     BIND(moi_ui_bars);
     BIND(moi_ui_reduced); BIND(moi_ui_interval);
-    BIND(moi_ui_target); BIND(moi_ui_item); BIND(moi_ui_publish);
+    BIND(moi_ui_progress); BIND(moi_ui_target); BIND(moi_ui_item); BIND(moi_ui_publish);
     BIND(moi_ui_enable); BIND(moi_ui_kind); BIND(moi_ui_text);
     BIND(moi_ui_wheel_x); BIND(moi_ui_wheel_y);
     BIND(moi_ui_shift); BIND(moi_ui_x); BIND(moi_ui_y); BIND(moi_ui_keyboard);

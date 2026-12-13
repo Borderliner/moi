@@ -4,6 +4,7 @@
           text-area input-mode validation-error direction selection selected-text
           node-input-mode node-error node-multiline? node-direction
           field-hit field-move tree-editor hidden-source? backdrop inherit-actions constrain-like
+          switch radio slider progress-bar choice node-range slider-track
           row column stack inset size label button checkbox field canvas spacer
           scroll-view lazy-column scroll-to scroll-by scroll-position scroll-limit
           scroll-to! scroll-by! node-visible-bounds
@@ -182,6 +183,35 @@
   (define (checkbox key name checked? message)
     (unless (boolean? checked?) (error 'checkbox "expected a boolean" checked?))
     (leaf key 'checkbox name checked? message))
+  (define (switch key name checked? message)
+    (unless (boolean? checked?) (error 'switch "expected a boolean" checked?))
+    (animate 'toggle (if checked? 1 0) (m:tween .16 'ease-out)
+      (leaf key 'switch name checked? message)))
+  (define radio
+    (case-lambda
+      [(key name checked? message) (radio key name checked? message #f)]
+      [(key name checked? message group)
+       (unless (boolean? checked?) (error 'radio "expected a boolean" checked?))
+       (with (leaf key 'radio name checked? message) 'radio-group group)]))
+  (define (choice key name text expanded? message)
+    (unless (and (string? text) (boolean? expanded?))
+      (error 'choice "expected a value label and expanded flag"))
+    (selected expanded? (leaf key 'choice name text message)))
+  (define (finite-real? x) (and (real? x) (finite? (inexact x))))
+  (define (slider key name value low high step change)
+    (unless (and (for-all finite-real? (list value low high step))
+                 (< low high) (<= low value high) (positive? step) (procedure? change))
+      (error 'slider "expected a finite value within the range, positive step and change procedure"))
+    (with (leaf key 'slider name value change) 'range (list low high step)))
+  (define (progress-bar key name fraction)
+    (unless (and (finite-real? fraction) (<= 0 fraction 1))
+      (error 'progress-bar "expected a fraction between zero and one" fraction))
+    (with (leaf key 'progress name fraction #f) 'range '(0 1 0)))
+  (define (node-range n) (option (node-el n) 'range #f))
+  (define (slider-track n)
+    (let* ([b (node-bounds n)] [inset (min 16 (/ (l:width b) 2))])
+      (l:bounds (+ (l:x b) inset) (+ (l:y b) (* (l:height b) .7) -2)
+                (- (l:width b) (* 2 inset)) 4)))
   (define (field key name text on-change)
     (unless (and (string? text) (procedure? on-change))
       (error 'field "expected text and a message constructor"))
@@ -292,7 +322,7 @@
                                    (equal? key (option (node-el item) 'shared #f))))
                             (nodes tree))))))
   (define (node-painter n) (option (node-el n) 'paint #f))
-  (define (control? n) (memq (node-role n) '(button checkbox field)))
+  (define (control? n) (memq (node-role n) '(button checkbox field switch radio slider choice)))
   (define (available? n)
     (and n (node-enabled? n) (not (node-inert? n)) (positive? (l:width (node-bounds n)))
          (positive? (l:height (node-bounds n)))))
@@ -330,7 +360,7 @@
   (define (selected-text tree) (e:selected-text (tree-editor tree)))
   (define (semantics tree)
     (filter (lambda (n) (and (not (node-inert? n)) (visible? n)
-                             (or (control? n) (scrollable? n) (eq? (node-role n) 'label)))) (nodes tree)))
+                             (or (control? n) (scrollable? n) (memq (node-role n) '(label progress))))) (nodes tree)))
   (define (find-id tree id)
     (and id (find (lambda (n) (= (node-id n) id)) (nodes tree))))
   (define (focused tree) (find-id tree (tree-focus tree)))
@@ -353,7 +383,8 @@
     (define (line-height) (ceiling (* 1.5 (t:type-size theme (element-type el)))))
     (case (element-kind el)
       [(label) (max 32 (line-height))]
-      [(button checkbox field)
+      [(slider) (max 64 (+ 40 (t:type-size theme 'body)))]
+      [(button checkbox field switch radio choice progress)
        (+ (max (t:space theme (if (eq? (element-kind el) 'field) 'field 'control))
                (+ (* (if (option el 'multiline #f) 5 1) (line-height)) (* 2 (t:space theme 'ring))))
           (if (option el 'error #f) (ceiling (* 1.6 (t:type-size theme 'caption))) 0))]
@@ -733,8 +764,48 @@
       (focus! tree next)
       (when next (reveal! tree next))))
   (define (activate n)
-    (and (available? n) (memq (node-role n) '(button checkbox))
+    (and (available? n) (memq (node-role n) '(button checkbox switch radio choice))
          (option (node-el n) 'action #f)))
+  (define (slider-set n value)
+    (let* ([range (node-range n)] [low (car range)] [high (cadr range)] [step (caddr range)]
+           [v (cond [(<= value low) low] [(>= value high) high]
+                    [else (min high (+ low (* step (exact (floor (+ 1/2 (/ (- value low) step)))))))])])
+      (and (not (= (node-value n) v)) ((option (node-el n) 'action #f) v))))
+  (define (slider-pointer n x)
+    (let* ([track (slider-track n)] [width (l:width track)] [range (node-range n)]
+           [low (car range)] [high (cadr range)])
+      (and (positive? width)
+           (let ([p (/ (- x (l:x track)) width)])
+             (slider-set n (+ low (* (- high low) (if (eq? (node-direction n) 'rtl) (- 1 p) p))))))))
+  (define (slider-step n key)
+    (let* ([range (node-range n)] [low (car range)] [high (cadr range)] [step (caddr range)]
+           [v (node-value n)] [dir (if (eq? (node-direction n) 'rtl) -1 1)])
+      ;; A partial last step still reaches the endpoint. From there, go
+      ;; back to the last tick, even for an inexact step such as 0.1.
+      (define (by count)
+        (let* ([units (/ (- v low) step)] [nearest (round units)]
+               [k (if (< (abs (- units nearest)) 1e-9) nearest
+                      ((if (positive? count) floor ceiling) units))])
+          (+ low (* step (+ (exact k) count)))))
+      (slider-set n
+        (case key
+          [(home) low] [(end) high]
+          [(up page-forward) (by 1)] [(down page-backward) (by -1)]
+          [(left) (by (- dir))] [(right) (by dir)]
+          [(page-down) (by -10)] [(page-up) (by 10)]
+          [else (by (if (= v high) -1 1))]))))
+  (define (radio-move tree n key)
+    (let* ([group (option (node-el n) 'radio-group #f)]
+           [choices (filter (lambda (item)
+                              (and (eq? (node-role item) 'radio) (available? item)
+                                   (equal? group (option (node-el item) 'radio-group #f))))
+                            (nodes tree))]
+           [back? (or (eq? key 'up) (eq? key (if (eq? (node-direction n) 'rtl) 'right 'left)))]
+           [items (if back? (reverse choices) choices)]
+           [tail (memq n items)]
+           [next (and tail (if (pair? (cdr tail)) (cadr tail) (car items)))])
+      (and next (not (eq? n next))
+           (begin (focus! tree next) (reveal! tree next) (activate next)))))
   (define (gesture n event)
     (let ([handler (and n (option (node-el n) 'gestures #f))])
       (and handler (handler event))))
@@ -824,9 +895,15 @@
                 [viewport (or (find-id tree (tree-dragging tree))
                               (and drag? (not (cadddr p)) (not (pair? selection-start))
                                    (not (and selection-start (or x? held?)))
+                                   (not (and n x? (eq? (node-role n) 'slider)))
                                    (pick-axis (chain n) x? (- (if x? dx dy)))))])
            (cond
              [viewport (drag-viewport! tree p n viewport x y time (eq? kind 'up))]
+             [(and (available? n) (eq? (node-role n) 'slider))
+              (cond [(eq? kind 'up) (tree-capture-set! tree #f)]
+                    [(and drag? (not (cadddr p)))
+                     (tree-capture-set! tree (list (car p) (cadr p) (caddr p) #t (list-ref p 4)))])
+              (and (or (eq? kind 'up) drag?) (slider-pointer n x))]
              [(and selection-start (eq? n (focused tree)) (or drag? held?))
               (tree-capture-set! tree
                 (and (eq? kind 'move) (list (car p) (cadr p) (caddr p) drag? (list-ref p 4) selection-start)))
@@ -877,10 +954,16 @@
        (tree-hover-set! tree #f)
        (e:command! (tree-editor tree) 'compose "" #f)
        (and p (gesture (find-id tree (car p)) '(cancel)))]
-      [(activate focus page-forward page-backward)
+      [(activate focus page-forward page-backward set-progress)
        (let ([item (find-id tree (cadr event))])
          (and (available? item) (visible? item)
            (cond
+             [(and (eq? (node-role item) 'slider) (not (eq? kind 'focus)))
+              (focus! tree item)
+              (if (eq? kind 'set-progress)
+                  (and (finite-real? (caddr event)) (slider-set item (caddr event)))
+                  (slider-step item kind))]
+             [(eq? kind 'set-progress) #f]
              [(scrollable? item)
               (case kind
                 [(page-forward) (page! tree item 1)]
@@ -897,7 +980,14 @@
          [(tab backtab) (traverse! tree (eq? 'backtab (cadr event))) #f]
          [(escape) (focus! tree #f) (back-message tree)]
          [else
-          (cond [(and (memq (cadr event) '(left right up down page-up page-down home end))
+          (cond [(and (available? n) (eq? (node-role n) 'slider)
+                      (memq (cadr event) '(left right up down page-up page-down home end enter space)))
+                 (slider-step n (cadr event))]
+                [(and (available? n) (eq? (node-role n) 'radio)
+                      (option (node-el n) 'radio-group #f)
+                      (memq (cadr event) '(left right up down)))
+                 (radio-move tree n (cadr event))]
+                [(and (memq (cadr event) '(left right up down page-up page-down home end))
                       (or (not n) (not (eq? (node-role n) 'field))
                           (memq (cadr event) '(page-up page-down))))
                  (key-scroll! tree n (cadr event))]

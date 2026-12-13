@@ -1,9 +1,9 @@
 #Requires -Version 7.0
-param([switch]$Scroll, [switch]$Daybreak, [switch]$Folio, [switch]$Background)
+param([switch]$Reading, [switch]$Scroll, [switch]$Daybreak, [switch]$Folio, [switch]$Background)
 # Exercise MSAA from a separate process against the exact Windows form build.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
-$sample = if ($Folio) { 'folio' } elseif ($Daybreak) { 'daybreak' } elseif ($Scroll) { 'list.ss' } else { 'form.ss' }
+$sample = if ($Reading) { 'reading.ss' } elseif ($Folio) { 'folio' } elseif ($Daybreak) { 'daybreak' } elseif ($Scroll) { 'list.ss' } else { 'form.ss' }
 $probe = $env:MOI_SERVICE_PROBE
 try {
     if ($Background) { $env:MOI_SERVICE_PROBE = '1' }
@@ -40,6 +40,11 @@ public static class MoiAccessTest {
             }
             return s;
         } finally { Marshal.ReleaseComObject(acc); }
+    }
+    public static void SetValue(IntPtr hwnd, int index, string value) {
+        IAccessible acc = Client(hwnd);
+        try { acc.set_accValue(index, value); }
+        finally { Marshal.ReleaseComObject(acc); }
     }
     public static void Activate(IntPtr hwnd, int index) {
         IAccessible acc = Client(hwnd);
@@ -101,6 +106,23 @@ function Invoke-MoiControl([string]$name) {
     [MoiAccessTest]::Activate($proc.MainWindowHandle, $index)
 }
 try {
+    if ($Reading) {
+        $tree = Wait-MoiForm 'Dark theme/44/.*Pages/45/.*Minutes/45/.*8 of 30 pages/41/.*Read today/51/.*Daily goal/48/0.*Add a page/43/'
+        $index = [regex]::Matches($tree.Substring(0, $tree.IndexOf('|Read today/')), '\|').Count + 1
+        [MoiAccessTest]::SetValue($proc.MainWindowHandle, $index, '17')
+        $null = Wait-MoiForm '17 of 30 pages/41/'
+        Invoke-MoiControl 'Dark theme/'
+        # FOCUSABLE (0x100000), CHECKED (0x10) and FOCUSED (4).
+        $null = Wait-MoiForm 'Dark theme/44/1048596\b'
+        Invoke-MoiControl 'Minutes/'
+        $null = Wait-MoiForm 'Minutes/45/1048596\b.*15 of 60 minutes/41/'
+        Invoke-MoiControl 'Add a minute/'
+        $null = Wait-MoiForm '16 of 60 minutes/41/'
+        Invoke-MoiControl 'Pages/'
+        $null = Wait-MoiForm '17 of 30 pages/41/'
+        'PASS Reading accessible roles, slider value, theme switch, unit selection and independent progress'
+        return
+    }
     if ($Folio) {
         $null = Wait-MoiForm 'Travel/43/.*Save/43/.*Title/42/'
         Start-Sleep -Milliseconds 400

@@ -3,6 +3,7 @@
           scroll-view lazy-column scroll-to scroll-by scroll-position scroll-limit
           scroll-to! scroll-by! node-visible-bounds
           with for define-component memo
+          switch radio slider progress-bar choice node-range slider-track
           row column stack inset size label button checkbox field canvas spacer
           text-area input-mode validation-error direction selection selected-text
           node-input-mode node-error node-multiline? node-direction
@@ -46,27 +47,37 @@
   (define keyboard (foreign-procedure "moi_ui_keyboard" (double double double double double int) void))
   (define shifted (foreign-procedure "moi_ui_shift" () int))
   (define target-id (foreign-procedure "moi_ui_target" () int))
+  (define progress-value (foreign-procedure "moi_ui_progress" () double))
+  (define (number-label value)
+    (if (integer? value) (number->string (exact value)) (number->string (inexact value))))
   (define item! (foreign-procedure "moi_ui_item"
-                  (int int int string string double double double double) void))
+                  (int int int string string double double double double double double double) void))
   (define publish! (foreign-procedure "moi_ui_publish" () void))
   (define (snapshot tree)
     (map (lambda (n)
            (let* ([b (node-visible-bounds n)] [value (node-value n)]
+                  [range (node-range n)]
                   [role (case (node-role n)
-                          [(label) 0] [(button) 1] [(checkbox) 2] [(field) 3] [else 4])])
+                          [(label) 0] [(button) 1] [(checkbox) 2] [(field) 3]
+                          [(switch) 5] [(radio) 6] [(slider) 7] [(progress) 8]
+                          [(choice) 9] [else 4])])
              (list (node-id n) role
                    (+ (if (node-enabled? n) 1 0) (if (eq? n (focused tree)) 2 0)
                       (if (node-selected? n) 4 0) (if (eq? value #t) 8 0)
                       (if (and (= role 4) (> (scroll-position n) 0)) 16 0)
                       (if (and (= role 4) (< (scroll-position n) (scroll-limit n))) 32 0)
+                      (if (and (= role 7) (> value (car range))) 16 0)
+                      (if (and (= role 7) (< value (cadr range))) 32 0)
                       (if (eq? (node-input-mode n) 'password) 64 0)
                       (if (node-multiline? n) 128 0) (if (node-error n) 256 0))
                    (cond [(= role 4) "Scroll"]
                          [(node-error n) (string-append (node-name n) ". " (node-error n))]
                          [else (node-name n)])
-                   (if (string? value) value "")
+                   (cond [(string? value) value] [range (number-label value)] [else ""])
                    (inexact (l:x b)) (inexact (l:y b))
-                   (inexact (l:width b)) (inexact (l:height b)))))
+                   (inexact (l:width b)) (inexact (l:height b))
+                   (if range (inexact (car range)) 0.0) (if range (inexact (cadr range)) 0.0)
+                   (if range (inexact value) 0.0))))
          (semantics tree)))
   (define (read-event now)
     (let ([tag (string->symbol (kind))])
@@ -75,6 +86,7 @@
          (let ([key (case tag [(up-arrow) 'up] [(down-arrow) 'down] [else tag])])
            (if (positive? (shifted)) (list 'key key 'shift) (list 'key key)))]
         [(down move up) (list tag (px) (py) now)]
+        [(set-progress) (list tag (target-id) (progress-value))]
         [(focus activate page-backward page-forward) (list tag (target-id))]
         [(hover) (list tag (px) (py))]
         [(wheel) (list tag (wheel-y) (wheel-x) (px) (py))]
@@ -128,6 +140,58 @@
         (c:rounded-rect (l:inset mark 2) (max 0 (- r 2)) (t:color theme 'control)))
     (line n b (+ x side (t:space theme 'sm)) (t:color theme 'text) (node-name n)))
 
+  (define (paint-toggle n b)
+    (define theme (node-theme n))
+    (define (color k) (t:color theme k))
+    (define rtl? (eq? (node-direction n) 'rtl))
+    (let* ([switch? (eq? (node-role n) 'switch)]
+           [w (if switch? 42 21)] [h (if switch? 24 21)]
+           [x (+ (l:x b) (if rtl? (- (l:width b) 16 w) 16))]
+           [y (+ (l:y b) (/ (- (l:height b) h) 2))]
+           [box (l:bounds x y w h)] [on? (node-value n)])
+      (c:rounded-rect box (/ h 2) (color (if on? 'accent 'outline)))
+      (if switch?
+          (let* ([v (animated n 'toggle)] [p (if rtl? (- 1 v) v)])
+            (c:rounded-rect (l:bounds (+ x 3 (* p (- w h))) (+ y 3) 18 18)
+                            9 (color (if on? 'on-accent 'surface))))
+          (begin
+            (c:rounded-rect (l:inset box 2) (/ h 2) (color 'control))
+            (when on? (c:rounded-rect (l:inset box 5) (/ h 2) (color 'accent)))))
+      (let ([label (l:bounds (+ (l:x b) (if rtl? 16 (+ w 26))) (l:y b)
+                             (max 0 (- (l:width b) w 42)) (l:height b))])
+        (c:clip label (lambda () (line n label (l:x label) (color 'text) (node-name n)))))))
+
+  (define (paint-range n b)
+    (define (color k) (t:color (node-theme n) k))
+    (let* ([range (node-range n)] [value (node-value n)]
+           [progress? (eq? (node-role n) 'progress)]
+           [text (if progress? (format "~a%" (exact (round (* value 100)))) (number-label value))]
+           [track (slider-track n)] [x (l:x track)] [width (l:width track)] [y (l:y track)]
+           [p (/ (- value (car range)) (- (cadr range) (car range)))]
+           [rtl? (eq? (node-direction n) 'rtl)] [fill (* width p)]
+           [point (+ x (if rtl? (- width fill) fill))]
+           [top (l:bounds x (l:y b) width (* (l:height b) .5))]
+           [right (- (+ x width) (l:width (measure n text)))])
+      (c:clip (l:bounds x (l:y b) (max 0 (- right x 6)) (l:height top))
+        (lambda () (line n top x (color 'text) (node-name n))))
+      (line n top right (color 'muted) text)
+      (c:rounded-rect track 2 (color 'outline))
+      (when (> fill 0) (c:rounded-rect (l:bounds (if rtl? point x) y fill 4) 2 (color 'accent)))
+      (unless progress?
+        (c:rounded-rect (l:bounds (- point 9) (- y 7) 18 18) 9 (color 'accent))
+        (c:rounded-rect (l:bounds (- point 4) (- y 2) 8 8) 4 (color 'on-accent)))))
+
+  (define (paint-choice n b)
+    (define (color k) (t:color (node-theme n) k))
+    (let* ([right (+ (l:x b) (l:width b))] [x (- right 25)]
+           [y (+ (l:y b) (/ (l:height b) 2))])
+      (c:clip (l:bounds (l:x b) (l:y b) (max 0 (- (l:width b) 44)) (l:height b))
+        (lambda () (line n b (+ (l:x b) 16) (color 'text)
+                         (string-append (node-name n) "   " (node-value n)))))
+      (c:translate x y (lambda ()
+        (c:rotate (if (node-selected? n) 3.141592653589793 0)
+          (lambda () (c:fill-path '((-6 -3) (6 -3) (0 4)) (color 'accent))))))))
+
   (define (default-paint tree n)
     (define theme (node-theme n))
     (define (color key) (t:color theme key))
@@ -142,7 +206,8 @@
              (c:opacity .42 (lambda () (c:rectangle b #x080d18)))
              (c:rectangle b (color 'background)))]
         [(label) (line n b #f (color (if (eq? (node-type n) 'caption) 'muted 'text)) name)]
-        [(button checkbox field)
+        [(progress) (paint-range n b)]
+        [(button checkbox field switch radio slider choice)
          (let* ([ring (t:space theme 'ring)] [r (t:radius theme 'control)]
                 [face (l:inset b ring)] [border (if primary? 0 1)]
                 [fill (if primary?
@@ -155,6 +220,9 @@
          (case role
            [(button) (line n b #f (color (if primary? 'on-accent 'text)) name)]
            [(checkbox) (paint-check n b)]
+           [(switch radio) (paint-toggle n b)]
+           [(slider) (paint-range n b)]
+           [(choice) (paint-choice n b)]
            [(field) (f:paint-field tree n)])])))
 
   (define (draw tree screen)
@@ -166,7 +234,7 @@
                      (< (l:x box) (l:width screen)) (< (l:y box) (l:height screen))
                      (> (+ (l:x box) (l:width box)) 0) (> (+ (l:y box) (l:height box)) 0)
                      (not (hidden-source? tree n))
-                     (or (node-painter n) (memq (node-role n) '(label button field checkbox surface backdrop))))
+                     (or (node-painter n) (memq (node-role n) '(label button field checkbox switch radio slider progress choice surface backdrop))))
             (c:clip box (lambda ()
               (c:opacity (if (or (node-enabled? n) (eq? (node-role n) 'surface)) 1 .5)
                 (lambda () ((or (node-painter n) default-paint) tree n))))))))
