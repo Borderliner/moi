@@ -18,16 +18,16 @@
            [tab (case (plan-filter s) [(open) 1] [(done) 2] [else 0])])
       (ui:system-bars! (zero? mode) (zero? mode))
       (let-values ([(board wheel) (agenda s w h hero total done)])
-        (ui:themed (forms mode)
-          (ui:on-wheel (and (not modal) wheel)
-            (ui:on-back (and modal '(back))
-              (ui:animate 'time (plan-wind s) (m:tween 18 'linear)
-                (ui:animate 'intro intro (m:tween .65 'ease-out)
-                  (ui:animate 'night mode (m:tween .47)
-                    (ui:animate 'tab tab flow
-                      (ui:animate 'progress (if (zero? total) 0 (* intro (/ done total))) flow
-                        (ui:stack 'root 'center 'start
-                          (landscape (+ top hero) top)
-                          (ui:inert modal (at 0 top w h board))
-                          (if modal (sheets modal aw ah top bottom w)
-                              (ui:spacer 'no-sheet)))))))))))))))
+        (ui:with ([ui:themed (forms mode)]
+                  [ui:on-wheel (and (not modal) wheel)]
+                  [ui:on-back (and modal '(back))]
+                  [ui:animate 'time (plan-wind s) (m:tween 18 'linear)]
+                  [ui:animate 'intro intro (m:tween .65 'ease-out)]
+                  [ui:animate 'night mode (m:tween .47)]
+                  [ui:animate 'tab tab flow]
+                  [ui:animate 'progress (if (zero? total) 0 (* intro (/ done total))) flow])
+          (ui:stack 'root 'center 'start
+            (landscape (+ top hero) top)
+            (ui:inert modal (at 0 top w h board))
+            (if modal (sheets modal aw ah top bottom w)
+                (ui:spacer 'no-sheet))))))))

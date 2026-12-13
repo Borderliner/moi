@@ -81,7 +81,7 @@
           (lambda (tree node w h n)
             (dot (- w 32) (half h) 16 (feedback tree node (paper n) (sun n)))
             (star (- w 32) (half h) 9.65 (ui:animated node 'star) n))))))
-  (define (row t s i y w h last? scroll)
+  (ui:define-component (row t s i y w h last? scroll)
     (define (swipe e)
       (case (car e)
         [(long-press) (list 'edit (id t))]
@@ -168,9 +168,7 @@
            [height (min 76 (/ space capacity))] [pos (page-offset s capacity count)]
            [last (max 0 (- count capacity))] [size (min count capacity)]
            [items (list-head (list-tail tasks pos) size)]
-           [scroll (lambda (step) (list 'scroll (min last (max 0 (+ step pos)))))]
-           [rows (map (lambda (t i) (row t s i (* height i) w height (= i (- size 1)) scroll))
-                      items (iota size))])
+           [scroll (lambda (step) (list 'scroll (min last (max 0 (+ step pos)))))])
       (values
         (ui:stack 'agenda 'start 'start
           (heading s hero total done)
@@ -181,6 +179,8 @@
                   (tabs s w bar (length listed) (length (filter done? listed))))
                 (tabs s w bar total done)))
           (at 0 (+ hero bar) w space
-            (if (null? items) (empty-state s) (apply ui:stack 'tasks 'start 'start rows)))
+            (if (null? items) (empty-state s)
+                (ui:for (ui:stack 'tasks 'start 'start) ([t items] [i (iota size)])
+                  (row t s i (* height i) w height (= i (- size 1)) scroll))))
           (at 0 (- h foot) w foot (footer s w foot (positive? last) pos last scroll)))
         (lambda (dy) (and (not (zero? dy)) (scroll (if (> dy 0) -1 1))))))))

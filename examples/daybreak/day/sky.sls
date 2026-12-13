@@ -35,11 +35,11 @@
             (lambda ()
               (tile (+ 216 (* 8 (sin phase))) (+ 146 (* i 3)) (+ 9 (* 6 (cos phase)))
                     .85 .4 #xfff7ce)))))
-      (c:translate (+ 271 (* 4.5 sway)) (+ (max 58 (+ 33 (/ top sy))) (* lift 4) (* 18 (- 1 intro)))
-        (lambda ()
-          (c:scale (min 1 (/ sy sx)) (min 1 (/ sx sy))
-            (lambda () (c:rotate (* .044 sway)
-              (lambda () (c:image "balloon.png" (l:bounds -24 -32.64 48 65.28))))))))))
+      (c:with ([translate (+ 271 (* 4.5 sway))
+                          (+ (max 58 (+ 33 (/ top sy))) (* lift 4) (* 18 (- 1 intro)))]
+               [scale (min 1 (/ sy sx)) (min 1 (/ sx sy))]
+               [rotate (* .044 sway)])
+        (c:image "balloon.png" (l:bounds -24 -32.64 48 65.28)))))
   (define (landscape hero top)
     (layer 'sky
       (lambda (tree node w h n)

@@ -31,7 +31,9 @@ With a mouse or touchscreen, feedback follows the painted control while the surr
 
 ## How it works
 
-The pure reducer in [day/model.sls](day/model.sls) uses `moi:define-model` for the planner, `plan-update` for immutable changes and `moi:event-case` for messages. [main.ss](main.ss) schedules timers and feedback with `moi:effects` and persists the same `daybreak-v1` file format. The view composes keyed controls with custom painters, springs and tweens. The sky rests after a quiet interval and respects moi’s reduced-motion setting.
+The pure reducer in [day/model.sls](day/model.sls) uses `moi:define-model` for the planner, `plan-update` for immutable changes and `moi:event-case` for messages. [main.ss](main.ss) schedules timers and feedback with `moi:effects` and persists the same `daybreak-v1` file format. The sky rests after a quiet interval and respects moi’s reduced-motion setting.
+
+[The root view](day/view.sls) groups input handlers and animation channels with `ui:with`. [The agenda](day/agenda.sls) maps tasks to keyed row components with `ui:for` and `ui:define-component`. [The sky](day/sky.sls) draws the balloon in a `c:with` block that scopes translation, scale and rotation to that sprite.
 
 The sky and sheet backdrop use the full viewport. The safe area keeps text and controls clear of the system bars and keyboard. To check a build on Android, switch between day and night, open the calendar from **Today** and from the task editor, then dismiss it. The status icons should stay readable, the backdrop should dim the whole scene evenly and the draft should survive a trip to the calendar.
 
