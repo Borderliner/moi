@@ -1,4 +1,4 @@
-(import (chezscheme) (prefix (moi) moi:) (moi private timers)
+(import (chezscheme) (prefix (moi) moi:) (prefix (moi reactive) r:) (moi private timers)
         (only (moi private native) mock!) (only (moi private loop) run-ui))
 
 ;; Equal deadlines preserve insertion order. Late ticks coalesce and still
@@ -122,3 +122,16 @@
                 '((start) (open-url "folio://note/32") (pause) (resume)
                   (open-url "folio://note/32") (stop))))
 (display "PASS initial and resumed link events\n")
+
+(define amount (r:signal 0))
+(set! views '())
+(set! input '((0 0) (.2 6) (.3 6) (.4 0) (1 1)))
+(run-ui 'stable
+  (lambda (model event)
+    (when (eq? (car event) 'write) (r:batch (r:set-value! amount 1) (r:set-value! amount 1)))
+    model)
+  (lambda (model now) (set! views (cons (r:get amount) views)) #f) #f
+  (lambda (code now) (values #f '(write))))
+(assert (zero? ((scheme-start))))
+(assert (equal? (reverse views) '(0 1)))
+(display "PASS signal writes invalidate an unchanged model and equal writes stay idle\n")

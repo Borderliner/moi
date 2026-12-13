@@ -1,5 +1,6 @@
 (library (moi ui tree)
-  (export (rename (with-modifiers with)) for define-component
+  (export (rename (with-modifiers with)) for define-component memo
+          forget-components! component-cells
           text-area input-mode validation-error direction selection selected-text
           node-input-mode node-error node-multiline? node-direction
           field-hit field-move tree-editor hidden-source? backdrop inherit-actions constrain-like
@@ -14,13 +15,58 @@
           node-enabled? node-selected? node-painter node-children
           transition enter-from shared offset animate animated advance! animating? reduced-motion? set-reduced-motion!
           autofocus on-submit on-back on-wheel back-message input!)
-  (import (chezscheme) (prefix (moi private editor) e:) (prefix (moi text) txt:)
+  (import (chezscheme) (prefix (moi private reactive) r:) (prefix (moi private editor) e:) (prefix (moi text) txt:)
           (prefix (moi layout) l:) (prefix (moi motion) m:)
           (prefix (moi theme) t:) (prefix (moi private scroll) s:))
 
   ;; Elements are values. Modifiers return a new description so a shared
   ;; subtree can be used in several places without sharing interaction state.
-  (define-record-type element (fields key kind options children))
+  (define-record-type (element new-element element?)
+    (fields key kind options children dynamic?))
+  (define (make-element key kind options children)
+    (new-element key kind options children
+      (or (eq? kind 'memo) (exists element-dynamic? children))))
+
+  ;; A deferred component occupies the same slot as the element it returns.
+  ;; The cache belongs to one mounted tree and follows keyed sibling moves.
+  (define (memo key inputs build)
+    (unless (procedure? build) (error 'memo "expected a build procedure" key))
+    (make-element key 'memo (list (cons 'component (cons inputs build))) '()))
+  (define-record-type branch (fields key inputs cell raw options result children))
+  (define (component-cell key thunk)
+    (r:computed thunk (if (or (string? key) (symbol? key)) key #f)))
+  (define (resolve el old)
+    (let* ([key (element-key el)]
+           [prior (and old (equal? key (branch-key old)) old)]
+           [entry (and (eq? (element-kind el) 'memo) (option el 'component #f))]
+           [inputs (and entry (car entry))]
+           [cell (and entry
+                      (or (and prior (equal? inputs (branch-inputs prior)) (branch-cell prior))
+                          (component-cell key (cdr entry))))]
+           [raw (if cell (r:peek cell) el)]
+           [opts (and entry (remp (lambda (p) (eq? (car p) 'component)) (element-options el)))]
+           [same (and prior (eq? raw (branch-raw prior)) (equal? opts (branch-options prior)))]
+           [previous (and prior (branch-children prior))]
+           [children (and (element? raw) (element-dynamic? raw) (make-hashtable equal-hash equal?))])
+      (define (child part)
+        (if (not (element-dynamic? part)) part
+            (let* ([k (element-key part)]
+                   [b (resolve part (and previous (hashtable-ref previous k #f)))])
+              (hashtable-set! children k b)
+              (branch-result b))))
+      (unless (element? raw) (error 'memo "expected one UI element" key))
+      (let* ([base (if (eq? (element-kind raw) 'memo) (child raw) raw)]
+             [parts (if (element-dynamic? base)
+                        (map child (element-children base)) (element-children base))]
+             [result (cond
+                       [(and same (not (eq? (element-kind raw) 'memo))
+                             (for-all eq? parts (element-children (branch-result prior))))
+                        (branch-result prior)]
+                       [(and (null? parts) (not cell)) base]
+                       [else (make-element key (element-kind base)
+                               (if (pair? opts) (append opts (element-options base)) (element-options base))
+                               parts)])])
+        (make-branch key inputs cell raw opts result children))))
 
   (define-syntax with-modifiers
     (syntax-rules ()
@@ -255,8 +301,25 @@
             (mutable focus) (mutable hover) (mutable capture)
             editor (mutable pointer)
             (mutable moving) (mutable reduced?) (mutable keyboard?)
-            (mutable area) (mutable scrolls) (mutable revision) (mutable dragging)))
-  (define (make-tree) (new-tree #f '() 0 #f #f #f (e:make-editor) #f '() #f #f #f '() 0 #f))
+            (mutable area) (mutable scrolls) (mutable revision) (mutable dragging)
+            (mutable components) (mutable epoch)))
+  (define (make-tree) (new-tree #f '() 0 #f #f #f (e:make-editor) #f '() #f #f #f '() 0 #f #f -1))
+  (define (forget-components! tree)
+    (tree-components-set! tree #f)
+    (tree-epoch-set! tree -1))
+  (define (component-cells tree)
+    (define cells '())
+    (define (visit b)
+      (when b
+        (when (branch-cell b) (set! cells (cons (branch-cell b) cells)))
+        (when (branch-children b) (vector-for-each visit (hashtable-values (branch-children b))))))
+    (visit (tree-components tree))
+    (for-each
+      (lambda (n)
+        (let ([row (option (node-el n) 'row-branch #f)])
+          (when row (visit row))))
+      (nodes tree))
+    (reverse cells))
   (define (focus-visible? tree) (and (tree-focus tree) (tree-keyboard? tree)))
   (define nodes tree-flat)
   (define (cursor tree) (e:cursor (tree-editor tree)))
@@ -340,7 +403,7 @@
       (l:bounds (l:x b) (l:y b) (+ (l:width b) (if x? d 0)) (+ (l:height b) (if x? 0 d)))))
   (define (window-elements n old src)
     (let* ([range (node-window n)] [start (car range)] [end (cdr range)]
-           [prior (and old (eq? (node-el n) (node-el old)) (node-window old))]
+           [prior (and old (eq? src (option (node-el old) 'source #f)) (node-window old))]
            [existing (and prior (list->vector (node-children old)))]
            [seen (make-hashtable equal-hash equal?)])
       (map
@@ -352,10 +415,14 @@
             (l:item key #f #f)
             (when (hashtable-contains? seen key) (error 'lazy-column "duplicate row key" key))
             (hashtable-set! seen key #t)
-            (or cached
-                (let ([row ((source-render src) item)])
-                  (unless (element? row) (error 'lazy-column "expected one UI element" key))
-                  (make-element key (element-kind row) (element-options row) (element-children row))))))
+            (let ([before (and cached (option cached 'row-branch #f))])
+              (if (and before (not (element-dynamic? (branch-raw before)))
+                       (eq? (branch-raw before) (r:peek (branch-cell before))))
+                  cached
+                  (let* ([b (resolve (memo key #f (lambda () ((source-render src) item))) before)]
+                         [row (branch-result b)])
+                    (if (and before (eq? row (branch-result before))) cached
+                        (with row 'row-branch b)))))))
         (map (lambda (i) (+ start i)) (iota (- end start))))))
 
   (define (constraint el inherited)
@@ -470,8 +537,13 @@
     (and (= (l:x a) (l:x b)) (= (l:y a) (l:y b))
          (= (l:width a) (l:width b)) (= (l:height a) (l:height b))))
   (define (reconcile! tree el area)
-    (let ([old (tree-area tree)])
-      (arrange-tree! tree el area #f)
+    (let* ([old (tree-area tree)]
+           [rev (r:epoch)]
+           [branch (and (element-dynamic? el) (resolve el (tree-components tree)))]
+           [rows? (and (not (= rev (tree-epoch tree))) (exists node-window (tree-scrolls tree)))])
+      (arrange-tree! tree (if branch (branch-result branch) el) area rows?)
+      (tree-components-set! tree branch)
+      (tree-epoch-set! tree rev)
       ;; A soft keyboard can cover the focused field in a scroll view.
       ;; Do this on shrink only, so subsequent drags can scroll away.
       (let ([n (focused tree)])

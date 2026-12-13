@@ -1,12 +1,13 @@
 (import (chezscheme) (prefix (moi) moi:) (prefix (moi ui) ui:)
         (prefix (moi layout) l:) (prefix (moi motion) m:) (prefix (moi canvas) c:)
         (prefix (moi storage) storage:) (prefix (moi private shaping) shape:)
-        (prefix (moi private field) f:) (prefix (moi async) a:))
+        (prefix (moi private field) f:) (prefix (moi async) a:) (prefix (moi reactive) r:))
 
 ;; Observe real render passes. The middle frames must arrive without model
 ;; invalidations, and a forced reduction must finish the return trip.
 (define owner (get-thread-id))
-(define worker-done? #f)
+(define worker-done? (r:signal #f 'worker-done))
+(define observations '())
 (define builds 0)
 (define middle 0)
 (define reached? #f)
@@ -93,13 +94,14 @@
      (assert (= owner (get-thread-id)))
      (when (eq? (caddr event) 'done)
        (assert (not (= owner (cadddr event))))
-       (set! worker-done? #t))
+       (r:set-value! worker-done? #t))
      stage]
     [(timer)
      (case (cadr event)
        [(go) (moi:with-effects 'forward (moi:after 'back 1.5))]
        [(back)
-        (assert (and reached? worker-done?))
+        (assert (and reached? (r:get worker-done?) (equal? observations '(#t #f))))
+        (moi:log-line "PASS worker result rebuilt one memoized child during animation")
         (ui:reduce-motion? #t)
         'back])]
     [else stage]))
@@ -133,6 +135,10 @@
   (ui:system-bars! (eq? stage 'forward) #t)
   (set! builds (+ 1 builds))
   (ui:stack 'root 'start 'center
+    (ui:memo 'probe '()
+      (lambda ()
+        (set! observations (cons (r:get worker-done?) observations))
+        (ui:spacer 'slot)))
     (ui:offset 0 (l:height viewport)
       (ui:canvas 'outside (lambda (tree node) (error 'viewport "painted offscreen"))))
     (ui:transition curve

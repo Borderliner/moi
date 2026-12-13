@@ -2,7 +2,7 @@
   (export run run-app run-ui failure? failure-phase failure-event failure-condition)
   (import (chezscheme) (moi private native) (moi private permissions)
           (moi private timers) (only (moi private workers) with-workers poll-workers!)
-          (prefix (moi private session) session:))
+          (prefix (moi private session) session:) (only (moi private reactive) epoch))
 
   (define-record-type failure (fields phase event condition))
 
@@ -25,6 +25,7 @@
   (define (drive* args initial update view on-error legacy? input)
     (define model initial)
     (define dirty? #t)
+    (define last-change (epoch))
     (define phase 'start)
     (define current '(start))
     (define front '())
@@ -102,6 +103,9 @@
         (poll-workers!)
         (tick)
         (drain)
+        (unless (= (epoch) last-change)
+          (set! last-change (epoch))
+          (set! dirty? #t))
         (cond
           [(or dirty? (= code 5) (>= now redraw) (and legacy? (= code 2)))
            (set! phase 'view)

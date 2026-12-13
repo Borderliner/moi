@@ -2,7 +2,7 @@
   (export run run-sized run-viewport system-bars! autofocus on-submit on-back on-wheel
           scroll-view lazy-column scroll-to scroll-by scroll-position scroll-limit
           scroll-to! scroll-by! node-visible-bounds
-          with for define-component
+          with for define-component memo
           row column stack inset size label button checkbox field canvas spacer
           text-area input-mode validation-error direction selection selected-text
           node-input-mode node-error node-multiline? node-direction
@@ -15,6 +15,7 @@
           node-enabled? node-selected? node-painter)
   (import (chezscheme) (moi ui tree) (only (moi private loop) run-ui)
           (prefix (moi private session) session:)
+          (prefix (moi private reactive) r:)
           (prefix (moi private field) f:) (prefix (moi clipboard) clip:)
           (only (moi private native) clear pointer-x pointer-y)
           (prefix (moi layout) l:) (prefix (moi canvas) c:) (prefix (moi theme) t:))
@@ -174,7 +175,8 @@
   (define (mount initial update view on-error mode)
     (define tree (make-tree))
     (define current #f)
-    (define description #f)
+    (define view-cell #f)
+    (define revision -1)
     (define area #f)
     (define previous #f)
     (define last-frame #f)
@@ -198,16 +200,22 @@
              [dimensions (list (l:x safe) (l:y safe) (l:width safe) (l:height safe)
                                (l:width screen) (l:height screen))]
              [resized? (not (equal? area dimensions))]
-             [changed? (or (session:refreshed?) (not description) (not (eq? model current)))])
+             [reload? (session:refreshed?)]
+             [changed? (or reload? (not view-cell) (not (eq? model current)))])
+        (when reload? (forget-components! tree))
         (when (or changed? (and mode resized?))
-          (set! description
-            (case mode
-              [(viewport) (view model screen safe)]
-              [(safe) (view model safe)]
-              [else (view model)]))
+          (set! view-cell
+            (r:computed
+              (lambda ()
+                (case mode
+                  [(viewport) (view model screen safe)]
+                  [(safe) (view model safe)]
+                  [else (view model)]))
+              'view))
           (set! current model))
-        (when (or changed? resized?)
-          (reconcile! tree description (if (eq? mode 'viewport) screen safe))
+        (when (or changed? resized? (not (= revision (r:epoch))))
+          (reconcile! tree (r:peek view-cell) (if (eq? mode 'viewport) screen safe))
+          (set! revision (r:epoch))
           (session:observe! tree)
           (handle-back! (if (back-message tree) 1 0))
           (set! area dimensions))
