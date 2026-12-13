@@ -63,6 +63,11 @@ try {
     Wait-MoiForm 'Hello, moi!.*\|Reset/43/1048576$'
     [MoiAccessTest]::Activate($proc.MainWindowHandle, 4)
     Wait-MoiForm 'Hello, moi\..*\|Reset/43/1$'
+    # A hidden test window may never receive WM_SETFOCUS from the desktop.
+    # Deliver it before the synthetic keyboard messages without stealing focus.
+    if (![MoiAccessTest]::PostMessage($proc.MainWindowHandle, 0x0007, 0, 0)) {
+        throw 'Could not deliver keyboard focus to the test window'
+    }
     [MoiAccessTest]::Activate($proc.MainWindowHandle, 2)
     Wait-MoiForm 'Your name/42/1048580'
     $null = [MoiAccessTest]::PostMessage($proc.MainWindowHandle, 0x102, 65, 1)
