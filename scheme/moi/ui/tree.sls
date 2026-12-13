@@ -1,5 +1,6 @@
 (library (moi ui tree)
-  (export row column stack inset size label button checkbox field canvas spacer
+  (export (rename (with-modifiers with)) for define-component
+          row column stack inset size label button checkbox field canvas spacer
           themed type-style surface node-theme node-type node-finish
           disabled inert selected paint gestures focus-visible?
           make-tree reconcile! nodes semantics focused hovered pressed composition cursor
@@ -13,6 +14,47 @@
   ;; Elements are values. Modifiers return a new description so a shared
   ;; subtree can be used in several places without sharing interaction state.
   (define-record-type element (fields key kind options children))
+
+  (define-syntax with-modifiers
+    (syntax-rules ()
+      [(_ () el) el]
+      [(_ ([modifier arg ...] more ...) el)
+       (modifier arg ... (with-modifiers (more ...) el))]))
+
+  (define-syntax for
+    (syntax-rules ()
+      [(_ (parent arg ...) ([x xs] [y ys] ...) body more ...)
+       (apply parent arg ... (map (lambda (x y ...) body more ...) xs ys ...))]))
+
+  ;; A component is a procedure. Its returned element owns the key, with
+  ;; no extra wrapper node or implicit state. Only omitted defaults run.
+  (define-syntax define-component
+    (lambda (form)
+      (syntax-case form ()
+        [(_ (name arg ...) body more ...)
+         (identifier? #'name)
+         (let loop ([args (syntax->list #'(arg ...))] [params '()] [clauses '()])
+           (with-syntax ([(param ...) (reverse params)] [(clause ...) (reverse clauses)])
+             (if (null? args)
+                 #'(define name
+                     (rec invoke
+                       (case-lambda
+                         clause ...
+                         [(param ...)
+                          (let ([result (let () body more ...)])
+                            (unless (element? result)
+                              (assertion-violation 'name "expected a UI element" result))
+                            result)])))
+                 (syntax-case (car args) ()
+                   [id (and (identifier? #'id) (null? clauses))
+                    (loop (cdr args) (cons #'id params) clauses)]
+                   [(id default) (identifier? #'id)
+                    (loop (cdr args) (cons #'id params)
+                          (cons #'[(param ...) (invoke param ... default)] clauses))]
+                   [_ (syntax-violation 'define-component
+                        "expected required arguments followed by [argument default] pairs"
+                        form (car args))]))))])))
+
   (define (option el key default)
     (let ([entry (assq key (element-options el))]) (if entry (cdr entry) default)))
   (define (with el key value)

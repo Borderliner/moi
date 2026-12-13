@@ -13,6 +13,26 @@ Import `(prefix (moi ui tree) ui:)` to build and test a UI without SDL. A view r
       (ui:spacer 'bottom))))
 ```
 
+## Modifiers, components and lists
+
+These forms work in both `(moi ui)` and the SDL-free `(moi ui tree)`.
+
+```scheme
+(ui:define-component (task-title key title [locked? #f])
+  (ui:with ([ui:disabled locked?]
+            [ui:on-submit (list 'save key)])
+    (ui:field key "Task name" title
+      (lambda (text) (list 'rename key text)))))
+
+(define (task-list tasks)
+  (ui:for (ui:column 'tasks 8 'center) ([task tasks])
+    (task-title (car task) (cdr task))))
+```
+
+- `ui:with` expands to ordinary nested calls. The first modifier is outermost. Each receives the element as its last argument. An empty modifier list returns the element. Keep modifier arguments pure, since Scheme leaves procedure argument evaluation order unspecified.
+- `ui:define-component` defines a procedure that checks its result is one UI element. Optional positional arguments follow required ones. Omitted defaults run left to right and can use earlier arguments. The returned element keeps its own key and gains no wrapper node.
+- `ui:for` appends the mapped elements to the parent arguments using `apply`. It accepts one or more equal-length lists, in parallel. Use the item ID for the child key so reordering preserves focus. Empty lists produce a parent with no additional children. The usual sibling-key checks apply.
+
 ## Layout and identity
 
 Use `row key gap alignment children ...`, `column key gap alignment children ...`, `stack key horizontal vertical children ...` or `inset key padding child`. Children follow the [layout constraints](layout.md). The root fills the supplied area. Inset centers its child. Use `(ui:size width height element)` to change any child's constraints. A spacer fills spare space.

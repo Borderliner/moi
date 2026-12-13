@@ -1,5 +1,6 @@
 (library (moi ui)
   (export run run-sized run-viewport system-bars! autofocus on-submit on-back on-wheel
+          with for define-component
           row column stack inset size label button checkbox field canvas spacer
           disabled inert selected paint gestures focus-visible? default-paint
           transition offset animate animated advance! animating? reduced-motion? set-reduced-motion!
