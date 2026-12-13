@@ -44,6 +44,9 @@ static void release(Entry *entry) {
 }
 
 void moi_media_clear(void) {
+#ifdef _WIN32
+    moi_text_clear();
+#endif
     moi_effects_clear();
 #ifdef MOI_IMAGES
     moi_formats_clear();

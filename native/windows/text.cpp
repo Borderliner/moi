@@ -5,6 +5,8 @@
 #include <d2d1.h>
 #include <wincodec.h>
 #include <wrl/client.h>
+#include <memory>
+#include <new>
 #include "../text.h"
 
 using Microsoft::WRL::ComPtr;
@@ -14,6 +16,19 @@ struct Apartment {
     HRESULT status = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
     ~Apartment() { if (SUCCEEDED(status)) CoUninitialize(); }
 };
+
+// Each uncached string needs its own layout and mask, but creating and
+// destroying the factories for every label defeats the shared font cache.
+// Keep the COM apartment alive until its last interface is released.
+struct TextContext {
+    Apartment com;
+    ComPtr<IDWriteFactory> write;
+    ComPtr<IWICImagingFactory> wic;
+    ComPtr<ID2D1Factory> d2d;
+    ComPtr<IDWriteRenderingParams1> params;
+};
+
+thread_local std::unique_ptr<TextContext> context;
 
 struct Wide {
     WCHAR *value;
@@ -26,13 +41,17 @@ struct Wide {
 
 HRESULT shape(const char *utf8, const char *file, int size, SDL_Surface **result,
               int units, double *stops) {
-    Apartment com;
-    if (FAILED(com.status) && com.status != RPC_E_CHANGED_MODE) return com.status;
+    if (!context) {
+        std::unique_ptr<TextContext> next(new (std::nothrow) TextContext());
+        if (!next) return E_OUTOFMEMORY;
+        if (FAILED(next->com.status) && next->com.status != RPC_E_CHANGED_MODE) return next->com.status;
+        CHECK(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory),
+                                  reinterpret_cast<IUnknown **>(next->write.GetAddressOf())));
+        context = std::move(next);
+    }
     Wide text(utf8);
     if (!text.value) return E_OUTOFMEMORY;
-    ComPtr<IDWriteFactory> write;
-    CHECK(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory),
-                              reinterpret_cast<IUnknown **>(write.GetAddressOf())));
+    auto &write = context->write;
     WCHAR family[256] = L"Segoe UI";
     ComPtr<IDWriteFontCollection1> fonts;
     if (*file) {
@@ -95,14 +114,14 @@ HRESULT shape(const char *utf8, const char *file, int size, SDL_Surface **result
     int h = (int)SDL_ceilf(m.height) + 2*pad;
     if (w*h > 2097152) return E_INVALIDARG;
 
-    ComPtr<IWICImagingFactory> wic;
+    auto &wic = context->wic;
+    auto &d2d = context->d2d;
     ComPtr<IWICBitmap> bitmap;
-    ComPtr<ID2D1Factory> d2d;
     ComPtr<ID2D1RenderTarget> target;
     ComPtr<ID2D1SolidColorBrush> brush;
-    CHECK(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&wic)));
+    if (!wic) CHECK(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&wic)));
     CHECK(wic->CreateBitmap(w, h, GUID_WICPixelFormat32bppPBGRA, WICBitmapCacheOnLoad, &bitmap));
-    CHECK(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, d2d.GetAddressOf()));
+    if (!d2d) CHECK(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, d2d.GetAddressOf()));
     CHECK(d2d->CreateWicBitmapRenderTarget(bitmap.Get(), D2D1::RenderTargetProperties(
           D2D1_RENDER_TARGET_TYPE_SOFTWARE, D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM,
           D2D1_ALPHA_MODE_PREMULTIPLIED), 96, 96), &target));
@@ -111,13 +130,13 @@ HRESULT shape(const char *utf8, const char *file, int size, SDL_Surface **result
     // This bitmap is an alpha mask for later tinting on light or dark
     // backgrounds. Screen-specific contrast boosts thicken both edges.
     ComPtr<IDWriteFactory1> rendering;
-    ComPtr<IDWriteRenderingParams1> params;
-    if (SUCCEEDED(write.As(&rendering)) &&
-        SUCCEEDED(rendering->CreateCustomRenderingParams(
+    auto &params = context->params;
+    if (!params && SUCCEEDED(write.As(&rendering))) {
+        rendering->CreateCustomRenderingParams(
             1.f, 0.f, 0.f, 0.f, DWRITE_PIXEL_GEOMETRY_FLAT,
-            DWRITE_RENDERING_MODE_DEFAULT, &params))) {
-        target->SetTextRenderingParams(params.Get());
+            DWRITE_RENDERING_MODE_DEFAULT, &params);
     }
+    if (params) target->SetTextRenderingParams(params.Get());
     target->BeginDraw();
     target->Clear(D2D1::ColorF(0.f, 0.f, 0.f, 0.f));
     target->DrawTextLayout(D2D1::Point2F((float)pad, (float)pad), layout.Get(), brush.Get());
@@ -127,6 +146,8 @@ HRESULT shape(const char *utf8, const char *file, int size, SDL_Surface **result
     return bitmap->CopyPixels(nullptr, (*result)->pitch, (*result)->pitch*h, (BYTE *)(*result)->pixels);
 }
 } // namespace
+
+void moi_text_clear(void) { context.reset(); }
 
 bool moi_text_stops(const char *utf8, const char *file, int pixels, int units, double *out) {
     return SUCCEEDED(shape(utf8, file, pixels, nullptr, units, out));

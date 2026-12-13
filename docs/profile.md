@@ -44,3 +44,17 @@ foreach ($n in 1..3) {
 ```
 
 The comparison takes the median of at least three runs per side. By default it checks each run’s 95th percentile and fails above 1.25 times the baseline. Change `-Percentile` or `-MaxRatio` to set a different test budget. `-Metric first_frame_us` and `-Metric process_peak_kib` compare the whole-run readings directly. The script assumes comparable workloads. Use a single case per pattern.
+
+### Windows measurements for 0.20.0
+
+A new text string used to initialize the Windows text and bitmap factories again. Reusing these objects on the drawing thread retains the same layouts, grayscale masks and tinting. All three software-rendered theme captures matched byte for byte before and after the change.
+
+| Workload | Metric | Before | After |
+| --- | --- | ---: | ---: |
+| Changing label | Median draw | 5.359 ms | 0.685 ms |
+| Changing label | 95th percentile draw | 7.214 ms | 1.102 ms |
+| Daybreak | First draw | 138.9 ms | 48.9 ms |
+| Daybreak | First frame | 618.8 ms | 482.0 ms |
+| Daybreak | Peak working set | 99.2 MiB | 98.6 MiB |
+
+[All twelve runs](profile-windows.csv) used three-second captures in fresh, hidden Windows development processes with the default renderer. Daybreak used an isolated data directory. Each cell reports the median of three runs. Both builds used the development host from `2d86a89` to isolate the text change. The small memory difference is inconclusive. Use a release build for user-facing startup measurements.
