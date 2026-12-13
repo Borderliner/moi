@@ -46,7 +46,7 @@ foreach ($target in 'windows','x86_64','arm64-v8a') {
         [IO.Compression.ZipFileExtensions]::ExtractToFile($entry,"$dir/runtime")
         $symbols = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes("$dir/runtime"))
         foreach ($marker in 'moi_camera_test_frame','moi_test_attach','moi_profile','moi_trace','moi_db_open','moi_net_create','moi_player_call') {
-            if ($symbols.Contains($marker)) { throw "Unexpected test fixture or SQLite engine in the mascot demo ($marker)" }
+            if ($symbols.Contains($marker)) { throw "Unexpected development or optional service in the mascot demo ($marker)" }
         }
         if ($target -ne 'windows') {
             $aapt = "$sdk/android/build-tools/35.0.0/aapt2"
@@ -63,6 +63,9 @@ foreach ($target in 'windows','x86_64','arm64-v8a') {
             [IO.Compression.ZipFileExtensions]::ExtractToFile($entry,"$dir/$name")
         }
         foreach ($entry in $zip.Entries) {
+            if ($entry.FullName -match '(^|/)lib(mpv(-2)?|avcodec|avformat|avutil|swresample|swscale)\.(dll|so)$') {
+                throw "Unexpected optional codec $entry in $file"
+            }
             if ($entry.FullName -match '(^|/)(moi-live|update\.so|initial\.so|.*\.(ss|sls|wpo))$') {
                 throw "Unexpected development file $entry in $file"
             }

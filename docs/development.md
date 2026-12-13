@@ -25,7 +25,7 @@ Use `moi profile -Target windows` in a second terminal to capture a running sess
 3. The label changes and the count stays at **2**. Tap **Add ten**. The count becomes **12**.
 4. To keep the edit, change the first assertion in `Counter/tests/model.ss` to `(assert (= 10 (update initial '(increment))))` and run `moi test Counter`.
 
-The watcher recompiles the entry and its imported project libraries when a `.ss`, `.sls`, `.scm` or `.sps` file changes under the entry directory. It ignores build and hidden directories. Stop and rerun `dev` after changing assets, `moi.json`, native code or the framework. On Android, adding a camera import can require a new APK to declare the permission.
+The watcher recompiles the entry and its imported project libraries when a `.ss`, `.sls`, `.scm` or `.sps` file changes under the entry directory. It ignores build and hidden directories. Stop and rerun `dev` after changing assets, `moi.json`, native code or the framework. Restart after first importing `(moi cinema)` on either platform to include the optional libmpv runtime. On Android, adding camera or network imports can also require a new APK to declare permissions.
 
 ## What survives a save
 

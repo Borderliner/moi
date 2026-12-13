@@ -3,7 +3,7 @@
         (moi storage) (prefix (moi files) fs:)
         (prefix (moi clipboard) clip:) (prefix (moi gamepad) pad:)
         (prefix (moi camera) camera:) (prefix (moi database) db:) (prefix (moi http) http:)
-        (prefix (moi playback) player:)
+        (prefix (moi playback) player:) (prefix (moi cinema) cinema:)
         (prefix (moi navigation) nav:) (prefix (moi navigation ui) screen:)
         (prefix (moi controls) controls:) (prefix (moi diagnostics) diagnostics:)
         (prefix (moi reactive) r:)

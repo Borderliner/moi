@@ -3,7 +3,8 @@ param(
     [ValidateSet('windows','arm64-v8a','x86_64')][string]$Target = 'windows',
     [string]$Serial,
     [switch]$Library,
-    [switch]$Network
+    [switch]$Network,
+    [switch]$Cinema
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
@@ -14,6 +15,11 @@ if ($Network) {
     $entry = "$work/project/main.ss"
     [IO.File]::WriteAllText($entry, [IO.File]::ReadAllText($entry).Replace('(import ',
         '(import (prefix (moi websocket) ws:) (prefix (moi http) http:) '))
+}
+if ($Cinema) {
+    $entry = "$work/project/main.ss"
+    [IO.File]::WriteAllText($entry, [IO.File]::ReadAllText($entry).Replace('(import ',
+        '(import (prefix (moi cinema) cinema:) '))
 }
 $id = 'org.moi.tests.live'
 $metadata = @{id=$id;name='Live test'}
@@ -119,6 +125,16 @@ try {
             throw 'Unexpected Internet permission in development app'
         }
         'PASS live network permission follows imports'
+    }
+    $modules = Get-Content -LiteralPath "$root/build/dev-$Target/modules.txt"
+    if (($modules -contains 'cinema') -ne $Cinema.IsPresent) { throw 'Unexpected live cinema dependency' }
+    if ($desktop -and (Test-Path -LiteralPath "$root/build/dev-windows/native/libmpv-2.dll") -ne $Cinema.IsPresent) {
+        throw 'Development DLL does not match the cinema import'
+    }
+    if ($Cinema) {
+        $idle = Invoke-LiveCommand repl -Expression '(import (prefix (moi cinema) v:)) (not (v:player-action))'
+        if ($idle.Trim() -ne '#t') { throw "Missing live cinema API. $idle" }
+        'PASS optional cinema bridge in the development REPL'
     }
     if ($Network) {
         $client = Invoke-LiveCommand repl -Expression '(import (prefix (moi websocket) ws:)) (procedure? ws:perform)'

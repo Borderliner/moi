@@ -97,7 +97,7 @@ python tests/stability.py emulator-5584 arm64-v8a --pages 16384
 - **Editor.** Run `pwsh -File tests/ui-android.ps1 -Serial emulator-5584 -Editor` to inspect multiline, email, numeric and password keyboards, validation and password masking on Android 15.
 - **Scrolling.** Run `pwsh -File tests/ui-android.ps1 -Serial emulator-5584 -Scroll` to swipe a [virtual list](ui.md#scrolling-and-virtualized-lists), check accessible rows, jump to the end and activate the final item.
 - **Motion.** Run `pwsh -File tests/animation.ps1 -Serial emulator-5582` for x86-64 or append `-Abi arm64-v8a` on an ARM64-capable emulator. The compiled test interrupts a slide, checks keyboard activation and dismissal, verifies reduced motion and runs a timer alongside a background worker.
-- **Live development.** Run `pwsh -File tests/live.ps1 -Target x86_64 -Serial emulator-5580` to test the [watcher, REPL and inspector](development.md). Add `-Network` to exercise live HTTP and WebSocket imports and check the permission on the installed app.
+- **Live development.** Run `pwsh -File tests/live.ps1 -Target x86_64 -Serial emulator-5580` to test the [watcher, REPL and inspector](development.md). Add `-Network` to exercise live HTTP and WebSocket imports and check the permission on the installed app. Add `-Cinema` to check the optional libmpv bridge in the live REPL.
 - **Native services.** Follow the [service test matrix](services.md#verification) for files, SQLite, cameras and peripherals. The emulator helper disables cameras by default. The camera suite requires a separate configuration with emulated front and rear cameras.
 
 ## Release packages
@@ -120,6 +120,6 @@ To verify a downloaded release, place `moi-windows-x64.zip`, `moi-arm64-v8a.apk`
 pwsh -File tests/release-isolation.ps1 -Directory dist/v0.20.0
 ```
 
-This check compares the packaged boot images with fresh development builds. It checks that the mascot excludes the reload service, REPL compiler, inspector, native test fixtures, optional SQLite engine and Android camera permission. Use the [release notes](../CHANGELOG.md) to choose between the two Android signing keys for demo upgrades. The demo keys are for testing. Use your own signing configuration for store distribution.
+This check compares the packaged boot images with fresh development builds. It checks that the mascot excludes the reload service, REPL compiler, inspector, native test fixtures, optional SQLite and media backends, and Android camera permission. Use the [release notes](../CHANGELOG.md) to choose between the two Android signing keys for demo upgrades. The demo keys are for testing. Use your own signing configuration for store distribution.
 
 For performance work, see [Android startup and memory](performance.md) and [Daybreak renderer measurements](renderer.md).

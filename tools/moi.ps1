@@ -317,6 +317,9 @@ function Build-MoiWindows {
     if ($cinema -eq 'ON') {
         [IO.File]::Copy("$sdk/mpv-windows-20261210/libmpv-2.dll", "$native/libmpv-2.dll", $true)
         $files += 'libmpv-2.dll'
+    } elseif (Test-Path -LiteralPath "$native/libmpv-2.dll" -PathType Leaf) {
+        # The next project can reuse a cinema build's native directory.
+        Remove-Item -LiteralPath "$native/libmpv-2.dll"
     }
     if ($development) { return }
     $zipPath = "$root/build/moi-windows-x64.zip"
