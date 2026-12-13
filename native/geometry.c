@@ -16,16 +16,36 @@ static SDL_FColor color(int rgb, float alpha) {
     return value;
 }
 
+static void map_uv(SDL_Vertex *v, int n) {
+    float x0 = FLT_MAX, y0 = FLT_MAX, x1 = -FLT_MAX, y1 = -FLT_MAX;
+    for (int i = 0; i < n; ++i) {
+        SDL_FPoint point = v[i].position;
+        x0 = SDL_min(point.x, x0); x1 = SDL_max(point.x, x1);
+        y0 = SDL_min(point.y, y0); y1 = SDL_max(point.y, y1);
+    }
+    for (int i = 0; i < n; ++i) {
+        v[i].tex_coord.x = x1 > x0 ? (v[i].position.x-x0)/(x1-x0) : 0;
+        v[i].tex_coord.y = y1 > y0 ? (v[i].position.y-y0)/(y1-y0) : 0;
+    }
+}
+
 // All shapes, images and shaped text share this submission path. Keep the
 // clip fixed in canvas space, independent of subsequent transforms.
 static bool submit(const MoiPaint *p, SDL_Texture *texture, SDL_Vertex *v, int n,
                    const int *indices, int count) {
-    if (p->alpha <= 0) return true;
+    if (p->alpha <= 0 && p->blend != 3) return true;
     for (int i = 0; i < n; ++i) {
         float x = v[i].position.x, y = v[i].position.y;
         v[i].position.x = (float)(p->a * x + p->c * y + p->tx);
         v[i].position.y = (float)(p->b * x + p->d * y + p->ty);
         v[i].color.a *= (float)p->alpha;
+    }
+    // The software renderer can bypass the draw blend mode on opaque
+    // untextured triangles. Use the same texture blend path for every shape.
+    if (!texture && p->blend != 0) {
+        texture = moi_white_texture();
+        if (!texture) return false;
+        map_uv(v, n);
     }
     bool clipped = p->right >= 0;
     SDL_Rect old;
@@ -38,16 +58,34 @@ static bool submit(const MoiPaint *p, SDL_Texture *texture, SDL_Vertex *v, int n
         if (had_clip) SDL_GetRenderClipRect(renderer, &old);
         if (!SDL_SetRenderClipRect(renderer, &r)) return false;
     }
-    bool ok = SDL_RenderGeometry(renderer, texture, v, n, indices, count);
+    bool ok;
+    if (p->blend != 0) {
+        SDL_BlendMode mode = p->blend == 1 ? SDL_BLENDMODE_ADD :
+                             p->blend == 2 ? SDL_BLENDMODE_MUL : SDL_BLENDMODE_NONE;
+        SDL_BlendMode old_mode;
+        ok = SDL_GetTextureBlendMode(texture, &old_mode);
+        if (ok) {
+            ok = SDL_SetTextureBlendMode(texture, mode);
+            if (ok) ok = SDL_RenderGeometry(renderer, texture, v, n, indices, count);
+            ok = SDL_SetTextureBlendMode(texture, old_mode) && ok;
+        }
+    } else {
+        ok = SDL_RenderGeometry(renderer, texture, v, n, indices, count);
+    }
     if (clipped) SDL_SetRenderClipRect(renderer, had_clip ? &old : NULL);
     return ok;
 }
 
 bool moi_blit(const MoiPaint *p, SDL_Texture *texture, float x, float y,
               float width, float height, int tint) {
+    return moi_blit_region(p, texture, x, y, width, height, tint, 0, 0, 1, 1);
+}
+
+bool moi_blit_region(const MoiPaint *p, SDL_Texture *texture, float x, float y, float width,
+                     float height, int tint, float u, float top, float right, float bottom) {
     SDL_FColor ink = color(tint, 1);
-    SDL_Vertex v[] = {{{x,y}, ink, {0,0}}, {{x+width,y}, ink, {1,0}},
-                      {{x+width,y+height}, ink, {1,1}}, {{x,y+height}, ink, {0,1}}};
+    SDL_Vertex v[] = {{{x,y}, ink, {u,top}}, {{x+width,y}, ink, {right,top}},
+                      {{x+width,y+height}, ink, {right,bottom}}, {{x,y+height}, ink, {u,bottom}}};
     const int indices[] = {0,1,2, 0,2,3};
     return submit(p, texture, v, 4, indices, 6);
 }
@@ -99,17 +137,8 @@ static bool shade(SDL_Vertex *v, int n, int start, int end, int horizontal,
     if (horizontal >= 2) {
         *texture = moi_gradient(stops, horizontal);
         if (!*texture) return false;
-        float x0 = FLT_MAX, y0 = FLT_MAX, x1 = -FLT_MAX, y1 = -FLT_MAX;
-        for (int i = 0; i < n; ++i) {
-            SDL_FPoint point = v[i].position;
-            x0 = SDL_min(point.x, x0); x1 = SDL_max(point.x, x1);
-            y0 = SDL_min(point.y, y0); y1 = SDL_max(point.y, y1);
-        }
-        for (int i = 0; i < n; ++i) {
-            v[i].color = color(0xffffff, 1);
-            v[i].tex_coord.x = x1 > x0 ? (v[i].position.x-x0)/(x1-x0) : 0;
-            v[i].tex_coord.y = y1 > y0 ? (v[i].position.y-y0)/(y1-y0) : 0;
-        }
+        map_uv(v, n);
+        for (int i = 0; i < n; ++i) v[i].color = color(0xffffff, 1);
         return true;
     }
     SDL_FColor a = color(start, 1), b = color(end, 1);

@@ -70,6 +70,22 @@ Put files for distribution in the project's `assets/` directory. A build copies 
 
 Use `(c:image "art/robot.png" box)` to draw a PNG into a layout rectangle. `(c:image-size "art/robot.png")` returns a rectangle rooted at zero with the original pixel dimensions. Textures load on demand. The renderer keeps up to 128 recently used textures totaling at most 2,097,152 pixels (about 8 MiB at four bytes per pixel, excluding decoding, driver and upload overhead). A larger single image raises a Scheme error. Use `(c:asset-bytes "data/info.json")` for raw files up to 32 MiB. Names use forward slashes relative to the project assets directory. Absolute paths, empty segments and dot-prefixed segments are invalid.
 
+### Cropping, masks and compositing
+
+```scheme
+(c:image-region "tiles.png" (l:bounds 32 0 32 32) icon #x88eace)
+(c:fitted-image "cover.png" card 'cover)
+(c:masked-image "photo.png" "frame.png" card 'alpha)
+(c:with ([composite 'add] [opacity .3])
+  (c:image "glow.png" card))
+```
+
+`image-region` takes a source rectangle in PNG pixels, a destination rectangle and an optional RGB tint multiplied into the source. `fitted-image` centers a PNG. Choose `'contain` to preserve the entire image or `'cover` to center-crop it. Combine the usual translate, rotate and scale scopes for reflections or rotation around a pivot.
+
+`masked-image` combines two equal-sized PNGs. The default `'alpha` channel multiplies the image’s existing alpha by the mask’s alpha. `'luminance` also weights it by mask brightness. The result shares the texture cache.
+
+`composite` applies to each canvas draw inside the scope. Modes are `'over` (the default), `'add`, `'multiply` and `'copy`. Copy replaces the destination, including alpha where the target supports it. Nest a different scope to override the mode. After the scope the previous mode is restored, including on an exception.
+
 ### SVG and animated GIF
 
 A project with `.svg` or `.gif` assets links the SVG and GIF decoders from [SDL3_image 3.4.10](https://github.com/libsdl-org/SDL_image/releases/tag/release-3.4.10). Run `moi setup` to update an older SDK. Rebuild when adding the first such file. Apps without these assets leave the decoders out. Use small, trusted project assets.

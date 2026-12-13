@@ -15,9 +15,23 @@ Copy-Item -LiteralPath "$root/tests/graphics.ss" -Destination "$work/main.ss"
 [IO.File]::WriteAllBytes("$assets/pulse.gif", [Convert]::FromHexString(
     '47494638396101000100800000ff000000ff0021f904000a0000002c000000000100010000020244010021f90400140000002c00000000010001000002024c01003b'))
 [IO.File]::WriteAllBytes("$assets/bad.gif", [Convert]::FromHexString('474946383961ffffffff'))
+Add-Type -AssemblyName System.Drawing
+foreach ($name in 'tiles','mask') {
+    $bmp = [Drawing.Bitmap]::new(16, 8)
+    try {
+        foreach ($y in 0..7) {
+            foreach ($x in 0..15) {
+                $color = if ($name -eq 'tiles') {
+                    if ($x -lt 8) { [Drawing.Color]::Red } else { [Drawing.Color]::Lime }
+                } elseif ($x -lt 8) { [Drawing.Color]::Black } else { [Drawing.Color]::Transparent }
+                $bmp.SetPixel($x, $y, $color)
+            }
+        }
+        $bmp.Save("$assets/$name.png", [Drawing.Imaging.ImageFormat]::Png)
+    } finally { $bmp.Dispose() }
+}
 & "$root/moi.ps1" build $work -Target $Target -Renderer $Renderer
 if ($LASTEXITCODE) { throw 'Graphics build failed' }
-Add-Type -AssemblyName System.Drawing
 function Test-GraphicsFrame($path) {
     $bmp = [Drawing.Bitmap]::new($path)
     try {
@@ -33,6 +47,20 @@ function Test-GraphicsFrame($path) {
         Assert-Color 240 340 0 255 0
         Assert-Color 40 400 17 27 37
         Assert-Color 100 400 255 255 255
+        Assert-Color 40 450 255 0 0
+        Assert-Color 80 450 17 27 37
+        Assert-Color 140 450 17 27 37
+        Assert-Color 250 450 0 208 0
+        Assert-Color 40 490 17 27 37
+        Assert-Color 40 510 255 0 0
+        Assert-Color 140 495 0 255 0
+        Assert-Color 180 545 255 0 0
+        Assert-Color 240 500 33 59 85
+        Assert-Color 280 500 16 32 48
+        Assert-Color 240 540 255 27 37
+        Assert-Color 50 577 17 0 37
+        Assert-Color 120 577 64 144 128
+        Assert-Color 180 577 255 0 0
         Assert-Color 55 155 255 51 0
         Assert-Color 55 125 17 27 37
         foreach ($y in 150,250) {
@@ -62,15 +90,20 @@ if ($Target -eq 'windows') {
     if (((Invoke-GraphicsAdb install "$root/build/moi-$Target.apk") -join ' ') -notmatch 'Success') { throw 'Install failed' }
     try {
         $null = Invoke-GraphicsAdb shell am start -W -n "$id/org.moi.scheme.MoiActivity"
-        Start-Sleep -Seconds 3
         $appPid = (Invoke-GraphicsAdb shell pidof $id).Trim()
-        $log = (Invoke-GraphicsAdb logcat -d "--pid=$appPid") -join [Environment]::NewLine
+        $timeout = (Get-Date).AddSeconds(25)
+        do {
+            Start-Sleep -Milliseconds 400
+            $log = (Invoke-GraphicsAdb logcat -d "--pid=$appPid") -join [Environment]::NewLine
+        } until ($log -match 'moi: first frame' -or (Get-Date) -ge $timeout)
+        Set-Content -LiteralPath "$work/render.log" -Value $log
         if ($log -notmatch 'first frame' -or ($Renderer -ne 'default' -and $log -notmatch "moi: renderer $Renderer")) {
             throw "Renderer mismatch or no first frame for $id"
         }
+        Start-Sleep -Milliseconds 550
         & $adb -s $Serial exec-out screencap -p > "$work/frame-0.png"
         if ($LASTEXITCODE) { throw 'Capture failed' }
         Test-GraphicsFrame "$work/frame-0.png"
     } finally { Invoke-GraphicsAdb uninstall $id }
 }
-"PASS $Target $Renderer linear, radial and sweep gradients, SVG aspect ratio, GIF frame timing, looping and clamping in $work"
+"PASS $Target $Renderer gradients, SVG, animated GIF, masks, compositing, crop, fit and reflection in $work"

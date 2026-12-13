@@ -1,8 +1,8 @@
 (library (moi canvas)
   (export responsive! viewport safe-area display-scale backend accelerated? texture-limit
-          with translate rotate scale opacity clip
+          with translate rotate scale opacity clip composite
           rectangle rounded-rect linear-gradient radial-gradient sweep-gradient fill-path
-          asset-bytes image image-size image-effect svg animation-info animated-image camera-preview
+          asset-bytes image image-size image-region fitted-image masked-image image-effect svg animation-info animated-image camera-preview
           label measure-text)
   (import (chezscheme) (prefix (moi layout) l:))
 
@@ -40,7 +40,12 @@
   (define matrix (make-parameter '(1 0 0 1 0 0)))
   (define alpha (make-parameter 1))
   (define scissor (make-parameter '(0 0 -1 -1)))
-  (define (pack-state) (pack (append (matrix) (cons (alpha) (scissor)))))
+  (define blend (make-parameter 0))
+  (define (composite mode thunk)
+    (let ([v (case mode [(over) 0] [(add) 1] [(multiply) 2] [(copy) 3]
+               [else (error 'composite "expected over, add, multiply or copy" mode)])])
+      (parameterize ([blend v]) (thunk))))
+  (define (pack-state) (pack (append (matrix) (cons (alpha) (scissor)) (list (blend)))))
   (define (transform a b c d x y thunk)
     (apply (lambda (aa bb cc dd xx yy)
              (parameterize ([matrix (list (+ (* aa a) (* cc b)) (+ (* bb a) (* dd b))
@@ -85,6 +90,7 @@
              [(scale) (scope #'scale 2)]
              [(opacity) (scope #'opacity 1)]
              [(clip) (scope #'clip 1)]
+             [(composite) (scope #'composite 1)]
              [else (syntax-violation 'with "unknown canvas scope" form #'op)]))])))
 
   (define-record-type gradient (fields axis start end data))
@@ -176,6 +182,32 @@
   (define render-svg (foreign-procedure "moi_svg" (u8* string u8*) int))
   (define render-gif (foreign-procedure "moi_gif" (u8* string u8* double int u8*) int))
   (define (pack-box box) (pack (list (l:x box) (l:y box) (l:width box) (l:height box))))
+  (define draw-region (foreign-procedure "moi_region" (u8* string u8* u8* int) int))
+  (define draw-masked (foreign-procedure "moi_masked" (u8* string string u8* int) int))
+  (define image-region
+    (case-lambda
+      [(path source box) (image-region path source box #xffffff)]
+      [(path source box tint)
+       (check 'image-region
+         (draw-region (pack-state) (asset-name path) (pack-box source) (pack-box box) (rgb tint)))]))
+  (define (fitted-image path box fit)
+    (unless (memq fit '(cover contain)) (error 'fitted-image "expected cover or contain" fit))
+    (let* ([orig (image-size path)] [w (l:width orig)] [h (l:height orig)]
+           [dw (l:width box)] [dh (l:height box)]
+           [ratio ((if (eq? fit 'cover) max min) (/ dw w) (/ dh h))])
+      (when (and (positive? dw) (positive? dh))
+        (let ([sw (min w (/ dw ratio))] [sh (min h (/ dh ratio))])
+          (image-region path (l:bounds (/ (- w sw) 2) (/ (- h sh) 2) sw sh)
+            (l:bounds (+ (l:x box) (/ (- dw (* sw ratio)) 2))
+                      (+ (l:y box) (/ (- dh (* sh ratio)) 2)) (* sw ratio) (* sh ratio)))))))
+  (define masked-image
+    (case-lambda
+      [(path mask box) (masked-image path mask box 'alpha)]
+      [(path mask box channel)
+       (check 'masked-image
+         (draw-masked (pack-state) (asset-name path) (asset-name mask) (pack-box box)
+           (case channel [(alpha) 0] [(luminance) 1]
+             [else (error 'masked-image "expected alpha or luminance" channel)])))]))
   (define (svg path box)
     (check 'svg (render-svg (pack-state) (asset-name path) (pack-box box))))
   (define (animation-info path)

@@ -109,6 +109,18 @@ SDL_Texture *moi_texture_put(const char *key, SDL_Surface *surface) {
     return texture;
 }
 
+SDL_Texture *moi_white_texture(void) {
+    SDL_Texture *texture = moi_texture_find(":white");
+    if (texture) return texture;
+    SDL_Surface *surface = SDL_CreateSurface(2, 2, SDL_PIXELFORMAT_RGBA32);
+    if (!surface) return NULL;
+    if (!SDL_FillSurfaceRect(surface, NULL, 0xffffffffu)) {
+        SDL_DestroySurface(surface);
+        return NULL;
+    }
+    return moi_texture_put(":white", surface);
+}
+
 static char *asset_path(const char *name) {
     char *path = NULL;
 #ifdef _WIN32
@@ -160,6 +172,62 @@ static int moi_image_size(const char *name, double *out) {
 
 static int moi_image(const MoiPaint *p, const char *name, const double *box) {
     SDL_Texture *texture = image(name);
+    return texture && moi_blit(p, texture, (float)box[0], (float)box[1],
+                              (float)box[2], (float)box[3], 0xffffff);
+}
+
+static int moi_region(const MoiPaint *p, const char *name, const double *src, const double *dst, int tint) {
+    SDL_Texture *tex = image(name);
+    if (!tex) return 0;
+    if (src[0] < 0 || src[1] < 0 || src[2] <= 0 || src[3] <= 0 ||
+        src[0] + src[2] > tex->w + 1e-6 || src[1] + src[3] > tex->h + 1e-6)
+        return SDL_SetError("Image source rectangle exceeds PNG bounds");
+    return moi_blit_region(p, tex, (float)dst[0], (float)dst[1], (float)dst[2], (float)dst[3], tint,
+                           (float)(src[0]/tex->w), (float)(src[1]/tex->h),
+                           (float)((src[0]+src[2])/tex->w), (float)((src[1]+src[3])/tex->h));
+}
+
+static SDL_Surface *rgba_image(const char *name) {
+    char *path = asset_path(name);
+    SDL_Surface *src = path ? SDL_LoadPNG(path) : NULL;
+    SDL_free(path);
+    if (!src) return NULL;
+    if (src->h <= 0 || src->w > MAX_PIXELS / src->h) {
+        SDL_DestroySurface(src);
+        SDL_SetError("Canvas resource exceeds two megapixels");
+        return NULL;
+    }
+    SDL_Surface *out = SDL_ConvertSurface(src, SDL_PIXELFORMAT_RGBA32);
+    SDL_DestroySurface(src);
+    return out;
+}
+
+static int moi_masked(const MoiPaint *p, const char *name, const char *mask, const double *box, int luma) {
+    char *key = NULL;
+    if (SDL_asprintf(&key, ":mask%d:%s:%s", luma, name, mask) < 0) return 0;
+    SDL_Texture *texture = moi_texture_find(key);
+    if (!texture) {
+        SDL_Surface *dest = rgba_image(name);
+        SDL_Surface *matte = dest ? rgba_image(mask) : NULL;
+        if (matte && (dest->w != matte->w || dest->h != matte->h)) {
+            SDL_SetError("Image and mask must have identical dimensions");
+        } else if (matte) {
+            for (int y = 0; y < dest->h; ++y) {
+                Uint8 *d = (Uint8 *)dest->pixels + y*dest->pitch;
+                const Uint8 *m = (Uint8 *)matte->pixels + y*matte->pitch;
+                for (int x = 0; x < dest->w; ++x, d += 4, m += 4) {
+                    int a = m[3];
+                    if (luma) a = (a*(2126*m[0] + 7152*m[1] + 722*m[2]) + 1275000)/2550000;
+                    d[3] = (Uint8)((d[3]*a + 127)/255);
+                }
+            }
+            texture = moi_texture_put(key, dest);
+            dest = NULL;
+        }
+        SDL_DestroySurface(matte);
+        SDL_DestroySurface(dest);
+    }
+    SDL_free(key);
     return texture && moi_blit(p, texture, (float)box[0], (float)box[1],
                               (float)box[2], (float)box[3], 0xffffff);
 }
@@ -267,11 +335,7 @@ static SDL_Texture *filtered_image(const char *name, int mode) {
     if (SDL_asprintf(&key, ":filter%d:%s", mode, name) < 0) return NULL;
     SDL_Texture *texture = moi_texture_find(key);
     if (!texture) {
-        char *path = asset_path(name);
-        SDL_Surface *source = path ? SDL_LoadPNG(path) : NULL;
-        SDL_free(path);
-        SDL_Surface *rgba = source ? SDL_ConvertSurface(source, SDL_PIXELFORMAT_RGBA32) : NULL;
-        SDL_DestroySurface(source);
+        SDL_Surface *rgba = rgba_image(name);
         if (rgba) {
             for (int y = 0; y < rgba->h; ++y) {
                 Uint8 *p = (Uint8 *)rgba->pixels + y * rgba->pitch;
@@ -390,6 +454,7 @@ void moi_media_register(void) {
     BIND(moi_label); BIND(moi_measure); BIND(moi_carets);
     BIND(moi_texture_uploads);
     BIND(moi_asset); BIND(moi_image_size); BIND(moi_image);
+    BIND(moi_region); BIND(moi_masked);
     BIND(moi_image_effect); BIND(moi_svg); BIND(moi_gif);
 #undef BIND
 }
