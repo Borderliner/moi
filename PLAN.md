@@ -98,9 +98,9 @@ Exercise each feature in an application and in focused tests. Keep Scheme in con
 
 ### 0.13.0 · Text editing
 
-- [ ] Support multiline fields, cursor placement by touch, selection handles, copy, cut, paste, select all, undo and redo.
-- [ ] Add password fields, numeric and email input modes, validation and error states.
-- [ ] Edit by grapheme and support bidirectional text and RTL layouts. Exercise Persian and Arabic input on both platforms.
+- [x] Support multiline fields, cursor placement by touch, selection handles, copy, cut, paste, select all, undo and redo.
+- [x] Add password fields, numeric and email input modes, validation and error states.
+- [x] Edit by grapheme and support bidirectional text and RTL layouts. Exercise Persian and Arabic input on both platforms.
 
 ### 0.14.0 · Navigation
 

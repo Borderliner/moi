@@ -1,5 +1,13 @@
 # Release notes
 
+## 0.13.0 · Text editing
+
+- [Text areas and fields](docs/ui.md#text-editing) support touch placement, selection handles, a clipboard menu, keyboard shortcuts, undo and redo. Use `ui:input-mode` for password, email and number keyboards and `ui:validation-error` for an accessible error.
+- Edit whole graphemes, including combining marks and emoji sequences. `(moi text)` uses Unicode 17 boundaries. Windows and Android supply visual caret positions for mixed-direction text.
+- Apply `ui:direction` to mirror rows and alignment. Try the [editor example](examples/editor.ss) with Persian and Arabic. Scroll views reveal the active field when the keyboard opens.
+- Choose the standard mascot APK for a new installation. Continue with the matching `moi-legacy-*.apk` if you previously installed the legacy demo.
+- Android version code advances to 17.
+
 ## 0.12.0 · Scrolling and virtualized lists
 
 - [Scroll views and lazy columns](docs/ui.md#scrolling-and-virtualized-lists) support drag, fling, elastic edges, reduced motion, wheel input and keyboard traversal. Nested viewports share clipping with hit testing and accessibility.
