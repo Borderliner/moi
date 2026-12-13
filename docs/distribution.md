@@ -1,5 +1,7 @@
 # Distributing a project
 
+Projects can set `androidReleaseExclude` in `moi.json` to an array of case-sensitive wildcard patterns, such as `["demo/*", "*.mp4"]`. Matches use paths relative to `assets/` with forward slashes. The CLI omits matching files from release APKs and Android App Bundles. Debug and Windows builds keep them.
+
 ## Windows
 
 `moi build Counter --release --target windows` produces a portable ZIP in the SDK checkout under `build/release/<id>/`. The command prints its path. Extract the whole ZIP and start the executable. It runs without a console. Standard input returns EOF and ordinary Scheme output is discarded. Use `moi:log-line` for diagnostic messages. Keep both DLLs, the boot images, notices and content next to it.

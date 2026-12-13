@@ -33,7 +33,7 @@ The [model](sona/model.sls) manages the queue and playback modes. The [entry poi
 
 The [view](sona/view.sls) sizes the player from the safe area. The [icons](assets/icons) are antialiased SVG masks tinted at draw time. The [transport](sona/transport.sls) draws frosted glass over the cover backdrop and gives the title its own clipping region. Only overflowing titles request [animation frames](../../docs/motion.md#continuous-motion-in-a-custom-painter). Reduced motion replaces scrolling with an ellipsis. With transparency disabled the controls use a solid surface.
 
-Four original instrumentals and two animated clips ship with the example. Artist names are fictional. The bundled audio waveforms are sampled from the tracks. The first two covers use generated illustrations. The other artwork uses procedural graphics and frames from the clips. [Outfit](assets/fonts/outfit-OFL.txt) is bundled under the SIL Open Font License.
+The Android release starts with an empty library. The Windows build and Android development builds include four original instrumentals and two animated clips. Artist names are fictional. The bundled audio waveforms are sampled from the tracks. The first two covers use generated illustrations. The other artwork uses procedural graphics and frames from the clips. [Outfit](assets/fonts/outfit-OFL.txt) is bundled under the SIL Open Font License.
 
 ## Checks
 

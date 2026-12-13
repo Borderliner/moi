@@ -63,7 +63,14 @@ function Read-MoiProject($directory) {
     $config = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json -AsHashtable
     if ($config -isnot [Collections.IDictionary]) { throw "Expected a JSON object in $file" }
     foreach ($key in $config.Keys) {
-        if ($key -cnotin 'name','id','androidIcon','windowsIcon','renderer','linkScheme','version','versionCode','executable','dependencies') { throw "Unknown setting '$key' in $file" }
+        if ($key -cnotin 'name','id','androidIcon','windowsIcon','renderer','linkScheme','version','versionCode','executable','dependencies','androidReleaseExclude') { throw "Unknown setting '$key' in $file" }
+    }
+    if ($config.Contains('androidReleaseExclude')) {
+        if ($config.androidReleaseExclude -isnot [array]) { throw 'androidReleaseExclude must be an array of asset patterns.' }
+        foreach ($pattern in $config.androidReleaseExclude) {
+            if ($pattern -isnot [string] -or !$pattern) { throw 'Expected a nonempty asset pattern.' }
+            $null = [WildcardPattern]::new($pattern).IsMatch('')
+        }
     }
     if ($config.Contains('renderer') -and ($config.renderer -isnot [string] -or
             $config.renderer -cnotin 'default','gpu','software')) {

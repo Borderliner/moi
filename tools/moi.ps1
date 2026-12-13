@@ -273,6 +273,13 @@ function Copy-MoiContent($output) {
             if ($entry.PSIsContainer) { continue }
             $name = [IO.Path]::GetRelativePath($base.FullName, $entry.FullName).Replace('\','/')
             if ($name -match '(^|/)\.') { continue }
+            if ($Release -and $buildTarget -ne 'windows' -and $config.androidReleaseExclude) {
+                $skip = $false
+                foreach ($pattern in $config.androidReleaseExclude) {
+                    if ($name -clike $pattern) { $skip = $true; break }
+                }
+                if ($skip) { continue }
+            }
             $null = [IO.Directory]::CreateDirectory((Split-Path "$directory/$name"))
             [IO.File]::Copy($entry.FullName, "$directory/$name")
             "content/$name"

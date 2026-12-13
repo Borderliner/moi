@@ -1,6 +1,6 @@
 (import (chezscheme) (prefix (moi) m:) (prefix (moi ui) ui:)
         (prefix (moi layout) l:) (prefix (moi files) fs:) (prefix (moi canvas) c:)
-        (prefix (moi playback) p:) (prefix (moi async) a:) (sona model) (sona view))
+        (prefix (moi playback) p:) (prefix (moi async) a:) (only (moi diagnostics) release-info) (sona model) (sona view))
 
 (define root #f)
 (define (restore)
@@ -109,7 +109,9 @@
     [(start)
      (ui:system-bars! #f #f)
      (c:window-size! 1040 762)
-     (watch d (open-item (show-item (restore) (car samples) #f)))]
+     (if (and release-info (not (string=? "windows" (cdr (assq 'target release-info)))))
+         (deck-update (restore) [items '()] [id #f])
+         (watch d (open-item (show-item (restore) (car samples) #f))))]
     [(open)
      (if (p:choose!) (m:with-effects d (m:every 'picker .15)) d)]
     [(timer name elapsed)
@@ -170,7 +172,7 @@
       (let ([path (deck-id next)] [effects (if (null? commands) '() (car commands))])
         (if (equal? path (deck-id d)) (values next effects)
             (values next
-              (cons (if (bundled? (current next)) (a:cancel 'sleeve)
+              (cons (if (or (not path) (bundled? (current next))) (a:cancel 'sleeve)
                         (a:perform 'sleeve
                           (lambda (report cancelled?)
                             (let ([cover (p:cover-art path 640)])
