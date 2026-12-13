@@ -159,6 +159,13 @@ Exercise each feature in an application and in focused tests. Keep Scheme in con
 - [ ] Provide the threading macros `->`, `->>` and `as->` and conditional bindings `when-let` and `if-let`. Document how Chez reads brackets and how to mix both styles in one library.
 - [ ] Publish equivalent examples in standard Scheme and `(moi syntax)`. Test both against the same behavior on Windows and Android, including macro hygiene, malformed patterns and ambiguous arities.
 
+### 0.23.0 · Native packages and optional media backends
+
+- [ ] Extend the [Scheme package manager](docs/libraries.md) with native packages. Keep existing source packages working. Support adding and removing dependencies through the CLI, pin versions and SHA-256 digests, and resolve only the current platform and ABI.
+- [ ] Specify a declarative manifest for native libraries, Scheme bindings, SDK compatibility, permissions, dependencies and license notices. Validate archives and conflicts before building. Avoid arbitrary install scripts.
+- [ ] Move the libmpv integration into an independently versioned first-party package. Use Sona as the first consumer, keep the platform playback API usable on its own and document migration for existing projects.
+- [ ] Test installation, cache reuse, upgrades, removal and live development on Windows and Android. Verify that unrelated apps download and ship no optional codecs and that a missing or invalid dependency fails with an actionable diagnostic.
+
 Exercise the milestones in Daybreak and an offline-first notes example covering typography, folders, search, SQLite, transitions and later synchronization. Continue moving development and verification commands off Python.
 
 ## UI direction
