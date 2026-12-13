@@ -1,6 +1,6 @@
 (library (folio view)
   (export view)
-  (import (chezscheme) (folio model) (prefix (moi ui) ui:)
+  (import (chezscheme) (folio model) (prefix (moi ui) ui:) (prefix (moi controls) ctl:)
           (prefix (moi navigation) n:) (prefix (moi navigation ui) v:)
           (prefix (moi layout) l:) (prefix (moi theme) t:)
           (prefix (moi text) txt:) (prefix (moi canvas) c:))
@@ -60,7 +60,7 @@
               (ui:type-style 'display (ui:label 'brand "Folio"))
               (ui:size 136 #f (ui:selected #t (ui:button 'new "+  New note" '(new))))))
           (ui:size #f 52
-            (if search? (ui:field 'query "Search your notes" q (lambda (s) (list 'search s)))
+            (if search? (ctl:search-field 'query "Search your notes" q (lambda (s) (list 'search s)))
                 (choices 'folders (cons "All" folders) q (lambda (s) (list 'filter s)))))
           (if (null? items)
               (ui:size #f #f (ui:label 'empty (if search? "No matching notes" "No notes in this folder")))

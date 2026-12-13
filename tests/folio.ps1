@@ -80,7 +80,9 @@ try {
     Start-Sleep -Milliseconds 900
     $null = Find-FolioNode 'A morning in YazdAgain, Home'
     if ((Get-FolioNodes).text -contains 'Notes on color, Studio') { throw 'Search did not filter notes' }
-    "PASS Folio $Target deep link, draft recovery, dialog, sheet, SQLite save, process restart and search"
+    Select-FolioItem 'Clear Search your notes'
+    $null = Find-FolioNode 'Notes on color, Studio'
+    "PASS Folio $Target deep link, draft recovery, dialog, sheet, SQLite save, process restart, search and clear"
 } finally {
     if ($installed) {
         Invoke-FolioAdb shell rm -f $xml

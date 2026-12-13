@@ -3,7 +3,7 @@
           scroll-view lazy-column scroll-to scroll-by scroll-position scroll-limit
           scroll-to! scroll-by! node-visible-bounds
           with for define-component memo
-          switch radio slider progress-bar choice node-range slider-track
+          switch radio slider progress-bar choice node-range slider-track accessible-name node-accessible-name
           row column stack inset size label button checkbox field canvas spacer
           text-area input-mode validation-error direction selection selected-text
           node-input-mode node-error node-multiline? node-direction
@@ -71,8 +71,8 @@
                       (if (eq? (node-input-mode n) 'password) 64 0)
                       (if (node-multiline? n) 128 0) (if (node-error n) 256 0))
                    (cond [(= role 4) "Scroll"]
-                         [(node-error n) (string-append (node-name n) ". " (node-error n))]
-                         [else (node-name n)])
+                         [(node-error n) (string-append (node-accessible-name n) ". " (node-error n))]
+                         [else (node-accessible-name n)])
                    (cond [(string? value) value] [range (number-label value)] [else ""])
                    (inexact (l:x b)) (inexact (l:y b))
                    (inexact (l:width b)) (inexact (l:height b))

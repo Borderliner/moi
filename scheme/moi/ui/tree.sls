@@ -4,7 +4,7 @@
           text-area input-mode validation-error direction selection selected-text
           node-input-mode node-error node-multiline? node-direction
           field-hit field-move tree-editor hidden-source? backdrop inherit-actions constrain-like
-          switch radio slider progress-bar choice node-range slider-track
+          switch radio slider progress-bar choice node-range slider-track accessible-name node-accessible-name
           row column stack inset size label button checkbox field canvas spacer
           scroll-view lazy-column scroll-to scroll-by scroll-position scroll-limit
           scroll-to! scroll-by! node-visible-bounds
@@ -207,6 +207,11 @@
     (unless (and (finite-real? fraction) (<= 0 fraction 1))
       (error 'progress-bar "expected a fraction between zero and one" fraction))
     (with (leaf key 'progress name fraction #f) 'range '(0 1 0)))
+  (define (accessible-name name el)
+    (unless (and (string? name) (positive? (string-length name)))
+      (error 'accessible-name "expected a nonempty name"))
+    (with el 'accessible-name name))
+  (define (node-accessible-name n) (option (node-el n) 'accessible-name (node-name n)))
   (define (node-range n) (option (node-el n) 'range #f))
   (define (slider-track n)
     (let* ([b (node-bounds n)] [inset (min 16 (/ (l:width b) 2))])

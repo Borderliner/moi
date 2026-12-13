@@ -32,3 +32,22 @@ Use `ui:direction` with `'rtl` to reverse the slider and horizontal arrow keys. 
 Wrap a control in `(ui:paint painter element)`. The painter receives the tree and mounted node. It can read `ui:node-value`, `ui:node-selected?` and `ui:node-theme`. For a slider, `ui:node-range` returns `(low high step)` and `ui:slider-track` returns the same bounds used for hit testing. Draw a visible focus indication when `ui:focus-visible?` applies. The control keeps its role, input handlers, name and disabled state.
 
 Android exposes a switch, radio button, seek bar, progress bar or spinner, with range values where appropriate. Windows exposes the corresponding MSAA roles, including a check button for the switch. Assistive clients can set the slider value on either platform. The reading log demonstrates each range changing in response to input.
+
+## Search, options and dates
+
+Import `(prefix (moi controls) ctl:)` for controls composed from ordinary UI elements. Their input arguments represent the current state. Message constructors should be pure because the view can call them while building an action.
+
+```scheme
+(ctl:search-field 'query "Search notes" text (lambda (s) (list 'query s)))
+(ctl:dropdown 'place "Room" '((a . "Atrium") (b . "Balcony"))
+  place open? '(toggle) (lambda (key) (list 'choose key)))
+(ctl:date-picker 'day "Visit" '(2024 2 29) (lambda (ymd) (list 'date ymd)) 1)
+(ctl:time-picker 'clock "Start" 570 (lambda (minutes) (list 'time minutes)))
+```
+
+- A nonempty search field includes a clear button that sends the empty string. The field keeps its identity as the button appears. See [Folio](../examples/folio/folio/view.sls).
+- The dropdown requires a unique key for each nonempty label and a selected key present in the list. Update `open?` in response to the toggle and close it on selection. A short list opens inline. Longer lists scroll within the dropdown.
+- The date picker uses a Gregorian `(year month day)` list, years 1 through 9999 and English weekday and month labels. The optional week start ranges from 0 for Sunday to 6 for Saturday. Moving to another month selects the same day or the last available day. A date represents a civil day without any time zone conversion.
+- The time picker edits whole minutes since midnight, from 0 to 1439, using independent hour and minute sliders. 570 displays as 09:30.
+
+Use `ui:accessible-name` on short buttons such as an arrow or day number. The name appears in the platform accessibility tree while the visible caption stays compact. Read it with `ui:node-accessible-name`. Place tall pickers in a vertical `ui:scroll-view` on small screens.
