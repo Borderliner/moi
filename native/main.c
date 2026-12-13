@@ -6,6 +6,7 @@
 #include "platform.h"
 #include "canvas.h"
 #include "camera.h"
+#include "peripherals.h"
 #include "media.h"
 #include "ui.h"
 #ifdef _WIN32
@@ -145,7 +146,12 @@ static void moi_present(void) {
 static int moi_next(void) {
     if (SDL_GetAtomicInt(&stopping)) return 1;
     if (handled != SDL_GetAtomicInt(&transitions)) {
-        if (++handled & 1) { moi_camera_close(); moi_ui_suspend(); return 3; }
+        if (++handled & 1) {
+            moi_camera_close();
+            moi_peripherals_close();
+            moi_ui_suspend();
+            return 3;
+        }
         return 4;
     }
     if (smoke) {
@@ -162,6 +168,10 @@ static int moi_next(void) {
     }
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
+        if (e.type == SDL_EVENT_GAMEPAD_REMOVED) {
+            moi_pad_close(e.gdevice.which);
+            continue;
+        }
         if (e.type == SDL_EVENT_CAMERA_DEVICE_REMOVED) {
             moi_camera_removed(e.cdevice.which);
             continue;
@@ -240,6 +250,7 @@ static void register_api(void) {
     Sforeign_symbol("moi_profile", (void *)profile_mark);
 #endif
     moi_camera_register();
+    moi_peripherals_register();
     moi_canvas_register();
     moi_media_register();
     moi_ui_register();
@@ -349,6 +360,7 @@ int main(int argc, char **argv) {
     } else SDL_Log("SDL display failed: %s", SDL_GetError());
     SDL_RemoveEventWatch(lifecycle, NULL);
     moi_camera_close();
+    moi_peripherals_close();
     moi_sensor_close();
     moi_ui_destroy();
     moi_media_clear();

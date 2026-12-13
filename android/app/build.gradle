@@ -4,6 +4,7 @@ plugins {
 
 def sdkRoot = file(System.getenv('MOI_SDK') ?: "${System.properties['user.home']}/.moi/sdk")
 def targetAbi = providers.gradleProperty('abi').getOrElse('arm64-v8a')
+def serviceProbe = providers.gradleProperty('moiServiceProbe').getOrElse('OFF') == 'ON'
 def live = providers.gradleProperty('moiLive').getOrElse('false') == 'true'
 def outputDir = rootProject.file("../build/${live ? 'dev-' : ''}${targetAbi}")
 def assetsDir = new File(outputDir, 'assets')
@@ -32,6 +33,7 @@ android {
         externalNativeBuild {
             cmake {
                 arguments "-DCHEZ_ROOT=${sdkRoot.absolutePath.replace('\\', '/')}/csv10.4.1"
+                arguments "-DMOI_SERVICE_PROBE=${serviceProbe ? 'ON' : 'OFF'}"
                 arguments "-DMOI_CAMERA=${live || modules.contains('camera') ? 'ON' : 'OFF'}"
                 arguments "-DMOI_DATABASE=${modules.contains('database') ? 'ON' : 'OFF'}"
                 arguments "-DMOI_RENDERER=${providers.gradleProperty('moiRenderer').getOrElse(metadata?.renderer ?: 'default')}"
@@ -69,7 +71,7 @@ android {
     }
 }
 
-if (live) {
+if (live || serviceProbe) {
     tasks.configureEach { task ->
         if (task.name == 'preReleaseBuild') {
             task.doFirst { throw new GradleException('Development sessions require a debug build.') }

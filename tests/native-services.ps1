@@ -2,7 +2,7 @@
 param(
     [ValidateSet('windows','arm64-v8a','x86_64')][string]$Target = 'windows',
     [string]$Serial,
-    [ValidateSet('files','database','camera')][string]$Suite = 'files'
+    [ValidateSet('files','database','camera','peripherals')][string]$Suite = 'files'
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
@@ -11,6 +11,10 @@ $null = [IO.Directory]::CreateDirectory($work)
 Copy-Item "$PSScriptRoot/services/probe.sls" $work
 Copy-Item "$PSScriptRoot/services/$Suite.ss" "$work/main.ss"
 $id = "org.moi.tests.$Suite"
+if ($Suite -eq 'peripherals') {
+    $env:MOI_SERVICE_PROBE = '1'
+    if ($Target -eq 'windows') { $env:SDL_VIDEO_DRIVER = 'dummy' }
+}
 if ($Suite -eq 'camera' -and $Target -eq 'windows') {
     $env:MOI_SERVICE_PROBE = '1'
     $env:SDL_CAMERA_DRIVER = 'dummy'
@@ -45,8 +49,8 @@ if ($Target -eq 'windows') {
     if (Invoke-TestDevice shell pm list packages $id | Where-Object { $_.Trim() -eq "package:$id" }) {
         throw "$id already installed"
     }
-    if ($Suite -eq 'camera' -and (Invoke-TestDevice shell getprop ro.kernel.qemu) -ne '1') {
-        throw 'Use an emulator configured with synthetic cameras for this test.'
+    if ($Suite -in 'camera','peripherals' -and (Invoke-TestDevice shell getprop ro.kernel.qemu) -ne '1') {
+        throw 'Use a disposable emulator with synthetic cameras and an isolated clipboard.'
     }
     function Wait-TestFile($name) {
         $watch = [Diagnostics.Stopwatch]::StartNew()

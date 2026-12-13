@@ -76,3 +76,20 @@ Import `(prefix (moi camera) cam:)` to use the service. On Android this import a
 5. `(cam:png)` returns a bytevector. `(cam:save! root name)` uses the atomic file writer. Both require a frame. Call `(cam:close!)` when leaving the preview. The runtime also closes the stream on pause and exit. Reopen after resume when the user requests it.
 
 Run `tests/native-services.ps1 -Suite camera` with a Windows target for a synthetic rotated surface, device absence and simulated disconnect. The Android test needs an emulator configured with emulated front and back cameras. It checks permission denial, capture, saving, background release and reopening. The Windows test never opens a webcam.
+
+## Clipboard and controllers
+
+```scheme
+(import (chezscheme) (prefix (moi clipboard) clip:) (prefix (moi gamepad) pad:))
+(define (copy-note title) (clip:write-text! title))
+(define (jump? controller)
+  (and (pad:connected? controller) (pad:pressed? controller 'south)))
+```
+
+Ask for clipboard data in response to a paste action. `clip:read-text` returns text or `#f` when unavailable. The OS may restrict access in the background. `clip:write-text!` and `clip:clear!` return a success flag. Clipboard text cannot contain a NUL character.
+
+`pad:devices` lists controllers. Each has a `device-id` and `device-name`. Call `pad:open!` on a chosen device and check its result. Poll an open controller on a timer. `pad:pressed?` accepts face buttons `south`, `east`, `west`, `north`, directions `up`, `down`, `left`, `right`, and the [other SDL gamepad controls](../scheme/moi/gamepad.sls). `pad:axis` returns a normalized stick value between -1 and 1 for `left-x`, `left-y`, `right-x` or `right-y`. The two triggers, `left-trigger` and `right-trigger`, range from 0 to 1.
+
+`(pad:rumble! controller 0.3 0.6 120)` sends low and high motor strengths and duration in milliseconds. It returns false for unsupported devices. Use `pad:close!` when done. A disconnect or pause also closes the controller. Check `pad:connected?` and enumerate again on resume. Closed inputs read as false or zero.
+
+The `peripherals` test suite creates and disconnects a virtual SDL controller. It uses SDL's dummy video driver for an isolated clipboard on Windows. Use a disposable emulator for Android clipboard tests.

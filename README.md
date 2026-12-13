@@ -165,7 +165,7 @@ The demo needs no runtime permission. The optional `request-permission` procedur
 
 ## Libraries
 
-See [native services](docs/services.md) for private files, atomic saves, SQLite databases with transactional migrations and a [camera preview](examples/camera.ss).
+See [native services](docs/services.md) for private files, atomic saves, SQLite databases with transactional migrations a [camera preview](examples/camera.ss), clipboard access and gamepads.
 
 The optional macros expand when Chez compiles the program. Keep using ordinary procedures wherever they read more clearly.
 

@@ -227,6 +227,7 @@ function Build-MoiAndroid {
     if (!(Test-Path $gradle)) { $gradle = "$root/android/gradlew$batSuffix" }
     $options = @("-Pabi=$buildTarget", "-PmoiRenderer=$Renderer", "-PmoiBenchmark=$benchmark")
     if ($development) { $options += '-PmoiLive=true' }
+    if ($env:MOI_SERVICE_PROBE -eq '1') { $options += '-PmoiServiceProbe=ON' }
     if ($project) {
         Write-MoiAndroidResources $config "$work/resources"
         $options += '-PmoiProject=true'
