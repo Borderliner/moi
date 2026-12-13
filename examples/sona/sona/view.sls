@@ -2,7 +2,7 @@
   (export view)
   (import (chezscheme) (prefix (moi ui) ui:) (prefix (moi canvas) c:)
           (prefix (moi layout) l:) (prefix (moi playback) p:) (prefix (moi motion) m:)
-          (sona model) (sona welcome) (sona sheet) (sona art) (sona transport) (sona collection) (sona icons))
+          (sona model) (sona menu) (sona welcome) (sona sheet) (sona art) (sona transport) (sona collection) (sona icons))
 
   (define (landscape item sleeve)
     (layer 'landscape
@@ -65,6 +65,8 @@
         (lambda (tree node w h)
           (glyph 'logo 17 (* .5 h) 1.10 (accent (current d)))
           (label 40 (- (* h .5) 1) "Sona" 28 strong white)))
+      (at (- w (if compact? 149 46)) 0 46 46
+        (icon-button 'playlists "Playlists" '(menu playlists) 'playlist .96 white #f))
       (if compact?
           (at (- w 100) 0 46 46 (icon-button 'open "Open files" '(open) 'add 1 white #f))
           (ui:spacer 'no-open))
@@ -89,7 +91,9 @@
         (at 0 (- h controls) w controls (transport d w controls)))))
 
   (define (view d screen safe)
-    (if (null? (deck-items d)) (welcome screen safe) (player-view d screen safe)))
+    (cond [(deck-panel d) (menu d screen safe)]
+          [(null? (deck-items d)) (welcome screen safe)]
+          [else (player-view d screen safe)]))
   (define (player-view d screen safe)
     (let* ([sw (l:width screen)] [sh (l:height screen)]
            ;; Interior padding already clears the Android edge gestures.

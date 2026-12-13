@@ -1,5 +1,5 @@
 (library (sona model)
-  (export song source title artist art movie? length-of bundled? timecode title-offset samples
+  (export deck-picker deck-panel deck-message local-music song source title artist art movie? length-of bundled? timecode title-offset samples
           collection current liked? playing? sequence-step adjacent cycle-loop
           add-sources apply-names apply-covers apply-sleeve deck-sleeve toggle-like show-item learn-format next-speed
           make-deck deck-update deck-items deck-id deck-likes deck-filter deck-shuffle
@@ -23,6 +23,7 @@
     [items samples] [id "0.m4a"] [likes '()] [filter 'all] [shuffle #f]
     [loop 'off] [rate 1] [gain .72] [muted #f] [sheet #f] [full #f]
     [status 'empty] [auto #f] [position 0] [duration 0] [notice #f]
+    [picker #f] [panel #f] [message #f]
     [history '()] [playing-video #f] [sleeve #f])
 
   (define (timecode seconds)
@@ -49,6 +50,8 @@
     (find (lambda (item) (equal? (source item) (deck-id d))) (deck-items d)))
   (define (liked? d item) (and (member (source item) (deck-likes d)) #t))
   (define (playing? d) (or (deck-auto d) (eq? 'playing (deck-status d))))
+  (define (local-music d)
+    (filter (lambda (item) (not (or (bundled? item) (movie? item)))) (deck-items d)))
   (define (collection d)
     (case (deck-filter d)
       [(music) (remp movie? (deck-items d))]

@@ -31,4 +31,5 @@
                 (glyph 'logo mid cy 1.65 #x211622)))
             (center mid y "Sona" 39 strong white)
             (center mid (+ y 39) "Your music and video player" 16 regular muted)))
-        (at x (+ y 78) width 53 (welcome-action 'open "Open files" '(open) #t))))))
+        (at x (+ y 78) width 53 (welcome-action 'open "Open files" '(open) #t))
+        (at x (+ y 142) width 49 (welcome-action 'playlists "Playlists" '(menu playlists) #f))))))

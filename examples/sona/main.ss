@@ -1,6 +1,7 @@
 (import (chezscheme) (prefix (moi) m:) (prefix (moi ui) ui:)
         (prefix (moi layout) l:) (prefix (moi files) fs:) (prefix (moi canvas) c:)
-        (prefix (moi playback) p:) (prefix (moi async) a:) (only (moi diagnostics) release-info) (sona model) (sona view))
+        (prefix (moi playback) p:) (prefix (moi async) a:) (only (moi diagnostics) release-info) (prefix (moi cinema) v:) (sona documents) (sona playlist)
+        (sona model) (sona view))
 
 (define root #f)
 (define (restore)
@@ -73,6 +74,8 @@
          (act d '(seek 0))
          (open-item (sequence-step d (if (eq? 'previous (car event)) -1 1) #f)))]
     [(filter) (deck-update d [filter (cadr event)])]
+    [(menu) (p:hide-video!) (deck-update d [panel (cadr event)] [message #f])]
+    [(dismiss) (deck-update d [panel #f] [message #f])]
     [(library) (p:hide-video!) (deck-update d [sheet #t])]
     [(back) (if (deck-full d) (full d #f) (deck-update d [sheet #f]))]
     [(expand) (full d (not (deck-full d)))]
@@ -104,6 +107,45 @@
          (m:with-effects next (m:cancel 'clock) (m:after 'settle .22))]
         [else next]))
 
+(define (import-files d paths replace?)
+  (let* ([state (deck-update d [items (if replace? '() (deck-items d))]
+                             [panel #f] [picker #f] [message #f])]
+         [next (open-item (add-sources state paths))])
+    (m:with-effects next
+      (m:cancel 'picker)
+      (if (active? next) (m:every 'clock (/ 1.0 30)) (m:cancel 'clock))
+      (a:perform (cons 'covers paths)
+        (lambda (report cancelled?)
+          (let loop ([ps paths] [out '()])
+            (if (or (null? ps) (cancelled?)) out
+                (let* ([file (car ps)] [thumb (p:cover-art file 120)]
+                       [next (cons (cons file thumb) out)])
+                  ;; Progress events can coalesce. Include the thumbnails
+                  ;; already decoded for this selection in each update.
+                  (when (zero? (mod (length out) 8)) (report next))
+                  (loop (cdr ps) next))))))
+      (a:perform (cons 'names paths)
+        (lambda (report cancelled?)
+          (map (lambda (path) (cons path (and (not (cancelled?)) (p:display-name path))))
+               paths)) 8))))
+
+(define (picked d paths)
+  (let* ([mode (deck-picker d)] [next (deck-update d [picker #f])])
+    (cond
+      [(not paths) d]
+      [(null? paths) (m:with-effects next (m:cancel 'picker))]
+      [(eq? mode 'save)
+       (let ([files (map source (local-music d))])
+         (m:with-effects (deck-update next [message "Saving playlist…"]) (m:cancel 'picker)
+           (a:perform 'save-music
+             (lambda (report cancelled?) (save-music (car paths) files)) 30)))]
+      [(or (eq? mode 'playlist)
+           (and (null? (cdr paths)) (member (extension (car paths)) '("m3u" "m3u8"))))
+       (m:with-effects (deck-update next [panel 'playlists] [message "Opening playlist…"])
+         (m:cancel 'picker)
+         (a:perform 'load-music (lambda (report cancelled?) (load-music (car paths) cancelled?)) 45))]
+      [else (import-files next paths #f)])))
+
 (define (step d event)
   (m:event-case event
     [(start)
@@ -113,33 +155,20 @@
          (deck-update (restore) [items '()] [id #f])
          (watch d (open-item (show-item (restore) (car samples) #f))))]
     [(open)
-     (if (p:choose!) (m:with-effects d (m:every 'picker .15)) d)]
+     (if (p:choose!) (m:with-effects (deck-update d [picker 'media]) (m:every 'picker .15)) d)]
+    [(pick kind)
+     (if (v:pick! kind) (m:with-effects (deck-update d [picker kind]) (m:every 'picker .15)) d)]
+    [(folder)
+     (if (v:choose-folder!) (m:with-effects d (m:every 'folder .25)) d)]
     [(timer name elapsed)
      (case name
-       [(picker)
-        (let ([paths (p:selection)])
-          (cond
-            [(not paths) d]
-            [(null? paths) (m:with-effects d (m:cancel 'picker))]
-            [else
-             (let ([next (open-item (add-sources d paths))])
-               (m:with-effects next
-                 (m:cancel 'picker)
-                 (if (active? next) (m:every 'clock (/ 1.0 30)) (m:cancel 'clock))
-                 (a:perform (cons 'covers paths)
-                   (lambda (report cancelled?)
-                     (let loop ([ps paths] [out '()])
-                       (if (or (null? ps) (cancelled?)) out
-                           (let* ([file (car ps)] [thumb (p:cover-art file 120)]
-                                  [next (cons (cons file thumb) out)])
-                             ;; Progress events can coalesce. Include the thumbnails
-                             ;; already decoded for this selection in each update.
-                             (when (zero? (mod (length out) 8)) (report next))
-                             (loop (cdr ps) next))))))
-                 (a:perform (cons 'names paths)
-                   (lambda (report cancelled?)
-                     (map (lambda (path) (cons path (and (not (cancelled?)) (p:display-name path))))
-                          paths)) 8)))]))]
+       [(picker) (picked d (p:selection))]
+       [(folder)
+        (let ([result (v:folder-result)])
+          (if (not result) d
+              (m:with-effects (deck-update d [message (if (equal? result "ready")
+                                                        "Folder access granted" "No folder selected")])
+                (m:cancel 'folder))))]
        [(settle)
         (if (eq? (deck-status d) 'paused)
             (watch d (clock (deck-update d [position (min (deck-duration d) (p:position))])))
@@ -147,6 +176,12 @@
        [else (watch d (clock d))])]
     [(worker key status value)
      (cond
+       [(eq? key 'load-music)
+        (cond [(not (eq? (deck-panel d) 'playlists)) d]
+              [(and (eq? status 'done) (pair? value)) (import-files d value #t)]
+              [else (deck-update d [message "No accessible audio files found"])])]
+       [(eq? key 'save-music)
+        (deck-update d [message (if (and (eq? status 'done) value) "Playlist saved" "Couldn’t save playlist")])]
        [(and (eq? key 'sleeve) (eq? status 'done) value)
         (apply-sleeve d (car value) (cdr value))]
        [(and (pair? key) (eq? (car key) 'covers) (memq status '(progress done)))

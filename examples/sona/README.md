@@ -22,6 +22,7 @@ Extract the entire Windows ZIP and run `Sona.exe`. Android release builds need [
   <img src="../../docs/sona-video.png" width="235" alt="Orbit paused six seconds into the video on Android">
 </p>
 
+- **Playlists** opens an M3U or M3U8 file as a new music queue. Save exports the imported songs in library order. It excludes demo tracks and videos. On Windows, songs next to the playlist use relative paths. On Android, exported document URIs belong to the same device and depend on provider access. Grant the containing folder before loading a playlist with relative entries.
 - Select **Open files** or the **+** button to play local media. On narrow screens the queue button slides the library up from below the player. Close or Back reverses the motion. Reopen an item there to pause or resume it.
 - Filter by **Music**, **Videos** or **Liked**. A single sliding pill marks the selection. Hover and keyboard focus change the label color. Next follows the filter when it includes the current item. Previous restarts a playing track after three seconds. Shuffle remembers the last 64 selections. Repeat cycles through off, all and one.
 - Drag the waveform or seek bar to scrub. Tap the speed to cycle between 1×, 1.25×, 1.5×, 2× and 0.75×. The expand button opens fullscreen video. Android Back returns to the player.
