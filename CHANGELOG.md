@@ -1,5 +1,11 @@
 # Release notes
 
+## 0.11.1 · Windows REPL reliability
+
+- Fixed an intermittent Windows file lock that could end a [live session](docs/development.md#repl-and-inspector) during a series of REPL commands. The app waits for the command file to be available and consumes it before evaluation. The CLI retries reads of a locked reply without sending the command again.
+- The regression test holds both exclusive and shared locks, then checks that 25 consecutive state changes run once each and in order.
+- Android version code advances to 15.
+
 ## 0.11.0 · Native services
 
 - [App-private files](docs/services.md#app-files) support UTF-8, binary data and atomic replacement. [SQLite](docs/services.md#sqlite-databases) adds bound statements, nested transactions, schema migrations and typed records. Run `moi setup` in an existing checkout to install the pinned amalgamation.

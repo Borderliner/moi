@@ -2,7 +2,7 @@
 
 The [pixel robot](examples/hello.ss) is the moi mascot. Download the [SVG logo](assets/moi.svg), [PNG logo](assets/moi.png) or [Windows icon](assets/moi.ico).
 
-[Release notes for 0.11.0](CHANGELOG.md)
+[Release notes for 0.11.1](CHANGELOG.md)
 
 Write a reactive graphical app in Chez Scheme and run the same source on Android or Windows x64. moi handles the SDL3 window, input, rendering and application lifecycle.
 
