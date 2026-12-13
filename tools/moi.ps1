@@ -6,7 +6,8 @@ param(
     [ValidateSet('help','setup','doctor','prepare','new','check','build','run','test','dev','restart','stop','inspect','repl')]
     [string]$Action = 'help',
     [Parameter(Position=1)][string]$Path,
-    [ValidateSet('windows','arm64-v8a','x86_64')][string]$Target = 'arm64-v8a',
+    [Alias('-release')][switch]$Release,
+    [Alias('-target')][ValidateSet('windows','arm64-v8a','x86_64')][string]$Target = 'arm64-v8a',
     [ValidateSet('default','gpu','software')][string]$Renderer,
     [string]$Serial,
     [string]$Name,
@@ -26,6 +27,7 @@ moi • Chez Scheme and SDL3
   ./moi.ps1 check [project|entry.ss] [-Target ...]
   ./moi.ps1 test [project]
   ./moi.ps1 build [project|entry.ss] [-Target windows|arm64-v8a|x86_64] [-Renderer default|gpu|software]
+  ./moi.ps1 build MyApp --release --target windows
   ./moi.ps1 run [project|entry.ss] [-Target ...] [-Renderer ...] [-Serial DEVICE_ID]
   ./moi.ps1 dev [project|entry.ss] [-Target ...] [-Renderer ...] [-Serial DEVICE_ID]
   ./moi.ps1 restart|stop|inspect [-Target ...]
@@ -142,7 +144,9 @@ function Build-MoiScheme {
         if ($development) {
             Initialize-MoiLive $stage
         } else {
-            Invoke-MoiTool $scheme @compile "$assets/app.boot" "$boot/petite.boot" "$assets/petite.boot"
+            $mode = @()
+            if ($Release -and $buildTarget -eq 'windows') { $mode += 'windows-gui' }
+            Invoke-MoiTool $scheme @compile "$assets/app.boot" "$boot/petite.boot" "$assets/petite.boot" @mode
         }
         [IO.File]::Copy("$stage/modules.txt", "$work/modules.txt", $true)
         $licenses = foreach ($file in "$chez/NOTICE","$chez/LICENSE","$sdl/android/LICENSE.txt",
@@ -255,22 +259,33 @@ function Build-MoiWindows {
     $images = if ((Get-Content "$work/modules.txt") -contains 'images') { 'ON' } else { 'OFF' }
     $network = if ((Get-Content "$work/modules.txt") -contains 'network') { 'ON' } else { 'OFF' }
     $database = if ((Get-Content "$work/modules.txt") -contains 'database') { 'ON' } else { 'OFF' }
+    $production = if ($Release) { 'ON' } else { 'OFF' }
     Write-MoiWindowsResources $config "$work/resources"
     Invoke-MoiTool "$cmake/cmake.exe" -S "$root/native" -B $native -G Ninja '-DCMAKE_BUILD_TYPE=Release' `
         "-DCHEZ_ROOT=$($chez.Replace('\','/'))" "-DSDL3_DIR=$($sdl.Replace('\','/'))/cmake" "-DMOI_RENDERER=$Renderer" `
-        "-DMOI_RENDER_BENCHMARK=$benchmark" "-DMOI_DATABASE=$database" "-DMOI_NETWORK=$network" "-DMOI_IMAGES=$images" "-DMOI_SERVICE_PROBE=$serviceProbe"
+        "-DMOI_PRODUCTION=$production" "-DMOI_RENDER_BENCHMARK=$benchmark" "-DMOI_DATABASE=$database" "-DMOI_NETWORK=$network" "-DMOI_IMAGES=$images" "-DMOI_SERVICE_PROBE=$serviceProbe"
     Invoke-MoiTool "$cmake/cmake.exe" --build $native
     $files = 'app.boot','petite.boot','NOTICES.txt'
     foreach ($file in $files) { [IO.File]::Copy("$assets/$file", "$native/$file", $true) }
     $files += @(Copy-MoiContent 'native')
     if ($development) { return }
-    $zip = [IO.Compression.ZipArchive]::new(
-        [IO.File]::Create("$root/build/moi-windows-x64.zip"), 'Create')
+    $zipPath = "$root/build/moi-windows-x64.zip"
+    $exe = 'moi'
+    if ($Release) {
+        $exe = if ($config.executable) { $config.executable } else { $config.id.Split('.')[-1] }
+        Test-MoiExecutable $exe
+        $zipPath = "$releaseDir/$exe-$appVersion-windows-x64.zip"
+        # Keep the PDB private alongside the package for postmortem debugging.
+        [IO.File]::Copy("$native/moi.pdb", "$releaseDir/$exe-$appVersion-windows-x64.pdb", $true)
+    }
+    $zip = [IO.Compression.ZipArchive]::new([IO.File]::Create($zipPath), 'Create')
     try {
-        foreach ($file in $files + @('moi.exe','SDL3.dll','csv1041.dll')) {
+        $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, "$native/moi.exe", "$exe.exe")
+        foreach ($file in $files + @('SDL3.dll','csv1041.dll')) {
             $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, "$native/$file", $file)
         }
     } finally { $zip.Dispose() }
+    if ($Release) { "Built $zipPath"; return }
     "Built $native/moi.exe"
     if ($Action -eq 'run') { Invoke-MoiTool "$native/moi.exe" }
 }
@@ -362,6 +377,15 @@ if ($project) {
 } else {
     $config = @{name='moi'; id='org.moi.scheme'}
 }
+if ($Release) {
+    if ($Action -ne 'build' -or !$project -or $buildTarget -ne 'windows') {
+        throw 'Use moi build MyApp --release --target windows for a desktop release.'
+    }
+    if ($benchmark -eq 'ON' -or $env:MOI_SERVICE_PROBE -eq '1') { throw 'Disable test probes for release builds.' }
+    $releaseDir = "$root/build/release/$($config.id)"
+    $appVersion = if ($config.version) { $config.version } else { '0.1.0' }
+    $null = [IO.Directory]::CreateDirectory($releaseDir)
+}
 if (!$Renderer) { $Renderer = if ($config.renderer) { $config.renderer } else { 'default' } }
 $Renderer = $Renderer.ToLowerInvariant()
 if ($Action -eq 'test' -or ($Action -eq 'check' -and !$PSBoundParameters.ContainsKey('Target'))) {
@@ -392,7 +416,7 @@ if ($Action -eq 'test') {
 }
 $source = if ($Path) { $Path } else { "$root/examples/hello.ss" }
 if (!(Test-Path -LiteralPath $source -PathType Leaf)) { throw "Missing Scheme entry file $source" }
-$outputName = if ($development) { "dev-$buildTarget" } else { $buildTarget }
+$outputName = if ($development) { "dev-$buildTarget" } elseif ($Release) { "release-$buildTarget" } else { $buildTarget }
 $work = Join-Path $root "build/$outputName"
 $assets = "$work/assets"
 if ($development) { Start-MoiDevelopment; return }

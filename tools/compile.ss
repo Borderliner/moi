@@ -36,7 +36,11 @@
   (let ([external (compile-whole-program (output "main.wpo") (caddr args))])
     (unless (null? external)
       (error 'moi "libraries missing from the standalone application" external)))
-  (make-boot-file (cadddr args) '("petite") (caddr args))
-  (when (= (length args) 6)
+  (if (member "windows-gui" (list-tail args 4))
+      (begin
+        (compile-program "tools/gui.ss" (output "gui.so"))
+        (make-boot-file (cadddr args) '("petite") (output "gui.so") (caddr args)))
+      (make-boot-file (cadddr args) '("petite") (caddr args)))
+  (when (>= (length args) 6)
     (strip-fasl-file (list-ref args 4) (list-ref args 5)
       (fasl-strip-options inspector-source profile-source source-annotations))))

@@ -1,0 +1,42 @@
+#Requires -Version 7.4
+# Inspect the actual ZIP rather than an intermediate CMake executable.
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot
+$token = [guid]::NewGuid().ToString('N')
+$id = "org.moi.production.t$token"
+$project = "$root/build/checks/win-$token"
+& "$root/moi.ps1" new $project -Name 'Archive' -Id $id
+if ($LASTEXITCODE) { throw 'New project failed' }
+. "$root/tools/project.ps1"
+foreach ($bad in '../abc','NUL','a.exe','COM1','...','a/b','a.b','',3) {
+    try { Test-MoiExecutable $bad } catch { continue }
+    throw "Accepted unsafe executable $bad"
+}
+$app = Get-Content "$project/moi.json" -Raw | ConvertFrom-Json -AsHashtable
+$app.executable = 'Archive'
+$app.version = '1.2.3-beta.1'
+$app | ConvertTo-Json | Set-Content "$project/moi.json"
+# Catch stdout failures both during boot and at the Scheme greeting.
+$file = "$project/main.ss"
+$entry = Get-Content -LiteralPath $file
+$entry[0] += ' (display "app started") (flush-output-port)'
+$entry | Set-Content -LiteralPath $file
+& "$root/moi.ps1" build $project --release --target windows
+if ($LASTEXITCODE) { throw 'Release failed' }
+$base = "$root/build/release/$id/Archive-1.2.3-beta.1-windows-x64"
+if (!(Test-Path "$base.pdb")) { throw 'Missing private symbols' }
+$dest = "$project/unpacked"
+[IO.Compression.ZipFile]::ExtractToDirectory("$base.zip", $dest)
+$exe = "$dest/Archive.exe"
+$bytes = [IO.File]::ReadAllBytes($exe)
+$pe = [BitConverter]::ToInt32($bytes, 60)
+if ([BitConverter]::ToUInt16($bytes, $pe + 24 + 68) -ne 2) { throw 'Expected GUI subsystem' }
+if (Get-ChildItem -LiteralPath $dest -Recurse -File | Where-Object Name -Match '(^moi\.exe$|\.pdb$|\.ss$|\.sls$|^scheme\.boot$|^initial\.so$)') {
+    throw 'Unexpected development or debugging files in release'
+}
+$env:SDL_VIDEODRIVER = 'dummy'
+$env:SDL_RENDER_DRIVER = 'software'
+$p = Start-Process -FilePath $exe -WindowStyle Hidden -WorkingDirectory $project -ArgumentList '--smoke' -PassThru
+if (!$p.WaitForExit(20000)) { $p.Kill(); throw 'Desktop release timed out' }
+if ($p.ExitCode -or !(Test-Path "$project/frame-2.png")) { throw 'Desktop release failed' }
+"PASS Windows release packaging, GUI subsystem, private symbols and execution in $project"

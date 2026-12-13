@@ -47,6 +47,7 @@ The generator writes `moi.json`. This example adds the optional `renderer` setti
 | `linkScheme` | Optional lowercase custom URI scheme for [Android deep links](navigation.md#platform-delivery), such as `moi-folio`. |
 | `version` | Application SemVer, initially `0.1.0` for a new project. Used as the Android version name. |
 | `versionCode` | Independent Android integer from 1 to 2100000000. New projects start at 1. Increase it on each release. |
+| `executable` | Optional Windows release executable name without `.exe`. Defaults to the last part of the application ID. Use up to 63 ASCII letters, digits, underscores or hyphens, beginning with a letter or digit. |
 | `renderer` | Optional. Choose `default`, `gpu` or `software`. A command-line `-Renderer` overrides the project for that invocation. See [renderer selection and fallback](canvas.md#choosing-a-renderer). |
 
 Older projects inherit the framework value for each omitted version setting. When migrating a shipped app, choose a code higher than the last one installed. The CLI rejects unknown keys. Change the settings in `moi.json` after generation. `-Name` and `-Id` apply only to `new`. Two builds with different names and the same ID still refer to the same Android app.
@@ -59,6 +60,7 @@ Older projects inherit the framework value for each omitted version setting. Whe
 | `moi check Counter` | Compile the Scheme program for the host without packaging. Add `-Target arm64-v8a` or `-Target x86_64` to check cross-compilation. |
 | `moi test Counter` | Run the `.ss` files directly under `tests/` in filename order, each in a fresh Chez process. |
 | `moi build Counter` | Build an ARM64 Android APK. The command prints its location. |
+| `moi build Counter --release --target windows` | Create a GUI executable and a portable [release archive](distribution.md). |
 | `moi run Counter -Serial DEVICE_ID` | Build, install and launch on an authorized ARM64 device. |
 | `moi run Counter -Target x86_64 -Serial EMULATOR_ID` | Build, install and launch on an x86-64 emulator. |
 | `moi run Counter -Target windows` | Build and open the desktop app on Windows x64. |

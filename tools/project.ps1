@@ -41,6 +41,13 @@ function Test-MoiVersion($version) {
     }
 }
 
+function Test-MoiExecutable($name) {
+    if ($name -isnot [string] -or $name -cnotmatch '^[A-Za-z0-9][A-Za-z0-9_-]{0,62}\z' -or
+        $name -match '^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$') {
+        throw 'Use a Windows executable base name like MyApp, without .exe or a directory.'
+    }
+}
+
 function Test-MoiVersionSettings($config) {
     if ($config.Contains('version')) { Test-MoiVersion $config.version }
     if ($config.Contains('versionCode') -and
@@ -56,7 +63,7 @@ function Read-MoiProject($directory) {
     $config = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json -AsHashtable
     if ($config -isnot [Collections.IDictionary]) { throw "Expected a JSON object in $file" }
     foreach ($key in $config.Keys) {
-        if ($key -cnotin 'name','id','androidIcon','windowsIcon','renderer','linkScheme','version','versionCode') { throw "Unknown setting '$key' in $file" }
+        if ($key -cnotin 'name','id','androidIcon','windowsIcon','renderer','linkScheme','version','versionCode','executable') { throw "Unknown setting '$key' in $file" }
     }
     if ($config.Contains('renderer') -and ($config.renderer -isnot [string] -or
             $config.renderer -cnotin 'default','gpu','software')) {
@@ -69,6 +76,7 @@ function Read-MoiProject($directory) {
     }
     Test-MoiIdentity $config.name $config.id
     Test-MoiVersionSettings $config
+    if ($config.Contains('executable')) { Test-MoiExecutable $config.executable }
     foreach ($key in 'androidIcon','windowsIcon') {
         if (!$config.Contains($key)) { continue }
         $ext = if ($key -eq 'androidIcon') { '.png' } else { '.ico' }
