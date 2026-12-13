@@ -121,10 +121,10 @@ Exercise each feature in an application and in focused tests. Keep Scheme in con
 
 ### 0.17.0 · Components
 
-- [ ] Add switches, radio buttons, sliders, dropdowns, date and time pickers, and search fields.
-- [ ] Compose cards, drawers, tabs, navigation bars, split views, responsive grids and bottom sheets.
-- [ ] Provide dialogs, toasts, snackbars, progress indicators, tooltips, skeletons and loading states.
-- [ ] Share keyboard and accessibility behavior across custom appearances and the default theme.
+- [x] Add switches, radio buttons, sliders, dropdowns, date and time pickers, and search fields.
+- [x] Compose cards, drawers, tabs, navigation bars, split views, responsive grids and bottom sheets.
+- [x] Provide dialogs, toasts, snackbars, progress indicators, tooltips, skeletons and loading states.
+- [x] Share keyboard and accessibility behavior across custom appearances and the default theme.
 
 ### 0.18.0 · Graphics
 

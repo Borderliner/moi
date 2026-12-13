@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.17.0 · Components
+
+- [Controls](docs/controls.md) add switches, grouped radio buttons, sliders, dropdowns, search and date and time pickers. Custom painters retain keyboard, pointer and accessibility behavior.
+- [Reading log](examples/reading.ss) combines signals with theme switching, range controls and progress. [Studio](examples/studio.ss) demonstrates responsive grids, split views, cards, drawers, navigation and undo.
+- Sheets can extend behind system bars while keeping controls inside safe bounds. The Android emulator test checks the rendered backdrop as well as native roles.
+- Folio uses the new search field, loading placeholders and edge-to-edge sheets. Tooltips, toasts and snackbars are available in `(moi controls)`.
+- Choose the standard mascot APK for a new installation. Continue with the matching `moi-legacy-*.apk` if you previously installed the legacy demo.
+- Android version code advances to 21.
+
 ## 0.16.0 · Fine-grained reactivity
 
 - [Signals and computed values](docs/reactive.md) support tracked reads, equality-based caching, batched updates and subscriptions alongside immutable app models.
