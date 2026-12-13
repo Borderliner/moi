@@ -1,6 +1,6 @@
 (library (sona collection)
   (export shelf add-files)
-  (import (chezscheme) (prefix (moi canvas) c:) (prefix (moi ui) ui:)
+  (import (chezscheme) (prefix (moi canvas) c:) (prefix (moi layout) l:) (prefix (moi ui) ui:)
           (sona art) (sona model) (sona icons))
 
   (define (add-files)
@@ -12,21 +12,30 @@
           (label 34 r "Open files" 15 medium white)))))
 
   (define (tab-row d w)
-    (let ([current-filter (deck-filter d)] [span (/ (- w 8) 4)])
+    (let ([span (/ (- w 8) 4)] [accent-color (accent (current d))])
+      (define (slide tree) (max 0 (min 3 (track tree 'tab))))
       (define (tab n kind name)
-        (let ([selected (eq? kind current-filter)])
-          (at (+ 4 (* n span)) 0 span 42
-            (ui:selected selected
-              (button kind name (list 'filter kind)
-                (lambda (tree node w h)
-                  (let ([v (active? tree node)])
-                    (veil v 0 3 w (- h 6) 19 white)
-                    (center (* .5 w) (* .5 h) name (if (< w 76) 13 14) medium white))))))))
+        (at (+ 4 (* n span)) 0 span 42
+          (ui:selected (eq? kind (deck-filter d))
+            (button kind name (list 'filter kind)
+              (lambda (tree node w h)
+                (let* ([b (ui:node-bounds node)] [delta (* span (- (slide tree) n))]
+                       [size (if (< w 76) 13 14)]
+                       [active (or (focus? tree node) (eq? node (ui:hovered tree)))]
+                       [down (eq? node (ui:pressed tree))])
+                  ;; The labels never move. Reveal dark ink only where the
+                  ;; shared pill is currently passing under each label.
+                  (center (* .5 w) (* .5 h) name size medium
+                          (cond [down white] [active accent-color] [else #xd6d2d7]))
+                  (when (< (abs delta) span)
+                    (c:with ([clip (bounds (+ (l:x b) delta) (l:y b) span h)])
+                      (center (* .5 w) (* .5 h) name size medium
+                              (if (or down active) #x000000 #x22202b))))))))))
       (ui:stack 'filter-tabs 'start 'center
         (layer 'rail
           (lambda (tree node width height)
-            (veil .24 0 0 width height (* height .5) #x07091a)
-            (veil .20 (+ 4 (* span (track tree 'tab))) 4 span (- height 8) 17 white)))
+            (veil .35 0 0 width height (* height .5) #x07091a)
+            (tile (+ 4 (* span (slide tree))) 4 span (- height 8) 17 accent-color)))
         (tab 0 'all "All") (tab 1 'music "Music") (tab 2 'video "Videos") (tab 3 'liked "Liked"))))
 
   (define (row d item h)

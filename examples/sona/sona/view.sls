@@ -107,7 +107,7 @@
                 [ui:animate 'sheet (if (deck-sheet d) 1 0) sheet-motion]
                 [ui:animate 'start (if (playing? d) 1 0) (m:spring 2.4 .79)]
                 [ui:animate 'favorite (if (liked? d (current d)) 1 0) (m:spring 3.8 .48)]
-                [ui:animate 'tab tab (m:spring 3.2 .89)])
+                [ui:animate 'tab tab (m:spring 3.9 .96)])
         (if (deck-full d)
             (ui:stack 'cinema 'start 'start
               (layer 'black (lambda (tree node w h) (tile 0 0 w h 0 0)))
