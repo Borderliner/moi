@@ -62,6 +62,10 @@ On Android, the responsive UI uses the space above the software keyboard when th
 
 ## Responsive views and editor actions
 
+Use `(ui:inert #t content)` behind a modal sheet. It keeps the original appearance while excluding the subtree from hit testing, focus and the accessibility tree. A single overlay can dim the whole scene. Use `ui:disabled` for visibly unavailable controls.
+
+For custom button painters, show the keyboard focus cue when both `(ui:focus-visible? tree)` and `(eq? node (ui:focused tree))` hold. A pointer press clears the cue. Text fields can still show the cursor whenever they have focus.
+
 `(ui:run-sized initial update view)` calls `(view model safe-area)` again when the available bounds change, including software keyboard changes. It also accepts the optional error handler supported by `ui:run`.
 
 Wrap a field in `(ui:on-submit '(save) field)` to submit with Enter. `(ui:autofocus control)` focuses the first newly mounted, enabled control requesting focus. Reconciliation of a surviving control leaves its focus alone. On the root, `(ui:on-back '(close) root)` handles Escape and Android Back while the editor is open. Remove that modifier to restore normal platform behavior. A root `(ui:on-wheel handler root)` receives a vertical scroll delta, positive for up, and returns a message or #f.

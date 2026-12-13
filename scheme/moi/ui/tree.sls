@@ -1,7 +1,7 @@
 (library (moi ui tree)
   (export row column stack inset size label button checkbox field canvas spacer
           themed type-style surface node-theme node-type node-finish
-          disabled selected paint gestures
+          disabled inert selected paint gestures focus-visible?
           make-tree reconcile! nodes semantics focused hovered pressed composition cursor
           node-id node-key node-role node-name node-value node-bounds
           node-enabled? node-selected? node-painter
@@ -20,6 +20,7 @@
       (cons (cons key value) (element-options el)) (element-children el)))
   (define (size w h el) (with (with el 'width w) 'height h))
   (define (disabled flag el) (with el 'disabled flag))
+  (define (inert flag el) (with el 'inert (and flag #t)))
   (define (selected flag el) (with el 'selected flag))
   (define (paint painter el) (with el 'paint painter))
   (define (gestures handler el) (with el 'gestures handler))
@@ -79,7 +80,7 @@
   (define (spacer key) (leaf key 'spacer "" #f #f))
 
   (define-record-type node
-    (fields id el destination enabled? children curve theme
+    (fields id el destination enabled? inert? children curve theme
             (mutable bounds) (mutable geometry) (mutable channels)))
   (define (animated n name)
     (let ([entry (assq name (node-channels n))])
@@ -97,19 +98,21 @@
   (define (node-painter n) (option (node-el n) 'paint #f))
   (define (control? n) (memq (node-role n) '(button checkbox field)))
   (define (available? n)
-    (and n (node-enabled? n) (positive? (l:width (node-bounds n)))
+    (and n (node-enabled? n) (not (node-inert? n)) (positive? (l:width (node-bounds n)))
          (positive? (l:height (node-bounds n)))))
   (define-record-type (tree new-tree tree?)
     (fields (mutable root) (mutable flat) (mutable serial)
             (mutable focus) (mutable hover) (mutable capture)
             (mutable cursor) (mutable composition) (mutable pointer)
-            (mutable moving) (mutable reduced?)))
-  (define (make-tree) (new-tree #f '() 0 #f #f #f 0 "" #f '() #f))
+            (mutable moving) (mutable reduced?) (mutable keyboard?)))
+  (define (make-tree) (new-tree #f '() 0 #f #f #f 0 "" #f '() #f #f))
+  (define (focus-visible? tree) (and (tree-focus tree) (tree-keyboard? tree)))
   (define nodes tree-flat)
   (define cursor tree-cursor)
   (define composition tree-composition)
   (define (semantics tree)
-    (filter (lambda (n) (or (control? n) (eq? (node-role n) 'label))) (nodes tree)))
+    (filter (lambda (n) (and (not (node-inert? n))
+                             (or (control? n) (eq? (node-role n) 'label)))) (nodes tree)))
   (define (find-id tree id)
     (and id (find (lambda (n) (= (node-id n) id)) (nodes tree))))
   (define (focused tree) (find-id tree (tree-focus tree)))
@@ -209,14 +212,16 @@
   (define (reconcile! tree el area)
     (define last-id (tree-serial tree))
     (define serial last-id)
-    (define (build el box old enabled? inherited parent-theme)
+    (define (build el box old enabled? inert? inherited parent-theme)
       (let* ([same (and old (equal? (node-key old) (element-key el))
                          (eq? (node-role old) (element-kind el)) old)]
              [theme (option el 'theme parent-theme)]
              [curve (option el 'transition inherited)]
              [box (shift box (option el 'offset #f))]
-             [enabled? (and enabled? (not (option el 'disabled #f)))])
+             [enabled? (and enabled? (not (option el 'disabled #f)))]
+             [inert? (or inert? (option el 'inert #f))])
         (if (and same (eq? el (node-el same)) (eq? enabled? (node-enabled? same))
+                 (eq? inert? (node-inert? same))
                  (eq? theme (node-theme same)) (eq? curve (node-curve same))
                  (same-box? (node-destination same) box))
             same
@@ -228,17 +233,17 @@
                             (begin (set! serial (+ 1 serial)) serial))]
                     [tracks (geometry same box (and (not (reduced-motion? tree))
                                                      (resolve-curve theme curve)))])
-                (make-node id el box enabled?
+                (make-node id el box enabled? inert?
                   (map (lambda (child)
                          (let ([key (element-key child)])
                            (build child (l:bounds-of layout key)
-                                  (hashtable-ref previous key #f) enabled? curve theme)))
+                                  (hashtable-ref previous key #f) enabled? inert? curve theme)))
                        (element-children el))
                   curve theme (if tracks (node-bounds same) box) tracks
                   (channels same el (reduced-motion? tree) theme)))))))
     (define (flatten n rest) (cons n (fold-right flatten rest (node-children n))))
     (constraint el t:night)
-    (let ([root (build el area (tree-root tree) #t #f t:night)])
+    (let ([root (build el area (tree-root tree) #t #f #f t:night)])
       (tree-root-set! tree root)
       (tree-flat-set! tree (flatten root '()))
       (tree-moving-set! tree (filter in-flight? (nodes tree)))
@@ -267,7 +272,7 @@
       (lambda (hit n)
         (if (and (or (control? n) (option (node-el n) 'gestures #f))
                  (l:contains? (node-bounds n) x y))
-            (and (node-enabled? n) n)
+            (and (available? n) n)
             hit))
       #f (nodes tree)))
 
@@ -355,6 +360,9 @@
     (define kind (car event))
     (define n (focused tree))
     (define p (tree-capture tree))
+    (case kind
+      [(down blur) (tree-keyboard?-set! tree #f)]
+      [(key focus) (tree-keyboard?-set! tree #t)])
     (case kind
       [(down move up) (apply pointer! tree kind (cdr event))]
       [(hover)

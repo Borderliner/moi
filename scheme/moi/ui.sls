@@ -1,7 +1,7 @@
 (library (moi ui)
   (export run run-sized autofocus on-submit on-back on-wheel
           row column stack inset size label button checkbox field canvas spacer
-          disabled selected paint gestures default-paint
+          disabled inert selected paint gestures focus-visible? default-paint
           transition offset animate animated advance! animating? reduced-motion? set-reduced-motion!
           reduce-motion? transparency?
           themed type-style surface node-theme node-type node-finish
@@ -195,7 +195,8 @@
       (draw tree)
       (and (animating? tree) (frame-interval)))
     (define (interaction)
-      (list (focused tree) (hovered tree) (pressed tree) (cursor tree) (composition tree)))
+      (list (focused tree) (focus-visible? tree) (hovered tree) (pressed tree)
+            (cursor tree) (composition tree)))
     (define (route code now)
       (let* ([before (interaction)]
              [message
