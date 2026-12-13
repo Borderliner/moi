@@ -1,11 +1,17 @@
 #Requires -Version 7.0
-param([switch]$Scroll, [switch]$Daybreak)
+param([switch]$Scroll, [switch]$Daybreak, [switch]$Background)
 # Exercise MSAA from a separate process against the exact Windows form build.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $sample = if ($Daybreak) { 'daybreak' } elseif ($Scroll) { 'list.ss' } else { 'form.ss' }
-& "$root/moi.ps1" build "$root/examples/$sample" -Target windows
-if ($LASTEXITCODE) { throw 'Form build failed' }
+$probe = $env:MOI_SERVICE_PROBE
+try {
+    if ($Background) { $env:MOI_SERVICE_PROBE = '1' }
+    & "$root/moi.ps1" build "$root/examples/$sample" -Target windows
+    if ($LASTEXITCODE) { throw 'Form build failed' }
+} finally {
+    $env:MOI_SERVICE_PROBE = $probe
+}
 Add-Type -AssemblyName Accessibility
 Add-Type -CompilerOptions '/nowarn:1701' -ReferencedAssemblies ([Accessibility.IAccessible].Assembly.Location) -TypeDefinition @'
 using System;
@@ -71,6 +77,16 @@ function Wait-MoiForm($pattern) {
     } while ((Get-Date) -lt $limit)
     throw "Form did not match $pattern. Last tree $text"
 }
+function Send-MoiTestKey($message, $key, $flags) {
+    if ($Background) {
+        if ($message -eq 0x101) { return }
+        $message = 0x801F
+        $flags = 0
+    }
+    if (![MoiAccessTest]::PostMessage($proc.MainWindowHandle, $message, $key, $flags)) {
+        throw 'Could not deliver a test key'
+    }
+}
 function Invoke-MoiControl([string]$name) {
     $pattern = '\|' + [regex]::Escape($name)
     $snapshot = Wait-MoiForm $pattern
@@ -101,7 +117,7 @@ try {
         [MoiAccessTest]::Activate($proc.MainWindowHandle, 2)
         $null = Wait-MoiForm 'Choose a row/41/0\|Scroll/16/\d+\|Row [1-9]\d*/43/'
         $null = [MoiAccessTest]::PostMessage($proc.MainWindowHandle, 0x0007, 0, 0)
-        $null = [MoiAccessTest]::PostMessage($proc.MainWindowHandle, 0x100, 35, 0x014F0001)
+        Send-MoiTestKey 0x100 35 0x014F0001
         $last = Wait-MoiForm 'Row 9999/43/'
         if ($last -match 'Row 0/') { throw 'Stale accessibility bounds' }
         [MoiAccessTest]::Activate($proc.MainWindowHandle, ([regex]::Matches($last, '\|').Count - 1))
@@ -121,10 +137,10 @@ try {
     }
     [MoiAccessTest]::Activate($proc.MainWindowHandle, 2)
     Wait-MoiForm 'Your name/42/1048580'
-    $null = [MoiAccessTest]::PostMessage($proc.MainWindowHandle, 0x102, 65, 1)
+    Send-MoiTestKey 0x102 65 1
     Wait-MoiForm 'Hello, A\.'
-    $null = [MoiAccessTest]::PostMessage($proc.MainWindowHandle, 0x100, 9, 0x000F0001)
-    $null = [MoiAccessTest]::PostMessage($proc.MainWindowHandle, 0x101, 9, 0xC00F0001)
+    Send-MoiTestKey 0x100 9 0x000F0001
+    Send-MoiTestKey 0x101 9 0xC00F0001
     Wait-MoiForm 'Add excitement/44/1048580'
     'PASS MSAA names, roles, state, activation, text input and Tab focus'
 } finally {

@@ -181,6 +181,22 @@ public:
 Client *client;
 bool initialized;
 LRESULT CALLBACK accessible(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR id, DWORD_PTR data) {
+#ifdef MOI_SERVICE_PROBE
+    // A background window cannot receive SDL keyboard focus. Inject only
+    // the three fixture events, without taking focus from the desktop.
+    if (msg == WM_APP + 31) {
+        SDL_Event event{};
+        if (wp == 'A') {
+            event.type = SDL_EVENT_TEXT_INPUT;
+            event.text.text = "A";
+        } else if (wp == VK_TAB || wp == VK_END) {
+            event.type = SDL_EVENT_KEY_DOWN;
+            event.key.down = true;
+            event.key.key = wp == VK_TAB ? SDLK_TAB : SDLK_END;
+        } else return 0;
+        return SDL_PushEvent(&event);
+    }
+#endif
     if (msg == WM_GETOBJECT && (LONG)lp == OBJID_CLIENT)
         return LresultFromObject(__uuidof(IAccessible), wp, reinterpret_cast<Client *>(data));
     return DefSubclassProc(hwnd, msg, wp, lp);
