@@ -1,5 +1,5 @@
 (library (sona model)
-  (export deck-audio-list deck-audio deck-sub-list deck-sub deck-results deck-language
+  (export sleeve-layout deck-audio-list deck-audio deck-sub-list deck-sub deck-results deck-language
           deck-configured deck-request deck-attached
           deck-light deck-chrome deck-hud deck-tap deck-drag adjust-video seek-offset double-tap?
           deck-picker deck-panel deck-message local-music song source title artist art movie? length-of bundled? timecode title-offset samples
@@ -31,6 +31,13 @@
     [language "en"] [configured #f] [request "en"] [attached #f]
     [picker #f] [panel #f] [message #f]
     [history '()] [playing-video #f] [sleeve #f])
+
+  ;; Size for the fully extended record, then center the visible pair.
+  (define (sleeve-layout w h progress)
+    (let* ([reach (+ .775 (* .070 (min 1 (max 0 progress))))]
+           [size (max 1 (min (/ (- w 12) (+ .845 .467)) (- h 34)))]
+           [x (* .5 (- w (* size (+ reach .467))))])
+      (values size x (+ x (* size reach)) (* size .467))))
 
   (define (double-tap? previous side now)
     (and previous (eq? side (car previous)) (<= 0 (- now (cdr previous)) .32)))

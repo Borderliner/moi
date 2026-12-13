@@ -55,3 +55,15 @@
 (assert (= 1 (deck-gain (adjust-video film 'right 1 'wheel))))
 (assert (= 0 (deck-gain (adjust-video film 'right -1 'drag-end))))
 (display "PASS video double taps, seek limits and independent vertical controls\n")
+
+(for-each
+  (lambda (w)
+    (for-each
+      (lambda (progress)
+        (let-values ([(size x center radius) (sleeve-layout w 490 progress)])
+          (assert (>= x 5.99))
+          (assert (<= (+ center radius) (- w 5.99)))
+          (assert (< (abs (- x (- w center radius))) .001))))
+      '(-.02 0 .4 1 1.03)))
+  '(210 284 326 358 480 530))
+(display "PASS vinyl remains centered and inside compact layouts throughout playback\n")

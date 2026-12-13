@@ -28,11 +28,10 @@
     (let ([item (current d)])
       (layer 'sleeve
         (lambda (tree node w h)
-          (let* ([size (min (* w .775) (max 1 (- h 34)))]
-                 [r (* size .467)] [cx (* .5 w)] [cy (* .5 h)]
-                 [x (- cx (* .619 size))] [y (- cy (* .5 size) 2)]
-                 [spin (if (ui:reduced-motion? tree) 0 (* (deck-position d) .7))]
-                 [disc-x (+ x (* size .775) (* size .070 (track tree 'start)))])
+          (let-values ([(size x disc-x r) (sleeve-layout w h (track tree 'start))])
+            (define cy (* .5 h))
+            (define y (- cy (* .5 size) 2))
+            (define spin (if (ui:reduced-motion? tree) 0 (* (deck-position d) .7)))
             (c:with ([opacity .68])
               (c:shadow (bounds (- disc-x r) (+ (- cy r) 6) (* 2 r) (* 2 r)) r 14 #x050913))
             (c:image "art/disc.png" (bounds (- disc-x r) (- cy r) (* 2 r) (* 2 r)))
