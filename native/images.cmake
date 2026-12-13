@@ -1,0 +1,21 @@
+# The two self-contained decoders are opt-in. Avoid finding or downloading
+# extra codecs on the build machine, and ship no additional runtime DLL.
+get_filename_component(sdk "${CHEZ_ROOT}/.." ABSOLUTE)
+set(img "${sdk}/SDL3_image-3.4.10")
+if(NOT EXISTS "${img}/CMakeLists.txt")
+    message(FATAL_ERROR "Run moi setup to install SDL3_image for SVG and GIF assets.")
+endif()
+set(BUILD_SHARED_LIBS OFF)
+set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
+set(SDLIMAGE_SVG ON)
+set(SDLIMAGE_GIF ON)
+foreach(feature IN ITEMS SAMPLES TESTS INSTALL VENDORED BACKEND_STB BACKEND_WIC
+        ANI AVIF BMP JPG JXL LBM PCX PNG PNM QOI TGA TIF WEBP XCF XPM XV GIF_SAVE)
+    set(SDLIMAGE_${feature} OFF)
+endforeach()
+add_subdirectory("${img}" "${CMAKE_CURRENT_BINARY_DIR}/SDL3_image" EXCLUDE_FROM_ALL)
+if(WIN32)
+    set_property(TARGET SDL3_image-static PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+endif()
+target_link_libraries(main PRIVATE SDL3_image::SDL3_image-static)
+target_compile_definitions(main PRIVATE MOI_IMAGES)

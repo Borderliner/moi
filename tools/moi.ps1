@@ -87,7 +87,7 @@ function Initialize-MoiVisualStudio {
 
 function Test-MoiSetup {
     $missing = @()
-    $files = @("$sdk/sqlite-amalgamation-3550000/sqlite3.c",
+    $files = @("$sdk/sqlite-amalgamation-3550000/sqlite3.c","$sdk/SDL3_image-3.4.10/CMakeLists.txt",
                "$sdl/android/SDL3-3.4.22.aar","$env:JAVA_HOME/bin/javac$exeSuffix",
                "$android/platforms/android-35/android.jar","$tools/apksigner$batSuffix",
                "$android/ndk/28.2.13676358/source.properties","$cmake/cmake$exeSuffix",
@@ -149,6 +149,20 @@ function Build-MoiScheme {
                                      "$chez/lz4/lib/LICENSE","$chez/zlib/LICENSE","$root/UNICODE-LICENSE.txt") {
             [IO.File]::ReadAllText($file)
         }
+        # Select optional decoders from packaged assets, including live projects.
+        if ($project -and (Test-Path -LiteralPath "$project/assets" -PathType Container) -and
+            (Get-ChildItem -LiteralPath "$project/assets" -Recurse -File |
+                Where-Object Extension -In '.svg','.gif' | Select-Object -First 1)) {
+            $img = "$sdk/SDL3_image-3.4.10"
+            if (!(Test-Path -LiteralPath "$img/LICENSE.txt")) { throw 'Run moi setup for SVG and GIF support.' }
+            Add-Content -LiteralPath "$work/modules.txt" -Value 'images'
+            $licenses = @($licenses) + [IO.File]::ReadAllText("$img/LICENSE.txt")
+            foreach ($header in 'nanosvg.h','nanosvgrast.h') {
+                $notice = [IO.File]::ReadAllText("$img/src/$header")
+                $licenses += $notice.Substring(0, $notice.IndexOf('*/') + 2)
+            }
+            $licenses += (Get-Content -LiteralPath "$img/src/IMG_gif.c" | Where-Object { $_ -match '^/\* \|' }) -join [Environment]::NewLine
+        }
         if ((Get-Content "$work/modules.txt") -contains 'database') {
             $licenses = @($licenses) + 'SQLite 3.55.0 is in the public domain. https://sqlite.org/copyright.html'
         }
@@ -208,12 +222,13 @@ function Build-MoiWindows {
     Initialize-MoiVisualStudio
     $native = "$work/native"
     $serviceProbe = if ($env:MOI_SERVICE_PROBE -eq '1') { 'ON' } else { 'OFF' }
+    $images = if ((Get-Content "$work/modules.txt") -contains 'images') { 'ON' } else { 'OFF' }
     $network = if ((Get-Content "$work/modules.txt") -contains 'network') { 'ON' } else { 'OFF' }
     $database = if ((Get-Content "$work/modules.txt") -contains 'database') { 'ON' } else { 'OFF' }
     Write-MoiWindowsResources $config "$work/resources"
     Invoke-MoiTool "$cmake/cmake.exe" -S "$root/native" -B $native -G Ninja '-DCMAKE_BUILD_TYPE=Release' `
         "-DCHEZ_ROOT=$($chez.Replace('\','/'))" "-DSDL3_DIR=$($sdl.Replace('\','/'))/cmake" "-DMOI_RENDERER=$Renderer" `
-        "-DMOI_RENDER_BENCHMARK=$benchmark" "-DMOI_DATABASE=$database" "-DMOI_NETWORK=$network" "-DMOI_SERVICE_PROBE=$serviceProbe"
+        "-DMOI_RENDER_BENCHMARK=$benchmark" "-DMOI_DATABASE=$database" "-DMOI_NETWORK=$network" "-DMOI_IMAGES=$images" "-DMOI_SERVICE_PROBE=$serviceProbe"
     Invoke-MoiTool "$cmake/cmake.exe" --build $native
     $files = 'app.boot','petite.boot','NOTICES.txt'
     foreach ($file in $files) { [IO.File]::Copy("$assets/$file", "$native/$file", $true) }

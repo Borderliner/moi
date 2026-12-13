@@ -37,6 +37,7 @@ android {
                 arguments "-DMOI_SERVICE_PROBE=${serviceProbe ? 'ON' : 'OFF'}"
                 arguments "-DMOI_CAMERA=${live || modules.contains('camera') ? 'ON' : 'OFF'}"
                 arguments "-DMOI_NETWORK=${modules.contains('network') ? 'ON' : 'OFF'}"
+                arguments "-DMOI_IMAGES=${modules.contains('images') ? 'ON' : 'OFF'}"
                 arguments "-DMOI_DATABASE=${modules.contains('database') ? 'ON' : 'OFF'}"
                 arguments "-DMOI_RENDERER=${providers.gradleProperty('moiRenderer').getOrElse(metadata?.renderer ?: 'default')}"
                 arguments "-DMOI_RENDER_BENCHMARK=${providers.gradleProperty('moiBenchmark').getOrElse('OFF')}"

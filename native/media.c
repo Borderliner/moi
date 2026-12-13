@@ -1,6 +1,9 @@
 #include "media.h"
 #include "geometry.h"
 #include "text.h"
+#ifdef MOI_IMAGES
+#include "formats.h"
+#endif
 #include <scheme.h>
 #ifdef MOI_HAS_spv
 #include "image.spv.h"
@@ -40,6 +43,9 @@ static void release(Entry *entry) {
 }
 
 void moi_media_clear(void) {
+#ifdef MOI_IMAGES
+    moi_formats_clear();
+#endif
     for (int i = 0; i < SLOTS; ++i) release(&cache[i]);
     for (int i = 0; i < 2; ++i) {
         if (effects[i]) SDL_DestroyGPURenderState(effects[i]);
@@ -156,6 +162,64 @@ static int moi_image(const MoiPaint *p, const char *name, const double *box) {
     SDL_Texture *texture = image(name);
     return texture && moi_blit(p, texture, (float)box[0], (float)box[1],
                               (float)box[2], (float)box[3], 0xffffff);
+}
+
+static int moi_svg(const MoiPaint *p, const char *name, const double *box) {
+#ifdef MOI_IMAGES
+    if (box[2] <= 0 || box[3] <= 0) return 1;
+    float sx, sy;
+    if (!SDL_GetRenderScale(renderer, &sx, &sy)) return 0;
+    double w = SDL_ceil(box[2] * SDL_sqrt(p->a*p->a*sx*sx + p->b*p->b*sy*sy));
+    double h = SDL_ceil(box[3] * SDL_sqrt(p->c*p->c*sx*sx + p->d*p->d*sy*sy));
+    if (w <= 0 || h <= 0) return 1;
+    if (w > MAX_PIXELS / h) return SDL_SetError("SVG raster exceeds two megapixels");
+    char *key = NULL;
+    if (SDL_asprintf(&key, ":svg:%dx%d:%s", (int)w, (int)h, name) < 0) return 0;
+    SDL_Texture *texture = lookup(key);
+    if (!texture) {
+        char *path = asset_path(name);
+        texture = path ? upload(key, moi_decode_svg(path, (int)w, (int)h)) : NULL;
+        SDL_free(path);
+    }
+    SDL_free(key);
+    if (!texture) return 0;
+    double scale = SDL_min(box[2] / texture->w, box[3] / texture->h);
+    double width = texture->w * scale, height = texture->h * scale;
+    return moi_blit(p, texture, (float)(box[0] + (box[2]-width)/2),
+                    (float)(box[1] + (box[3]-height)/2), (float)width, (float)height, 0xffffff);
+#else
+    return SDL_SetError("Add an SVG asset to the project and rebuild");
+#endif
+}
+
+static int moi_gif(const MoiPaint *p, const char *name, const double *box, double seconds,
+                   int repeat, double *out) {
+#ifdef MOI_IMAGES
+    int index, count;
+    double duration;
+    char *path = asset_path(name);
+    if (!path) return 0;
+    SDL_Surface *frame = moi_decode_gif(path, seconds, repeat != 0, &index, &count, &duration);
+    SDL_free(path);
+    if (!frame) return 0;
+    if (repeat < 0) {
+        out[0] = frame->w;
+        out[1] = frame->h;
+        out[2] = count;
+        out[3] = duration;
+        return 1;
+    }
+    char *key = NULL;
+    if (SDL_asprintf(&key, ":gif:%d:%s", index, name) < 0) return 0;
+    SDL_Texture *texture = lookup(key);
+    if (!texture) texture = upload(key, SDL_DuplicateSurface(frame));
+    SDL_free(key);
+    if (!texture || !moi_blit(p, texture, (float)box[0], (float)box[1],
+                              (float)box[2], (float)box[3], 0xffffff)) return 0;
+    return index + 1;
+#else
+    return SDL_SetError("Add a GIF asset to the project and rebuild");
+#endif
 }
 
 // Two immutable uniform sets let alternate filtered and ordinary images
@@ -326,6 +390,6 @@ void moi_media_register(void) {
     BIND(moi_label); BIND(moi_measure); BIND(moi_carets);
     BIND(moi_texture_uploads);
     BIND(moi_asset); BIND(moi_image_size); BIND(moi_image);
-    BIND(moi_image_effect);
+    BIND(moi_image_effect); BIND(moi_svg); BIND(moi_gif);
 #undef BIND
 }

@@ -87,6 +87,12 @@ if(MOI_NETWORK)
     endif()
 endif()
 
+option(MOI_IMAGES "Link the SVG and GIF decoders" OFF)
+if(MOI_IMAGES)
+    target_sources(main PRIVATE formats.c)
+    include(images.cmake)
+endif()
+
 option(MOI_DATABASE "Link the SQLite service" OFF)
 if(MOI_DATABASE)
     get_filename_component(sdk "${CHEZ_ROOT}/.." ABSOLUTE)

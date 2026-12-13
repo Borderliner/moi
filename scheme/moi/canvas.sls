@@ -2,7 +2,7 @@
   (export responsive! viewport safe-area display-scale backend accelerated? texture-limit
           with translate rotate scale opacity clip
           rectangle rounded-rect linear-gradient fill-path
-          asset-bytes image image-size image-effect camera-preview
+          asset-bytes image image-size image-effect svg animation-info animated-image camera-preview
           label measure-text)
   (import (chezscheme) (prefix (moi layout) l:))
 
@@ -146,6 +146,27 @@
   (define (image path box)
     (check 'image (draw-image (pack-state) (asset-name path)
                               (pack (list (l:x box) (l:y box) (l:width box) (l:height box))))))
+  (define render-svg (foreign-procedure "moi_svg" (u8* string u8*) int))
+  (define render-gif (foreign-procedure "moi_gif" (u8* string u8* double int u8*) int))
+  (define (pack-box box) (pack (list (l:x box) (l:y box) (l:width box) (l:height box))))
+  (define (svg path box)
+    (check 'svg (render-svg (pack-state) (asset-name path) (pack-box box))))
+  (define (animation-info path)
+    (let ([info (make-bytevector 32)])
+      (define (get i) (bytevector-ieee-double-native-ref info i))
+      (check 'animation-info (render-gif #vu8() (asset-name path) #vu8() 0.0 -1 info))
+      (values (l:bounds 0 0 (get 0) (get 8)) (exact (get 16)) (get 24))))
+  (define animated-image
+    (case-lambda
+      [(path box seconds) (animated-image path box seconds #t)]
+      [(path box seconds loop?)
+       (unless (and (boolean? loop?) (real? seconds) (>= seconds 0)
+                    (finite? (* 1000.0 seconds)))
+         (error 'animated-image "expected nonnegative elapsed seconds and a loop flag"))
+       (let ([n (render-gif (pack-state) (asset-name path) (pack-box box)
+                            (inexact seconds) (if loop? 1 0) #vu8())])
+         (check 'animated-image n)
+         (- n 1))]))
   (define draw-camera (foreign-procedure "moi_camera_preview" (u8* u8*) int))
   (define (camera-preview box)
     (positive? (draw-camera (pack-state)

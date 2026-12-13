@@ -55,6 +55,22 @@ Put files for distribution in the project's `assets/` directory. A build copies 
 
 Use `(c:image "art/robot.png" box)` to draw a PNG into a layout rectangle. `(c:image-size "art/robot.png")` returns a rectangle rooted at zero with the original pixel dimensions. Textures load on demand. The renderer keeps up to 128 recently used textures totaling at most 2,097,152 pixels (about 8 MiB at four bytes per pixel, excluding decoding, driver and upload overhead). A larger single image raises a Scheme error. Use `(c:asset-bytes "data/info.json")` for raw files up to 32 MiB. Names use forward slashes relative to the project assets directory. Absolute paths, empty segments and dot-prefixed segments are invalid.
 
+### SVG and animated GIF
+
+A project with `.svg` or `.gif` assets links the SVG and GIF decoders from [SDL3_image 3.4.10](https://github.com/libsdl-org/SDL_image/releases/tag/release-3.4.10). Run `moi setup` to update an older SDK. Rebuild when adding the first such file. Apps without these assets leave the decoders out. Use small, trusted project assets.
+
+```scheme
+(c:svg "art/mark.svg" (l:bounds 16 24 96 96))
+(let-values ([(bounds frames seconds) (c:animation-info "art/pulse.gif")])
+  (c:animated-image "art/pulse.gif" destination (min elapsed seconds) #f))
+```
+
+`svg` fits and centers a static vector image inside the destination, rasterizing it for the display scale and current transform. The cache key includes the raster size. Convert text to outlines and use SVG paths and fills. Browser scripts, external styles and animation are outside the supported subset.
+
+`animation-info` returns the GIF pixel bounds, frame count and duration in seconds. `animated-image` draws the frame for the supplied elapsed seconds and returns its zero-based index. It loops by default. Pass `#f` as the final argument to hold the last frame. Schedule updates in the app while motion is wanted and use elapsed time zero for a static preview. No implicit timer runs. Frames with no delay use 100 ms.
+
+Both formats accept up to 8 MiB per file. An SVG raster fits the two-megapixel texture budget. The GIF decoder retains up to four clips with at most 256 frames per clip and a total of 2,097,152 decoded pixels across cached clips. Uploaded frames share the regular texture cache. A cache miss decodes on the drawing thread, so avoid large animations on a critical frame.
+
 ## Unicode labels
 
 ```scheme
