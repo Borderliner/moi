@@ -6,6 +6,12 @@ Use `(c:viewport)` for backgrounds and `(c:safe-area)` for interactive content. 
 
 SDL selects its rendering backend at startup. `(c:backend)` returns its name. `(c:accelerated?)` distinguishes SDL's accelerated backends from its software renderer. A driver or emulator may implement a graphics API in software. `(c:texture-limit)` returns the reported maximum texture dimension, or zero when unknown.
 
+## Choosing a renderer
+
+Set `"renderer": "gpu"` in `moi.json` or run `moi build Counter -Renderer gpu`. The command-line selection overrides the project for that build. The choices are `default` (SDL's normal selection), `gpu` (SDL GPU with the same canvas operations) and `software`. The `MOI_RENDERER` environment variable can override the packaged choice for a desktop process.
+
+On GPU startup failure, moi retries SDL's normal selection, then software. Check `(c:backend)` or the startup log to see what actually ran. A renderer reset invalidates cached textures. An unrecoverable device-loss event switches to a software renderer and redraws using the current model, viewport and UI state. On Windows, run `pwsh -File tests/renderers.ps1 -RequireGPU` to exercise readback, forced loss and a missing driver.
+
 ## Drawing
 
 ```scheme

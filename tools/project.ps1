@@ -38,7 +38,11 @@ function Read-MoiProject($directory) {
     $config = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json -AsHashtable
     if ($config -isnot [Collections.IDictionary]) { throw "Expected a JSON object in $file" }
     foreach ($key in $config.Keys) {
-        if ($key -cnotin 'name','id','androidIcon','windowsIcon') { throw "Unknown setting '$key' in $file" }
+        if ($key -cnotin 'name','id','androidIcon','windowsIcon','renderer') { throw "Unknown setting '$key' in $file" }
+    }
+    if ($config.Contains('renderer') -and ($config.renderer -isnot [string] -or
+            $config.renderer -cnotin 'default','gpu','software')) {
+        throw 'renderer must be default, gpu or software.'
     }
     Test-MoiIdentity $config.name $config.id
     foreach ($key in 'androidIcon','windowsIcon') {
@@ -79,6 +83,6 @@ function Write-MoiAndroidResources($config, $directory) {
     if ($config.androidIcon) {
         [IO.File]::Copy($config.androidIcon, "$directory/res/mipmap/moi_project.png", $true)
     }
-    $metadata = @{ id=$config.id; name=$config.name; customIcon=[bool]$config.androidIcon }
+    $metadata = @{ id=$config.id; name=$config.name; customIcon=[bool]$config.androidIcon; renderer=$config.renderer }
     [IO.File]::WriteAllText("$directory/app.json", ($metadata | ConvertTo-Json))
 }

@@ -115,6 +115,8 @@ static void moi_ui_publish(void) {
     discard();
 }
 
+void moi_ui_rebind(SDL_Renderer *ren) { renderer = ren; }
+
 void moi_ui_init(SDL_Window *win, SDL_Renderer *ren) {
     window = win;
     renderer = ren;

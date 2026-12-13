@@ -7,6 +7,7 @@ param(
     [string]$Action = 'help',
     [Parameter(Position=1)][string]$Path,
     [ValidateSet('windows','arm64-v8a','x86_64')][string]$Target = 'arm64-v8a',
+    [ValidateSet('default','gpu','software')][string]$Renderer,
     [string]$Serial,
     [string]$Name,
     [string]$Id
@@ -23,8 +24,8 @@ moi • Chez Scheme and SDL3
   ./moi.ps1 new counter.ss
   ./moi.ps1 check [project|entry.ss] [-Target ...]
   ./moi.ps1 test [project]
-  ./moi.ps1 build [project|entry.ss] [-Target windows|arm64-v8a|x86_64]
-  ./moi.ps1 run [project|entry.ss] [-Target ...] [-Serial DEVICE_ID]
+  ./moi.ps1 build [project|entry.ss] [-Target windows|arm64-v8a|x86_64] [-Renderer default|gpu|software]
+  ./moi.ps1 run [project|entry.ss] [-Target ...] [-Renderer ...] [-Serial DEVICE_ID]
 
 The default target is arm64-v8a. Omit the entry file for the mascot demo.
 '@
@@ -186,7 +187,7 @@ function Build-MoiWindows {
     $native = "$work/native"
     Write-MoiWindowsResources $config "$work/resources"
     Invoke-MoiTool "$cmake/cmake.exe" -S "$root/native" -B $native -G Ninja '-DCMAKE_BUILD_TYPE=Release' `
-        "-DCHEZ_ROOT=$($chez.Replace('\','/'))" "-DSDL3_DIR=$($sdl.Replace('\','/'))/cmake"
+        "-DCHEZ_ROOT=$($chez.Replace('\','/'))" "-DSDL3_DIR=$($sdl.Replace('\','/'))/cmake" "-DMOI_RENDERER=$Renderer"
     Invoke-MoiTool "$cmake/cmake.exe" --build $native
     $files = 'app.boot','petite.boot','NOTICES.txt'
     foreach ($file in $files) { [IO.File]::Copy("$assets/$file", "$native/$file", $true) }
@@ -206,7 +207,7 @@ function Build-MoiAndroid {
     $content = @(Copy-MoiContent 'assets')
     $gradle = "$sdk/gradle-8.11.1/bin/gradle$batSuffix"
     if (!(Test-Path $gradle)) { $gradle = "$root/android/gradlew$batSuffix" }
-    $options = @("-Pabi=$buildTarget")
+    $options = @("-Pabi=$buildTarget", "-PmoiRenderer=$Renderer")
     if ($project) {
         Write-MoiAndroidResources $config "$work/resources"
         $options += '-PmoiProject=true'
@@ -271,6 +272,8 @@ if ($project) {
 } else {
     $config = @{name='moi'; id='org.moi.scheme'}
 }
+if (!$Renderer) { $Renderer = if ($config.renderer) { $config.renderer } else { 'default' } }
+$Renderer = $Renderer.ToLowerInvariant()
 if ($Action -eq 'test' -or ($Action -eq 'check' -and !$PSBoundParameters.ContainsKey('Target'))) {
     $buildTarget = if ($IsWindows) { 'windows' } else { 'host' }
 }

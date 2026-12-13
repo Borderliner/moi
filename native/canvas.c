@@ -30,6 +30,15 @@ void moi_canvas_resize(void) {
     SDL_SetRenderScale(renderer, scale, scale);
 }
 
+bool moi_canvas_rebind(SDL_Renderer *ren) {
+    renderer = ren;
+    moi_geometry_init(ren);
+    if (!responsive)
+        return SDL_SetRenderLogicalPresentation(ren, 360, 640, SDL_LOGICAL_PRESENTATION_LETTERBOX);
+    moi_canvas_resize();
+    return true;
+}
+
 static int moi_responsive(void) {
     if (responsive) return 1;
     if (!SDL_SetRenderLogicalPresentation(renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED))

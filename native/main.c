@@ -23,6 +23,52 @@ static int x, y;
 static bool smoke;
 static bool presented;
 static int frames;
+static bool simulate_loss;
+
+// Keep the usual SDL_Renderer draw queue on top of SDL_GPU. SDL owns the
+// device and swapchain, so textures and shaders share the renderer lifetime.
+static SDL_Renderer *create_renderer(const char *choice) {
+    SDL_Renderer *ren = NULL;
+    if (SDL_strcmp(choice, "gpu") == 0) {
+#ifdef _WIN32
+        // Establish the physical size before creating the swapchain. GPU
+        // backbuffers only resize at presentation, after the first readback.
+        float dpi = SDL_GetWindowDisplayScale(window);
+        if (dpi > 1) SDL_SetWindowSize(window, (int)(360 * dpi), (int)(640 * dpi));
+#endif
+        SDL_PropertiesID props = SDL_CreateProperties();
+        if (props &&
+            SDL_SetPointerProperty(props, SDL_PROP_RENDERER_CREATE_WINDOW_POINTER, window) &&
+            SDL_SetStringProperty(props, SDL_PROP_RENDERER_CREATE_NAME_STRING, SDL_GPU_RENDERER) &&
+            SDL_SetBooleanProperty(props, SDL_PROP_RENDERER_CREATE_GPU_SHADERS_SPIRV_BOOLEAN, true) &&
+            SDL_SetBooleanProperty(props, SDL_PROP_RENDERER_CREATE_GPU_SHADERS_DXIL_BOOLEAN, true))
+            ren = SDL_CreateRendererWithProperties(props);
+        SDL_DestroyProperties(props);
+        if (ren) {
+            SDL_GPUDevice *device = SDL_GetGPURendererDevice(ren);
+            SDL_Log("moi: GPU driver %s", SDL_GetGPUDeviceDriver(device));
+            return ren;
+        }
+        SDL_Log("moi: GPU unavailable, falling back: %s", SDL_GetError());
+    }
+    if (SDL_strcmp(choice, "software") != 0) ren = SDL_CreateRenderer(window, NULL);
+    if (!ren) ren = SDL_CreateRenderer(window, SDL_SOFTWARE_RENDERER);
+    return ren;
+}
+
+static int renderer_lost(void) {
+    moi_media_clear();
+    SDL_DestroyRenderer(renderer);
+    renderer = create_renderer("software");
+    if (!renderer || !moi_canvas_rebind(renderer)) {
+        SDL_LogError(SDL_LOG_CATEGORY_RENDER, "moi: renderer recovery failed: %s", SDL_GetError());
+        return 1;
+    }
+    moi_media_init(renderer);
+    moi_ui_rebind(renderer);
+    SDL_Log("moi: recovered on %s", SDL_GetRendererName(renderer));
+    return 5;
+}
 
 static void moi_log(const char *message) { SDL_Log("moi: %s", message); }
 static void moi_color(int rgb) {
@@ -90,6 +136,10 @@ static int moi_next(void) {
         return 4;
     }
     if (smoke) {
+        if (simulate_loss && frames == 1) {
+            simulate_loss = false;
+            return renderer_lost();
+        }
         if (frames >= 3) return 1;
         if (frames > 0) {
             x = 180;
@@ -126,6 +176,8 @@ static int moi_next(void) {
             y = (int)ly;
             return 2;
         }
+        case SDL_EVENT_RENDER_DEVICE_LOST:
+            return renderer_lost();
         case SDL_EVENT_RENDER_DEVICE_RESET:
         case SDL_EVENT_RENDER_TARGETS_RESET:
             moi_media_clear();
@@ -224,6 +276,7 @@ static int run_chez(void) {
 
 int main(int argc, char **argv) {
     smoke = argc > 1 && !SDL_strcmp(argv[1], "--smoke");
+    simulate_loss = smoke && argc > 2 && !SDL_strcmp(argv[2], "--device-lost");
     presented = false;
     frames = 0;
     SDL_SetAtomicInt(&suspended, 0);
@@ -240,7 +293,10 @@ int main(int argc, char **argv) {
     }
     SDL_AddEventWatch(lifecycle, NULL);
     int status = 1;
-    if (SDL_CreateWindowAndRenderer(MOI_TITLE, 360, 640, smoke ? SDL_WINDOW_HIDDEN : 0, &window, &renderer)
+    window = SDL_CreateWindow(MOI_TITLE, 360, 640, smoke ? SDL_WINDOW_HIDDEN : 0);
+    const char *choice = SDL_GetHint("MOI_RENDERER");
+    renderer = window ? create_renderer(choice ? choice : MOI_RENDERER) : NULL;
+    if (renderer
         && SDL_SetRenderLogicalPresentation(renderer, 360, 640, SDL_LOGICAL_PRESENTATION_LETTERBOX)) {
         moi_canvas_init(window, renderer);
         moi_media_init(renderer);
