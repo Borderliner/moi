@@ -36,6 +36,21 @@ Use `rectangle`, `rounded-rect` and `fill-path` with an RGB integer or a two-sto
 
 Run `pwsh -File tests/canvas.ps1` for a Windows software-renderer pixel test.
 
+### Color stops
+
+Use `(c:linear-gradient 'vertical start end)` for a two-color fill. Rectangles, rounded rectangles and closed paths also accept stops.
+
+```scheme
+(define sky '((0 #x1b274f) (.58 #x994870) (1 #xffc27a)))
+(c:rounded-rect card 18 (c:linear-gradient .6 sky))
+(c:rectangle glow (c:radial-gradient .4 .3 .65 '((0 #xffeeac) (1 #xffeeac 0))))
+(c:rectangle dial (c:sweep-gradient .5 .5 0 sky))
+```
+
+Use two to sixteen `(offset rgb [alpha])` entries. Offsets must increase strictly and stay between 0 and 1. Alpha defaults to one. The first and last colors extend to the edges. Linear direction accepts `'horizontal`, `'vertical` or clockwise radians from the positive x-axis. Radial and sweep centers use fractions of the shape's bounding box. Radial distance uses that same coordinate space, so a nonsquare box gives an ellipse. A sweep makes one clockwise turn from its starting angle.
+
+The renderer caches a 256-sample color field for each definition, shared across shapes and destination sizes. Prefer a stable ramp for motion. Rotating or translating a shape reuses its ramp, while changing its stops each frame creates a new texture.
+
 ### Scoped drawing
 
 With `(prefix (moi canvas) c:)`, use `c:with` to nest transformations without writing a callback at each level. The first scope is outermost. The five keywords inside the list are unprefixed, even when a local variable has the same name.

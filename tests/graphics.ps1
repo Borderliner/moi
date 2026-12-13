@@ -28,6 +28,11 @@ function Test-GraphicsFrame($path) {
                 throw "Unexpected color at $x,$y in $path ($c)"
             }
         }
+        Assert-Color 70 340 0 255 0
+        Assert-Color 190 340 0 255 0
+        Assert-Color 240 340 0 255 0
+        Assert-Color 40 400 17 27 37
+        Assert-Color 100 400 255 255 255
         Assert-Color 55 155 255 51 0
         Assert-Color 55 125 17 27 37
         foreach ($y in 150,250) {
@@ -68,4 +73,4 @@ if ($Target -eq 'windows') {
         Test-GraphicsFrame "$work/frame-0.png"
     } finally { Invoke-GraphicsAdb uninstall $id }
 }
-"PASS $Target $Renderer SVG aspect ratio, GIF frame timing, looping and clamping in $work"
+"PASS $Target $Renderer linear, radial and sweep gradients, SVG aspect ratio, GIF frame timing, looping and clamping in $work"

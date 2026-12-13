@@ -1,4 +1,5 @@
 #include "geometry.h"
+#include "media.h"
 #include <scheme.h>
 #include <float.h>
 
@@ -92,7 +93,25 @@ static int triangulate(SDL_Vertex *v, int n, int *out) {
     return count;
 }
 
-static void shade(SDL_Vertex *v, int n, int start, int end, int horizontal) {
+static bool shade(SDL_Vertex *v, int n, int start, int end, int horizontal,
+                  const double *stops, SDL_Texture **texture) {
+    *texture = NULL;
+    if (horizontal >= 2) {
+        *texture = moi_gradient(stops, horizontal);
+        if (!*texture) return false;
+        float x0 = FLT_MAX, y0 = FLT_MAX, x1 = -FLT_MAX, y1 = -FLT_MAX;
+        for (int i = 0; i < n; ++i) {
+            SDL_FPoint point = v[i].position;
+            x0 = SDL_min(point.x, x0); x1 = SDL_max(point.x, x1);
+            y0 = SDL_min(point.y, y0); y1 = SDL_max(point.y, y1);
+        }
+        for (int i = 0; i < n; ++i) {
+            v[i].color = color(0xffffff, 1);
+            v[i].tex_coord.x = x1 > x0 ? (v[i].position.x-x0)/(x1-x0) : 0;
+            v[i].tex_coord.y = y1 > y0 ? (v[i].position.y-y0)/(y1-y0) : 0;
+        }
+        return true;
+    }
     SDL_FColor a = color(start, 1), b = color(end, 1);
     float low = FLT_MAX, high = -FLT_MAX;
     for (int i = 0; i < n; ++i) {
@@ -108,9 +127,10 @@ static void shade(SDL_Vertex *v, int n, int start, int end, int horizontal) {
         v[i].color.b = a.b + (b.b-a.b)*t;
         v[i].color.a = 1;
     }
+    return true;
 }
 
-static int moi_path(const MoiPaint *p, const double *points, int n, int a, int b, int axis) {
+static int moi_path(const MoiPaint *p, const double *points, int n, int a, int b, int axis, const double *stops) {
     if (n < 3 || n > 512) return SDL_SetError("Expected 3 to 512 points");
     SDL_Vertex v[512] = {0};
     int indices[3*512];
@@ -120,11 +140,12 @@ static int moi_path(const MoiPaint *p, const double *points, int n, int a, int b
     }
     int count = triangulate(v, n, indices);
     if (!count) return SDL_SetError("Degenerate or intersecting path");
-    shade(v, n, a, b, axis);
-    return submit(p, NULL, v, n, indices, count);
+    SDL_Texture *texture;
+    if (!shade(v, n, a, b, axis, stops, &texture)) return 0;
+    return submit(p, texture, v, n, indices, count);
 }
 
-static int moi_round(const MoiPaint *p, const double *box, int a, int b, int axis) {
+static int moi_round(const MoiPaint *p, const double *box, int a, int b, int axis, const double *stops) {
     float x = (float)box[0], y = (float)box[1], w = (float)box[2], h = (float)box[3];
     float r = SDL_min((float)box[4], SDL_min(w,h)*0.5f);
     if (w <= 0 || h <= 0) return 1;
@@ -140,7 +161,8 @@ static int moi_round(const MoiPaint *p, const double *box, int a, int b, int axi
             v[n++].position.y = cy + r*SDL_sinf(angle);
         }
     }
-    shade(v, n, a, b, axis);
+    SDL_Texture *texture;
+    if (!shade(v, n, a, b, axis, stops, &texture)) return 0;
     for (int i = 2; i < n; ++i) {
         indices[count++] = 0; indices[count++] = i-1; indices[count++] = i;
     }
@@ -160,7 +182,7 @@ static int moi_round(const MoiPaint *p, const double *box, int a, int b, int axi
             indices[count++] = i; indices[count++] = j+n; indices[count++] = i+n;
         }
     }
-    return submit(p, NULL, v, r > 0 ? n*2 : n, indices, count);
+    return submit(p, texture, v, r > 0 ? n*2 : n, indices, count);
 }
 
 static const char *moi_render_error(void) { return SDL_GetError(); }

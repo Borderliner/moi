@@ -1,7 +1,7 @@
 (library (moi canvas)
   (export responsive! viewport safe-area display-scale backend accelerated? texture-limit
           with translate rotate scale opacity clip
-          rectangle rounded-rect linear-gradient fill-path
+          rectangle rounded-rect linear-gradient radial-gradient sweep-gradient fill-path
           asset-bytes image image-size image-effect svg animation-info animated-image camera-preview
           label measure-text)
   (import (chezscheme) (prefix (moi layout) l:))
@@ -24,8 +24,8 @@
   (define (display-scale) ((snapshot) 2))
 
   (define render-error (foreign-procedure "moi_render_error" () string))
-  (define draw-round (foreign-procedure "moi_round" (u8* u8* int int int) int))
-  (define draw-path (foreign-procedure "moi_path" (u8* u8* int int int int) int))
+  (define draw-round (foreign-procedure "moi_round" (u8* u8* int int int u8*) int))
+  (define draw-path (foreign-procedure "moi_path" (u8* u8* int int int int u8*) int))
 
   (define (check who ok)
     (when (zero? ok) (error who (render-error))))
@@ -87,34 +87,61 @@
              [(clip) (scope #'clip 1)]
              [else (syntax-violation 'with "unknown canvas scope" form #'op)]))])))
 
-  (define-record-type gradient (fields axis start end))
+  (define-record-type gradient (fields axis start end data))
   (define (rgb color)
     (unless (and (fixnum? color) (<= 0 color #xffffff))
       (error 'canvas "expected an RGB color" color))
     color)
-  (define (linear-gradient direction start end)
-    (make-gradient (case direction
-                     [(vertical) 0] [(horizontal) 1]
-                     [else (error 'linear-gradient "expected vertical or horizontal" direction)])
-                   (rgb start) (rgb end)))
+  ;; The original two-color gradient stays on the vertex-only path.
+  ;; For a ramp, pack its definition once and reuse it across frames.
+  (define (ramp shape x y amount stops)
+    (define (unit? x) (and (real? x) (<= 0 x 1)))
+    (define (entry stop)
+      (unless (and (list? stop) (<= 2 (length stop) 3)
+                   (unit? (car stop)) (or (= (length stop) 2) (unit? (caddr stop))))
+        (error 'gradient "expected (offset rgb [alpha]) in the unit interval" stop))
+      (let ([c (rgb (cadr stop))])
+        (list (car stop) (bitwise-bit-field c 16 24) (bitwise-bit-field c 8 16)
+              (bitwise-bit-field c 0 8) (* 255 (if (= (length stop) 2) 1 (caddr stop))))))
+    (unless (and (list? stops) (<= 2 (length stops) 16))
+      (error 'gradient "expected two to sixteen stops"))
+    (let ([values (map entry stops)])
+      (unless (apply < (map (lambda (item) (inexact (car item))) values))
+        (error 'gradient "stop offsets must increase"))
+      (make-gradient (length stops) 0 0
+        (pack (append (list shape x y amount) (apply append values))))))
+  (define linear-gradient
+    (case-lambda
+      [(direction start end)
+       (make-gradient (case direction
+                        [(vertical) 0] [(horizontal) 1]
+                        [else (error 'linear-gradient "expected vertical or horizontal" direction)])
+                      (rgb start) (rgb end) #vu8())]
+      [(angle stops)
+       (ramp 0 0 0 (case angle [(horizontal) 0] [(vertical) (acos 0)] [else angle]) stops)]))
+  (define (radial-gradient x y radius stops)
+    (unless (and (real? radius) (> (inexact radius) 0))
+      (error 'radial-gradient "expected a positive radius"))
+    (ramp 1 x y radius stops))
+  (define (sweep-gradient x y start stops) (ramp 2 x y start stops))
   (define (paint-with paint draw)
     (if (gradient? paint)
-        (draw (gradient-start paint) (gradient-end paint) (gradient-axis paint))
-        (draw (rgb paint) paint 0)))
+        (draw (gradient-start paint) (gradient-end paint) (gradient-axis paint) (gradient-data paint))
+        (draw (rgb paint) paint 0 #vu8())))
   (define (rectangle box paint) (rounded-rect box 0 paint))
   (define (rounded-rect box radius paint)
     (when (< radius 0) (error 'rounded-rect "negative radius" radius))
     (let ([data (pack (list (l:x box) (l:y box) (l:width box) (l:height box) radius))])
       (paint-with paint
-        (lambda (a b axis) (check 'rounded-rect (draw-round (pack-state) data a b axis))))))
+        (lambda (a b axis stops) (check 'rounded-rect (draw-round (pack-state) data a b axis stops))))))
   (define (fill-path points paint)
     (unless (and (list? points) (<= 3 (length points) 512)
                  (for-all (lambda (p) (and (list? p) (= 2 (length p)))) points))
       (error 'fill-path "expected 3 to 512 coordinate pairs"))
     (let ([data (pack (apply append points))])
       (paint-with paint
-        (lambda (a b axis)
-          (check 'fill-path (draw-path (pack-state) data (length points) a b axis))))))
+        (lambda (a b axis stops)
+          (check 'fill-path (draw-path (pack-state) data (length points) a b axis stops))))))
 
   (define load-file (foreign-procedure "moi_asset" (string u8* int) int))
   (define png-size (foreign-procedure "moi_image_size" (string u8*) int))

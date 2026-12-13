@@ -65,7 +65,7 @@ static Entry *oldest(void) {
     return victim;
 }
 
-static SDL_Texture *lookup(const char *key) {
+SDL_Texture *moi_texture_find(const char *key) {
     for (int i = 0; i < SLOTS; ++i) {
         if (cache[i].texture && SDL_strcmp(cache[i].key, key) == 0) {
             cache[i].last = ++clock_id;
@@ -75,7 +75,7 @@ static SDL_Texture *lookup(const char *key) {
     return NULL;
 }
 
-static SDL_Texture *upload(const char *key, SDL_Surface *surface) {
+SDL_Texture *moi_texture_put(const char *key, SDL_Surface *surface) {
     if (!surface) return NULL;
     if (surface->h <= 0 || surface->w > MAX_PIXELS / surface->h) {
         SDL_DestroySurface(surface);
@@ -141,11 +141,11 @@ static int moi_asset(const char *name, void *data, int capacity) {
 }
 
 static SDL_Texture *image(const char *name) {
-    SDL_Texture *texture = lookup(name);
+    SDL_Texture *texture = moi_texture_find(name);
     if (texture) return texture;
     char *path = asset_path(name);
     if (!path) return NULL;
-    texture = upload(name, SDL_LoadPNG(path));
+    texture = moi_texture_put(name, SDL_LoadPNG(path));
     SDL_free(path);
     return texture;
 }
@@ -175,10 +175,10 @@ static int moi_svg(const MoiPaint *p, const char *name, const double *box) {
     if (w > MAX_PIXELS / h) return SDL_SetError("SVG raster exceeds two megapixels");
     char *key = NULL;
     if (SDL_asprintf(&key, ":svg:%dx%d:%s", (int)w, (int)h, name) < 0) return 0;
-    SDL_Texture *texture = lookup(key);
+    SDL_Texture *texture = moi_texture_find(key);
     if (!texture) {
         char *path = asset_path(name);
-        texture = path ? upload(key, moi_decode_svg(path, (int)w, (int)h)) : NULL;
+        texture = path ? moi_texture_put(key, moi_decode_svg(path, (int)w, (int)h)) : NULL;
         SDL_free(path);
     }
     SDL_free(key);
@@ -211,8 +211,8 @@ static int moi_gif(const MoiPaint *p, const char *name, const double *box, doubl
     }
     char *key = NULL;
     if (SDL_asprintf(&key, ":gif:%d:%s", index, name) < 0) return 0;
-    SDL_Texture *texture = lookup(key);
-    if (!texture) texture = upload(key, SDL_DuplicateSurface(frame));
+    SDL_Texture *texture = moi_texture_find(key);
+    if (!texture) texture = moi_texture_put(key, SDL_DuplicateSurface(frame));
     SDL_free(key);
     if (!texture || !moi_blit(p, texture, (float)box[0], (float)box[1],
                               (float)box[2], (float)box[3], 0xffffff)) return 0;
@@ -265,7 +265,7 @@ static void init_filter(void) {
 static SDL_Texture *filtered_image(const char *name, int mode) {
     char *key = NULL;
     if (SDL_asprintf(&key, ":filter%d:%s", mode, name) < 0) return NULL;
-    SDL_Texture *texture = lookup(key);
+    SDL_Texture *texture = moi_texture_find(key);
     if (!texture) {
         char *path = asset_path(name);
         SDL_Surface *source = path ? SDL_LoadPNG(path) : NULL;
@@ -284,7 +284,7 @@ static SDL_Texture *filtered_image(const char *name, int mode) {
                     }
                 }
             }
-            texture = upload(key, rgba);
+            texture = moi_texture_put(key, rgba);
         }
     }
     SDL_free(key);
@@ -338,7 +338,7 @@ static SDL_Texture *label(const char *text, const char *font, double size, doubl
     if (!px) return NULL;
     char *key = NULL;
     if (SDL_asprintf(&key, ":%d:%s:%s", px, font, text) < 0) return NULL;
-    SDL_Texture *texture = lookup(key);
+    SDL_Texture *texture = moi_texture_find(key);
     if (!texture) {
         char *path = *font ? asset_path(font) : SDL_strdup("");
         SDL_Surface *surface = path ? moi_render_text(text, path, px) : NULL;
@@ -348,7 +348,7 @@ static SDL_Texture *label(const char *text, const char *font, double size, doubl
                 Uint32 *row = (Uint32 *)((Uint8 *)surface->pixels + y*surface->pitch);
                 for (int x = 0; x < surface->w; ++x) row[x] |= 0xffffff;
             }
-            texture = upload(key, surface);
+            texture = moi_texture_put(key, surface);
         }
     }
     SDL_free(key);
