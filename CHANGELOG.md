@@ -4,6 +4,7 @@
 
 - Fixed an intermittent Windows file lock that could end a [live session](docs/development.md#repl-and-inspector) during a series of REPL commands. The app waits for the command file to be available and consumes it before evaluation. The CLI retries reads of a locked reply without sending the command again.
 - The regression test holds both exclusive and shared locks, then checks that 25 consecutive state changes run once each and in order.
+- For the Android mascot demo, use `moi-arm64-v8a.apk` or `moi-x86_64.apk` for a new install or an upgrade from 0.8.0 through 0.11.0. Choose `moi-legacy-arm64-v8a.apk` or `moi-legacy-x86_64.apk` to upgrade from 0.1.1 through 0.7.0. Both sets run 0.11.1. The legacy APKs use the earlier signing key. Keep using the same variant on future updates.
 - Android version code advances to 15.
 
 ## 0.11.0 · Native services

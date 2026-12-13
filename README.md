@@ -65,6 +65,8 @@ Try SDL GPU with `moi run Counter -Target windows -Renderer gpu`. The [renderer 
 
 The [mascot demo](examples/hello.ss) counts taps, asks Android for haptic feedback and plots the accelerometer's three axes. Tap the robot to make it hop or drag and release it to see the spring. The battery indicator and motion view handle unavailable hardware. Tap the theme button above the robot to cycle through Night, Day and High Contrast.
 
+Download the [Windows and Android demos](https://github.com/Borderliner/moi/releases/latest). For a new Android install, use `moi-arm64-v8a.apk` on an ARM64 phone or `moi-x86_64.apk` on an x86-64 emulator. To update a GitHub demo originally installed from 0.1.1 through 0.7.0, use the matching `moi-legacy-*.apk`. Both variants run the same demo. Android requires the signing key to match the installed copy.
+
 <p>
   <img src="docs/greeting.png" width="240" alt="The Hello tab with a pixel mascot, Scheme greeting and tap counter">
   <img src="docs/day.png" width="240" alt="The same greeting in the Day theme with a focused theme switch">
