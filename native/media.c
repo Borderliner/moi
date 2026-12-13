@@ -286,8 +286,15 @@ static int moi_svg(const MoiPaint *p, const char *name, const double *box, int t
     if (!texture) return 0;
     double scale = SDL_min(box[2] / texture->w, box[3] / texture->h);
     double width = texture->w * scale, height = texture->h * scale;
-    return moi_blit(p, texture, (float)(box[0] + (box[2]-width)/2),
-                    (float)(box[1] + (box[3]-height)/2), (float)width, (float)height, tint);
+    double x = box[0] + (box[2]-width)/2, y = box[1] + (box[3]-height)/2;
+    // A native-sized vector mask is already antialiased. Avoid filtering it
+    // again between pixels after a fractional layout translation.
+    if (p->a == 1 && p->d == 1 && p->b == 0 && p->c == 0 && sx > 0 && sy > 0 &&
+        SDL_fabs(width * sx - texture->w) < 0.001 && SDL_fabs(height * sy - texture->h) < 0.001) {
+        x = SDL_round((x + p->tx) * sx) / sx - p->tx;
+        y = SDL_round((y + p->ty) * sy) / sy - p->ty;
+    }
+    return moi_blit(p, texture, (float)x, (float)y, (float)width, (float)height, tint);
 #else
     return SDL_SetError("Add an SVG asset to the project and rebuild");
 #endif
