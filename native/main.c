@@ -142,11 +142,22 @@ static int moi_next(void) {
     return 0;
 }
 
+// Copy into Scheme-owned memory and release SDL's UTF-8 allocation.
+static int moi_preferences(const char *app, void *out, int capacity) {
+    char *path = SDL_GetPrefPath("moi", app);
+    if (!path) return -1;
+    size_t n = SDL_strlen(path);
+    if (capacity >= 0 && n <= (size_t)capacity) SDL_memcpy(out, path, n);
+    SDL_free(path);
+    return n > SDL_MAX_SINT32 ? -1 : (int)n;
+}
+
 static void register_api(void) {
     moi_canvas_register();
     moi_media_register();
     moi_ui_register();
 #define BIND(name) Sforeign_symbol(#name, (void *)name)
+    BIND(moi_preferences);
     BIND(moi_log); BIND(moi_clear); BIND(moi_rect); BIND(moi_text); BIND(moi_present);
     BIND(moi_x); BIND(moi_y); BIND(moi_next); BIND(moi_seconds); BIND(moi_delay);
     BIND(moi_active); BIND(moi_haptic); BIND(moi_power); BIND(moi_sensor_open);

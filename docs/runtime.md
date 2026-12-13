@@ -63,3 +63,7 @@ Return either one model or `(moi:with-effects next-model effect ...)`. The latte
 An optional fourth argument to `moi:run` receives a failure record when a callback raises. Inspect it with `moi:failure?`, `moi:failure-phase`, `moi:failure-event` and `moi:failure-condition`. Phases include `update`, `effect`, `view`, `permission`, `poll` and `present`. The event is the most recently handled message. The runtime logs the error, closes the sensor and exits with status 1. The hook is for reporting. It cannot safely resume a partially completed frame.
 
 The 0.1 `run-app` callback pair remains available. Its draw callback still receives SDL elapsed seconds and returns a redraw interval.
+
+## Local files
+
+`(import (moi storage))` provides `(preferences-directory "Daybreak")`. It returns an app-specific, writable [SDL preference directory](https://wiki.libsdl.org/SDL3/SDL_GetPrefPath) with a trailing separator. Choose a stable name of 1–127 ASCII letters, digits, hyphens or underscores. Append a filename and use ordinary Chez file ports. Keep this data separate from packaged read-only assets. Handle storage failures in the app.

@@ -1,5 +1,6 @@
 (import (chezscheme) (prefix (moi) moi:) (prefix (moi ui) ui:)
-        (prefix (moi layout) l:) (prefix (moi motion) m:) (prefix (moi canvas) c:))
+        (prefix (moi layout) l:) (prefix (moi motion) m:) (prefix (moi canvas) c:)
+        (prefix (moi storage) storage:))
 
 ;; Observe real render passes. The middle frames must arrive without model
 ;; invalidations, and a forced reduction must finish the return trip.
@@ -9,7 +10,10 @@
 (define done? #f)
 (define (update stage event)
   (case (car event)
-    [(start) (moi:with-effects stage (moi:after 'go .25))]
+    [(start)
+     (assert (guard (e [else #t]) (storage:preferences-directory "../bad") #f))
+     (assert (file-directory? (storage:preferences-directory "test-ui")))
+     (moi:with-effects stage (moi:after 'go .25))]
     [(timer)
      (case (cadr event)
        [(go) (moi:with-effects 'forward (moi:after 'back 1.5))]
