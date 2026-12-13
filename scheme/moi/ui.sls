@@ -1,5 +1,7 @@
 (library (moi ui)
   (export run run-sized run-viewport system-bars! autofocus on-submit on-back on-wheel
+          scroll-view lazy-column scroll-to scroll-by scroll-position scroll-limit
+          scroll-to! scroll-by! node-visible-bounds
           with for define-component
           row column stack inset size label button checkbox field canvas spacer
           disabled inert selected paint gestures focus-visible? default-paint
@@ -35,6 +37,8 @@
   (define input-text (foreign-procedure "moi_ui_text" () string))
   (define px (foreign-procedure "moi_ui_x" () double))
   (define py (foreign-procedure "moi_ui_y" () double))
+  (define wheel-x (foreign-procedure "moi_ui_wheel_x" () double))
+  (define wheel-y (foreign-procedure "moi_ui_wheel_y" () double))
   (define keyboard (foreign-procedure "moi_ui_keyboard" (double double double double double) void))
   (define target-id (foreign-procedure "moi_ui_target" () int))
   (define item! (foreign-procedure "moi_ui_item"
@@ -42,24 +46,27 @@
   (define publish! (foreign-procedure "moi_ui_publish" () void))
   (define (snapshot tree)
     (map (lambda (n)
-           (let ([b (node-bounds n)] [value (node-value n)])
-             (list (node-id n)
-                   (case (node-role n) [(label) 0] [(button) 1] [(checkbox) 2] [(field) 3])
+           (let* ([b (node-visible-bounds n)] [value (node-value n)]
+                  [role (case (node-role n)
+                          [(label) 0] [(button) 1] [(checkbox) 2] [(field) 3] [else 4])])
+             (list (node-id n) role
                    (+ (if (node-enabled? n) 1 0) (if (eq? n (focused tree)) 2 0)
-                      (if (node-selected? n) 4 0) (if (eq? value #t) 8 0))
-                   (node-name n) (if (string? value) value "")
+                      (if (node-selected? n) 4 0) (if (eq? value #t) 8 0)
+                      (if (and (= role 4) (> (scroll-position n) 0)) 16 0)
+                      (if (and (= role 4) (< (scroll-position n) (scroll-limit n))) 32 0))
+                   (if (= role 4) "Scroll" (node-name n)) (if (string? value) value "")
                    (inexact (l:x b)) (inexact (l:y b))
                    (inexact (l:width b)) (inexact (l:height b)))))
-         (filter (lambda (n) (let ([b (node-bounds n)])
-                               (and (positive? (l:width b)) (positive? (l:height b)))))
-                 (semantics tree))))
+         (semantics tree)))
   (define (read-event now)
     (let ([tag (string->symbol (kind))])
       (case tag
+        [(up-arrow) '(key up)]
+        [(down-arrow) '(key down)]
         [(down move up) (list tag (px) (py) now)]
-        [(focus activate) (list tag (target-id))]
+        [(focus activate page-backward page-forward) (list tag (target-id))]
         [(hover) (list tag (px) (py))]
-        [(wheel) (list tag (py))]
+        [(wheel) (list tag (wheel-y) (wheel-x) (px) (py))]
         [(text compose) (list tag (input-text))]
         [(cancel blur) (list tag)]
         [else (list 'key tag)])))
@@ -161,7 +168,7 @@
     (clear (t:color (node-theme (car (nodes tree))) 'background))
     (for-each
       (lambda (n)
-        (let ([box (node-bounds n)])
+        (let ([box (node-visible-bounds n)])
           (when (and (positive? (l:width box)) (positive? (l:height box))
                      (< (l:x box) (l:width screen)) (< (l:y box) (l:height screen))
                      (> (+ (l:x box) (l:width box)) 0) (> (+ (l:y box) (l:height box)) 0)
@@ -210,7 +217,7 @@
         (draw tree screen)
         (and (animating? tree) (frame-interval))))
     (define (interaction)
-      (list (focused tree) (focus-visible? tree) (hovered tree) (pressed tree)
+      (list (tree-revision tree) (focused tree) (focus-visible? tree) (hovered tree) (pressed tree)
             (cursor tree) (composition tree)))
     (define (route code now)
       (let* ([before (interaction)]

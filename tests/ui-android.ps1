@@ -1,5 +1,5 @@
 #Requires -Version 7.0
-param([Parameter(Mandatory)][string]$Serial, [switch]$ExpectKeyboard, [switch]$Viewport)
+param([Parameter(Mandatory)][string]$Serial, [switch]$ExpectKeyboard, [switch]$Viewport, [switch]$Scroll)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $sdk = if ($env:MOI_SDK) { $env:MOI_SDK } else { "$HOME/.moi/sdk" }
@@ -32,7 +32,8 @@ $installed = $false
 try {
     & "$root/moi.ps1" new $project -Name 'moi form test' -Id $id
     if ($LASTEXITCODE) { throw 'Project creation failed' }
-    Copy-Item -LiteralPath "$root/examples/form.ss" -Destination "$project/main.ss"
+    $sample = if ($Scroll) { 'list' } else { 'form' }
+    Copy-Item -LiteralPath "$root/examples/$sample.ss" -Destination "$project/main.ss"
     if ($Viewport) {
         # Opt into the same window and IME behavior as an edge-to-edge editor.
         $source = [IO.File]::ReadAllText("$project/main.ss")
@@ -46,6 +47,31 @@ try {
     Invoke-MoiAdb shell am start -W -n "$id/org.moi.scheme.MoiActivity"
     Start-Sleep -Seconds 3
     $initial = @(Get-MoiFormNodes)
+    if ($Scroll) {
+        if ($initial[1].scrollable -ne 'true' -or $initial[2].text -ne 'Row 0' -or
+            $initial.Count -gt 40 -or $initial[-1].text -ne '10,000 rows') {
+            throw "Incorrect list snapshot $($initial.text)"
+        }
+        $from = @(Get-MoiCenter $initial[-3])
+        $to = @(Get-MoiCenter $initial[2])
+        Invoke-MoiAdb shell input swipe @from @to 360
+        Start-Sleep -Seconds 2
+        $moved = @(Get-MoiFormNodes)
+        if ($moved[0].text -ne 'Choose a row' -or $moved[2].text -notmatch '^Row [1-9]') {
+            throw "Drag failed or activated a row $($moved.text)"
+        }
+        Invoke-MoiAdb shell input keyevent MOVE_END
+        Start-Sleep -Milliseconds 500
+        $last = @(Get-MoiFormNodes)
+        if ($last[-2].text -ne 'Row 9999' -or $last.text -contains 'Row 0') {
+            throw "Incorrect end of list $($last.text)"
+        }
+        $tap = @(Get-MoiCenter $last[-2])
+        Invoke-MoiAdb shell input tap @tap
+        if ((Get-MoiFormNodes)[0].text -ne 'Selected 9999') { throw 'Last item did not activate' }
+        'PASS Android list swipe, End, accessibility range and activation'
+        return
+    }
     if ($initial.Count -ne 4 -or $initial[1].'content-desc' -ne 'Your name' -or
         $initial[2].class -ne 'android.widget.CheckBox' -or $initial[3].enabled -ne 'false') {
         throw 'Incorrect Android accessibility tree'

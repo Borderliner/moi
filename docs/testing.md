@@ -24,7 +24,7 @@ The [Stability workflow](../.github/workflows/stability.yml) runs the Windows pa
 | `pwsh -File tests/canvas.ps1` | Check clipping, paths, gradients, PNGs, multilingual labels and a local Arial font. |
 | `pwsh -File tests/themes.ps1` | Check three palettes, nested themes and opaque fallbacks. |
 | `pwsh -File tests/animation.ps1` | Check animated geometry, painting, view rebuilds and reduced motion. |
-| `pwsh -File tests/access.ps1` | Exercise keyboard input, focus, state and activation through the Windows accessibility bridge. |
+| `pwsh -File tests/access.ps1` | Exercise keyboard input, focus, state and activation through the Windows accessibility bridge. Add `-Scroll` to page through 10,000 rows and activate the last item. |
 | `pwsh -File tests/renderers.ps1 -RequireGPU` | Check GPU image filters, simulated device loss and fallback. Omit `-RequireGPU` when testing on a host without a supported driver. |
 | `pwsh -File tests/live.ps1 -Target windows` | Test hot reload, REPL evaluation, inspection, error recovery, file locks and restart. |
 | `python tests/windows.py` | Unpack the Windows ZIP, capture three software-rendered frames and check starter generation, mocked services and startup failures. |
@@ -82,6 +82,7 @@ python tests/stability.py emulator-5584 arm64-v8a --pages 16384
 
 - **Themes.** Start the mascot demo on **Hello** in Night mode. Run `pwsh -File tests/theme-demo.ps1 -Serial emulator-5582` to check all three backgrounds, the tap count and accessible focus.
 - **Forms.** Run `pwsh -File tests/ui-android.ps1 -Serial emulator-5582 -ExpectKeyboard` to test editing, keyboard layout and accessibility. Omit `-ExpectKeyboard` when Android hides the software keyboard. See [accessibility coverage](ui.md#accessibility).
+- **Scrolling.** Run `pwsh -File tests/ui-android.ps1 -Serial emulator-5584 -Scroll` to swipe a [virtual list](ui.md#scrolling-and-virtualized-lists), check accessible rows, jump to the end and activate the final item.
 - **Motion.** Run `pwsh -File tests/animation.ps1 -Serial emulator-5582` to exercise animation and reduced motion.
 - **Live development.** Run `pwsh -File tests/live.ps1 -Target x86_64 -Serial emulator-5580` to test the [watcher, REPL and inspector](development.md).
 - **Native services.** Follow the [service test matrix](services.md#verification) for files, SQLite, cameras and peripherals. The emulator helper disables cameras by default. The camera suite requires a separate configuration with emulated front and rear cameras.

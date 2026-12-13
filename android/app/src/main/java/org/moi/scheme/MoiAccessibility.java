@@ -15,7 +15,7 @@ import static android.view.accessibility.AccessibilityEvent.*;
 // touches this snapshot. Actions return through the SDL event queue.
 final class MoiAccessibility extends AccessibilityNodeProvider {
     private static final String[] CLASSES = {"android.widget.TextView", "android.widget.Button",
-            "android.widget.CheckBox", "android.widget.EditText"};
+            "android.widget.CheckBox", "android.widget.EditText", "android.widget.ScrollView"};
     private static final int NONE = Integer.MIN_VALUE;
     private final View host;
     private final AccessibilityManager manager;
@@ -117,7 +117,13 @@ final class MoiAccessibility extends AccessibilityNodeProvider {
         node.setSelected((flags & 4) != 0);
         node.setCheckable(role == 2);
         node.setChecked((flags & 8) != 0);
-        node.setClickable(role != 0 && enabled);
+        if (role == 4 && enabled) {
+            node.setScrollable(true);
+            if ((flags & 16) != 0) node.addAction(ACTION_SCROLL_BACKWARD);
+            if ((flags & 32) != 0) node.addAction(ACTION_SCROLL_FORWARD);
+            node.addAction(ACTION_FOCUS);
+        }
+        node.setClickable(role != 0 && role != 4 && enabled);
         if (node.isClickable()) {
             node.addAction(ACTION_CLICK);
             node.addAction(ACTION_FOCUS);
@@ -153,6 +159,15 @@ final class MoiAccessibility extends AccessibilityNodeProvider {
             reading = NONE;
             send(id, TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED);
             return true;
+        }
+        if (data[i+1] == 4 && action != ACTION_FOCUS) {
+            int flags = data[i+2];
+            if ((flags & 1) == 0) return false;
+            if (action == ACTION_SCROLL_FORWARD && (flags & 32) != 0)
+                return MoiActivity.scrollAction(id, true);
+            if (action == ACTION_SCROLL_BACKWARD && (flags & 16) != 0)
+                return MoiActivity.scrollAction(id, false);
+            return false;
         }
         if ((action == ACTION_CLICK || action == ACTION_FOCUS) && data[i+1] != 0 && (data[i+2] & 1) != 0)
             return MoiActivity.controlAction(id, action == ACTION_CLICK);

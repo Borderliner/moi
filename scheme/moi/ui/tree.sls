@@ -1,6 +1,9 @@
 (library (moi ui tree)
   (export (rename (with-modifiers with)) for define-component
           row column stack inset size label button checkbox field canvas spacer
+          scroll-view lazy-column scroll-to scroll-by scroll-position scroll-limit
+          scroll-to! scroll-by! node-visible-bounds
+          tree-revision
           themed type-style surface node-theme node-type node-finish
           disabled inert selected paint gestures focus-visible?
           make-tree reconcile! nodes semantics focused hovered pressed composition cursor
@@ -9,7 +12,7 @@
           transition offset animate animated advance! animating? reduced-motion? set-reduced-motion!
           autofocus on-submit on-back on-wheel back-message input!)
   (import (chezscheme) (prefix (moi layout) l:) (prefix (moi motion) m:)
-          (prefix (moi theme) t:))
+          (prefix (moi theme) t:) (prefix (moi private scroll) s:))
 
   ;; Elements are values. Modifiers return a new description so a shared
   ;; subtree can be used in several places without sharing interaction state.
@@ -121,9 +124,63 @@
   (define (canvas key painter) (paint painter (leaf key 'canvas "" #f #f)))
   (define (spacer key) (leaf key 'spacer "" #f #f))
 
+  (define (length-value? v) (and (real? v) (finite? (inexact v)) (>= v 0)))
+  (define scroll-view
+    (case-lambda
+      [(key content) (scroll-view key 'vertical content)]
+      [(key axis content)
+       (unless (and (memq axis '(horizontal vertical)) (element? content))
+         (error 'scroll-view "expected an axis and one child"))
+       (with (group key 'scroll '() (list content)) 'axis axis)]))
+
+  ;; Fixed extents give constant-time jumps. Building a new description
+  ;; indexes a list once. A vector is already indexed, even for large data.
+  (define-record-type source (fields items key render extent))
+  (define lazy-column
+    (case-lambda
+      [(key items key-of render) (lazy-column key items key-of render 56)]
+      [(key items key-of render extent)
+       (unless (and (or (vector? items) (list? items)) (procedure? key-of)
+                    (procedure? render) (length-value? extent) (positive? extent))
+         (error 'lazy-column "expected items, key and row procedures and a positive row height"))
+       (with (group key 'lazy-column '() '()) 'source
+         (make-source (if (vector? items) items (list->vector items)) key-of render extent))]))
+  (define (request who amount token el)
+    (unless (and (memq (element-kind el) '(scroll lazy-column))
+                 (real? amount) (finite? (inexact amount)))
+      (error who "expected a finite offset and a scrollable element"))
+    (with el 'request (list who amount token)))
+  (define (scroll-to amount token el) (request 'scroll-to amount token el))
+  (define (scroll-by amount token el) (request 'scroll-by amount token el))
+
   (define-record-type node
-    (fields id el destination enabled? inert? children curve theme
-            (mutable bounds) (mutable geometry) (mutable channels)))
+    (fields id el destination enabled? inert? (mutable children) curve theme
+            (mutable raw) (mutable geometry) (mutable channels)
+            parents lane window))
+  (define (horizontal? n) (eq? 'horizontal (option (node-el n) 'axis #f)))
+  (define (scroll-position n) (s:position (node-lane n)))
+  (define (scroll-limit n) (s:limit (node-lane n)))
+  (define (scrollable? n) (and (node-lane n) (positive? (scroll-limit n))))
+  (define (span b horizontal?) ((if horizontal? l:width l:height) b))
+  (define (origin b horizontal?) ((if horizontal? l:x l:y) b))
+  (define (node-bounds n)
+    (let ([box (node-raw n)])
+      (if (null? (node-parents n)) box
+          (let loop ([parents (node-parents n)] [x (l:x box)] [y (l:y box)])
+            (if (null? parents) (l:bounds x y (l:width box) (l:height box))
+                (let* ([p (car parents)] [d (scroll-position p)])
+                  (if (horizontal? p)
+                      (loop (cdr parents) (- x d) y)
+                      (loop (cdr parents) x (- y d)))))))))
+  (define (intersect a b)
+    (define (size horizontal?)
+      (let ([x (origin a horizontal?)] [y (origin b horizontal?)])
+        (max 0 (- (min (+ x (span a horizontal?)) (+ y (span b horizontal?))) (max x y)))))
+    (l:bounds (max (l:x a) (l:x b)) (max (l:y a) (l:y b)) (size #t) (size #f)))
+  (define (node-visible-bounds n)
+    (fold-left (lambda (b p) (intersect b (node-bounds p))) (node-bounds n) (node-parents n)))
+  (define (visible? n)
+    (let ([b (node-visible-bounds n)]) (and (positive? (l:width b)) (positive? (l:height b)))))
   (define (animated n name)
     (let ([entry (assq name (node-channels n))])
       (unless entry (error 'animated "unknown channel" name))
@@ -146,15 +203,16 @@
     (fields (mutable root) (mutable flat) (mutable serial)
             (mutable focus) (mutable hover) (mutable capture)
             (mutable cursor) (mutable composition) (mutable pointer)
-            (mutable moving) (mutable reduced?) (mutable keyboard?)))
-  (define (make-tree) (new-tree #f '() 0 #f #f #f 0 "" #f '() #f #f))
+            (mutable moving) (mutable reduced?) (mutable keyboard?)
+            (mutable area) (mutable scrolls) (mutable revision) (mutable dragging)))
+  (define (make-tree) (new-tree #f '() 0 #f #f #f 0 "" #f '() #f #f #f '() 0 #f))
   (define (focus-visible? tree) (and (tree-focus tree) (tree-keyboard? tree)))
   (define nodes tree-flat)
   (define cursor tree-cursor)
   (define composition tree-composition)
   (define (semantics tree)
-    (filter (lambda (n) (and (not (node-inert? n))
-                             (or (control? n) (eq? (node-role n) 'label)))) (nodes tree)))
+    (filter (lambda (n) (and (not (node-inert? n)) (visible? n)
+                             (or (control? n) (scrollable? n) (eq? (node-role n) 'label)))) (nodes tree)))
   (define (find-id tree id)
     (and id (find (lambda (n) (= (node-id n) id)) (nodes tree))))
   (define (focused tree) (find-id tree (tree-focus tree)))
@@ -178,13 +236,85 @@
        (max (t:space theme (if (eq? (element-kind el) 'field) 'field 'control))
             (+ (line-height) (* 2 (t:space theme 'ring))))]
       [else #f]))
+  ;; Eager viewports measure along the scrolling axis only. Explicit sizes
+  ;; win. Unconstrained spacers use the leftover part of the viewport.
+  (define (measure-content el inherited horizontal?)
+    (let* ([theme (option el 'theme inherited)] [kind (element-kind el)]
+           [explicit (option el (if horizontal? 'width 'height) #f)]
+           [args (option el 'args '())]
+           [sizes (lambda () (map (lambda (e) (measure-content e theme horizontal?))
+                                  (element-children el)))])
+      (cond [(length-value? explicit) explicit]
+            [(and (not horizontal?) (default-height el theme)) => values]
+            [(memq kind '(inset surface)) (+ (* 2 (spacing theme (car args))) (car (sizes)))]
+            [(eq? kind (if horizontal? 'row 'column))
+             (let ([xs (sizes)])
+               (+ (apply + xs) (* (max 0 (- (length xs) 1)) (spacing theme (car args)))))]
+            [(memq kind '(row column stack)) (apply max 0 (sizes))]
+            [else 0])))
+  (define (source-length src) (vector-length (source-items src)))
+  (define (source-window src lane height)
+    (let* ([h (source-extent src)]
+           [start (min (s:limit lane) (max 0 (s:position lane)))])
+      (cons (max 0 (- (exact (floor (/ start h))) 2))
+            (min (source-length src) (+ 2 (exact (ceiling (/ (+ start height) h))))))))
+  (define (make-scroll-lane el old box theme interactive?)
+    (and (memq (element-kind el) '(scroll lazy-column))
+      (let* ([src (option el 'source #f)] [x? (eq? 'horizontal (option el 'axis #f))]
+             [length (if src (* (source-extent src) (source-length src))
+                         (measure-content (car (element-children el)) theme x?))]
+             [end (max 0 (- length (span box x?)))]
+             [lane (s:resize (and old (eq? (horizontal? old) x?) (node-lane old)) end)]
+             [cmd (option el 'request #f)]
+             [prev (and old (option (node-el old) 'request #f))])
+        (cond
+          [(and cmd (or (not prev) (not (equal? (caddr cmd) (caddr prev)))))
+           (let ([next (s:make-lane end)])
+             (s:jump! next (+ (cadr cmd) (if (eq? 'scroll-by (car cmd)) (s:position lane) 0)))
+             next)]
+          [(not interactive?)
+           (let ([next (s:make-lane end)]) (s:jump! next (s:position lane)) next)]
+          [else lane]))))
+
+  (define (content-box n)
+    (let ([b (node-destination n)] [x? (horizontal? n)] [d (scroll-limit n)])
+      (l:bounds (l:x b) (l:y b) (+ (l:width b) (if x? d 0)) (+ (l:height b) (if x? 0 d)))))
+  (define (window-elements n old src)
+    (let* ([range (node-window n)] [start (car range)] [end (cdr range)]
+           [prior (and old (eq? (node-el n) (node-el old)) (node-window old))]
+           [existing (and prior (list->vector (node-children old)))]
+           [seen (make-hashtable equal-hash equal?)])
+      (map
+        (lambda (i)
+          (let* ([item (vector-ref (source-items src) i)]
+                 [cached (and prior (<= (car prior) i) (< i (cdr prior))
+                              (node-el (vector-ref existing (- i (car prior)))))]
+                 [key (if cached (element-key cached) ((source-key src) item))])
+            (l:item key #f #f)
+            (when (hashtable-contains? seen key) (error 'lazy-column "duplicate row key" key))
+            (hashtable-set! seen key #t)
+            (or cached
+                (let ([row ((source-render src) item)])
+                  (unless (element? row) (error 'lazy-column "expected one UI element" key))
+                  (make-element key (element-kind row) (element-options row) (element-children row))))))
+        (map (lambda (i) (+ start i)) (iota (- end start))))))
+
   (define (constraint el inherited)
     (let ([theme (option el 'theme inherited)] [height (assq 'height (element-options el))])
       (l:item (element-key el) (option el 'width #f)
               (if height (cdr height) (default-height el theme)))))
-  (define (arrange el bounds theme)
+  (define (arrange el bounds theme parents)
+    (define (child-constraint child)
+      (let* ([axis (and (pair? parents) (if (horizontal? (car parents)) 'row 'column))]
+             [field (if (eq? axis 'row) 'width 'height)])
+        (if (and (eq? axis (element-kind el))
+                 (not (option child field #f))
+                 (memq (element-kind child) '(inset surface row column stack)))
+            (let ([n (measure-content child theme (eq? axis 'row))])
+              (constraint (if (positive? n) (with child field n) child) theme))
+            (constraint child theme))))
     (let ([args (option el 'args '())]
-          [items (map (lambda (child) (constraint child theme)) (element-children el))])
+          [items (map child-constraint (element-children el))])
       (case (element-kind el)
         [(inset surface)
          (apply l:stack (l:inset bounds (spacing theme (car args))) 'center 'center items)]
@@ -203,7 +333,7 @@
   (define (components b) (list (l:x b) (l:y b) (l:width b) (l:height b)))
   (define (geometry same box curve)
     (and same curve
-         (let* ([tracks (or (node-geometry same) (map m:at (components (node-bounds same))))]
+         (let* ([tracks (or (node-geometry same) (map m:at (components (node-raw same))))]
                 [next (map (lambda (t goal) (m:retarget t goal curve)) tracks (components box))])
            (and (exists m:moving? next) next))))
   (define (channels same el reduced? theme)
@@ -217,14 +347,38 @@
   (define (in-flight? n)
     (or (node-geometry n) (exists (lambda (entry) (m:moving? (cdr entry))) (node-channels n))))
   (define reduced-motion? tree-reduced?)
-  (define (animating? tree) (pair? (tree-moving tree)))
+  (define (scrolling? tree)
+    (exists (lambda (n) (s:moving? (node-lane n))) (tree-scrolls tree)))
+  (define (animating? tree) (or (pair? (tree-moving tree)) (scrolling? tree)))
+  (define (refresh-scroll! tree)
+    (tree-revision-set! tree (+ 1 (tree-revision tree)))
+    (if (exists (lambda (n)
+                  (let ([range (node-window n)])
+                    (and range
+                      (not (equal? range
+                        (source-window (option (node-el n) 'source #f) (node-lane n)
+                                       (l:height (node-destination n))))))))
+                (tree-scrolls tree))
+        (arrange-tree! tree (node-el (tree-root tree)) (tree-area tree) #t)
+        (refresh-hover! tree)))
+  (define (scroll-to! tree n x)
+    (unless (and (memq n (tree-scrolls tree)) (real? x) (finite? (inexact x)))
+      (error 'scroll-to! "expected a mounted viewport and a finite offset" x))
+    (s:jump! (node-lane n) x)
+    (refresh-scroll! tree))
+  (define (scroll-by! tree n dx) (scroll-to! tree n (+ (scroll-position n) dx)))
+  (define (step-scroll! tree step)
+    (when (scrolling? tree)
+      (for-each (lambda (n) (let ([a (node-lane n)]) (when (s:moving? a) (step a))))
+                (tree-scrolls tree))
+      (refresh-scroll! tree)))
   (define (sample! tree step)
     (define (sample-node! n)
       (when (node-geometry n)
         (let* ([next (map step (node-geometry n))]
                [moving (and (exists m:moving? next) next)])
           (node-geometry-set! n moving)
-          (node-bounds-set! n
+          (node-raw-set! n
             (if moving
                 (l:bounds (m:value (car next)) (m:value (cadr next))
                           (max 0 (m:value (caddr next))) (max 0 (m:value (cadddr next))))
@@ -239,22 +393,24 @@
     (unless (and (real? dt) (finite? dt) (>= dt 0))
       (error 'advance! "expected a nonnegative finite interval" dt))
     (if (and (animating? tree) (> dt 0))
-        (sample! tree (lambda (t) (m:advance t dt)))
+        (begin (step-scroll! tree (lambda (a) (s:advance! a dt)))
+               (sample! tree (lambda (t) (m:advance t dt))))
         (animating? tree)))
   (define (set-reduced-motion! tree flag)
     (unless (boolean? flag) (error 'set-reduced-motion! "expected a boolean" flag))
     (tree-reduced?-set! tree flag)
-    (when (and flag (animating? tree)) (sample! tree m:finish)))
+    (when (and flag (animating? tree)) (step-scroll! tree s:settle!) (sample! tree m:finish)))
 
   ;; Match only children under the same surviving parent. Every incarnation
   ;; has a unique ID, including a key removed and later reinserted.
   (define (same-box? a b)
     (and (= (l:x a) (l:x b)) (= (l:y a) (l:y b))
          (= (l:width a) (l:width b)) (= (l:height a) (l:height b))))
-  (define (reconcile! tree el area)
+  (define (reconcile! tree el area) (arrange-tree! tree el area #f))
+  (define (arrange-tree! tree el area scrolling?)
     (define last-id (tree-serial tree))
     (define serial last-id)
-    (define (build el box old enabled? inert? inherited parent-theme)
+    (define (build el box old enabled? inert? inherited parent-theme parents)
       (let* ([same (and old (equal? (node-key old) (element-key el))
                          (eq? (node-role old) (element-kind el)) old)]
              [theme (option el 'theme parent-theme)]
@@ -262,37 +418,54 @@
              [box (shift box (option el 'offset #f))]
              [enabled? (and enabled? (not (option el 'disabled #f)))]
              [inert? (or inert? (option el 'inert #f))])
-        (if (and same (eq? el (node-el same)) (eq? enabled? (node-enabled? same))
-                 (eq? inert? (node-inert? same))
+        (if (and same (not scrolling?) (eq? el (node-el same)) (eq? enabled? (node-enabled? same))
+                 (eq? parents (node-parents same)) (eq? inert? (node-inert? same))
                  (eq? theme (node-theme same)) (eq? curve (node-curve same))
                  (same-box? (node-destination same) box))
             same
-            (let ([layout (arrange el box theme)] [previous (make-hashtable equal-hash equal?)])
+            (let* ([id (if same (node-id same) (begin (set! serial (+ 1 serial)) serial))]
+                   [tracks (geometry same box (and (not (reduced-motion? tree))
+                                                  (resolve-curve theme curve)))]
+                   [lane (make-scroll-lane el same box theme (and enabled? (not inert?)))]
+                   [src (option el 'source #f)]
+                   [window (and src (source-window src lane (l:height box)))]
+                   [n (make-node id el box enabled? inert? '() curve theme
+                        (if tracks (node-raw same) box) tracks
+                        (channels same el (reduced-motion? tree) theme) parents lane window)]
+                   [chain (if lane (cons n parents) parents)]
+                   [previous (make-hashtable equal-hash equal?)])
+              (define (place child area)
+                (build child area (hashtable-ref previous (element-key child) #f)
+                       enabled? inert? curve theme chain))
               (when same
                 (for-each (lambda (n) (hashtable-set! previous (node-key n) n))
                           (node-children same)))
-              (let ([id (if same (node-id same)
-                            (begin (set! serial (+ 1 serial)) serial))]
-                    [tracks (geometry same box (and (not (reduced-motion? tree))
-                                                     (resolve-curve theme curve)))])
-                (make-node id el box enabled? inert?
-                  (map (lambda (child)
-                         (let ([key (element-key child)])
-                           (build child (l:bounds-of layout key)
-                                  (hashtable-ref previous key #f) enabled? inert? curve theme)))
-                       (element-children el))
-                  curve theme (if tracks (node-bounds same) box) tracks
-                  (channels same el (reduced-motion? tree) theme)))))))
+              (node-children-set! n
+                (cond
+                  [src
+                   (let ([h (source-extent src)])
+                     (map (lambda (child index)
+                            (place child (l:bounds (l:x box) (+ (l:y box) (* (+ (car window) index) h))
+                                                   (l:width box) h)))
+                          (window-elements n same src) (iota (- (cdr window) (car window)))))]
+                  [lane (list (place (car (element-children el)) (content-box n)))]
+                  [else
+                   (let ([layout (arrange el box theme parents)])
+                     (map (lambda (child) (place child (l:bounds-of layout (element-key child))))
+                          (element-children el)))]))
+              n))))
     (define (flatten n rest) (cons n (fold-right flatten rest (node-children n))))
     (constraint el t:night)
-    (let ([root (build el area (tree-root tree) #t #f #f t:night)])
+    (let ([root (build el area (tree-root tree) #t #f #f t:night '())])
       (tree-root-set! tree root)
       (tree-flat-set! tree (flatten root '()))
+      (tree-area-set! tree area)
+      (tree-scrolls-set! tree (filter node-lane (nodes tree)))
       (tree-moving-set! tree (filter in-flight? (nodes tree)))
       (tree-serial-set! tree serial)
       (when (> serial last-id)
         (let ([first (find (lambda (n)
-                             (and (> (node-id n) last-id) (control? n) (available? n)
+                             (and (> (node-id n) last-id) (control? n) (available? n) (visible? n)
                                   (option (node-el n) 'autofocus #f)))
                            (nodes tree))])
           (when first (focus! tree first)))))
@@ -304,7 +477,8 @@
       (when (and (available? n) (eq? (node-role n) 'field))
         (tree-cursor-set! tree (min (cursor tree) (string-length (node-value n)))))
       (when (and p (not (available? (find-id tree (car p)))))
-        (tree-capture-set! tree #f))
+        (tree-capture-set! tree #f)
+        (tree-dragging-set! tree #f))
       (refresh-hover! tree))
     tree)
 
@@ -312,9 +486,12 @@
     ;; A disabled control still blocks hits on controls underneath it.
     (fold-left
       (lambda (hit n)
-        (if (and (or (control? n) (option (node-el n) 'gestures #f))
-                 (l:contains? (node-bounds n) x y))
-            (and (available? n) n)
+        (if (and (or (control? n) (scrollable? n) (option (node-el n) 'gestures #f))
+                 (l:contains? (node-visible-bounds n) x y))
+            (cond [(available? n) n]
+                  [(not (node-inert? n))
+                   (find (lambda (p) (and (available? p) (scrollable? p))) (node-parents n))]
+                  [else #f])
             hit))
       #f (nodes tree)))
 
@@ -324,12 +501,68 @@
         (let ([hit (apply target tree point)])
           (tree-hover-set! tree (and hit (node-id hit)))))))
 
+  (define (chain n)
+    (cond [(not n) '()]
+          [(node-lane n) (cons n (node-parents n))]
+          [else (node-parents n)]))
+  (define (can-scroll? n amount)
+    (if (positive? amount) (< (scroll-position n) (scroll-limit n)) (> (scroll-position n) 0)))
+  (define (pick-axis candidates x? amount)
+    (let ([matching (filter (lambda (p)
+                              (and (available? p) (scrollable? p) (eq? x? (horizontal? p))))
+                            candidates)])
+      (or (find (lambda (p) (can-scroll? p amount)) matching)
+          (and (pair? matching) (car matching)))))
+  (define (wheel! tree dy dx point)
+    (define candidates
+      (if point (chain (apply target tree point))
+          (if (focused tree) (chain (focused tree)) (tree-scrolls tree))))
+    (let* ([x? (> (abs dx) (abs dy))]
+           [v (if x? dx dy)]
+           [n (or (pick-axis candidates x? (- v))
+                  (and (not x?) (pick-axis candidates #t (- v))))])
+      (if (and n (not (zero? v)))
+          (begin (scroll-by! tree n (* -44 v)) #f)
+          (let ([handler (root-option tree 'wheel)]) (and handler (handler dy))))))
+  (define (page! tree n direction)
+    (scroll-by! tree n (* direction .875 (span (node-bounds n) (horizontal? n)))))
+  (define (key-scroll! tree n key)
+    (let* ([choices (if (and n (pair? (chain n))) (chain n) (tree-scrolls tree))]
+           [viewport (find (lambda (p)
+                             (and (available? p) (scrollable? p)
+                               (case key
+                                 [(left right) (horizontal? p)]
+                                 [(up down) (not (horizontal? p))]
+                                 [else #t]))) choices)])
+      (when viewport
+        (case key
+          [(home) (scroll-to! tree viewport 0)]
+          [(end) (scroll-to! tree viewport (scroll-limit viewport))]
+          [(page-up page-down) (page! tree viewport (if (eq? key 'page-up) -1 1))]
+          [(left up) (scroll-by! tree viewport -44)]
+          [(right down) (scroll-by! tree viewport 44)]))
+      #f))
+  (define (reveal! tree n)
+    ;; Resolve each ancestor by ID again after a virtual window changes.
+    (for-each
+      (lambda (parent)
+        (let ([p (find-id tree (node-id parent))] [item (find-id tree (node-id n))])
+          (when (and p item)
+            (let* ([x? (horizontal? p)] [outer (node-bounds p)] [inner (node-bounds item)]
+                   [d (- (origin inner x?) (origin outer x?))]
+                   [end (+ d (- (span inner x?) (span outer x?)))])
+              (cond [(< d 0) (scroll-by! tree p d)]
+                    [(> end 0) (scroll-by! tree p (min d end))])))))
+      (node-parents n)))
   (define (traverse! tree backwards?)
     (let* ([items (filter (lambda (n) (and (control? n) (available? n))) (nodes tree))]
            [items (if backwards? (reverse items) items)]
-           [tail (memq (focused tree) items)])
-      (focus! tree (cond [(and tail (pair? (cdr tail))) (cadr tail)]
-                         [(pair? items) (car items)] [else #f]))))
+           [tail (memq (focused tree) items)]
+           [next (cond [(and tail (pair? (cdr tail))) (cadr tail)]
+                       [(find visible? items) => values]
+                       [(pair? items) (car items)] [else #f])])
+      (focus! tree next)
+      (when next (reveal! tree next))))
   (define (activate n)
     (and (available? n) (memq (node-role n) '(button checkbox))
          (option (node-el n) 'action #f)))
@@ -366,22 +599,50 @@
          [else #f])]
       [else #f]))
 
+  (define (drag-viewport! tree p n viewport x y time up?)
+    (define x? (horizontal? viewport))
+    (define lane (node-lane viewport))
+    (define starting? (not (tree-dragging tree)))
+    (when starting?
+      (s:grab! lane (if x? (cadr p) (caddr p)) (list-ref p 4))
+      (tree-dragging-set! tree (node-id viewport))
+      ;; Transfer capture to the viewport before its original child unmounts.
+      (tree-capture-set! tree
+        (list (node-id viewport) (cadr p) (caddr p) #t (list-ref p 4)))
+      (focus! tree #f))
+    (s:drag! lane (if x? x y) time (reduced-motion? tree))
+    (when up?
+      (s:release! lane time (reduced-motion? tree))
+      (tree-dragging-set! tree #f)
+      (tree-capture-set! tree #f))
+    (refresh-scroll! tree)
+    (and starting? (not (eq? n viewport)) (gesture n '(cancel))))
   (define (pointer! tree kind x y time)
     (define hit (target tree x y))
     (define p (tree-capture tree))
     (case kind
       [(down)
        (unless p
-         (focus! tree (and hit (control? hit) hit))
-         (when hit (tree-capture-set! tree (list (node-id hit) x y #f time))))
+         (let ([coasting (find (lambda (n) (s:moving? (node-lane n))) (chain hit))])
+           (when coasting
+             (s:settle! (node-lane coasting))
+             (refresh-scroll! tree))
+           (focus! tree (and (not coasting) hit (control? hit) hit))
+           (when hit (tree-capture-set! tree
+                       (list (node-id (or coasting hit)) x y #f time)))))
        #f]
       [(move up)
        (and p
          (let* ([n (find-id tree (car p))]
                 [dx (- x (cadr p))] [dy (- y (caddr p))]
                 [drag? (or (cadddr p) (> (+ (* dx dx) (* dy dy)) 64))]
-                [held? (>= (- time (list-ref p 4)) .5)])
+                [held? (>= (- time (list-ref p 4)) .5)]
+                [x? (> (abs dx) (abs dy))]
+                [viewport (or (find-id tree (tree-dragging tree))
+                              (and drag? (not (cadddr p))
+                                   (pick-axis (chain n) x? (- (if x? dx dy)))))])
            (cond
+             [viewport (drag-viewport! tree p n viewport x y time (eq? kind 'up))]
              [(eq? kind 'move)
               (and drag?
                    (begin
@@ -411,24 +672,43 @@
        (tree-pointer-set! tree (cdr event))
        (refresh-hover! tree) #f]
       [(wheel)
-       (let ([handler (root-option tree 'wheel)]) (and handler (handler (cadr event))))]
+       (let ([args (cddr event)])
+         (wheel! tree (cadr event) (if (null? args) 0 (car args))
+                 (if (and (pair? args) (pair? (cdr args))) (cdr args) (tree-pointer tree))))]
       [(cancel blur)
+       (for-each (lambda (n) (s:settle! (node-lane n))) (tree-scrolls tree))
+       (tree-dragging-set! tree #f)
+       (when (pair? (tree-scrolls tree)) (refresh-scroll! tree))
        (tree-pointer-set! tree #f)
        (tree-capture-set! tree #f)
        (tree-hover-set! tree #f)
        (tree-composition-set! tree "")
        (and p (gesture (find-id tree (car p)) '(cancel)))]
-      [(activate focus)
+      [(activate focus page-forward page-backward)
        (let ([item (find-id tree (cadr event))])
-         (and (available? item) (control? item)
-              (begin (focus! tree item)
-                     (and (eq? kind 'activate) (activate item)))))]
+         (and (available? item) (visible? item)
+           (cond
+             [(scrollable? item)
+              (case kind
+                [(page-forward) (page! tree item 1)]
+                [(page-backward) (page! tree item -1)]
+                [(activate) (page! tree item (if (can-scroll? item 1) 1 -1))]
+                [else (focus! tree item)])
+              #f]
+             [(and (control? item) (memq kind '(activate focus)))
+              (focus! tree item)
+              (and (eq? kind 'activate) (activate item))]
+             [else #f])))]
       [(key)
        (case (cadr event)
          [(tab backtab) (traverse! tree (eq? 'backtab (cadr event))) #f]
          [(escape) (focus! tree #f) (back-message tree)]
          [else
-          (cond [(not n) #f]
+          (cond [(and (memq (cadr event) '(left right up down page-up page-down home end))
+                      (or (not n) (not (eq? (node-role n) 'field))
+                          (memq (cadr event) '(page-up page-down))))
+                 (key-scroll! tree n (cadr event))]
+                [(not n) #f]
                 [(eq? (node-role n) 'field) (edit! tree n kind (cadr event))]
                 [(memq (cadr event) '(enter space)) (activate n)]
                 [else #f])])]

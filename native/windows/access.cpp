@@ -92,7 +92,7 @@ public:
     }
     HRESULT STDMETHODCALLTYPE get_accRole(VARIANT id,VARIANT *out) override {
         static const long roles[] = {ROLE_SYSTEM_STATICTEXT, ROLE_SYSTEM_PUSHBUTTON,
-                                     ROLE_SYSTEM_CHECKBUTTON, ROLE_SYSTEM_TEXT};
+                                     ROLE_SYSTEM_CHECKBUTTON, ROLE_SYSTEM_TEXT, ROLE_SYSTEM_PANE};
         Control *c = child(id);
         if (!c && !self(id)) return E_INVALIDARG;
         number(out, c ? roles[c->role] : ROLE_SYSTEM_CLIENT);
@@ -122,6 +122,7 @@ public:
     HRESULT STDMETHODCALLTYPE get_accDefaultAction(VARIANT id,BSTR *out) override {
         Control *c = child(id);
         return result(out, !c || c->role == MOI_LABEL ? nullptr :
+                      c->role == MOI_SCROLL ? (c->flags & MOI_FORWARD ? L"Scroll forward" : L"Scroll back") :
                       c->role == MOI_FIELD ? L"Focus" : c->role == MOI_CHECKBOX ? L"Toggle" : L"Press");
     }
     HRESULT action(VARIANT id, bool activate) {

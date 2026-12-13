@@ -14,7 +14,9 @@ static SDL_FingerID finger;
 static SDL_TouchID touch;
 static const char *kind;
 static char *text;
-static float px, py;
+static float px, py, wheel_x, wheel_y;
+static double moi_ui_wheel_x(void) { return wheel_x; }
+static double moi_ui_wheel_y(void) { return wheel_y; }
 static Uint32 action_event;
 static int visible_bottom;
 static int bars;
@@ -74,6 +76,19 @@ bool moi_access_action(int id, bool activate) {
     e.user.code = activate ? id : -id;
     return action_event && SDL_PushEvent(&e);
 }
+
+#ifdef __ANDROID__
+JNIEXPORT jboolean JNICALL Java_org_moi_scheme_MoiActivity_scrollAction(
+    JNIEnv *env, jclass cls, jint id, jboolean forward) {
+    (void)env;
+    (void)cls;
+    SDL_Event e;
+    SDL_zero(e);
+    e.type = action_event + 2;
+    e.user.code = forward ? id : -id;
+    return action_event && id > 0 && SDL_PushEvent(&e);
+}
+#endif
 
 static void moi_ui_item(int id, int role, int flags, const char *name, const char *value,
                         double x, double y, double w, double h) {
@@ -146,7 +161,7 @@ void moi_ui_destroy(void) {
 }
 
 static void moi_ui_enable(void) {
-    action_event = SDL_RegisterEvents(2);
+    action_event = SDL_RegisterEvents(3);
     enabled = true;
 }
 static const char *moi_ui_kind(void) { return kind; }
@@ -192,7 +207,9 @@ static int press(void) {
 
 static int key(const SDL_KeyboardEvent *e) {
     if (e->repeat && e->key != SDLK_BACKSPACE && e->key != SDLK_DELETE &&
-        e->key != SDLK_LEFT && e->key != SDLK_RIGHT) return 0;
+        e->key != SDLK_LEFT && e->key != SDLK_RIGHT &&
+        e->key != SDLK_UP && e->key != SDLK_DOWN &&
+        e->key != SDLK_PAGEUP && e->key != SDLK_PAGEDOWN) return 0;
     switch (e->key) {
     case SDLK_TAB:
         request_keyboard();
@@ -203,6 +220,10 @@ static int key(const SDL_KeyboardEvent *e) {
     case SDLK_DELETE: return emit("delete");
     case SDLK_LEFT: return emit("left");
     case SDLK_RIGHT: return emit("right");
+    case SDLK_UP: return emit("up-arrow");
+    case SDLK_DOWN: return emit("down-arrow");
+    case SDLK_PAGEUP: return emit("page-up");
+    case SDLK_PAGEDOWN: return emit("page-down");
     case SDLK_HOME: return emit("home");
     case SDLK_END: return emit("end");
     case SDLK_ESCAPE: case SDLK_AC_BACK:
@@ -218,6 +239,10 @@ int moi_ui_event(SDL_Event *event) {
     if (action_event && event->type == action_event + 1) {
         visible_bottom = event->user.code;
         return 5;
+    }
+    if (action_event && event->type == action_event + 2) {
+        target = SDL_abs(event->user.code);
+        return emit(event->user.code > 0 ? "page-forward" : "page-backward");
     }
     if (action_event && event->type == action_event) {
         request_keyboard();
@@ -241,10 +266,15 @@ int moi_ui_event(SDL_Event *event) {
         text = SDL_strdup(value ? value : "");
         return emit(editing ? "compose" : "text");
     }
-    case SDL_EVENT_MOUSE_WHEEL:
-        if (!event->wheel.y) return 0;
-        py = event->wheel.y * (event->wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -1 : 1);
+    case SDL_EVENT_MOUSE_WHEEL: {
+        const SDL_MouseWheelEvent *w = &event->wheel;
+        if ((!w->x && !w->y) ||
+            !SDL_RenderCoordinatesFromWindow(renderer, w->mouse_x, w->mouse_y, &px, &py)) return 0;
+        float direction = w->direction == SDL_MOUSEWHEEL_FLIPPED ? -1.0f : 1.0f;
+        wheel_x = w->x * direction;
+        wheel_y = w->y * direction;
         return emit("wheel");
+    }
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
     case SDL_EVENT_MOUSE_BUTTON_UP: {
         bool down = event->type == SDL_EVENT_MOUSE_BUTTON_DOWN;
@@ -298,6 +328,7 @@ void moi_ui_register(void) {
     BIND(moi_ui_reduced); BIND(moi_ui_interval);
     BIND(moi_ui_target); BIND(moi_ui_item); BIND(moi_ui_publish);
     BIND(moi_ui_enable); BIND(moi_ui_kind); BIND(moi_ui_text);
+    BIND(moi_ui_wheel_x); BIND(moi_ui_wheel_y);
     BIND(moi_ui_x); BIND(moi_ui_y); BIND(moi_ui_keyboard);
 #undef BIND
 }

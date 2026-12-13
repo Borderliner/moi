@@ -39,6 +39,40 @@ Use `row key gap alignment children ...`, `column key gap alignment children ...
 
 Every element has a key unique among its siblings. Keep keys stable when sorting, such as a contact ID instead of the row index. Reconciliation matches parent, key and element kind. A surviving node keeps its ID. Replacing the kind, reparenting or removing and reinserting a node creates a fresh ID. Reusing the same description with unchanged bounds and enabled state also reuses its arranged subtree.
 
+## Scrolling and virtualized lists
+
+Use `scroll-view` for a small group of controls. It measures the content along one axis and clips it to the viewport. Vertical is the default.
+
+```scheme
+(ui:scroll-view 'settings
+  (ui:column 'options 8 'start
+    (ui:label 'heading "Preferences")
+    (ui:checkbox 'sounds "Sounds" sounds? '(toggle-sounds))
+    (ui:size #f 48 (ui:scroll-view 'palette 'horizontal
+      (ui:row 'swatches 8 'center
+        (ui:size 180 48 (ui:button 'day "Day" '(theme day)))
+        (ui:size 180 48 (ui:button 'night "Night" '(theme night))))))))
+```
+
+Give horizontal items an explicit width and constrain nested viewports with `ui:size` when the parent cannot infer the desired height. Controls keep their natural height in a vertical column. A flex spacer fills spare space.
+
+For long lists use a fixed-height `lazy-column`. The [10,000-row example](../examples/list.ss) builds a button for each visible row plus up to two rows on either side. Use a vector for indexed access or a list, which moi copies into a vector when creating the description. Treat the data as immutable.
+
+```scheme
+(ui:lazy-column 'messages messages message-id
+  (lambda (item)
+    (ui:button 'open (message-title item) (list 'open (message-id item))))
+  52)
+```
+
+The last argument is the row height in logical units, defaulting to 56. The key procedure supplies the row’s root key. Use a unique item ID independent of the current order. Overlapping rows retain their IDs. Rows outside the buffer unmount, so store edits in your model. The row procedure should be pure.
+
+- Drag to scroll. Crossing the drag threshold transfers capture from the pressed control to the innermost matching viewport that can move. A perpendicular gesture can reach an outer viewport. A tap during momentum stops the motion. Reduced motion suppresses flings and elastic edges.
+- The wheel and trackpad scroll the viewport under the pointer. Tab reveals focused controls. Use the arrows, Home, End, Page Up or Page Down to scroll. Android exposes forward and backward scroll actions. The Windows pane’s default action pages forward or back at the end.
+- Positions survive reconciliation under a stable key. Wrap a description in `(ui:scroll-to offset revision element)` or `(ui:scroll-by delta revision element)` to apply a command when it mounts or its revision changes. Increment the revision for each request. Positions clamp to the available range.
+- In headless tests, read `(ui:scroll-position node)` and `(ui:scroll-limit node)`. Use `(ui:scroll-to! tree node offset)` or `(ui:scroll-by! tree node delta)` on a mounted viewport. Look up the current node again after the visible range changes.
+- `ui:node-bounds` gives the full, translated rectangle. `ui:node-visible-bounds` intersects it with all enclosing scroll viewports. Painting, hit testing and accessibility use the clipped area. Only visible controls, labels and scrollable viewports appear in `ui:semantics`.
+
 ## Headless inspection
 
 Use `(ui:make-tree)` for a new independent tree and `(ui:reconcile! tree (view model) bounds)` to update it. `(ui:nodes tree)` lists nodes in paint order. `(ui:semantics tree)` lists labels and controls in reading order. Inspect them with `node-id`, `node-key`, `node-role`, `node-name`, `node-value`, `node-bounds`, `node-enabled?` and `node-selected?`. Disabled containers disable their descendants. The tree owns interaction state. The application owns the values displayed by fields and checkboxes.
