@@ -84,7 +84,7 @@ python tests/stability.py emulator-5584 arm64-v8a --pages 16384
 
 - **Themes.** Start the mascot demo on **Hello** in Night mode. Run `pwsh -File tests/theme-demo.ps1 -Serial emulator-5582` to check all three backgrounds, the tap count and accessible focus.
 - **Forms.** Run `pwsh -File tests/ui-android.ps1 -Serial emulator-5582 -ExpectKeyboard` to test editing, keyboard layout and accessibility. Omit `-ExpectKeyboard` when Android hides the software keyboard. See [accessibility coverage](ui.md#accessibility).
-- **Reading log.** Run `pwsh -File tests/controls.ps1 -Serial emulator-5584` to check Android widget roles, checked states, slider touch and arrow keys. Add `-Target arm64-v8a` to exercise translation on the same emulator.
+- **Reading log.** Run `pwsh -File tests/controls.ps1 -Serial emulator-5584` to check Android widget roles, checked states, slider touch and arrow keys. Add `-Target arm64-v8a` to exercise translation on the same emulator. With `-Studio` the test changes months, checks drawer isolation and Back, chooses a room and checks a sheet screenshot for side gaps under `build/checks`.
 - **Folio.** Use `pwsh -File tests/folio.ps1 -Serial emulator-5584 -Target arm64-v8a` to open a deep link, edit a draft, force-stop the test app, restore it, move and save a note, restart and search. Omit `-Target` to use native x86-64.
 - **Editor.** Run `pwsh -File tests/ui-android.ps1 -Serial emulator-5584 -Editor` to inspect multiline, email, numeric and password keyboards, validation and password masking on Android 15.
 - **Scrolling.** Run `pwsh -File tests/ui-android.ps1 -Serial emulator-5584 -Scroll` to swipe a [virtual list](ui.md#scrolling-and-virtualized-lists), check accessible rows, jump to the end and activate the final item.

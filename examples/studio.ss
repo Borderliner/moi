@@ -39,11 +39,12 @@
     (ctl:card 'slot 12
       (ui:column 'form 8 'center
         (ctl:time-picker 'clock "Start" (plan-start m) (lambda (t) (list 'time t)))
-        (ctl:dropdown 'room "Room" rooms (plan-room m) (plan-expanded? m)
-          '(toggle) (lambda (room) (list 'room room)))
+        (ui:size #f (if (plan-expanded? m) 160 52)
+          (ctl:dropdown 'room "Room" rooms (plan-room m) (plan-expanded? m)
+            '(toggle) (lambda (room) (list 'room room))))
         (ctl:tooltip "Check your room and time"
           (ui:selected #t (ui:button 'review "Review plan" '(panel details)))))))
-  (let ([height (if (plan-expanded? m) 530 406)])
+  (let ([height 420])
     (ui:size #f (if (< width 640) (+ 12 (* 2 height)) height)
       (ctl:split-view 'planner width 640 12 day slot))))
 
@@ -55,12 +56,18 @@
                (ui:button (car room) (cdr room) (list 'room (car room))))))
          rooms)))
 
-(define (view m safe)
-  (define width (max 0 (- (l:width safe) 24)))
+(define (view m screen safe)
+  ;; Reserve the safe area for controls. Overlay fills and scrims can extend
+  ;; under the system bars and into the side gesture margins.
+  (define top (max 12 (l:y safe)))
+  (define bottom (max 12 (- (l:height screen) (l:y safe) (l:height safe))))
+  (define edge (max 12 (l:x safe) (- (l:width screen) (l:x safe) (l:width safe))))
+  (define width (max 0 (- (l:width screen) (* 2 edge))))
+  (define height (max 0 (- (l:height screen) top bottom)))
   (define close '(panel #f))
   (define (show? id) (eq? id (plan-panel m)))
   (define base
-    (ui:inset 'margin 12
+    (ui:with ([ui:offset edge top] [ui:size width height])
       (ui:column 'page 8 'center
         (ui:size #f 52
           (ui:row 'head 8 'center
@@ -76,9 +83,10 @@
           (plan-page m) (lambda (tab) (list 'tab tab))))))
   (define menu
     (and (show? 'menu)
-      (ui:size 260 #f
-        (ctl:card 'menu 16
+      (ui:size (min (+ 232 edge) (l:width screen)) #f
+        (ctl:card 'menu edge
           (ui:column 'items 8 'center
+            (ui:size #f (max 0 (- top edge)) (ui:spacer 'status))
             (ui:type-style 'title (ui:label 'brand "Studio"))
             (ui:button 'review "Review plan" '(panel details))
             (ui:button 'reset "Reset plan" '(panel confirm))
@@ -93,17 +101,19 @@
             (ui:button 'reset "Reset" '(reset)))))))
   (define details
     (and (show? 'details)
-      (ui:size #f 200
-        (ctl:card 'details
-          (ui:column 'summary 6 'center
-            (ui:type-style 'title (ui:label 'room (cdr (assq (plan-room m) rooms))))
-            (ui:label 'day (apply format "~d-~2,'0d-~2,'0d" (plan-day m)))
-            (ui:label 'start (format "~2,'0d:~2,'0d" (div (plan-start m) 60) (mod (plan-start m) 60)))
-            (ui:button 'close "Done" close))))))
+      (ui:size #f (+ 200 bottom)
+        (ui:stack 'details 'center 'start
+          (ui:offset 0 20 (ctl:card 'surface (ui:spacer 'fill)))
+          (ui:with ([ui:size width 178] [ui:offset 0 30])
+            (ui:column 'summary 6 'center
+              (ui:type-style 'title (ui:label 'room (cdr (assq (plan-room m) rooms))))
+              (ui:label 'day (apply format "~d-~2,'0d-~2,'0d" (plan-day m)))
+              (ui:label 'start (format "~2,'0d:~2,'0d" (div (plan-start m) 60) (mod (plan-start m) 60)))
+              (ui:button 'close "Done" close)))))))
   (ui:system-bars! #t #t)
   (ui:themed t:day
     (ctl:dialog 'prompt
       (ctl:bottom-sheet 'review (ctl:drawer 'drawer base menu close 'left) details close)
       confirm close)))
 
-(ui:run-sized (make-plan) update view)
+(ui:run-viewport (make-plan) update view)
