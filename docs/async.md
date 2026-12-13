@@ -41,6 +41,26 @@ Cancellation is cooperative. Check `cancelled?` periodically and use bounded tim
 
 Pass immutable data across threads. Do not call UI, graphics or device functions from a worker. Open thread-owned resources inside the work procedure and release them with `dynamic-wind` or a scoped helper.
 
+## Conditional work
+
+When a selection changes, load its preview or cancel the previous request if nothing is selected. Before, both branches needed the same key.
+
+```scheme
+(if path
+    (a:perform 'preview
+      (lambda (report stopped?) (read-preview path stopped?)) 12)
+    (a:cancel 'preview))
+```
+
+After, `perform-when` constructs one effect for that key.
+
+```scheme
+(a:perform-when path ['preview 12] (report stopped?)
+  (read-preview path stopped?))
+```
+
+The condition and key run once, in that order. The bracketed group accepts a key, an optional timeout in seconds and an optional lane. Pass `#f` for an unlimited timeout. Only a true condition evaluates the timeout and lane, then schedules the body when the loop executes the effect. A false condition produces a cancellation effect. Check `stopped?` between expensive steps. Replacement and cancellation suppress stale results but cannot interrupt a blocking native call. Emit the effect on selection changes so unrelated events leave the job running.
+
 ## SQLite
 
 Use `perform` from `(moi database)` for a worker-owned connection. Create the storage root once and reuse it.
