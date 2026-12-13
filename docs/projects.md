@@ -44,6 +44,7 @@ The generator writes `moi.json`. This example adds the optional `renderer` setti
 | `name` | Required. The Android launcher label and desktop window title. Defaults to the directory name during generation. |
 | `id` | Required. The Android application ID. Use at least two dot-separated segments. Each begins with an ASCII letter and may contain letters, digits and underscores. Choose your own ID before distributing an app. |
 | `androidIcon`, `windowsIcon` | Optional PNG and ICO paths relative to `moi.json`. Omit a key to use the framework icon on that platform. |
+| `linkScheme` | Optional lowercase custom URI scheme for [Android deep links](navigation.md#platform-delivery), such as `moi-folio`. |
 | `renderer` | Optional. Choose `default`, `gpu` or `software`. A command-line `-Renderer` overrides the project for that invocation. See [renderer selection and fallback](canvas.md#choosing-a-renderer). |
 
 The CLI rejects unknown keys. Change the settings in `moi.json` after generation. `-Name` and `-Id` apply only to `new`. Two builds with different names and the same ID still refer to the same Android app.

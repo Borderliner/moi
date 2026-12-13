@@ -103,6 +103,7 @@ Save it as `Count.ss` and run `moi check Count.ss`. Use `moi run Count.ss -Targe
 | [Hot reload, REPL and inspector](docs/development.md) | Change a running app, evaluate Scheme and inspect focus and layout bounds. |
 | [State, events and effects](docs/runtime.md) | Update the model, schedule timers and handle lifecycle events and failures. |
 | [UI](docs/ui.md) and [layout](docs/layout.md) | Compose keyed controls, handle gestures and keyboard input, and test a view without a window. |
+| [Navigation](docs/navigation.md) | Manage screen stacks, tabs, Back gestures, modal layers, deep links and restored state. |
 | [Themes](docs/themes.md) and [motion](docs/motion.md) | Customize colors, typography and spacing. Animate transitions with interruptible springs. |
 | [Canvas](docs/canvas.md) and [renderers](docs/renderer.md) | Draw images, paths and Unicode text. Compare the default renderer with SDL GPU. |
 | [Native services](docs/services.md) | Store files, migrate SQLite databases, capture photos and read gamepads, clipboard data and sensors. |
@@ -112,6 +113,7 @@ SDL GPU is opt-in. Try `moi build Counter -Renderer gpu`. The [Daybreak benchmar
 ## Examples
 
 - [Mascot demo](examples/hello.ss) · Drag the robot, switch themes and watch live sensor readings. [Download the Windows and Android builds](https://github.com/Borderliner/moi/releases/latest) or [compare the three themes](docs/themes.md#try-the-mascot-demo).
+- [Folio](examples/folio) · Edit and search a local SQLite notebook, move notes between folders and restore a draft after restarting.
 - [Text editor](examples/editor.ss) · Try multiline Persian and Arabic input, selection, validation and password masking.
 - [Theme studio](examples/themes.ss) · Adjust a theme while preserving field contents and focus.
 - [Form](examples/form.ss) · Try text input, keyboard navigation and accessibility actions.
