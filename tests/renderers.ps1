@@ -23,6 +23,8 @@ function Test-MoiRender($name, $choice, $expected, [switch]$Loss) {
     $env:MOI_RENDERER = $choice
     $flags = @('--smoke')
     if ($Loss) { $flags += '--device-lost' }
+    # The first readback must use the requested width, including on SDL GPU.
+    $env:MOI_TEST_WIDE = '1'
     $p = Start-Process "$root/build/windows/native/moi.exe" -WindowStyle Hidden -PassThru -WorkingDirectory $dir -ArgumentList $flags -RedirectStandardError "$dir/render.log"
     if (!$p.WaitForExit(30000)) { $p.Kill(); throw "Timed out on $name" }
     $log = Get-Content "$dir/render.log" -Raw
@@ -31,7 +33,7 @@ function Test-MoiRender($name, $choice, $expected, [switch]$Loss) {
     foreach ($n in 0..2) {
         $bitmap = [Drawing.Bitmap]::new("$dir/frame-$n.png")
         try {
-            $s = $bitmap.Width / 360.0
+            $s = $bitmap.Width / 512.0
             if ($bitmap.GetPixel([int](88*$s),[int](234*$s)).G -lt 180 -or
                 $bitmap.GetPixel([int](22*$s),[int](35*$s)).R -lt 185) {
                 throw "Image or gradient missing in $name frame $n"

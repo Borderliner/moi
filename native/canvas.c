@@ -64,6 +64,13 @@ static int moi_window_size(int width, int height) {
     }
     if (!SDL_SetWindowSize(window, w, h)) return 0;
     SDL_SetWindowPosition(window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+    // SDL GPU recreates its swapchain on presentation. Finish the resize
+    // before allocating render targets or reading pixels at the new size.
+    if (SDL_strcmp(SDL_GetRendererName(renderer), SDL_GPU_RENDERER) == 0) {
+        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+        SDL_RenderClear(renderer);
+        SDL_RenderPresent(renderer);
+    }
     moi_canvas_resize();
     return 1;
 #else
