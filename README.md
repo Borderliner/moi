@@ -132,6 +132,7 @@ SDL GPU is opt-in. Try `moi build Counter -Renderer gpu`. The [Daybreak benchmar
 - [Reading log](examples/reading.ss) · Switch themes and track pages or minutes with keyboard, touch and accessibility actions.
 - [Mascot demo](examples/hello.ss) · Drag the robot, switch themes and watch live sensor readings. [Download the Windows and Android builds](https://github.com/Borderliner/moi/releases/latest) or [compare the three themes](docs/themes.md#try-the-mascot-demo).
 - [Folio](examples/folio) · Edit and search a local SQLite notebook, move notes between folders and restore a draft after restarting.
+- [Characters](examples/characters) · Compare graphemes and Unicode code points as you type. See how a timer, a cancellable worker, a sliding result and a scrolling label fit together.
 - [Text editor](examples/editor.ss) · Try multiline Persian and Arabic input, selection, validation and password masking.
 - [Theme studio](examples/themes.ss) · Adjust a theme while preserving field contents and focus.
 - [Form](examples/form.ss) · Try text input, keyboard navigation and accessibility actions.
