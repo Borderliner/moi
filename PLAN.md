@@ -77,6 +77,14 @@ The public [Scheme libraries](scheme/moi.sls) link at build time. [State, events
 - [ ] Add a UI inspector for the live element tree, layout bounds and focus.
 - [ ] Verify that release builds exclude the reload service, REPL and inspector.
 
+## 0.11.0 · Native services
+
+- [ ] Provide app-private file and directory operations with binary and text I/O and atomic replacement.
+- [ ] Support persistent SQLite databases, parameter binding, transactions, schema migrations and typed records.
+- [ ] Enumerate cameras, request access, preview frames and save a photo. Report denial, disconnection and unavailable hardware.
+- [ ] Expose peripherals through portable modules, including gamepads, clipboard access, battery, sensors and haptics.
+- [ ] Exercise the services on Windows and Android, including lifecycle changes, cleanup and error handling.
+
 ## UI direction
 
 Keep layout and behavior independent of appearance. The default should feel like moi, with the mint accent and pixel robot in the demo. Applications should be able to replace the entire theme and still use the same controls. Follow platform conventions for interaction, text input and accessibility.
