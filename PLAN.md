@@ -145,10 +145,10 @@ Exercise each feature in an application and in focused tests. Keep Scheme in con
 
 ### 0.21.0 · Reusable APIs and macros from Sona
 
-- [ ] Review [Sona](examples/sona) for patterns other apps could use, including interruptible sheets and dialogs, scrolling titles, gesture handling and cancellation of background work.
-- [ ] Compare each candidate with existing moi APIs. Move broadly useful behavior into the appropriate core library, keep media dependencies optional and leave player-specific decisions in Sona.
-- [ ] Add hygienic Scheme macros for repeated tasks such as coordinating timers and effects or composing animated controls. Document each with a before-and-after example.
-- [ ] Adopt the new APIs in Sona and exercise them in a second example. Test expansion errors, interrupted transitions, reduced motion and keyboard input on Windows and Android.
+- [x] Review [Sona](examples/sona) for patterns other apps could use, including interruptible sheets and dialogs, scrolling titles, gesture handling and cancellation of background work.
+- [x] Compare each candidate with [existing moi APIs](docs/runtime.md#choosing-a-helper). Move broadly useful behavior into the appropriate core library, keep media dependencies optional and leave player-specific decisions in Sona.
+- [x] Add hygienic Scheme macros for repeated tasks such as coordinating timers and effects or composing animated controls. Document each with a before-and-after example.
+- [x] Adopt the new APIs in Sona and exercise them in [Characters](examples/characters) and [Daybreak](examples/daybreak). Test expansion errors, interrupted transitions, reduced motion and keyboard input on Windows and Android.
 
 ### 0.22.0 · Opt-in Clojure-inspired syntax
 

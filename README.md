@@ -2,7 +2,7 @@
 
 **moi is a reactive UI framework for Android and Windows built with Chez Scheme and SDL3.** Write your model, event handlers and views once in Scheme. moi manages the window, input, rendering and packaging for both platforms.
 
-[Install](#installation) · [Create a project](#create-a-project) · [Live development](docs/development.md) · [Guides](#guides) · [Downloads](https://github.com/Borderliner/moi/releases/latest) · [Release notes for 0.20.0](CHANGELOG.md)
+[Install](#installation) · [Create a project](#create-a-project) · [Live development](docs/development.md) · [Guides](#guides) · [Downloads](https://github.com/Borderliner/moi/releases/latest) · [Release notes for 0.21.0](CHANGELOG.md)
 
 <p align="center">
   <img src="docs/daybreak.png" width="240" alt="Daybreak task list at sunrise with a hot air balloon above the mountains">
@@ -112,6 +112,7 @@ Save it as `Count.ss` and run `moi check Count.ss`. Use `moi run Count.ss -Targe
 | [Projects and CLI](docs/projects.md) | Configure a project, package assets and choose a build target. |
 | [Hot reload, REPL and inspector](docs/development.md) | Change a running app, evaluate Scheme and inspect focus and layout bounds. |
 | [State, events and effects](docs/runtime.md) | Update the model, schedule timers and handle lifecycle events and failures. |
+| [UI and effect helpers](docs/runtime.md#choosing-a-helper) | Compose timers and worker cancellation, animate a sheet, and scroll titles that overflow. |
 | [Controls](docs/controls.md) | Connect switches, radios, sliders and progress indicators to a model or signal. |
 | [Signals and computed values](docs/reactive.md) | Track dependencies, batch changes and update memoized components alongside an immutable model. |
 | [UI](docs/ui.md) and [layout](docs/layout.md) | Compose keyed controls, handle gestures and keyboard input, and test a view without a window. |
@@ -127,7 +128,7 @@ SDL GPU is opt-in. Try `moi build Counter -Renderer gpu`. The [Daybreak benchmar
 
 ## Examples
 
-- [Sona](examples/sona) · Play music and video in a shared library, scrub a waveform and explore artwork-driven glass controls. Requires a source checkout of main.
+- [Sona](examples/sona) · Play music and video in a shared library, scrub a waveform and explore artwork-driven glass controls. Playback and codecs are optional SDK modules.
 - [Studio](examples/studio.ss) · Plan a rehearsal with a calendar, room grid and responsive split view.
 - [Reading log](examples/reading.ss) · Switch themes and track pages or minutes with keyboard, touch and accessibility actions.
 - [Mascot demo](examples/hello.ss) · Drag the robot, switch themes and watch live sensor readings. [Download the Windows and Android builds](https://github.com/Borderliner/moi/releases/latest) or [compare the three themes](docs/themes.md#try-the-mascot-demo).

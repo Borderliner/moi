@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.21.0 · Reusable UI and effect helpers
+
+- Use [`extend-effects`](docs/runtime.md#composing-updates) to add timers or commands after a nested update. [`perform-when`](docs/async.md#conditional-work) starts or cancels background work under one key.
+- Animate a sheet, dialog or toolbar with [`ui:slide`](docs/motion.md#sliding-a-panel). Reversals start at the current position. Closing removes controls from keyboard focus and accessibility immediately. [`ui:marquee`](docs/motion.md#scrolling-a-title) scrolls overflowing labels and respects reduced motion.
+- Try the helpers in [Characters](examples/characters), [Daybreak](examples/daybreak) and [Sona](examples/sona). Characters compares graphemes and code points. Sona plays local music and video, loads cover artwork, reads and writes M3U playlists and supports subtitles and fullscreen keyboard controls.
+- Choose [platform playback](docs/services.md#audio-and-video) with `(moi playback)` or add `(moi cinema)` for libmpv. Playback is optional. Restart [live development](docs/development.md) when you first add either import.
+- [Canvas](docs/canvas.md) supports RGBA bitmaps and tinted SVGs. Windows presents the requested initial window size before showing the app. Wheel handlers can take the pointer position. Use `androidReleaseExclude` to omit selected project assets from [Android releases](docs/distribution.md).
+- Android version code advances to 25. For the mascot demo, use the standard APK for a new installation or the matching `moi-legacy-*.apk` for an existing legacy installation.
+
 ## 0.20.0 · Profiling and optimization
 
 - [Profile an application](docs/profile.md) with `moi profile MyApp` or capture a running development session with `moi profile`. Inspect startup, memory, garbage collection, rebuilds and frame timings. JSON traces retain the latest 360 frames and exclude application data.

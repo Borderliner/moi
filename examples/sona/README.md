@@ -6,7 +6,7 @@ A local music and video player for Windows and Android, built with moi, Chez Sch
 
 ## Try it
 
-Use the scripts in a checkout of the main branch. The playback library was added after moi 0.20.0. Run these commands from the repository root in PowerShell.
+Use moi 0.21.0 or later. Run these commands from the repository root in PowerShell.
 
 ```powershell
 ./moi.ps1 run examples/sona --target windows
