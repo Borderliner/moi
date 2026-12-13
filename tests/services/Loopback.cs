@@ -3,6 +3,7 @@ using System.IO;
 using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
+using System.Net.WebSockets;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
@@ -68,6 +69,35 @@ public sealed class MoiLoopback : IDisposable {
         return bytes;
     }
 
+    static async Task Echo(Stream stream, string key) {
+        string accept = Convert.ToBase64String(SHA1.HashData(Encoding.ASCII.GetBytes(
+            key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")));
+        Write(stream, "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\n" +
+            "Connection: Upgrade\r\nSec-WebSocket-Accept: " + accept + "\r\n\r\n");
+        using var ws = WebSocket.CreateFromStream(stream, true, null, TimeSpan.FromSeconds(30));
+        using var timeout = new CancellationTokenSource(8000);
+        var token = timeout.Token;
+        byte[] chunk = new byte[8192];
+        for (;;) {
+            var frame = await ws.ReceiveAsync(new ArraySegment<byte>(chunk), token);
+            if (frame.MessageType == WebSocketMessageType.Close) break;
+            if (frame.MessageType == WebSocketMessageType.Text &&
+                Encoding.UTF8.GetString(chunk, 0, frame.Count) == "finish") break;
+            if (frame.MessageType == WebSocketMessageType.Text &&
+                Encoding.UTF8.GetString(chunk, 0, frame.Count) == "big") {
+                await ws.SendAsync(new ArraySegment<byte>(new byte[129]), WebSocketMessageType.Binary, true, token);
+                continue;
+            }
+            // Deliberately split text across UTF-8 bytes and force reassembly.
+            int first = Math.Min(1, frame.Count);
+            if (first > 0) await ws.SendAsync(new ArraySegment<byte>(chunk, 0, first),
+                frame.MessageType, false, token);
+            await ws.SendAsync(new ArraySegment<byte>(chunk, first, frame.Count - first),
+                frame.MessageType, frame.EndOfMessage, token);
+        }
+        await ws.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "", token);
+    }
+
     void Serve(TcpClient socket) {
         using (socket) {
             try {
@@ -87,6 +117,11 @@ public sealed class MoiLoopback : IDisposable {
                 string request = Line(stream);
                 var fields = new WebHeaderCollection();
                 for (string line; (line = Line(stream)) != "";) fields.Add(line);
+                if (request.StartsWith("GET /socket ") && fields["X-Probe"] == "ok" &&
+                    fields["Sec-WebSocket-Key"] != null) {
+                    Echo(stream, fields["Sec-WebSocket-Key"]).GetAwaiter().GetResult();
+                    return;
+                }
                 var body = Read(stream, int.Parse(fields["Content-Length"] ?? "0"));
                 string status = "200 OK";
                 string extra = "";
@@ -110,6 +145,8 @@ public sealed class MoiLoopback : IDisposable {
                 stream.Write(body, 0, body.Length);
             } catch (IOException) { }
               catch (SocketException) { }
+              catch (WebSocketException) { }
+              catch (OperationCanceledException) { }
               catch (System.Security.Authentication.AuthenticationException) { }
         }
     }

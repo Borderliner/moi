@@ -14,4 +14,6 @@ typedef struct {
 
 int moi_net_fail(Transport *t, const char *reason);
 int moi_net_execute(Transport *t);
+int moi_net_send(Transport *t, int text);
+int moi_net_receive(Transport *t);
 void moi_net_close(Transport *t);

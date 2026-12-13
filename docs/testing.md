@@ -24,7 +24,7 @@ The [Stability workflow](../.github/workflows/stability.yml) runs the Windows pa
 | `pwsh -File tests/canvas.ps1` | Check clipping, paths, gradients, PNGs, multilingual labels and a local Arial font. |
 | `pwsh -File tests/themes.ps1` | Check three palettes, nested themes and opaque fallbacks. |
 | `pwsh -File tests/native-services.ps1 -Suite workers` | Run 128 short jobs while the UI thread keeps executing. Add `-Target x86_64 -Serial emulator-5582` or `-Target arm64-v8a -Serial emulator-5582` to exercise Android thread teardown. |
-| `pwsh -File tests/network.ps1` | Run the HTTP client against a loopback server, including JSON, binary data, timeouts, redirects, size limits and an untrusted TLS certificate. Add `-Target x86_64 -Serial emulator-5582` or `-Target arm64-v8a -Serial emulator-5582` for Android. The test removes its ADB reverse mapping on exit. |
+| `pwsh -File tests/network.ps1` | Run the HTTP client against a loopback server, including JSON, binary data, timeouts, redirects, size limits, fragmented WebSocket messages, close frames and untrusted HTTPS and WSS certificates. Add `-Target x86_64 -Serial emulator-5582` or `-Target arm64-v8a -Serial emulator-5582` for Android. The test removes its ADB reverse mapping on exit. |
 | `pwsh -File tests/animation.ps1` | Check animated geometry, painting, view rebuilds and reduced motion. |
 | `pwsh -File tests/access.ps1` | Exercise keyboard input, focus, state and activation through the Windows accessibility bridge. When the test window cannot take foreground focus, use `-Background` to feed the same keys to SDL from a test-only build. Add `-Scroll` to page through 10,000 rows and activate the last item. Use `-Daybreak` to check scrolling, editing and filtering with a temporary 96-task file. Use `-Folio` to launch a note by URI and verify a background SQLite save. |
 | `pwsh -File tests/renderers.ps1 -RequireGPU` | Check GPU image filters, simulated device loss and fallback. Omit `-RequireGPU` when testing on a host without a supported driver. |
@@ -88,7 +88,7 @@ python tests/stability.py emulator-5584 arm64-v8a --pages 16384
 - **Editor.** Run `pwsh -File tests/ui-android.ps1 -Serial emulator-5584 -Editor` to inspect multiline, email, numeric and password keyboards, validation and password masking on Android 15.
 - **Scrolling.** Run `pwsh -File tests/ui-android.ps1 -Serial emulator-5584 -Scroll` to swipe a [virtual list](ui.md#scrolling-and-virtualized-lists), check accessible rows, jump to the end and activate the final item.
 - **Motion.** Run `pwsh -File tests/animation.ps1 -Serial emulator-5582` to exercise animation and reduced motion.
-- **Live development.** Run `pwsh -File tests/live.ps1 -Target x86_64 -Serial emulator-5580` to test the [watcher, REPL and inspector](development.md).
+- **Live development.** Run `pwsh -File tests/live.ps1 -Target x86_64 -Serial emulator-5580` to test the [watcher, REPL and inspector](development.md). Add `-Network` to exercise live HTTP and WebSocket imports and check the permission on the installed app.
 - **Native services.** Follow the [service test matrix](services.md#verification) for files, SQLite, cameras and peripherals. The emulator helper disables cameras by default. The camera suite requires a separate configuration with emulated front and rear cameras.
 
 ## Release packages

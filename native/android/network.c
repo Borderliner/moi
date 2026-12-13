@@ -44,8 +44,15 @@ static int response(JNIEnv *env, Transport *t, jclass cls, jobject obj) {
         }
         return -1;
     }
-    if (!copy_result(env, obj, cls, "headers", &t->headers, &t->header_size) ||
-        !copy_result(env, obj, cls, "data", &t->output, &t->size)) return -1;
+    if (!strcmp(t->method, "WEBSOCKET")) {
+        if (status == 101) {
+            t->state = (*env)->NewGlobalRef(env, obj);
+            return t->state ? status : -1;
+        }
+        free(t->output);
+        t->output = NULL;
+    } else if (!copy_result(env, obj, cls, "headers", &t->headers, &t->header_size)) return -1;
+    if (!copy_result(env, obj, cls, "data", &t->output, &t->size)) return -1;
     return status;
 }
 
@@ -72,4 +79,46 @@ done:
     return status;
 }
 
-void moi_net_close(Transport *t) { (void)t; }
+int moi_net_send(Transport *t, int text) {
+    JNIEnv *env = SDL_GetAndroidJNIEnv();
+    if (!env || (*env)->PushLocalFrame(env, 8) < 0) return moi_net_fail(t, "no JNI environment");
+    jobject socket = t->state;
+    jclass cls = (*env)->GetObjectClass(env, socket);
+    jmethodID send = (*env)->GetMethodID(env, cls, "send", "([BZ)Z");
+    jbyteArray input = (*env)->NewByteArray(env, t->length);
+    if (input && t->length)
+        (*env)->SetByteArrayRegion(env, input, 0, t->length, (const jbyte *)t->input);
+    int ok = input && send && (*env)->CallBooleanMethod(env, socket, send, input, text ? JNI_TRUE : JNI_FALSE);
+    if ((*env)->ExceptionCheck(env)) {
+        (*env)->ExceptionClear(env);
+        ok = 0;
+    }
+    (*env)->PopLocalFrame(env, NULL);
+    return ok ? 0 : moi_net_fail(t, "WebSocket send failed");
+}
+
+int moi_net_receive(Transport *t) {
+    JNIEnv *env = SDL_GetAndroidJNIEnv();
+    if (!env || (*env)->PushLocalFrame(env, 8) < 0) return moi_net_fail(t, "no JNI environment");
+    jobject socket = t->state;
+    jclass cls = (*env)->GetObjectClass(env, socket);
+    jmethodID receive = (*env)->GetMethodID(env, cls, "receive", "()V");
+    int status = moi_net_fail(t, "WebSocket receive failed");
+    if (receive) (*env)->CallVoidMethod(env, socket, receive);
+    if (!(*env)->ExceptionCheck(env) && receive) status = response(env, t, cls, socket);
+    if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
+    (*env)->PopLocalFrame(env, NULL);
+    return status;
+}
+
+void moi_net_close(Transport *t) {
+    jobject socket = t->state;
+    if (!socket) return;
+    JNIEnv *env = SDL_GetAndroidJNIEnv();
+    jclass cls = (*env)->GetObjectClass(env, socket);
+    jmethodID close = (*env)->GetMethodID(env, cls, "close", "()V");
+    if (close) (*env)->CallVoidMethod(env, socket, close);
+    if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
+    (*env)->DeleteLocalRef(env, cls);
+    (*env)->DeleteGlobalRef(env, socket);
+}

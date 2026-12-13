@@ -50,6 +50,7 @@ static void moi_net_copy(Transport *t, int headers, unsigned char *out) {
 void moi_network_register(void) {
 #define BIND(name) Sforeign_symbol(#name, (void *)name)
     BIND(moi_net_create); BIND(moi_net_upload); BIND(moi_net_execute); BIND(moi_net_free);
+    BIND(moi_net_send); BIND(moi_net_receive);
     BIND(moi_net_size); BIND(moi_net_copy); BIND(moi_net_error);
 #undef BIND
 }

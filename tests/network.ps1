@@ -20,8 +20,8 @@ try {
         $mapped = $true
     }
     & "$PSScriptRoot/native-services.ps1" -Suite network -Port $server.Port -Target $Target -Serial $Serial
-    if (!$server.Handshakes) { throw 'No TLS handshake reached the server' }
-    "PASS $Target HTTP, binary and JSON echo, redirects, limits, timeout and untrusted TLS"
+    if ($server.Handshakes -lt 2) { throw 'Expected both HTTPS and WSS handshakes' }
+    "PASS $Target HTTP, binary and JSON echo, redirects, limits, timeout, untrusted TLS and ordered WebSocket messages"
 } finally {
     if ($mapped) { & $adb -s $Serial reverse --remove $port }
     $server.Dispose()

@@ -1,13 +1,19 @@
 #Requires -Version 7.0
 param(
     [ValidateSet('windows','arm64-v8a','x86_64')][string]$Target = 'windows',
-    [string]$Serial
+    [string]$Serial,
+    [switch]$Network
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $work = Join-Path $root "build/live-tests/$([guid]::NewGuid().ToString('N'))"
 $null = [IO.Directory]::CreateDirectory($work)
 Copy-Item -LiteralPath "$PSScriptRoot/live" -Destination "$work/project" -Recurse
+if ($Network) {
+    $entry = "$work/project/main.ss"
+    [IO.File]::WriteAllText($entry, [IO.File]::ReadAllText($entry).Replace('(import ',
+        '(import (prefix (moi websocket) ws:) (prefix (moi http) http:) '))
+}
 $id = 'org.moi.tests.live'
 @{id=$id;name='Live test'} | ConvertTo-Json | Set-Content "$work/project/moi.json"
 $id += '.moi_dev'
@@ -93,6 +99,17 @@ try {
         $app = Get-Process -Id $Matches[1]
     } else { $original = Invoke-TestDevice shell pidof $id }
     Wait-LiveTest 'initial view' { (Get-LiveReport) -match '^First 0 ' }
+    if (!$desktop) {
+        $permissions = Invoke-TestDevice shell dumpsys package $id
+        if ([bool]($permissions -match 'android.permission.INTERNET') -ne $Network.IsPresent) {
+            throw 'Unexpected Internet permission in development app'
+        }
+        'PASS live network permission follows imports'
+    }
+    if ($Network) {
+        $client = Invoke-LiveCommand repl -Expression '(import (prefix (moi websocket) ws:)) (procedure? ws:perform)'
+        if ($client.Trim() -ne '#t') { throw "Missing live WebSocket client. $client" }
+    }
     Send-TestTap
     Wait-LiveTest 'first update' { (Get-LiveReport) -match '^First 1 \d+ #t' }
     $key = (Get-LiveReport).Split(' ')[2]

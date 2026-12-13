@@ -11,11 +11,16 @@ import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.RequestBody;
 import okhttp3.Response;
+import okhttp3.WebSocket;
+import okio.ByteString;
 
 // Referenced by native/android/network.c, only packaged for a network import.
 public final class Network {
     private static final OkHttpClient BASE = new OkHttpClient.Builder()
             .followRedirects(false).followSslRedirects(false).retryOnConnectionFailure(false).build();
+    private WebSocket socket;
+    private SocketInbox inbox;
+    private int timeout;
     private int status = -1;
     private byte[] data;
     private byte[] headers;
@@ -54,6 +59,17 @@ public final class Network {
                 int colon = line.indexOf(':');
                 request.addHeader(line.substring(0, colon), line.substring(colon + 2));
             }
+            if (method.equals("WEBSOCKET")) {
+                this.timeout = timeout;
+                inbox = new SocketInbox(limit);
+                socket = client.newWebSocket(request.build(), inbox);
+                receive();
+                if (status != 101) {
+                    socket.cancel();
+                    status = -1;
+                }
+                return;
+            }
             boolean body = input.length > 0 || method.equals("POST") || method.equals("PUT") || method.equals("PATCH");
             request.method(method, body ? RequestBody.create(input, null) : null);
             try (Response response = client.newCall(request.build()).execute()) {
@@ -65,5 +81,24 @@ public final class Network {
             // Do not copy URLs or credentials into public error messages.
             error = e.getClass().getSimpleName();
         }
+    }
+    public boolean send(byte[] input, boolean text) {
+        return text ? socket.send(new String(input, StandardCharsets.UTF_8)) : socket.send(ByteString.of(input));
+    }
+
+    public void receive() {
+        try {
+            SocketInbox.Message item = inbox.take(timeout);
+            status = item.type;
+            data = item.bytes;
+        } catch (IOException e) {
+            error = e.getClass().getSimpleName();
+            status = -1;
+            socket.cancel();
+        }
+    }
+
+    public void close() {
+        socket.close(1000, null);
     }
 }

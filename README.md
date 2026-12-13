@@ -106,6 +106,7 @@ Save it as `Count.ss` and run `moi check Count.ss`. Use `moi run Count.ss -Targe
 | [Navigation](docs/navigation.md) | Manage screen stacks, tabs, Back gestures, modal layers, deep links and restored state. |
 | [Themes](docs/themes.md) and [motion](docs/motion.md) | Customize colors, typography and spacing. Animate transitions with interruptible springs. |
 | [Canvas](docs/canvas.md) and [renderers](docs/renderer.md) | Draw images, paths and Unicode text. Compare the default renderer with SDL GPU. |
+| [Background work and networking](docs/async.md) | Run cancellable jobs, move SQLite off the UI thread, parse JSON and use HTTP or WebSockets. |
 | [Native services](docs/services.md) | Store files, migrate SQLite databases, capture photos and read gamepads, clipboard data and sensors. |
 
 SDL GPU is opt-in. Try `moi build Counter -Renderer gpu`. The [Daybreak benchmarks](docs/renderer.md#measurements) cover Windows and an Android emulator. These results don’t measure performance on a physical phone.

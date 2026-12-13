@@ -3,7 +3,7 @@
         (moi storage) (prefix (moi files) fs:)
         (prefix (moi clipboard) clip:) (prefix (moi gamepad) pad:)
         (prefix (moi camera) camera:) (prefix (moi database) db:) (prefix (moi http) http:)
-        (prefix (moi json) json:) (prefix (moi async) a:) (moi private session))
+        (prefix (moi websocket) ws:) (prefix (moi json) json:) (prefix (moi async) a:) (moi private session))
 (suppress-greeting #t)
 
 ;; Reject a bad view on a disposable tree before handing it the running tree.

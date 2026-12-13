@@ -1,5 +1,5 @@
 (library (moi private network)
-  (export call-with-transport execute! payload response-headers check-result)
+  (export call-with-transport execute! payload response-headers check-result upload)
   (import (chezscheme))
 
   ;; Copy inputs before yielding to the collector. No pointers to Scheme
