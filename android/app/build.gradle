@@ -25,6 +25,7 @@ android {
         if (custom) applicationId metadata.id
         manifestPlaceholders = [moiName: custom ? metadata.name : 'moi',
                                 moiIcon: metadata?.customIcon ? '@mipmap/moi_project' : '@mipmap/moi']
+        resValue 'string', 'moi_link_scheme', metadata?.linkScheme ?: ''
         minSdk 26
         targetSdk 35
         versionCode 17
@@ -62,6 +63,7 @@ android {
     } else {
         sourceSets.main.assets.srcDir assetsDir
     }
+    if (metadata?.linkScheme) sourceSets.main.manifest.srcFile new File(resourcesDir, 'AndroidManifest.xml')
     if (metadata?.customIcon) sourceSets.main.res.srcDir new File(resourcesDir, 'res')
     externalNativeBuild {
         cmake {

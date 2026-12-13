@@ -112,3 +112,13 @@
 (assert (zero? ((scheme-start))))
 (assert (equal? (reverse views) '(0.0 0.25 0.25 0.75)))
 (display "PASS frame scheduling, background freeze and idle suspension\n")
+
+(set! events '())
+(mock! 'link-url (lambda () "folio://note/32"))
+(set! input '((0 7) (1 3) (5 4) (5 7) (6 1)))
+(moi:run 0 (lambda (m e) (set! events (cons e events)) m) (lambda (_) (void)))
+(assert (zero? ((scheme-start))))
+(assert (equal? (reverse events)
+                '((start) (open-url "folio://note/32") (pause) (resume)
+                  (open-url "folio://note/32") (stop))))
+(display "PASS initial and resumed link events\n")

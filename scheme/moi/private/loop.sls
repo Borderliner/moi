@@ -92,7 +92,8 @@
         (set! previous time)
         (set! phase 'permission)
         (when (and (deliver-permission) legacy?) (set! dirty? #t))
-        (cond [(and input (memv code '(2 6))) (route code)]
+        (cond [(= code 7) (handle (list 'open-url (link-url)))]
+              [(and input (memv code '(2 6))) (route code)]
               [(= code 2) (handle (list 'tap (pointer-x) (pointer-y)))])
         (tick)
         (drain)

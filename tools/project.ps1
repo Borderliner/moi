@@ -38,11 +38,16 @@ function Read-MoiProject($directory) {
     $config = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json -AsHashtable
     if ($config -isnot [Collections.IDictionary]) { throw "Expected a JSON object in $file" }
     foreach ($key in $config.Keys) {
-        if ($key -cnotin 'name','id','androidIcon','windowsIcon','renderer') { throw "Unknown setting '$key' in $file" }
+        if ($key -cnotin 'name','id','androidIcon','windowsIcon','renderer','linkScheme') { throw "Unknown setting '$key' in $file" }
     }
     if ($config.Contains('renderer') -and ($config.renderer -isnot [string] -or
             $config.renderer -cnotin 'default','gpu','software')) {
         throw 'renderer must be default, gpu or software.'
+    }
+    if ($config.Contains('linkScheme') -and ($config.linkScheme -isnot [string] -or
+            $config.linkScheme -cnotmatch '^[a-z][a-z0-9+.-]{1,62}\z' -or
+            $config.linkScheme -in 'http','https','file','content','intent','javascript','data')) {
+        throw 'linkScheme must be a lowercase custom URI scheme, such as moi-notes.'
     }
     Test-MoiIdentity $config.name $config.id
     foreach ($key in 'androidIcon','windowsIcon') {
@@ -84,5 +89,19 @@ function Write-MoiAndroidResources($config, $directory) {
         [IO.File]::Copy($config.androidIcon, "$directory/res/mipmap/moi_project.png", $true)
     }
     $metadata = @{ id=$config.id; name=$config.name; customIcon=[bool]$config.androidIcon; renderer=$config.renderer }
+    if ($config.linkScheme) {
+        $metadata.linkScheme = $config.linkScheme
+        $base = [IO.File]::ReadAllText("$root/android/app/src/main/AndroidManifest.xml")
+        $filter = @"
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="$($config.linkScheme)" />
+            </intent-filter>
+"@
+        [IO.File]::WriteAllText("$directory/AndroidManifest.xml",
+            $base.Replace("        </activity>", "$filter`n        </activity>"))
+    }
     [IO.File]::WriteAllText("$directory/app.json", ($metadata | ConvertTo-Json))
 }

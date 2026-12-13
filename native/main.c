@@ -15,6 +15,50 @@
 #define MOI_TITLE "moi"
 #endif
 
+// The Activity runs on a different thread from Chez. Keep a small FIFO
+// through surface creation and pause, and deliver links on the SDL thread.
+#define LINK_CAPACITY 8
+#define LINK_LENGTH 2048
+static SDL_SpinLock link_lock;
+static char links[LINK_CAPACITY][LINK_LENGTH + 1], current_link[LINK_LENGTH + 1];
+static int link_head, link_count;
+static void queue_link(const char *uri) {
+    if (!uri || !*uri || strlen(uri) > LINK_LENGTH) return;
+    for (const unsigned char *p = (const unsigned char *)uri; *p; ++p)
+        if (*p < 33 || *p > 126) return;
+    SDL_LockSpinlock(&link_lock);
+    if (link_count < LINK_CAPACITY) {
+        SDL_strlcpy(links[(link_head + link_count) % LINK_CAPACITY], uri, LINK_LENGTH + 1);
+        ++link_count;
+    }
+    SDL_UnlockSpinlock(&link_lock);
+}
+static bool pop_link(void) {
+    SDL_LockSpinlock(&link_lock);
+    bool ready = link_count != 0;
+    if (ready) {
+        SDL_strlcpy(current_link, links[link_head], LINK_LENGTH + 1);
+        link_head = (link_head + 1) % LINK_CAPACITY;
+        --link_count;
+    }
+    SDL_UnlockSpinlock(&link_lock);
+    return ready;
+}
+static const char *moi_link(void) { return current_link; }
+#ifdef __ANDROID__
+#include <jni.h>
+JNIEXPORT void JNICALL Java_org_moi_scheme_MoiActivity_queueLink(
+        JNIEnv *env, jclass cls, jstring value) {
+    (void)cls;
+    if (!value || (*env)->GetStringLength(env, value) > LINK_LENGTH) return;
+    const char *uri = (*env)->GetStringUTFChars(env, value, NULL);
+    if (uri) {
+        queue_link(uri);
+        (*env)->ReleaseStringUTFChars(env, value, uri);
+    }
+}
+#endif
+
 static SDL_Window *window;
 static SDL_Renderer *renderer;
 static SDL_AtomicInt suspended;
@@ -154,6 +198,7 @@ static int moi_next(void) {
         }
         return 4;
     }
+    if (moi_active() && pop_link()) return 7;
     if (smoke) {
         if (simulate_loss && frames == 1) {
             simulate_loss = false;
@@ -257,7 +302,7 @@ static void register_api(void) {
 #define BIND(name) Sforeign_symbol(#name, (void *)name)
     BIND(moi_preferences); BIND(moi_replace_file);
     BIND(moi_log); BIND(moi_clear); BIND(moi_rect); BIND(moi_text); BIND(moi_present);
-    BIND(moi_x); BIND(moi_y); BIND(moi_next); BIND(moi_seconds); BIND(moi_delay);
+    BIND(moi_link); BIND(moi_x); BIND(moi_y); BIND(moi_next); BIND(moi_seconds); BIND(moi_delay);
     BIND(moi_active); BIND(moi_haptic); BIND(moi_power); BIND(moi_sensor_open);
     BIND(moi_sensor_axis); BIND(moi_sensor_close);
     BIND(moi_gyro_open); BIND(moi_gyro_axis);
@@ -334,6 +379,7 @@ int main(int argc, char **argv) {
     SDL_SetAtomicInt(&transitions, 0);
     handled = 0;
 #ifdef _WIN32
+    if (argc == 3 && !SDL_strcmp(argv[1], "--open")) queue_link(argv[2]);
     SDL_SetHint(SDL_HINT_WINDOWS_INTRESOURCE_ICON, "1");
     SDL_SetHint(SDL_HINT_WINDOWS_INTRESOURCE_ICON_SMALL, "1");
 #elif defined(__ANDROID__)
@@ -367,6 +413,9 @@ int main(int argc, char **argv) {
     moi_media_clear();
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
+    SDL_LockSpinlock(&link_lock);
+    link_count = link_head = 0;
+    SDL_UnlockSpinlock(&link_lock);
     SDL_Quit();
     return status;
 }

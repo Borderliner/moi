@@ -1,5 +1,5 @@
 (library (moi private native)
-  (export log-line clear rect text present poll pointer-x pointer-y active seconds delay-ms
+  (export log-line clear rect text present poll link-url pointer-x pointer-y active seconds delay-ms
           haptic power open-sensor axis open-gyro gyro-axis close-sensor start-permission permission-result)
   (import (chezscheme))
 
@@ -8,6 +8,7 @@
   (define rect (foreign-procedure "moi_rect" (int int int int int) void))
   (define text (foreign-procedure "moi_text" (int int int int string) void))
   (define present (foreign-procedure "moi_present" () void))
+  (define link-url (foreign-procedure "moi_link" () string))
   (define poll (foreign-procedure "moi_next" () int))
   (define pointer-x (foreign-procedure "moi_x" () int))
   (define pointer-y (foreign-procedure "moi_y" () int))

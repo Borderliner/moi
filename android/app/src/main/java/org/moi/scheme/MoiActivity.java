@@ -1,5 +1,6 @@
 package org.moi.scheme;
 
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Rect;
@@ -108,9 +109,26 @@ public final class MoiActivity extends SDLActivity {
         });
     }
 
+    private static native void queueLink(String uri);
+
+    private void receiveLink(Intent intent) {
+        String scheme = getString(R.string.moi_link_scheme);
+        if (!scheme.isEmpty() && intent != null && Intent.ACTION_VIEW.equals(intent.getAction())
+                && scheme.equals(intent.getScheme())) {
+            queueLink(intent.getDataString());
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        receiveLink(intent);
+    }
+
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        if (state == null) receiveLink(getIntent());
         // SDL 3.4.22 already requested windowed mode in onCreate.
         initialWindowedStyle = Build.VERSION.SDK_INT >= 35 && !mFullscreenModeActive;
     }

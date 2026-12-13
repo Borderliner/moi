@@ -58,3 +58,19 @@ The edge gesture starts within 18 logical units. It previews the previous screen
 ## Modal layers
 
 `(view:dialog key base content dismiss-message)` centers the content. `view:bottom-sheet` aligns it to the bottom. Set the panel size with `ui:size` and wrap its controls in a themed surface. Use `#f` as content when closed so the base keeps its identity. While open, only the panel participates in keyboard and accessibility traversal. Tapping the dimmed background or pressing Back sends the dismiss message. Supply a visible close control as well.
+
+### Platform delivery
+
+Set `"linkScheme": "moi-notes"` in `moi.json` to register a custom URI scheme for an Android project. Use a lowercase name specific to your application. Build and install it again after changing the manifest setting. Projects without this setting do not register a URI filter.
+
+Android starts the app or forwards an intent to the existing top activity. Windows accepts `moi.exe --open moi-notes://note/42` on launch. Protocol registration on Windows is up to your installer. Both deliver `(open-url "moi-notes://note/42")` on the application thread after `start`. The host queues up to eight links while starting or paused. Keep URLs to 2,048 printable ASCII characters without spaces.
+
+```scheme
+[(open-url)
+ (let ([path (nav:link-parts "moi-notes" (cadr event))])
+   (if (equal? path '("settings"))
+       (nav:push model (nav:screen 'settings))
+       model))]
+```
+
+On Windows run `pwsh -File tests/links.ps1`. Add `-Serial emulator-5584` for the Android cold and running cases.

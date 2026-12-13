@@ -46,6 +46,10 @@ try {
     } finally { Pop-Location }
 
     Invoke-MoiCheck build "$project/main.ss" -Target x86_64
+    $manifest = & $aapt dump xmltree "$root/build/moi-x86_64.apk" --file AndroidManifest.xml
+    if ($LASTEXITCODE -or $manifest -match 'android.intent.action.VIEW') {
+        throw 'A default project registered for deep links'
+    }
     $metadata = & $aapt dump badging "$root/build/moi-x86_64.apk"
     if ($LASTEXITCODE -or $metadata[0] -notlike "*name='com.example.counter'*" -or
         $metadata -notcontains "application-label:'Taps & Time'" -or
