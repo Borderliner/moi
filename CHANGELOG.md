@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.14.0 · Navigation
+
+- [Navigation](docs/navigation.md) gives each tab its own screen stack. Preserve drafts and filters with visit state, validate a saved snapshot on restore and route Back or an interactive edge swipe through the model.
+- Animate [screen entry and shared elements](docs/motion.md#screen-entry-and-shared-elements). Dialogs and bottom sheets keep the underlying screen mounted while directing input and accessibility to the panel.
+- Add an optional `linkScheme` to `moi.json` for Android links. On Windows, pass `--open` to the executable. Both deliver `open-url` events on the application thread.
+- Try [Folio](examples/folio), an offline SQLite notebook with folder selection, search and draft recovery.
+- Choose the standard mascot APK for a new installation. Continue with the matching `moi-legacy-*.apk` if you previously installed the legacy demo.
+- Android version code advances to 18.
+
 ## 0.13.0 · Text editing
 
 - [Text areas and fields](docs/ui.md#text-editing) support touch placement, selection handles, a clipboard menu, keyboard shortcuts, undo and redo. Use `ui:input-mode` for password, email and number keyboards and `ui:validation-error` for an accessible error.

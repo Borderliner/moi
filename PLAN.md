@@ -104,9 +104,9 @@ Exercise each feature in an application and in focused tests. Keep Scheme in con
 
 ### 0.14.0 · Navigation
 
-- [ ] Add screen stacks, tabs, Back handling, interactive swipe to return and deep links.
-- [ ] Animate screen and shared element transitions and provide reusable modal dialogs and bottom sheets.
-- [ ] Restore screen state across navigation and process restarts.
+- [x] Add screen stacks, tabs, Back handling, interactive swipe to return and deep links.
+- [x] Animate screen and shared element transitions and provide reusable modal dialogs and bottom sheets.
+- [x] Restore screen state across navigation and process restarts.
 
 ### 0.15.0 · Asynchronous work and networking
 
