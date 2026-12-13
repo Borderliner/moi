@@ -121,12 +121,13 @@ Save it as `Count.ss` and run `moi check Count.ss`. Use `moi run Count.ss -Targe
 | [Libraries](docs/libraries.md) and [distribution](docs/distribution.md) | Package Scheme code, pin dependencies, sign Android releases and diagnose callback failures. |
 | [Canvas](docs/canvas.md) and [renderers](docs/renderer.md) | Draw gradients, SVG, animated GIFs, paths and Unicode text. Try glass, shadows and custom shaders. Compare the default renderer with SDL GPU. |
 | [Background work and networking](docs/async.md) | Run cancellable jobs, move SQLite off the UI thread, parse JSON and use HTTP or WebSockets. |
-| [Native services](docs/services.md) | Store files, migrate SQLite databases, capture photos and read gamepads, clipboard data and sensors. |
+| [Native services](docs/services.md) | Play audio and video, store files, migrate SQLite databases, capture photos and read gamepads, clipboard data and sensors. |
 
 SDL GPU is opt-in. Try `moi build Counter -Renderer gpu`. The [Daybreak benchmarks](docs/renderer.md#measurements) cover Windows and an Android emulator. These results don’t measure performance on a physical phone.
 
 ## Examples
 
+- [Sona](examples/sona) · Play music and video in a shared library, scrub a waveform and explore artwork-driven glass controls. Requires a source checkout of main.
 - [Studio](examples/studio.ss) · Plan a rehearsal with a calendar, room grid and responsive split view.
 - [Reading log](examples/reading.ss) · Switch themes and track pages or minutes with keyboard, touch and accessibility actions.
 - [Mascot demo](examples/hello.ss) · Drag the robot, switch themes and watch live sensor readings. [Download the Windows and Android builds](https://github.com/Borderliner/moi/releases/latest) or [compare the three themes](docs/themes.md#try-the-mascot-demo).

@@ -1,9 +1,9 @@
 #Requires -Version 7.0
-param([switch]$Studio, [switch]$Reading, [switch]$Scroll, [switch]$Daybreak, [switch]$Folio, [switch]$Background)
+param([switch]$Sona, [switch]$Studio, [switch]$Reading, [switch]$Scroll, [switch]$Daybreak, [switch]$Folio, [switch]$Background)
 # Exercise MSAA from a separate process against the exact Windows form build.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
-$sample = if ($Studio) { 'studio.ss' } elseif ($Reading) { 'reading.ss' } elseif ($Folio) { 'folio' } elseif ($Daybreak) { 'daybreak' } elseif ($Scroll) { 'list.ss' } else { 'form.ss' }
+$sample = if ($Sona) { 'sona' } elseif ($Studio) { 'studio.ss' } elseif ($Reading) { 'reading.ss' } elseif ($Folio) { 'folio' } elseif ($Daybreak) { 'daybreak' } elseif ($Scroll) { 'list.ss' } else { 'form.ss' }
 $probe = $env:MOI_SERVICE_PROBE
 try {
     if ($Background) { $env:MOI_SERVICE_PROBE = '1' }
@@ -59,6 +59,7 @@ public static class MoiAccessTest {
 $dir = Join-Path $root 'build/windows/native'
 $previous = $env:DAYBREAK_DATA
 $priorStore = $env:FOLIO_STORE
+$priorSona = $env:SONA_STORE
 $launch = @{}
 try {
     if ($Daybreak) {
@@ -72,8 +73,10 @@ try {
         $env:FOLIO_STORE = "Folio-Test-$([guid]::NewGuid().ToString('N'))"
         $launch.ArgumentList = @('--open','moi-folio://note/2')
     }
+    if ($Sona) { $env:SONA_STORE = "Sona-Test-$([guid]::NewGuid().ToString('N'))" }
     $proc = Start-Process -FilePath "$dir/moi.exe" -WorkingDirectory $dir -WindowStyle Hidden -PassThru @launch
 } finally {
+    $env:SONA_STORE = $priorSona
     $env:FOLIO_STORE = $priorStore
     $env:DAYBREAK_DATA = $previous
 }
@@ -109,6 +112,36 @@ function Invoke-MoiControl([string]$name) {
     [MoiAccessTest]::Activate($proc.MainWindowHandle, $index)
 }
 try {
+    if ($Sona) {
+        function Open-SonaLibrary {
+            $tree = Wait-MoiForm 'Seek in seconds/'
+            if ($tree -match '\|Library/') { Invoke-MoiControl 'Library/' }
+            $null = Wait-MoiForm 'All/.*Music/.*Videos/.*Liked/'
+        }
+        $null = Wait-MoiForm 'Seek in seconds/.*Play/.*Mute/'
+        Invoke-MoiControl 'Mute/'
+        $null = Wait-MoiForm 'Unmute/'
+        Invoke-MoiControl 'Like/'
+        $null = Wait-MoiForm 'Unlike/'
+        Open-SonaLibrary
+        Invoke-MoiControl 'Liked/'
+        $liked = Wait-MoiForm 'Afterglow, Arden Vale, music/[^|]+$'
+        if ($liked -match 'Night Drive,') { throw 'Liked list contains an unliked track' }
+        Invoke-MoiControl 'Videos/'
+        Invoke-MoiControl 'Orbit, Neon Atlas, video/'
+        $null = Wait-MoiForm 'Pause/.*Unmute/.*Fullscreen/'
+        Invoke-MoiControl 'Pause/'
+        $null = Wait-MoiForm 'Play/.*Fullscreen/'
+        Invoke-MoiControl 'Next/'
+        $null = Wait-MoiForm 'Pause/.*Fullscreen/'
+        Open-SonaLibrary
+        Invoke-MoiControl 'Music/'
+        Invoke-MoiControl 'Night Drive, Neon Atlas, music/'
+        $music = Wait-MoiForm 'Pause/.*Unmute/'
+        if ($music -match 'Fullscreen/') { throw 'Fullscreen remained after switching to audio' }
+        'PASS Sona playback, volume, favorites, media filters and video to music transition'
+        return
+    }
     if ($Studio) {
         $null = Wait-MoiForm 'Next month/43/.*Rehearsal, .* 1, .*Rooms/43/'
         Invoke-MoiControl 'Next month/'

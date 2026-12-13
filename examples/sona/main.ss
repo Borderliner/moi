@@ -1,0 +1,151 @@
+(import (chezscheme) (prefix (moi) m:) (prefix (moi ui) ui:)
+        (prefix (moi layout) l:) (prefix (moi files) fs:) (prefix (moi canvas) c:)
+        (prefix (moi playback) p:) (prefix (moi async) a:) (sona model) (sona view))
+
+(define root #f)
+(define (restore)
+  (guard (e [else (make-deck)])
+    (set! root (fs:open-root (or (getenv "SONA_STORE") "Sona")))
+    (let ([prefs (read (open-input-string (fs:read-text root "settings.scm")))])
+      (if (and (list? prefs) (= 2 (length prefs)) (list? (car prefs))
+               (for-all string? (car prefs)) (real? (cadr prefs)) (<= 0 (cadr prefs) 1))
+          (deck-update (make-deck) [likes (car prefs)] [gain (cadr prefs)])
+          (make-deck)))))
+(define (save d)
+  (guard (e [else #f])
+    (when root
+      (fs:write-text! root "settings.scm"
+        (format "~s" (list (deck-likes d) (deck-gain d)))))))
+(define (volume d)
+  (p:volume! (if (deck-muted d) 0 (deck-gain d)))
+  d)
+(define (failed d)
+  (p:hide-video!)
+  (when (deck-full d) (p:fullscreen! #f))
+  (deck-update d [status 'failed] [auto #f] [full #f]
+    [notice "Can’t play this file. Try another track."]))
+(define (open-item d)
+  (let ([t (current d)])
+    (p:hide-video!)
+    (unless (deck-full d) (p:fullscreen! #f))
+    (if ((if (bundled? t) p:load-asset! p:load-file!) (source t))
+        d (failed d))))
+(define (ready d)
+  (let ([s (learn-format d (p:duration) (positive? (l:width (p:video-size))))])
+    (volume s)
+    (unless (= (deck-rate s) 1) (p:speed! (deck-rate s)))
+    (when (deck-auto d) (p:play!))
+    (deck-update s [auto #f] [status (if (deck-auto d) 'playing 'paused)])))
+(define (clock d)
+  (let ([st (p:status)])
+    (cond
+      [(eq? (deck-status d) 'failed) d]
+      [(eq? st 'failed) (failed d)]
+      [(eq? (deck-status d) 'loading)
+       (if (memq st '(paused playing)) (ready d) d)]
+      [(eq? st 'ended)
+       (if (eq? (deck-status d) 'ended) d
+           (let ([next (sequence-step d 1 #t)])
+             (if next (open-item next)
+                 (deck-update d [status 'ended] [position (deck-duration d)]))))]
+      [(or (eq? st 'playing) (not (eq? st (deck-status d))))
+       (deck-update d [position (min (deck-duration d) (p:position))] [status st])]
+      [else d])))
+(define (toggle d)
+  (case (deck-status d)
+    [(loading) (deck-update d [auto (not (deck-auto d))])]
+    [(failed ended) (open-item (show-item d (current d) #t))]
+    [(playing) (p:pause!) (deck-update d [status 'paused])]
+    [else (p:play!) (deck-update d [status 'playing])]))
+(define (full d active)
+  (if (p:fullscreen! active) (deck-update d [full active] [sheet #f]) d))
+(define (act d event)
+  (case (car event)
+    [(select)
+     (let ([item (cadr event)])
+       (if (equal? (source item) (deck-id d))
+           (toggle (deck-update d [sheet #f]))
+           (open-item (show-item d item #t))))]
+    [(play) (toggle d)]
+    [(previous next)
+     (if (and (eq? (car event) 'previous) (> (deck-position d) 3)
+              (eq? (deck-status d) 'playing))
+         (act d '(seek 0))
+         (open-item (sequence-step d (if (eq? 'previous (car event)) -1 1) #f)))]
+    [(filter) (deck-update d [filter (cadr event)])]
+    [(library) (p:hide-video!) (deck-update d [sheet #t])]
+    [(back) (if (deck-full d) (full d #f) (deck-update d [sheet #f]))]
+    [(expand) (full d (not (deck-full d)))]
+    [(like) (let ([s (toggle-like d)]) (save s) s)]
+    [(shuffle) (deck-update d [shuffle (not (deck-shuffle d))] [history '()])]
+    [(repeat) (deck-update d [loop (cycle-loop (deck-loop d))])]
+    [(speed)
+     (let ([rate (next-speed (deck-rate d))])
+       (p:speed! rate)
+       (deck-update d [rate rate]))]
+    [(mute)
+     (volume (if (zero? (deck-gain d))
+                 (deck-update d [muted #f] [gain .72])
+                 (deck-update d [muted (not (deck-muted d))])))]
+    [(gain) (volume (deck-update d [gain (cadr event)] [muted #f]))]
+    [(seek)
+     (let ([n (min (max (cadr event) 0) (deck-duration d))])
+       (p:seek! n)
+       (deck-update d [position n] [status (if (eq? 'ended (deck-status d)) 'paused (deck-status d))]))]
+    [else d]))
+
+;; Poll the decoder only while preparing or playing. A paused seek gets a
+;; final redraw once the frame server has had time to deliver the new frame.
+(define (active? d) (memq (deck-status d) '(playing loading)))
+(define (watch d next)
+  (cond [(and (active? next) (not (active? d)))
+         (m:with-effects next (m:every 'clock (/ 1.0 30)))]
+        [(and (active? d) (not (active? next)))
+         (m:with-effects next (m:cancel 'clock) (m:after 'settle .22))]
+        [else next]))
+
+(define (update d event)
+  (m:event-case event
+    [(start)
+     (ui:system-bars! #f #f)
+     (c:window-size! 1040 762)
+     (watch d (open-item (show-item (restore) (car samples) #f)))]
+    [(open)
+     (if (p:choose!) (m:with-effects d (m:every 'picker .15)) d)]
+    [(timer name elapsed)
+     (case name
+       [(picker)
+        (let ([paths (p:selection)])
+          (cond
+            [(not paths) d]
+            [(null? paths) (m:with-effects d (m:cancel 'picker))]
+            [else
+             (let ([next (open-item (add-sources d paths))])
+               (m:with-effects next
+                 (m:cancel 'picker)
+                 (if (active? next) (m:every 'clock (/ 1.0 30)) (m:cancel 'clock))
+                 (a:perform (cons 'names paths)
+                   (lambda (report cancelled?)
+                     (map (lambda (path) (cons path (and (not (cancelled?)) (p:display-name path))))
+                          paths)) 8)))]))]
+       [(settle)
+        (if (eq? (deck-status d) 'paused)
+            (watch d (clock (deck-update d [position (min (deck-duration d) (p:position))])))
+            d)]
+       [else (watch d (clock d))])]
+    [(worker key status value)
+     (if (and (eq? status 'done) (pair? key) (eq? (car key) 'names))
+         (apply-names d value) d)]
+    [(pause)
+     (save d)
+     (when (playing? d) (p:pause!))
+     (watch d (deck-update d [auto #f] [status (if (eq? 'playing (deck-status d)) 'paused (deck-status d))]))]
+    [(stop) (save d) (p:close!) d]
+    [else
+     (let ([next (act d event)])
+       (if (and (eq? (car event) 'seek) (eq? (deck-status next) 'paused))
+           (m:with-effects next (m:after 'settle .22))
+           (watch d next)))]))
+
+(suppress-greeting #t)
+(ui:run-viewport (make-deck) update view)

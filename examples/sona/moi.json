@@ -1,0 +1,10 @@
+{
+  "name": "Sona",
+  "id": "org.moi.sona",
+  "version": "0.1.0",
+  "versionCode": 1,
+  "executable": "Sona",
+  "renderer": "gpu",
+  "androidIcon": "icon.png",
+  "windowsIcon": "icon.ico"
+}

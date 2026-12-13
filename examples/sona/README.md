@@ -1,0 +1,45 @@
+# Sona
+
+A local music and video player for Windows and Android, built with moi, Chez Scheme and SDL3. Start with **Afterglow**, then choose **Orbit** in the library to switch from a record sleeve to video. The controls and queue stay in place.
+
+![Sona on Windows with Afterglow ready to play and six tracks in the library](../../docs/sona-windows.png)
+
+## Try it
+
+Use the scripts in a checkout of the main branch. The playback library was added after moi 0.20.0. Run these commands from the repository root in PowerShell.
+
+```powershell
+./moi.ps1 run examples/sona --target windows
+./moi.ps1 build examples/sona --target windows --release
+./moi.ps1 build examples/sona --target arm64-v8a --release
+```
+
+Extract the entire Windows ZIP and run `Sona.exe`. Android release builds need [a signing key](../../docs/distribution.md#signing) for installation. For a development APK, omit `--release`.
+
+<p align="center">
+  <img src="../../docs/sona-music.png" width="270" alt="The spinning record, favorite and track waveform on Android">
+  <img src="../../docs/sona-video.png" width="270" alt="Orbit paused five seconds into the video on Android">
+</p>
+
+- Select **Open files** or the **+** button to play local media. On narrow screens the queue button opens the library. Reopen an item there to pause or resume it.
+- Filter by **Music**, **Videos** or **Liked**. Next follows the filter when it includes the current item. Previous restarts a playing track after three seconds. Shuffle remembers the last 64 selections. Repeat cycles through off, all and one.
+- Drag the waveform or seek bar to scrub. Tap the speed to cycle between 1×, 1.25×, 1.5×, 2× and 0.75×. The expand button opens fullscreen video. Android Back returns to the player.
+- The player remembers volume and favorite IDs in local app storage. An ID can be a path or a document URI. Selected files stay in place and the imported queue lasts for the session. Reopen a file to see its favorite again. Playback pauses when the app is suspended.
+
+## How it works
+
+The [model](sona/model.sls) manages the queue and playback modes. The [entry point](main.ss) controls [native playback](../../docs/services.md#audio-and-video) and resolves Android document names on a worker. Format support depends on installed system codecs. Imported files use their filename and a fallback cover.
+
+The [view](sona/view.sls) sizes the player from the safe area. The [transport](sona/transport.sls) draws frosted glass over the cover backdrop and gives the title its own clipping region. Only overflowing titles request [animation frames](../../docs/motion.md#continuous-motion-in-a-custom-painter). Reduced motion replaces scrolling with an ellipsis. With transparency disabled the controls use a solid surface.
+
+Four original instrumentals and two animated clips ship with the example. Artist names are fictional. The bundled audio waveforms are sampled from the tracks. The first two covers use generated illustrations. The other artwork uses procedural graphics and frames from the clips. [Outfit](assets/fonts/outfit-OFL.txt) is bundled under the SIL Open Font License.
+
+## Checks
+
+```powershell
+./moi.ps1 test examples/sona
+./tests/access.ps1 -Sona -Background
+./tests/native-services.ps1 -Suite playback
+```
+
+For a visual check, open a file with a title wider than the panel. Pause playback and check that the title still scrolls to the end and back without touching the heart. Switch to a shorter title and verify that it stays still.
