@@ -1,5 +1,5 @@
 (library (moi state)
-  (export define-model event-case effects with-effects dispatch after every cancel)
+  (export define-model event-case effects with-effects extend-effects dispatch after every cancel)
   (import (chezscheme) (moi model) (only (moi private timers) after every cancel))
 
   ;; This library has no SDL dependency. Tests can call update directly.
@@ -55,5 +55,25 @@
     (syntax-rules ()
       [(_ model [guard effect] ...)
        (let ([next model]) (values next (collect-effects [guard effect] ...)))]))
+
+  ;; Match both update protocols without making a reducer know whether its
+  ;; caller also schedules work. Execute the combined list after one commit.
+  (define (receive-update produce receive)
+    (call-with-values produce
+      (case-lambda
+        [(model) (receive model '())]
+        [(model commands) (receive model commands)])))
+
+  (define-syntax extend-effects
+    (lambda (form)
+      (syntax-case form ()
+        [(_ [next update] body more ...)
+         (identifier? #'next)
+         #'(receive-update (lambda () update)
+             (lambda (next prior)
+               (receive-update (lambda () body more ...)
+                 (lambda (result extra)
+                   (values result (if (null? extra) prior (append prior extra)))))))]
+        [_ (syntax-violation 'extend-effects "expected [name update] followed by an update body" form)])))
 
   (define (dispatch message) (lambda (send!) (send! message))))

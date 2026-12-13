@@ -98,6 +98,30 @@ Return either one model or `(moi:with-effects next-model effect ...)`. The latte
 - Timers measure active time. A late repeating timer sends one event with the actual elapsed time since the preceding tick or registration. Missed intervals are skipped. Use `dt` for animation and simulation. The interval requests a cadence and does not guarantee frame timing.
 - Import `(prefix (moi state) moi:)` in a model library to use these effects without SDL. This lets ordinary Scheme tests exercise state changes.
 
+### Composing updates
+
+Use `moi:extend-effects` from `(moi)` or `(moi state)` when another reducer may already have scheduled work. For example, a rename can start a save and the enclosing view can also reset a timer.
+
+Before, the caller has to handle both return shapes.
+
+```scheme
+(call-with-values (lambda () (rename model event))
+  (lambda (next . commands)
+    (values next
+      (append (if (null? commands) '() (car commands))
+              (if (dirty? next) (list (moi:after 'draft .35)) '())))))
+```
+
+After, the binding holds the returned model inside the body.
+
+```scheme
+(moi:extend-effects [next (rename model event)]
+  (moi:effects next
+    [(dirty? next) (moi:after 'draft .35)]))
+```
+
+Each stage runs once and can return a model alone or a model and a list of effects. The loop commits only the final model. It runs the first stage’s effects before the body’s effects. A later timer with the same key replaces the earlier one.
+
 ## Failures
 
 An optional fourth argument to `moi:run` receives a failure record when a callback raises. Inspect it with `moi:failure?`, `moi:failure-phase`, `moi:failure-event` and `moi:failure-condition`. Phases include `update`, `effect`, `view`, `permission`, `poll` and `present`. The event is the most recently handled message. The runtime logs the error, closes the sensors and exits with status 1. The hook is for reporting. It cannot safely resume a partially completed frame.

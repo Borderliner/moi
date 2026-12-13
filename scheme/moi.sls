@@ -1,5 +1,5 @@
 (library (moi)
-  (export run define-model event-case effects with-effects dispatch after every cancel
+  (export run define-model event-case effects with-effects extend-effects dispatch after every cancel
           failure? failure-phase failure-event failure-condition
           run-app clear rect text center seconds log-line
           battery accelerometer close-sensor haptic haptic-effect)

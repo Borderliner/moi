@@ -61,3 +61,25 @@
   (assert (and (= 0 (test:counter-count a)) (= 5 (test:counter-count b))))
   (assert (eq? (test:counter-label b) 'ready)))
 (display "PASS immutable model generation and field validation\n")
+
+(set! history '())
+(let* ([prior 'outside] [result 6] [extra 4])
+  (let-values ([(model commands)
+                (moi:extend-effects [result (moi:with-effects (record result) (moi:dispatch 'first))]
+                  (record prior)
+                  (moi:effects (record (+ result extra))
+                    [#t (moi:dispatch 'second)]
+                    [#f (error 'test "unexpected constructor")]))])
+    (assert (and (= model 10) (equal? (reverse history) '(6 outside 10))))
+    (for-each (lambda (command) (command record)) commands)
+    (assert (equal? (reverse history) '(6 outside 10 first second)))))
+(define (result-of update) (call-with-values update list))
+(assert (equal? '(3 ()) (result-of (lambda () (moi:extend-effects [x 2] (+ x 1))))))
+(assert (equal? '(3 (old)) (result-of
+          (lambda () (moi:extend-effects [x (values 2 '(old))] (+ x 1))))))
+(assert (equal? '(3 (new)) (result-of
+          (lambda () (moi:extend-effects [x 2] (values (+ x 1) '(new)))))))
+(assert (syntax-error? '(extend-effects [1 2] 3)))
+(assert (syntax-error? '(extend-effects [x 1])))
+(assert (syntax-error? '(extend-effects [x 1 2] x)))
+(display "PASS composed reducer results, hygiene, ordering and malformed effect bindings\n")
