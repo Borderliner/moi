@@ -64,6 +64,18 @@ The public [Scheme libraries](scheme/moi.sls) link at build time. [State, events
 - [ ] Exercise shader effects, device recovery and fallback rendering on hardware without a suitable GPU driver.
 - [ ] Use the comparison to decide where to enable the new backend by default.
 
+## 0.9.0 · Hot reload
+
+- [ ] Watch Scheme files and reload changes to views and update functions in a running development build on Windows and Android.
+- [ ] Preserve the model and keyed UI state across compatible edits. Offer a restart when the model changes incompatibly.
+- [ ] Keep the last working version running if compilation fails and show the error to the developer.
+
+## 0.10.0 · REPL and developer tools
+
+- [ ] Connect an interactive Scheme REPL to a running development build to inspect app state and evaluate expressions.
+- [ ] Add a UI inspector for the live element tree, layout bounds and focus.
+- [ ] Verify that release builds exclude the reload service, REPL and inspector.
+
 ## UI direction
 
 Keep layout and behavior independent of appearance. The default should feel like moi, with the mint accent and pixel robot in the demo. Applications should be able to replace the entire theme and still use the same controls. Follow platform conventions for interaction, text input and accessibility.
