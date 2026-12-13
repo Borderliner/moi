@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.16.0 · Fine-grained reactivity
+
+- [Signals and computed values](docs/reactive.md) support tracked reads, equality-based caching, batched updates and subscriptions alongside immutable app models.
+- [Keyed memoized components](docs/reactive.md#memoized-ui) and mounted lazy rows can rebuild independently. The 10,000-row test changes one visible and one offscreen item. Only one row builder runs.
+- [Live inspection](docs/development.md#repl-and-inspector) reports dependencies, evaluation counts and cumulative build time in `moi inspect` and the REPL via `(ui-graph)`.
+- Daybreak and Folio reuse their list descriptions when unrelated state changes.
+- Choose the standard mascot APK for a new installation. Continue with the matching `moi-legacy-*.apk` if you previously installed the legacy demo.
+- Android version code advances to 20.
+
 ## 0.15.0 · Asynchronous work and networking
 
 - [Asynchronous effects](docs/async.md) run work on Chez threads with cancellation, deadlines, progress and ordered queues. Application events still arrive on the SDL thread.

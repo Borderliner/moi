@@ -116,8 +116,8 @@ Exercise each feature in an application and in focused tests. Keep Scheme in con
 
 ### 0.16.0 · Fine-grained reactivity
 
-- [ ] Add opt-in signals, computed values, dependency tracking, batched updates and memoized components alongside immutable models.
-- [ ] Rebuild affected subtrees selectively. Inspect dependencies and measure component costs in a live session.
+- [x] Add opt-in signals, computed values, dependency tracking, batched updates and memoized components alongside immutable models.
+- [x] Rebuild affected subtrees selectively. Inspect dependencies and measure component costs in a live session.
 
 ### 0.17.0 · Components
 
