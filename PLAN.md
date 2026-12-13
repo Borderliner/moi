@@ -134,9 +134,9 @@ Exercise each feature in an application and in focused tests. Keep Scheme in con
 
 ### 0.19.0 · Production builds and distribution
 
-- [ ] Support `moi build MyApp --release`, `moi build MyApp --release --target windows` and `moi package MyApp --format aab`.
-- [ ] Provide app-specific signing, independent versions, custom Windows executable names and console-free desktop packaging.
-- [ ] Add release optimization, crash diagnostics and dependency and package management.
+- [x] Support `moi build MyApp --release`, `moi build MyApp --release --target windows` and `moi package MyApp --format aab`.
+- [x] Provide app-specific signing, independent versions, custom Windows executable names and console-free desktop packaging.
+- [x] Add release optimization, crash diagnostics and dependency and package management.
 
 ### 0.20.0 · Profiling and optimization
 

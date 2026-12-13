@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.19.0 · Production builds and distribution
+
+- [Project releases](docs/distribution.md) accept `moi build MyApp --release` and `moi package MyApp --format aab` for a single Android ABI. Sign with your own key or build an explicitly unsigned artifact. Set app SemVer and Android version code independently.
+- `moi build MyApp --release --target windows` produces a console-free portable ZIP with a configurable executable name. Private Windows symbols and separate Android APK symbols support native diagnostics.
+- Release compilation strips inspector, profiling and source annotations. [Local diagnostics](docs/distribution.md#diagnosing-failures) retain one redacted Scheme callback failure across restarts.
+- [Package reusable Scheme libraries](docs/libraries.md) and verify pinned local or HTTPS archives with `moi deps MyApp`. Project tests, cross-compilation, hot reload and releases share the same pins.
+- Choose the standard mascot APK for a new installation. Continue with the matching `moi-legacy-*.apk` if you previously installed the legacy demo.
+- Android version code advances to 23.
+
 ## 0.18.0 · Graphics
 
 - [Canvas](docs/canvas.md) draws SVG and timed GIF assets, multi-stop linear, radial and sweep gradients, cropped and fitted images, PNG masks and scoped blend modes. SVG and GIF assets enable selected SDL_image decoders at build time.
