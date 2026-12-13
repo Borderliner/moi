@@ -129,9 +129,16 @@ function Read-MoiReply {
     do {
         if ($desktop) {
             if ([IO.File]::Exists("$session/reply")) {
-                $message = [IO.File]::ReadAllText("$session/reply")
-                [IO.File]::Delete("$session/reply")
-                return $message
+                try {
+                    $message = [IO.File]::ReadAllText("$session/reply")
+                    [IO.File]::Delete("$session/reply")
+                    return $message
+                } catch [IO.IOException], [UnauthorizedAccessException] {
+                    # The app can still hold the rename handle. Retry this
+                    # reply within the original timeout, never the command.
+                    Start-Sleep -Milliseconds 40
+                    continue
+                }
             }
             if ($appProcess.HasExited) { throw "Application exited ($($appProcess.ExitCode))." }
         } else {

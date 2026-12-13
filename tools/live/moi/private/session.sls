@@ -43,28 +43,37 @@
         (set! changed #t)
         (accept replacement)
         "Reloaded")))
+  ;; On Windows a request can be visible while the rename handle still
+  ;; prevents reads or deletion. Leave it for the next poll. No command may
+  ;; run or produce a reply until we have consumed the file.
+  (define (take-request)
+    (let ([file (path "request")])
+      (and (file-exists? file)
+           (guard (e [(i/o-error? e) #f])
+             (let ([text (call-with-input-file file get-string-all)])
+               (delete-file file #t)
+               text)))))
   (define (poll! model send! accept finish)
     (let ([now (seconds)])
       (when (>= now next-check)
         (set! next-check (+ now .04))
-        (when (file-exists? (path "request"))
-          (guard (e [else (reply (explain e))])
-            (let* ([text (call-with-input-file (path "request") get-string-all)]
-                   [input (open-input-string text)]
-                   [command (get-line input)])
-              (delete-file (path "request"))
-              (cond
-                [(equal? command "reload") (reply (reload model accept))]
-                [(equal? command "inspect") (reply (inspect-tree))]
-                [(equal? command "eval") (reply (evaluate input model send!))]
-                [(equal? command "restart")
-                 (let ([app (load-app "update.so")])
-                   (finish)
-                   (close-camera)
-                   (close-devices)
-                   (escape app))]
-                [(equal? command "stop") (finish) (reply "Stopped") (escape 0)]
-                [else (reply "Unknown development command")])))))))
+        (let ([text (take-request)])
+          (when text
+            (guard (e [else (reply (explain e))])
+              (let* ([input (open-input-string text)]
+                     [command (get-line input)])
+                (cond
+                  [(equal? command "reload") (reply (reload model accept))]
+                  [(equal? command "inspect") (reply (inspect-tree))]
+                  [(equal? command "eval") (reply (evaluate input model send!))]
+                  [(equal? command "restart")
+                   (let ([app (load-app "update.so")])
+                     (finish)
+                     (close-camera)
+                     (close-devices)
+                     (escape app))]
+                  [(equal? command "stop") (finish) (reply "Stopped") (escape 0)]
+                  [else (reply "Unknown development command")]))))))))
 
   (define (serve root check)
     (set! directory root)

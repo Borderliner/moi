@@ -109,6 +109,36 @@ try {
         throw "REPL did not recover. $answers"
     }
     "PASS interactive multiline REPL, imports, definitions and error recovery"
+    if ($desktop) {
+        # An exclusive reader can briefly block opening a newly renamed request.
+        # A shared reader can allow the read but prevent the delete.
+        $session = (Invoke-LiveCommand repl -Expression '(display (getenv "MOI_LIVE_DIR"))').Trim()
+        if ((Split-Path $session) -ne (Join-Path $root 'build/dev-windows') -or
+            (Split-Path $session -Leaf) -notmatch '^[0-9a-f]{32}$') { throw 'Unexpected test session' }
+        $next = 40
+        foreach ($share in 'None','Read') {
+            $handle = [IO.File]::Open("$session/request",'CreateNew','Write',$share)
+            try {
+                $handle.Write([Text.Encoding]::UTF8.GetBytes("eval`n(set! delta (+ delta 1)) delta"))
+                $handle.Flush()
+                Start-Sleep -Milliseconds 420
+                if (Test-Path -LiteralPath "$session/reply") { throw "Premature reply with $share lock" }
+            } finally { $handle.Dispose() }
+            Wait-LiveTest "recovered from $share lock" { Test-Path -LiteralPath "$session/reply" }
+            $answer = [IO.File]::ReadAllText("$session/reply").Trim()
+            [IO.File]::Delete("$session/reply")
+            ++$next
+            if ($answer -ne "Result: $next" -or (Test-Path -LiteralPath "$session/request")) {
+                throw "Expected one evaluation after $share lock, got $answer"
+            }
+        }
+        $answers = @((1..25 | ForEach-Object { '(set! delta (+ 1 delta)) delta' })) + ',quit' |
+            & pwsh -NoLogo -NoProfile -File "$root/moi.ps1" repl -Target windows
+        if ($LASTEXITCODE -or (($answers -match '^\d+$') -join ',') -ne ((43..67) -join ',')) {
+            throw "Lost, duplicated or reordered REPL requests. $answers"
+        }
+        'PASS rapid REPL requests run once in order'
+    }
     $model = "$work/project/counter.sls"
     $view = "$work/project/main.ss"
     $text = [IO.File]::ReadAllText($model)
