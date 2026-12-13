@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.20.0 · Profiling and optimization
+
+- [Profile an application](docs/profile.md) with `moi profile MyApp` or capture a running development session with `moi profile`. Inspect startup, memory, garbage collection, rebuilds and frame timings. JSON traces retain the latest 360 frames and exclude application data.
+- [Compare traces](docs/profile.md#comparing-builds) across repeated runs with configurable thresholds. The host test suite checks that the comparison detects sustained regressions.
+- Windows now reuses text and bitmap factories across labels. The median draw time for the changing label test fell from 5.36 ms to 0.69 ms in [Windows development runs](docs/profile.md#windows-measurements-for-0200).
+- The development host now includes navigation, controls and diagnostics. Folio works with both `moi dev` and `moi profile`.
+- Choose the standard mascot APK for a new installation. Continue with the matching `moi-legacy-*.apk` if you previously installed the legacy demo.
+- Android version code advances to 24.
+
 ## 0.19.0 · Production builds and distribution
 
 - [Project releases](docs/distribution.md) accept `moi build MyApp --release` and `moi package MyApp --format aab` for a single Android ABI. Sign with your own key or build an explicitly unsigned artifact. Set app SemVer and Android version code independently.

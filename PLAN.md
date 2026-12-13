@@ -140,8 +140,8 @@ Exercise each feature in an application and in focused tests. Keep Scheme in con
 
 ### 0.20.0 · Profiling and optimization
 
-- [ ] Integrate `moi profile MyApp` with the developer tools. Report frame times, memory, GC pauses, rebuilds, layout, drawing and startup costs.
-- [ ] Use repeatable traces to identify bottlenecks, optimize them and catch regressions.
+- [x] Integrate `moi profile MyApp` with the developer tools. Report frame times, memory, GC pauses, rebuilds, layout, drawing and startup costs.
+- [x] Use repeatable traces to identify bottlenecks, optimize them and catch regressions.
 
 Exercise the milestones in Daybreak and an offline-first notes example covering typography, folders, search, SQLite, transitions and later synchronization. Continue moving development and verification commands off Python.
 
