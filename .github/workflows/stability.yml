@@ -60,4 +60,4 @@ jobs:
       - name: Build both ABIs and verify non-debuggable distribution APKs
         run: pwsh -NoProfile -File tools/package-demo.ps1
       - name: Verify development APKs and 16 KiB alignment
-        run: python tests/apks.py
+        run: pwsh -NoProfile -File tests/apks.ps1

@@ -50,5 +50,5 @@ foreach ($abi in 'arm64-v8a','x86_64') {
     } finally { $zip.Dispose() }
     Copy-Item $apk "$out/moi-$abi.apk" -Force
 }
-python tests/apks.py --apk-dir $out
+pwsh -NoProfile -File tests/apks.ps1 -ApkDir $out
 if ($LASTEXITCODE) { throw 'Distribution APK checks failed' }

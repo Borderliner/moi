@@ -48,10 +48,10 @@ Use disposable emulators for these checks. Tests install apps, send input, stop 
 ```powershell
 ./moi.ps1 build -Target arm64-v8a
 ./moi.ps1 build -Target x86_64
-python tests/apks.py
+pwsh -File tests/apks.ps1
 ```
 
-The APK test checks both signatures, package identity, boot images, ABI and 16 KiB ZIP and ELF alignment. Rebuild the demo after tests that package a different app. The two demo APKs share the same application ID, so install one at a time.
+The PowerShell APK test checks both signatures, package identity, boot images, ABI and 16 KiB ZIP and ELF alignment. Rebuild the demo after tests that package a different app. The two demo APKs share the same application ID, so install one at a time.
 
 ### Launch and lifecycle
 
@@ -94,8 +94,10 @@ For a release checkout, build the Windows mascot ZIP and both non-debuggable And
 ```powershell
 ./moi.ps1 build -Target windows
 pwsh -File tools/package-demo.ps1
-python tests/apks.py --apk-dir build/distribution
+pwsh -File tests/apks.ps1 -ApkDir build/distribution
 ```
+
+For the older signing key, use `pwsh -File tests/apks.ps1 -ApkDir dist/v0.11.1 -Legacy` with the two downloaded legacy APKs. Packaging and APK verification require no Python.
 
 The Windows ZIP is in `build/`. The APKs are in `build/distribution/`. Pass `--apk-dir build/distribution` to `tests/android.py` or `tests/stability.py` to run the exact distribution builds. Android may reject a downgrade or an upgrade signed with another key. Use a fresh test AVD for incompatible installations.
 
