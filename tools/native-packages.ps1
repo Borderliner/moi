@@ -1,3 +1,4 @@
+. "$PSScriptRoot/native-artifacts.ps1"
 # Package metadata is data. All build commands and paths are owned by the SDK.
 function Test-MoiMap($map, [string[]]$keys, $label) {
     if ($map -isnot [Collections.IDictionary] -or
@@ -8,7 +9,7 @@ function Test-MoiMap($map, [string[]]$keys, $label) {
 
 function Test-MoiNativeSpec($spec) {
     $n = $spec.native
-    Test-MoiMap $n @('abi','sdk','targets','permissions','role') 'native manifest'
+    Test-MoiMap $n @('abi','sdk','targets','permissions','role','shared') 'native manifest'
     if ($n.abi -isnot [long] -or $n.abi -ne 1) { throw "$($spec.name) requires unsupported native ABI. Expected 1." }
     Test-MoiMap $n.sdk @('min','before') 'SDK range'
     foreach ($v in $n.sdk.min,$n.sdk.before) {
@@ -31,7 +32,7 @@ function Test-MoiNativeSpec($spec) {
     Test-MoiMap $n.targets @('windows-x64','android-arm64-v8a','android-x86_64') 'native targets'
     if (!$n.targets.psbase.Count) { throw 'Specify at least one native target' }
     foreach ($key in $n.targets.psbase.Keys) {
-        Test-MoiMap $n.targets[$key] @() "native target $key"
+        Test-MoiArtifacts $n $key $n.targets[$key]
     }
 }
 
@@ -49,11 +50,23 @@ function Get-MoiPluginTarget($target) {
 
 function Test-MoiPluginSet($directory, $names, $target) {
     $roles = @{}
+    $binaries = @{}
     foreach ($name in $names) {
         $spec = Read-MoiLibraryManifest ([IO.File]::ReadAllText("$directory/$name.moi-package.json"))
         if (!$spec.native) { continue }
         $n = $spec.native
         if ($target -and !$n.targets.Contains($target)) { throw "$name has no support for $target" }
+        foreach ($key in $n.targets.psbase.Keys) {
+            if ($target -and $key -ne $target) { continue }
+            foreach ($archive in $n.targets[$key].archives) {
+                foreach ($out in $archive.files.psbase.Values) {
+                    if (!$out.StartsWith('runtime/')) { continue }
+                    $path = "$key/$out"
+                    if ($binaries.Contains($path)) { throw "Conflicting $path in $($binaries[$path]) and $name" }
+                    $binaries[$path] = $name
+                }
+            }
+        }
         if ($n.role) {
             if ($roles.Contains($n.role)) { throw "Conflicting $($n.role) plugins $($roles[$n.role]) and $name" }
             $roles[$n.role] = $name
@@ -98,6 +111,7 @@ function Write-MoiPlugins($work, $directory, $target) {
             }
         }
         if (!(Get-ChildItem -LiteralPath "$dest/$name" -Filter '*.c')) { throw "$name requires implementation sources for $key" }
+        Install-MoiArtifacts $n $key "$dest/$name" "$dest/runtime/$target"
     }
     [IO.File]::WriteAllLines("$dest/packages.txt",[string[]]$names)
     [IO.File]::WriteAllLines("$dest/permissions.txt",[string[]]@($permissions | Sort-Object -Unique))

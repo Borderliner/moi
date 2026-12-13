@@ -34,3 +34,46 @@ Reject-Manifest {Read-Fixture} 'requires moi'
 $native.abi = 2
 Reject-Manifest {Read-Fixture} 'unsupported native ABI'
 'PASS plugin manifest bounds, ABI, permissions, source paths, target selection and role conflicts'
+
+$native.abi = 1
+$native.sdk.min = '0.22.0'
+$sdk = $work
+$null = [IO.Directory]::CreateDirectory("$sdk/moi-cache")
+$path = "$sdk/moi-cache/mock.zip"
+$zip = [IO.Compression.ZipFile]::Open($path,'Create')
+try {
+    foreach ($member in 'headers/test.h','../escape.txt') {
+        $out = $zip.CreateEntry($member).Open()
+        try { $out.WriteByte(64) } finally { $out.Dispose() }
+    }
+} finally { $zip.Dispose() }
+$archive = @{url='https://invalid.example/mock.zip';sha256=(Get-FileHash $path).Hash;files=@{'headers/test.h'='include/test.h'}}
+$native.shared = @($archive)
+$spec = Read-Fixture
+Install-MoiArtifacts $spec.native 'windows-x64' "$work/first" "$work/runtime"
+[IO.File]::Delete($path)
+Install-MoiArtifacts $spec.native 'windows-x64' "$work/second" "$work/runtime"
+if ([IO.File]::ReadAllText("$work/second/include/test.h") -ne '@' -or
+    (Test-Path "$work/escape.txt") -or (Test-Path "$work/runtime")) { throw 'Incorrect archive selection' }
+[IO.File]::WriteAllText("$sdk/moi-cache/artifacts/$($archive.sha256.ToLowerInvariant())",'corrupt')
+Reject-Manifest {Get-MoiArtifact $archive} 'hash mismatch'
+$archive.files = @{'../escape.txt'='include/test.h'}
+Reject-Manifest {Read-Fixture} 'Invalid native member'
+$archive.files = @{a='include/../test.h'}
+Reject-Manifest {Read-Fixture} 'Invalid native member'
+$native.Remove('shared')
+$archive.files = @{a='runtime/libtest.so'}
+$native.targets = @{'android-x86_64'=@{archives=@($archive);links=@('libtest.so','libtest.so')}}
+Reject-Manifest {Read-Fixture} 'duplicate link'
+$native.targets['android-x86_64'].links = @('libwrong.so')
+Reject-Manifest {Read-Fixture} 'Unknown linked'
+$native.targets = @{'windows-x64'=@{archives=@($archive);exports=@{'test.dll'=@('bad;command')}}}
+$archive.files = @{a='runtime/test.dll'}
+Reject-Manifest {Read-Fixture} 'Invalid export'
+$native.targets['windows-x64'].exports['test.dll'] = @('ok')
+foreach ($name in 'first','second') {
+    @{name=$name;version='0.1.0';native=$native} | ConvertTo-Json -Depth 10 |
+        Set-Content -LiteralPath "$work/$name.moi-package.json"
+}
+Reject-Manifest {Test-MoiPluginSet $work @('first','second') 'windows-x64'} 'Conflicting windows-x64/runtime/test.dll'
+'PASS selective extraction, offline cache, corrupt archives and native conflicts'

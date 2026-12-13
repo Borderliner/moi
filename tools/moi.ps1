@@ -180,6 +180,12 @@ function Build-MoiScheme {
                 $licenses += $notice.BaseName + [char]10 + [IO.File]::ReadAllText($notice.FullName)
             }
         }
+        if (Test-Path -LiteralPath "$work/plugins/packages.txt") {
+            foreach ($notice in (Get-ChildItem -LiteralPath "$work/plugins" -Filter '*.txt' -Recurse -File |
+                Where-Object { $_.Directory.Name -eq 'notice' } | Sort-Object FullName)) {
+                $licenses += [IO.File]::ReadAllText($notice.FullName)
+            }
+        }
         # Select optional decoders from packaged assets, including live projects.
         if ($project -and (Test-Path -LiteralPath "$project/assets" -PathType Container) -and
             (Get-ChildItem -LiteralPath "$project/assets" -Recurse -File |
@@ -320,6 +326,23 @@ function Build-MoiWindows {
     $files = 'app.boot','petite.boot','NOTICES.txt'
     foreach ($file in $files) { [IO.File]::Copy("$assets/$file", "$native/$file", $true) }
     $files += @(Copy-MoiContent 'native')
+    $list = "$work/plugin-dlls.txt"
+    if ([IO.File]::Exists($list)) {
+        foreach ($dll in [IO.File]::ReadAllLines($list)) {
+            if ($dll -cmatch '^[A-Za-z][A-Za-z0-9_+-]*\.dll\z' -and $dll -notin 'SDL3.dll','csv1041.dll') {
+                [IO.File]::Delete("$native/$dll")
+            }
+        }
+    }
+    $dlls = @()
+    if ([IO.Directory]::Exists("$work/plugins/runtime/windows")) {
+        foreach ($dll in Get-ChildItem -LiteralPath "$work/plugins/runtime/windows" -Filter '*.dll' -File) {
+            [IO.File]::Copy($dll.FullName, "$native/$($dll.Name)", $true)
+            $dlls += $dll.Name
+        }
+    }
+    [IO.File]::WriteAllLines($list,[string[]]$dlls)
+    $files += $dlls
     if ($cinema -eq 'ON') {
         [IO.File]::Copy("$sdk/mpv-windows-20261210/libmpv-2.dll", "$native/libmpv-2.dll", $true)
         $files += 'libmpv-2.dll'
@@ -410,7 +433,11 @@ function Build-MoiAndroid {
                 }
             } finally { $stream.Dispose() }
         }
-        foreach ($lib in 'libmain.so','libSDL3.so') {
+        $expected = @('libmain.so','libSDL3.so')
+        if ([IO.Directory]::Exists("$work/plugins/runtime/$buildTarget")) {
+            $expected += @(Get-ChildItem -LiteralPath "$work/plugins/runtime/$buildTarget" -File -Name)
+        }
+        foreach ($lib in $expected) {
             if (!$zip.GetEntry("${prefix}lib/$buildTarget/$lib")) { throw "Missing $lib for $buildTarget" }
         }
     } finally { $zip.Dispose() }
