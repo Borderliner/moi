@@ -112,14 +112,18 @@
       (lambda (tree node w h)
         (veil (+ .08 (active? tree node)) 0 (- (* h .5) 14) w 28 14 white)
         (center (* w .5) (* .5 h) (format "~a×" (deck-rate d)) 13 medium white))))
+  (define (tracks)
+    (icon-button 'tracks "Audio and subtitles" '(tracks) 'tracks .96 white #f))
   (define (volume-row d w)
     (let* ([volume (if (deck-muted d) 0 (deck-gain d))] [video (deck-playing-video d)]
-           [right (- w (if video 110 58))])
+           [multi (and video (not (bundled? (current d))))]
+           [right (- w (if multi 150 (if video 110 58)))])
       (ui:stack 'volume 'start 'center
         (at -6 0 42 42 (icon-button 'mute (if (zero? volume) "Unmute" "Mute") '(mute)
                          (if (zero? volume) 'silent 'sound) .84 muted #f))
-        (at 26 0 (- right 30) 42 (range-bar 'volume-level "Volume" volume 1 .02 'gain white #f))
+        (at 26 0 (max 1 (- right 30)) 42 (range-bar 'volume-level "Volume" volume 1 .02 'gain white #f))
         (at right 0 56 42 (speed d))
+        (if multi (at (- w 89) 0 44 44 (tracks)) (ui:spacer 'no-tracks))
         (if video
             (at (- w 42) 0 44 44 (icon-button 'expand "Fullscreen" '(expand) 'expand .89 white #f))
             (ui:spacer 'no-expand)))))
@@ -149,17 +153,19 @@
         (at (- pad 3) (- h 51) (+ inner 6) 44 (volume-row d (+ inner 6))))))
 
   (define (cinema-controls d w)
-    (let ([room? (> w 455)])
+    (let* ([multi (not (bundled? (current d)))] [shift (if multi 46 0)]
+           [room? (> w 455)])
       (ui:stack 'cinema-controls 'start 'center
         (layer 'bar (lambda (tree node w h) (veil .82 0 0 w h 26 #x10131c)))
         (at 0 0 44 44 (play d))
-        (at 50 0 (- w (if room? 241 111)) 42 (seek d w #f))
+        (at 50 0 (- w shift (if room? 241 111)) 42 (seek d w #f))
         (if room?
-            (at (- w 188) 0 135 42
+            (at (- w shift 188) 0 135 42
               (layer 'time
                 (lambda (tree node w h)
                   (center (* w .5) (* .5 h)
                     (format "~a / ~a" (timecode (deck-position d)) (timecode (round (deck-duration d))))
                     13 medium white))))
             (ui:spacer 'no-time))
+        (if multi (at (- w 96) 0 44 44 (tracks)) (ui:spacer 'no-tracks))
         (at (- w 48) 0 44 44 (icon-button 'shrink "Exit fullscreen" '(expand) 'shrink 1 white #f))))))

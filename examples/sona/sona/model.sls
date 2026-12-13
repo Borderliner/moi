@@ -1,5 +1,7 @@
 (library (sona model)
-  (export deck-light deck-chrome deck-hud deck-tap deck-drag adjust-video seek-offset double-tap?
+  (export deck-audio-list deck-audio deck-sub-list deck-sub deck-results deck-language
+          deck-configured deck-request deck-attached
+          deck-light deck-chrome deck-hud deck-tap deck-drag adjust-video seek-offset double-tap?
           deck-picker deck-panel deck-message local-music song source title artist art movie? length-of bundled? timecode title-offset samples
           collection current liked? playing? sequence-step adjacent cycle-loop
           add-sources apply-names apply-covers apply-sleeve deck-sleeve toggle-like show-item learn-format next-speed
@@ -25,6 +27,8 @@
     [loop 'off] [rate 1] [gain .72] [muted #f] [sheet #f] [full #f]
     [status 'empty] [auto #f] [position 0] [duration 0] [notice #f]
     [light .5] [chrome #t] [hud #f] [tap #f] [drag #f]
+    [audio-list '()] [sub-list '()] [audio -1] [sub -1] [results '()]
+    [language "en"] [configured #f] [request "en"] [attached #f]
     [picker #f] [panel #f] [message #f]
     [history '()] [playing-video #f] [sleeve #f])
 
@@ -82,6 +86,7 @@
     (deck-update d [id (source item)]
       [sleeve (and (equal? (deck-id d) (source item)) (deck-sleeve d))] [position 0] [duration (length-of item)]
       [playing-video (movie? item)] [auto auto?] [status 'loading]
+      [panel #f] [message #f] [results '()] [attached #f]
       [tap #f] [drag #f] [chrome #t] [hud #f]
       [sheet #f] [notice #f] [full (and (deck-full d) (movie? item))]))
   (define (learn-format d seconds video?)

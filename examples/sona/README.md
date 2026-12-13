@@ -1,6 +1,6 @@
 # Sona
 
-A local music and video player for Windows and Android, built with moi, Chez Scheme and SDL3. Start with **Afterglow**, then choose **Orbit** in the library to switch from a record sleeve to video. The controls and queue stay in place.
+A local music and video player for Windows and Android, built with moi, Chez Scheme and SDL3. The Android release opens an empty library. Choose **Open files** for a song or video, or **Playlists** for an existing music queue. On Windows and in Android development builds, try **Afterglow** and **Orbit** to see how the player switches from a record sleeve to video.
 
 ![Sona on Windows with Afterglow ready to play and six tracks in the library](../../docs/sona-windows.png)
 
@@ -28,9 +28,23 @@ Extract the entire Windows ZIP and run `Sona.exe`. Android release builds need [
 - Drag the waveform or seek bar to scrub. Tap the speed to cycle between 1×, 1.25×, 1.5×, 2× and 0.75×. Double-tap either half of a video to skip back or forward ten seconds. The expand button enters fullscreen. Tap once there to toggle controls. Swipe vertically or scroll on the left to change brightness, or on the right to adjust volume. Escape or Android Back returns to the player.
 - The player remembers volume and favorite IDs in local app storage. An ID can be a path or a document URI. Selected files stay in place and the imported queue lasts for the session. Reopen a file to see its favorite again. Playback pauses when the app is suspended.
 
+## Audio and subtitles
+
+Open a local video and select **CC** beside the fullscreen button. The highlighted rows show the active audio and subtitle tracks. Select another track, **Subtitles off** or **Open subtitle file**. In fullscreen, tap once to reveal the controls.
+
+For automatic local subtitles, put `Film.srt` next to `Film.mkv`. Sona also checks `.ass`, `.ssa`, `.vtt` and `.sub`. Android grants access to individual files by default. Choose **CC → Allow folder access** and select the containing folder through the same document provider to let Sona find neighboring files.
+
+### OpenSubtitles
+
+1. Copy your [OpenSubtitles API key](https://opensubtitles.stoplight.io/docs/opensubtitles-api/e3750fd63a100-getting-started). In **CC → OpenSubtitles**, choose **Paste API key from clipboard**. The key stays in the app’s local data directory on that device. **Remove API key** deletes the local copy.
+2. **Auto-download** cycles through English, Persian and Off. English is the default once a key is configured. If no local or embedded subtitles exist, Sona checks its cache, then sends a movie fingerprint and language to OpenSubtitles. It only downloads an exact fingerprint match automatically.
+3. For other releases or languages, choose **Search in English** or **Search in Persian**. This sends the cleaned title and, when available, the fingerprint. Exact matches appear first. Tap a release to download and use its subtitle. Check the timing when choosing a different release.
+
+Downloads use the account’s quota. Sona stores downloaded subtitles locally and leaves the original video directory untouched.
+
 ## How it works
 
-The [model](sona/model.sls) manages the queue and playback modes. The [entry point](main.ss) controls [native playback](../../docs/services.md#audio-and-video) and resolves Android document names on a worker. Format support depends on installed system codecs. Sona uses the filename and requests the file’s cover or video thumbnail in the background. The library stores small thumbnails. Only the current item needs a large sleeve and a reduced image for the glass backdrop. A music or video symbol identifies files without usable artwork.
+The [model](sona/model.sls) manages the queue and playback modes. The [entry point](main.ss) controls [native playback](../../docs/services.md#audio-and-video) and resolves Android document names on a worker. Sona uses LibVLC for imported files, including MKV with DTS audio. The build downloads the optional cinema dependencies on first use. Bundled demos use platform codecs. Sona uses the filename and requests the file’s cover or video thumbnail in the background. The library stores small thumbnails. Only the current item needs a large sleeve and a reduced image for the glass backdrop. A music or video symbol identifies files without usable artwork.
 
 The [view](sona/view.sls) sizes the player from the safe area. The [icons](assets/icons) are antialiased SVG masks tinted at draw time. The [transport](sona/transport.sls) draws frosted glass over the cover backdrop and gives the title its own clipping region. Only overflowing titles request [animation frames](../../docs/motion.md#continuous-motion-in-a-custom-painter). Reduced motion replaces scrolling with an ellipsis. With transparency disabled the controls use a solid surface.
 
@@ -42,6 +56,7 @@ The Android release starts with an empty library. The Windows build and Android 
 ./moi.ps1 test examples/sona
 ./tests/access.ps1 -Sona -Background
 ./tests/native-services.ps1 -Suite playback
+./tests/native-services.ps1 -Suite cinema
 ```
 
 For a visual check, open a file with a title wider than the panel. Pause playback and check that the title still scrolls to the end and back without touching the heart. Switch to a shorter title and verify that it stays still.

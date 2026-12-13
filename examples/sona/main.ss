@@ -1,6 +1,7 @@
 (import (chezscheme) (prefix (moi) m:) (prefix (moi ui) ui:)
         (prefix (moi layout) l:) (prefix (moi files) fs:) (prefix (moi canvas) c:)
-        (prefix (moi playback) p:) (prefix (moi async) a:) (only (moi diagnostics) release-info) (prefix (moi cinema) v:) (sona documents) (sona playlist)
+        (prefix (moi playback) p:) (prefix (moi async) a:) (only (moi diagnostics) release-info) (prefix (moi cinema) v:)
+        (sona documents) (sona playlist) (sona tracks) (sona subtitles)
         (sona model) (sona view))
 
 (define root #f)
@@ -134,6 +135,11 @@
     (cond
       [(not paths) d]
       [(null? paths) (m:with-effects next (m:cancel 'picker))]
+      [(eq? mode 'subtitle)
+       (m:with-effects (deck-update next [message "Loading subtitle…"]) (m:cancel 'picker)
+         (a:perform 'captions
+           (lambda (report cancelled?)
+             (or (local-subtitle root (car paths)) "Unsupported subtitle file")) 20))]
       [(eq? mode 'save)
        (let ([files (map source (local-music d))])
          (m:with-effects (deck-update next [message "Saving playlist…"]) (m:cancel 'picker)
@@ -175,6 +181,7 @@
      (if (v:choose-folder!) (m:with-effects d (m:every 'folder .25)) d)]
     [(timer name elapsed)
      (case name
+       [(refresh-tracks) (if (deck-playing-video d) (refresh-tracks d) d)]
        [(tap)
         (if (and (deck-tap d) (deck-full d))
             (m:with-effects (deck-update d [tap #f] [chrome (not (deck-chrome d))])
@@ -188,9 +195,12 @@
        [(folder)
         (let ([result (v:folder-result)])
           (if (not result) d
-              (m:with-effects (deck-update d [message (if (equal? result "ready")
-                                                        "Folder access granted" "No folder selected")])
-                (m:cancel 'folder))))]
+              (let ([state (deck-update d [message (if (equal? result "ready")
+                                                      "Folder access granted" "No folder selected")])])
+                (if (and (equal? result "ready") (eq? (deck-panel d) 'tracks)
+                         (not (deck-attached d)))
+                    (m:with-effects state (m:cancel 'folder) (discover-action root d))
+                    (m:with-effects state (m:cancel 'folder))))))]
        [(settle)
         (if (eq? (deck-status d) 'paused)
             (watch d (clock (deck-update d [position (min (deck-duration d) (p:position))])))
@@ -198,6 +208,7 @@
        [else (watch d (clock d))])]
     [(worker key status value)
      (cond
+       [(eq? key 'captions) (track-result d status value)]
        [(eq? key 'load-music)
         (cond [(not (eq? (deck-panel d) 'playlists)) d]
               [(and (eq? status 'done) (pair? value)) (import-files d value #t)]
@@ -224,9 +235,21 @@
 ;; Only the selected track needs a large texture. Switching tracks cancels
 ;; the old request even when it came from auto-advance or the shuffle queue.
 (define (update d event)
-  (call-with-values (lambda () (step d event))
+  (call-with-values
+    (lambda ()
+      (if (memq (car event) '(tracks select-track online search download language paste-key forget-key))
+          (track-action root d event)
+          (step d event)))
     (lambda (next . commands)
-      (let* ([path (deck-id next)] [base (if (null? commands) '() (car commands))]
+      (let* ([path (deck-id next)] [initial (if (null? commands) '() (car commands))]
+            [base
+             (cond [(and (eq? (deck-status d) 'loading)
+                         (memq (deck-status next) '(paused playing))
+                         (deck-playing-video next) (not (bundled? (current next))))
+                    (cons (discover-action root next) initial)]
+                   [(or (not (equal? path (deck-id d))) (eq? (deck-status next) 'loading))
+                    (cons (a:cancel 'captions) initial)]
+                   [else initial])]
             [effects (if (and (deck-full next) (deck-chrome next)
                               (or (not (deck-full d)) (and (deck-panel d) (not (deck-panel next)))
                                   (memq (car event) '(play seek speed expand))))

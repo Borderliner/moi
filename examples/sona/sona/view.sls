@@ -109,7 +109,10 @@
         (at 0 (- h controls) w controls (transport d w controls)))))
 
   (define (view d screen safe)
-    (cond [(deck-panel d) (menu d screen safe)]
+    ;; The document picker can return before the window insets have settled.
+    (cond [(or (< (l:width safe) 210) (< (l:height safe) 160))
+           (layer 'pending-size (lambda (tree node w h) (tile 0 0 w h 0 #x060e18)))]
+          [(deck-panel d) (menu d screen safe)]
           [(null? (deck-items d)) (welcome screen safe)]
           [else (player-view d screen safe)]))
   (define (player-view d screen safe)
