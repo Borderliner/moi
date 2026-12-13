@@ -77,7 +77,7 @@
     [(filter) (deck-update d [filter (cadr event)])]
     [(menu) (p:hide-video!) (deck-update d [panel (cadr event)] [message #f])]
     [(dismiss) (deck-update d [panel #f] [message #f])]
-    [(library) (p:hide-video!) (deck-update d [sheet #t])]
+    [(library) (deck-update d [sheet #t])]
     [(back) (if (deck-full d) (full d #f) (deck-update d [sheet #f]))]
     [(expand) (full d (not (deck-full d)))]
     [(like) (let ([s (toggle-like d)]) (save s) s)]

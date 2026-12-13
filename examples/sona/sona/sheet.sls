@@ -2,7 +2,7 @@
   (export sheet-motion library-sheet)
   (import (chezscheme) (prefix (moi ui tree) ui:) (prefix (moi motion) m:))
 
-  (define sheet-motion (m:tween .44 'ease-in-out))
+  (define sheet-motion (m:tween .246 'ease-out))
 
   ;; Keep both endpoints mounted. Reversals start at the actual on-screen
   ;; bounds and a dismissed library no longer accepts input.

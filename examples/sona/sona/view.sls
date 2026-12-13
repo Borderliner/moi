@@ -67,7 +67,7 @@
         (lambda (tree node)
           (let ([b (ui:node-bounds node)])
             (c:rounded-rect b (if (deck-full d) 0 19) #x07090c)
-            (when (and (not (deck-notice d)) (zero? (track tree 'sheet))) (p:video! b))))
+            (unless (deck-notice d) (p:video! b))))
         (ui:spacer 'video))))
   (define (feedback d w h)
     (layer 'feedback
