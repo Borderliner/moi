@@ -94,6 +94,9 @@ try {
             $lines = & $command prepare --release --target $target
             if ($LASTEXITCODE -or !($lines -match 'reused [1-9]\d+, compile 0')) { throw "Cold $target framework: $lines" }
         }
+        & $command build Counter --release --target windows
+        if ($LASTEXITCODE) { throw 'First Windows release build failed.' }
+        if (Test-Path "$env:MOI_TEST_HOME/../android/ndk") { throw 'Desktop build downloaded the NDK.' }
     }
     foreach ($target in 'arm64-v8a','x86_64') {
         & $command check Counter -Target $target

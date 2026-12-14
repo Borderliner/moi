@@ -409,7 +409,7 @@ function Build-MoiWindows {
         $ready = !$LASTEXITCODE -and $dryRun -contains 'ninja: no work to do.'
     }
     if (!$ready) {
-        [IO.File]::Delete($stamp)
+        if ([IO.File]::Exists($stamp)) { [IO.File]::Delete($stamp) }
         Initialize-MoiVisualStudio
         Invoke-MoiTool "$cmake/cmake.exe" -S "$root/native" -B $native -G Ninja '-DCMAKE_BUILD_TYPE=Release' @options
         Invoke-MoiTool "$cmake/cmake.exe" --build $native
