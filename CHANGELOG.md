@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.33.0 · SDK installation and build speed
+
+- The [one-line installers](README.md#installation) prepare host tools first. Fresh Windows x64 installations verify a prebuilt Chez compiler, both Android cross-compilers and common release libraries. Linux and macOS compile Chez from source. Platform tools download on first use. Run `moi setup` to provision everything ahead of time.
+- [Pin an SDK](docs/projects.md#pin-a-project-to-an-sdk) with a `.moi-version` file. Set `MOI_VERSION` to select a stable release during installation. Set `MOI_FROM_SOURCE=1` for a fresh source build.
+- [Incremental builds](docs/projects.md#incremental-builds) reuse verified Chez objects, compile independent import groups in parallel and reuse linked boot images for unchanged inputs. Windows can skip Visual Studio initialization when Ninja confirms the native build is current. See the [release measurements](docs/build-speed.md) for timings and limitations.
+- VS Code and Zed now show signatures, return values, examples and documentation for moi APIs and core Chez forms. The existing 0.31.0 extensions work with the updated language server. The formatter puts imports on separate lines and groups up to five exports per line.
+- Use PowerShell for the [Windows smoke test and Android emulator helper](docs/testing.md). The Scheme planner reads imports without evaluating application code.
+- Android version code advances to 37. Use the standard APK for new installs and the matching legacy APK for upgrades from the older demo signing key.
+
 ## 0.32.0 · Visual development tools
 
 - [Pick a control](docs/development.md#pick-a-control) in a running Windows or Android app with `moi inspect --pick --editor zed` or `--editor code`. The selection gesture outlines the element and opens its definition without activating it. The 0.31.0 editor extensions remain compatible.
