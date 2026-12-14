@@ -60,5 +60,10 @@ jobs:
         run: pwsh -NoProfile -File tests/windows.ps1
       - name: Build both ABIs and verify non-debuggable distribution APKs
         run: pwsh -NoProfile -File tools/package-demo.ps1
-      - name: Verify development APKs and 16 KiB alignment
-        run: pwsh -NoProfile -File tests/apks.ps1
+      - name: Build and verify both development APKs and 16 KiB alignment
+        run: |
+          foreach ($abi in 'arm64-v8a','x86_64') {
+            ./moi.ps1 build --target $abi
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          pwsh -NoProfile -File tests/apks.ps1
