@@ -91,7 +91,7 @@ function Get-LiveReport {
             $stream = [IO.File]::Open("$work/report", 'Open', 'Read', 'ReadWrite,Delete')
             try { return [IO.StreamReader]::new($stream).ReadToEnd() }
             finally { $stream.Dispose() }
-        } catch [IO.IOException] { return }
+        } catch [IO.IOException], [UnauthorizedAccessException] { return }
     }
     Invoke-TestDevice shell -T "run-as $id sh -c 'cat files/report 2>/dev/null || true'"
 }
