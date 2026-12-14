@@ -38,7 +38,7 @@ Copy-Item "$PSScriptRoot/workloads/metrics.h" "$copy/native/"
 $main = "$copy/native/main.c"
 Set-FixtureText $main 'static int handled;' 'static int handled;
 #include "metrics.h"'
-Set-FixtureText $main 'BIND(moi_log);' 'BIND(bench_clock); BIND(bench_emit); BIND(bench_quit); BIND(bench_snapshot); BIND(bench_idle); BIND(moi_log);'
+Set-FixtureText $main 'BIND(moi_log);' 'BIND(bench_clock); BIND(bench_emit); BIND(bench_quit); BIND(bench_snapshot); BIND(bench_idle); BIND(bench_swipe); BIND(moi_log);'
 Set-FixtureText $main 'while (SDL_PollEvent(&e)) {' 'while (SDL_PollEvent(&e)) {
         if (bench_received(&e)) return 5;'
 Set-FixtureText $main 'bool ok = SDL_RenderPresent(renderer);' 'bench_readback();

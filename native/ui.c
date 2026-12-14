@@ -15,6 +15,8 @@ static SDL_TouchID touch;
 static const char *kind;
 static char *text;
 static float px, py, wheel_x, wheel_y;
+static Uint64 input_timestamp;
+static double moi_ui_input_seconds(void) { return (double)input_timestamp / 1e9; }
 static double moi_ui_wheel_x(void) { return wheel_x; }
 static double moi_ui_wheel_y(void) { return wheel_y; }
 static Uint32 action_event;
@@ -294,6 +296,7 @@ static int key(const SDL_KeyboardEvent *e) {
 // and the original canvas application's press-to-tap path to main.c.
 int moi_ui_event(SDL_Event *event) {
     if (!enabled) return -1;
+    input_timestamp = event->common.timestamp ? event->common.timestamp : SDL_GetTicksNS();
     if (action_event && event->type == action_event + 1) {
         visible_bottom = event->user.code;
         return 5;
@@ -386,6 +389,29 @@ int moi_ui_event(SDL_Event *event) {
     }
 }
 
+// A captured scroll uses absolute positions. Catch up to the latest
+// consecutive sample before drawing, without crossing a release, another
+// finger, or a non-motion event. Other gestures still see the full path.
+static void moi_ui_latest_drag(void) {
+    SDL_Event batch[32];
+    int count = SDL_PeepEvents(batch, SDL_arraysize(batch), SDL_PEEKEVENT,
+                               SDL_EVENT_FIRST, SDL_EVENT_LAST);
+    int n = 0;
+    while (n < count) {
+        const SDL_Event *e = &batch[n];
+        if (capture == FINGER && e->type == SDL_EVENT_FINGER_MOTION &&
+            e->tfinger.touchID == touch && e->tfinger.fingerID == finger) ++n;
+        else if (capture == MOUSE && e->type == SDL_EVENT_MOUSE_MOTION &&
+                 e->motion.which != SDL_TOUCH_MOUSEID && e->motion.windowID == SDL_GetWindowID(window)) ++n;
+        else break;
+    }
+    if (n) {
+        Uint32 type = batch[0].type;
+        int taken = SDL_PeepEvents(batch, n, SDL_GETEVENT, type, type);
+        if (taken > 0) moi_ui_event(&batch[taken - 1]);
+    }
+}
+
 void moi_ui_register(void) {
 #define BIND(name) Sforeign_symbol(#name, (void *)name)
     BIND(moi_ui_back);
@@ -394,6 +420,7 @@ void moi_ui_register(void) {
     BIND(moi_ui_progress); BIND(moi_ui_target); BIND(moi_ui_item); BIND(moi_ui_publish);
     BIND(moi_ui_enable); BIND(moi_ui_kind); BIND(moi_ui_text);
     BIND(moi_ui_wheel_x); BIND(moi_ui_wheel_y);
+    BIND(moi_ui_input_seconds); BIND(moi_ui_latest_drag);
     BIND(moi_ui_shift); BIND(moi_ui_x); BIND(moi_ui_y); BIND(moi_ui_keyboard);
 #undef BIND
 }

@@ -48,6 +48,7 @@ $trials = foreach ($dir in Get-ChildItem -LiteralPath $Directory -Directory) {
     # Older Sona traces stop after the paused video exercise.
     if ($app -eq 'sona' -and ($frames.phase -match '-scroll$')) {
         $expected += 'titles-scroll','queue-scroll'
+        if ('swipe' -in $frames.phase) { $expected += 'swipe' }
     }
     foreach ($phase in $expected) {
         $part = @($frames | Where-Object phase -eq $phase)

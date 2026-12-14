@@ -1,7 +1,7 @@
 ;; Same boundaries as the live profiler, without the REPL, sockets or compiler.
 ;; Defer formatting and I/O until every measured frame has been presented.
 (library (moi private trace)
-  (export begin-frame! measure built finish-frame! stage! idle! stop! finish!)
+  (export begin-frame! measure built finish-frame! stage! idle! stop! finish! note!)
   (import (chezscheme))
   (define sample (foreign-procedure "bench_clock" (int) unsigned-64))
   (define emit (foreign-procedure "bench_emit" (string) void))
@@ -12,6 +12,8 @@
     (let ([t (sstats-gc-real stats)])
       (+ (* 1000000 (time-second t)) (quotient (time-nanosecond t) 1000))))
   (define rows '())
+  (define notes '())
+  (define (note! line) (set! notes (cons line notes)))
   (define phase #f)
   (define idle-start #f)
   (define idle-stats #f)
@@ -84,6 +86,7 @@
     (emit (format "START ~a ~a ~a ~a" (sample 1) (sample 2) (sample 3) (sample 4)))
     (when (eq? (machine-type) 'ta6nt) (emit (format "VISIBLE ~a" (sample 5))))
     (when idle-stats (emit (apply format "IDLE ~a ~a ~a" idle-stats)))
+    (for-each emit (reverse notes))
     (for-each (lambda (row) (emit (apply format "FRAME ~a ~a ~a ~a ~a ~a ~a ~a ~a ~a ~a ~a ~a ~a ~a" row)))
               (reverse rows))
     (quit)

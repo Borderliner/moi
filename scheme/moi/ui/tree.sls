@@ -8,7 +8,7 @@
           row column stack inset size label button text-button node-text-button? checkbox field canvas spacer
           scroll-view lazy-column scroll-to scroll-by scroll-position scroll-limit
           scroll-to! scroll-by! node-visible-bounds
-          tree-revision
+          tree-revision tree-dragging
           themed type-style surface node-theme node-type node-finish
           keyed typography corner-radius checkmark icon-button
           node-font-size node-font-weight node-text-color node-radius node-icon

@@ -18,6 +18,9 @@
                   "An artist with a long name" #f #f 323 #f "Live"))
          (iota 431))))
 (define scrolls 0)
+(define swipe! (foreign-procedure "bench_swipe" (double double) int))
+(define (list-lane)
+  (find (lambda (n) (eq? (ui:node-role n) 'lazy-column)) (ui:nodes mounted)))
 ;; Inspect the production shelf outside the timed phases. Change pages
 ;; while the panel is opening and reverse it while its rows are moving.
 (define (check-shelf wide?)
@@ -113,8 +116,20 @@
         (set! scrolls 0)
         (if (eq? (deck-browser d) 'library)
             (m:with-effects (deck-update d [browser 'queue]) (m:after 'scroll .4))
-            (m:with-effects d (m:after 'done .2)))]
-       [(done) (check-shelf #f) (check-shelf #t) (finish!) d]
+            (m:with-effects (deck-update d [browser 'library]) (m:after 'swipe .4)))]
+       [(swipe)
+        (let* ([lane (list-lane)] [box (ui:node-bounds lane)])
+          (assert (= 0 (ui:scroll-position lane)))
+          (assert (= 1 (swipe! (inexact (+ (l:x box) (* .5 (l:width box))))
+                               (inexact (+ (l:y box) (* .85 (l:height box)))))))
+          (stage! 'swipe)
+          (m:with-effects d (m:after 'done .9)))]
+       [(done)
+        (stop!)
+        (let ([travel (ui:scroll-position (list-lane))])
+          (note! (format "SWIPE ~a" (exact (round travel))))
+          (assert (if (ui:reduced-motion? mounted) (< (abs (- travel 120)) 1) (> travel 400))))
+        (check-shelf #f) (check-shelf #t) (finish!) d]
        [else (update d event)])]
     [else (update d event)]))
 (ui:run-viewport (deck-update (demo-deck) [id "4.mp4"]) exercise observe)

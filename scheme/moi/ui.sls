@@ -46,6 +46,8 @@
   (define py (foreign-procedure "moi_ui_y" () double))
   (define wheel-x (foreign-procedure "moi_ui_wheel_x" () double))
   (define wheel-y (foreign-procedure "moi_ui_wheel_y" () double))
+  (define input-seconds (foreign-procedure "moi_ui_input_seconds" () double))
+  (define latest-drag! (foreign-procedure "moi_ui_latest_drag" () void))
   (define keyboard (foreign-procedure "moi_ui_keyboard" (double double double double double int) void))
   (define shifted (foreign-procedure "moi_ui_shift" () int))
   (define target-id (foreign-procedure "moi_ui_target" () int))
@@ -81,13 +83,16 @@
                    (if range (inexact (car range)) 0.0) (if range (inexact (cadr range)) 0.0)
                    (if range (inexact value) 0.0))))
          (semantics tree)))
-  (define (read-event now)
+  (define (read-event scrolling?)
     (let ([tag (string->symbol (kind))])
       (case tag
         [(up-arrow down-arrow left right home end)
          (let ([key (case tag [(up-arrow) 'up] [(down-arrow) 'down] [else tag])])
            (if (positive? (shifted)) (list 'key key 'shift) (list 'key key)))]
-        [(down move up) (list tag (px) (py) now)]
+        [(down move up)
+         ;; Dispatch may trail the finger by several presented frames.
+         (when (and scrolling? (eq? tag 'move)) (latest-drag!))
+         (list tag (px) (py) (input-seconds))]
         [(set-progress) (list tag (target-id) (progress-value))]
         [(focus activate page-backward page-forward) (list tag (target-id))]
         [(hover) (list tag (px) (py))]
@@ -400,7 +405,7 @@
               [(paste) (input! tree (list 'paste (clip:read-text)))]
               [else (input! tree event)])
             (input! tree event))))
-    (define (pointer-action event now)
+    (define (pointer-action event)
       (define (hit-action)
         (and menu-owner (eqv? menu-owner (field-id))
              (f:action tree (cadr event) (caddr event))))
@@ -410,7 +415,7 @@
                [else
                 (close-menu!)
                 (let ([result (dispatch event)])
-                  (when (field-id) (set! touch-start now))
+                  (when (field-id) (set! touch-start (cadddr event)))
                   result)])]
         [(up)
          (cond
@@ -421,7 +426,7 @@
               (and key (dispatch (list 'key key))))]
            [else
             (let* ([result (dispatch event)] [r (selection tree)])
-              (when (and touch-start (field-id) (or (>= (- now touch-start) .5) (< (car r) (cdr r))))
+              (when (and touch-start (field-id) (or (>= (- (cadddr event) touch-start) .5) (< (car r) (cdr r))))
                 (set! menu-owner (field-id)))
               (set! touch-start #f)
               result)])]
@@ -429,7 +434,7 @@
         [else (close-menu!) (dispatch event)]))
     (define (route code now)
       (if (and (= code 6) (session:capture?))
-          (begin (session:pick-event! (read-event now)) (values #t #f))
+          (begin (session:pick-event! (read-event #f)) (values #t #f))
           (route-input code now)))
     (define (route-input code now)
       (let* ([before (interaction)]
@@ -440,7 +445,7 @@
                  (input! tree (list 'down (pointer-x) (pointer-y) now))
                  (input! tree (list 'up (pointer-x) (pointer-y) now))]
                 [(3) (close-menu!) (input! tree '(cancel))]
-                [else (pointer-action (read-event now) now)]))])
+                [else (pointer-action (read-event (tree-dragging tree)))]))])
         (values (or (= code 2) message (not (equal? before (interaction)))) message)))
     (c:responsive!)
     (enable!)

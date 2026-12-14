@@ -8,6 +8,29 @@
 #endif
 
 static Uint64 bench_start, bench_chez, bench_heap, bench_frame;
+// Deliver a burst of 12 touch samples at 5 ms intervals through the
+// normal SDL queue. Render speed must not determine release velocity.
+static int bench_swipe(double x, double y) {
+    int w, h;
+    if (!SDL_GetWindowSize(window, &w, &h) || !w || !h) return 0;
+    Uint64 start = SDL_GetTicksNS() - SDL_MS_TO_NS(60);
+    for (int i = 0; i <= 13; ++i) {
+        SDL_Event e;
+        SDL_zero(e);
+        int step = SDL_min(i, 12);
+        e.type = i == 0 ? SDL_EVENT_FINGER_DOWN : i == 13 ? SDL_EVENT_FINGER_UP : SDL_EVENT_FINGER_MOTION;
+        e.tfinger.windowID = SDL_GetWindowID(window);
+        e.tfinger.touchID = 1;
+        e.tfinger.fingerID = 1;
+        e.tfinger.timestamp = start + SDL_MS_TO_NS(step * 5);
+        float px, py;
+        if (!SDL_RenderCoordinatesToWindow(renderer, (float)x, (float)y - 10 * step, &px, &py)) return 0;
+        e.tfinger.x = px / w;
+        e.tfinger.y = py / h;
+        if (!SDL_PushEvent(&e)) return 0;
+    }
+    return 1;
+}
 static SDL_AtomicInt probe_pending;
 static Uint32 probe_event;
 static SDL_TimerID probe_timer;
