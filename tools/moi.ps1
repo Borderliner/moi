@@ -45,7 +45,7 @@ moi • Chez Scheme and SDL3
 
   ./moi.ps1 setup [--host-only | --target windows|arm64-v8a|x86_64]
   ./moi.ps1 doctor [--host-only | --target windows|arm64-v8a|x86_64]
-  ./moi.ps1 prepare [--host-only | --target windows|arm64-v8a|x86_64]
+  ./moi.ps1 prepare [--host-only | --target windows|arm64-v8a|x86_64] [--release]
   ./moi.ps1 new Counter [-Name "Tap Counter"] [-Id com.example.counter]
   ./moi.ps1 new counter.moi
   ./moi.ps1 migrate project-or-file [--output new-path]
@@ -243,6 +243,7 @@ function Build-MoiScheme {
                 $mode = @('production', $buildTarget, $config.id, $appVersion, "reports-$idHash")
             }
             Invoke-MoiCompile ($compile + @("$assets/app.boot","$boot/petite.boot","$assets/petite.boot") + $mode)
+            if ($Action -eq 'prepare') { return }
         }
         [IO.File]::Copy("$stage/modules.txt", "$work/modules.txt", $true)
         if ($buildTarget -ne 'host') { Write-MoiPlugins $work $libraryDir $buildTarget }
@@ -654,7 +655,7 @@ if ($project) {
 } else {
     $config = @{name='moi'; id='org.moi.scheme'}
 }
-if ($Release) {
+if ($Release -and $Action -ne 'prepare') {
     if ($Action -notin 'build','package' -or !$project) { throw 'Use a project directory for a release build.' }
     if ($buildTarget -ne 'windows') {
         . "$PSScriptRoot/distribution.ps1"
@@ -704,7 +705,19 @@ try {
         else { Initialize-MoiTools all }
     }
     Initialize-MoiChez
-    if ($Action -eq 'prepare') { "Ready $boot"; return }
+    if ($Action -eq 'prepare') {
+        if ($Release) {
+            if ($Path -or $HostOnly) { throw 'Use prepare --release --target TARGET without a project.' }
+            $source = "$root/tools/prebuild.ss"
+            $outputName = "release-$buildTarget"
+            $work = Join-Path $root "build/$outputName"
+            $assets = "$work/prebuild"
+            $appVersion = (Get-MoiSdkVersion).ToString()
+            Build-MoiScheme
+        }
+        "Ready $boot"
+        return
+    }
     if ($Action -eq 'test') {
         if ($Path) {
             if (!$project) { throw 'Pass a project directory to test.' }

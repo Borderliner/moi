@@ -128,7 +128,8 @@ function Invoke-MoiCompile([string[]]$Arguments) {
     $program = @("$stage/modules.txt")
     if ($Action -ne 'check') { $program += "$assets/app.boot","$assets/petite.boot" }
     $result = "$cache/programs/$entryKey"
-    if (!$missing.Count -and $Action -ne 'check' -and (Restore-MoiObjects $result $program)) {
+    $link = $Action -notin 'check','prepare'
+    if (!$missing.Count -and $link -and (Restore-MoiObjects $result $program)) {
         if ($env:MOI_BUILD_TRACE) { 'Reused Scheme boot files' }
         return
     }
@@ -143,5 +144,5 @@ function Invoke-MoiCompile([string[]]$Arguments) {
         $key = Get-MoiDigest (@($node.input) + $deps)
         $built[$node.id] = $key + (Save-MoiObjects "$cache/libs/$key" $node.files)
     }
-    if ($Action -ne 'check') { $null = Save-MoiObjects $result $program }
+    if ($link) { $null = Save-MoiObjects $result $program }
 }

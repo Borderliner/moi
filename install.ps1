@@ -2,9 +2,13 @@
 & {
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'
-    $latest = Invoke-RestMethod -Uri 'https://api.github.com/repos/Borderliner/moi/releases/latest'
-    if ($latest.tag_name -notmatch '^v(\d+\.\d+\.\d+)$') { throw 'Expected a stable moi release.' }
-    $version = $Matches[1]
+    $version = $env:MOI_VERSION
+    if (!$version) {
+        $latest = Invoke-RestMethod -Uri 'https://api.github.com/repos/Borderliner/moi/releases/latest'
+        if ($latest.tag_name -notmatch '^v(\d+\.\d+\.\d+)\z') { throw 'Expected a stable moi release.' }
+        $version = $Matches[1]
+    }
+    if ($version -notmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\z') { throw 'Set MOI_VERSION to a stable version such as 0.33.0.' }
     $release = "https://github.com/Borderliner/moi/releases/download/v$version"
     $windows = $env:OS -eq 'Windows_NT'
     $sdk = if ($env:MOI_SDK) { $env:MOI_SDK } else { "$HOME/.moi/sdk" }
@@ -49,6 +53,7 @@
         $digest = [regex]::Match([IO.File]::ReadAllText($manifest), '(?m)^([a-fA-F0-9]{64})  moi-source\.zip\r?$')
         if (!$digest.Success) { throw 'Missing moi-source.zip checksum in the release manifest.' }
         $sha = $digest.Groups[1].Value
+        $framework = $dest
         if (Test-Path -LiteralPath $dest) {
             if (!(Test-Path -LiteralPath "$dest/.source-sha256") -or
                 [IO.File]::ReadAllText("$dest/.source-sha256") -ne $sha) {
@@ -59,9 +64,25 @@
             $source = "$stage/moi-source.zip.dir/moi-$version"
             if (!(Test-Path -LiteralPath "$source/tools/moi.ps1")) { throw 'Unexpected SDK archive layout.' }
             [IO.File]::WriteAllText("$source/.source-sha256", $sha)
-            [IO.Directory]::Move($source, $dest)
+            $framework = $source
         }
         $env:MOI_SDK = $sdk
+        $binary = [regex]::Match([IO.File]::ReadAllText($manifest), '(?m)^([a-fA-F0-9]{64})  moi-sdk-windows-x64\.zip\r?$')
+        if ($windows -and $binary.Success -and $env:MOI_FROM_SOURCE -ne '1' -and
+            !(Test-Path -LiteralPath "$sdk/csv10.4.1")) {
+            Get-MoiArchive "$release/moi-sdk-windows-x64.zip" 'moi-sdk-windows-x64.zip' $binary.Groups[1].Value
+            $payload = "$stage/moi-sdk-windows-x64.zip.dir"
+            foreach ($part in 'csv10.4.1/ta6nt/bin/ta6nt/scheme.exe','csv10.4.1/xc-ta6le/s/xpatch',
+                               'csv10.4.1/xc-tarm64le/s/xpatch','cache/release-windows/libs') {
+                if (!(Test-Path -LiteralPath "$payload/$part")) { throw "Missing $part in SDK archive." }
+            }
+            if (!(Test-Path -LiteralPath "$framework/build/cache")) {
+                $null = [IO.Directory]::CreateDirectory("$framework/build")
+                [IO.Directory]::Move("$payload/cache","$framework/build/cache")
+            }
+            [IO.Directory]::Move("$payload/csv10.4.1","$sdk/csv10.4.1")
+        }
+        if ($framework -ne $dest) { [IO.Directory]::Move($framework, $dest) }
         $selection = @()
         if ([version]$version -ge [version]'0.33.0') { $selection = @('--host-only') }
         foreach ($action in 'setup','prepare','doctor') {
