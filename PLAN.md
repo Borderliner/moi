@@ -179,14 +179,10 @@ Exercise each feature in an application and in focused tests. Keep Scheme in con
 - [x] Add CLI search, package details and installation by name or exact version. Resolve dependencies, check for conflicts and support explicit upgrades while keeping builds reproducible offline.
 - [x] Publish browsable package documentation and a contribution guide. Test a new project from discovery through installation, build, update and removal on Windows and Android.
 
-### 0.26.0 · Performance on real devices
+### 0.26.0 · Record access and field patterns
 
-- [ ] Establish release-build baselines on Windows and a physical ARM64 Android phone. Time launch to first visible frame and first interaction separately from Chez startup. Record idle and peak memory, allocation rates and garbage collection pauses.
-- [ ] Complete the physical [renderer comparison](docs/renderer.md) from 0.8.0. Compare the default renderer and SDL GPU on the same device, with the same app data, display refresh rate and actions. Check visual parity and report emulator results separately.
-- [ ] Use [profiling traces](docs/profile.md) to find slow frames when opening Daybreak's calendar, scrolling and searching in Folio, and showing Mona's library over paused video. Track median and 95th percentile frame times, missed frames and input latency.
-- [ ] Reduce measured startup work and allocation hotspots. Trace unnecessary component rebuilds, layout and drawing. Test bounded caches for text and geometry, GPU batching and fewer CPU/GPU synchronization points. Compare memory costs and frame times after each change.
-- [ ] Adapt frame scheduling to activity. Measure idle wakeups and battery use, then verify that timers, animation, video, input and resume still respond promptly.
-- [ ] Publish repeatable [performance tests](docs/performance.md) and budgets per device and workload. Use the measured baselines to set regression thresholds.
+- [ ] Prepare shared record reads for the application frontend. Read nested fields across library boundaries, evaluate each receiver once and report missing fields without exposing opaque records.
+- [ ] Extend the existing pattern macros with explicit field aliases and test nested patterns, rest bindings, collisions and compatibility with published Scheme code.
 
 ### 0.27.0 · Unified moi language specification
 
@@ -278,7 +274,16 @@ Use this proposed task card to evaluate the combined syntax. The checkbox and st
     (animate :spring)))
 ```
 
-### 0.30.0 · Editor support and diagnostics
+### 0.30.0 · Performance on real devices
+
+- [ ] Establish release-build baselines on Windows and a physical ARM64 Android phone. Time launch to first visible frame and first interaction separately from Chez startup. Record idle and peak memory, allocation rates and garbage collection pauses.
+- [ ] Complete the physical [renderer comparison](docs/renderer.md) from 0.8.0. Compare the default renderer and SDL GPU on the same device, with the same app data, display refresh rate and actions. Check visual parity and report emulator results separately.
+- [ ] Use [profiling traces](docs/profile.md) to find slow frames when opening Daybreak's calendar, scrolling and searching in Folio, and showing Mona's library over paused video. Track median and 95th percentile frame times, missed frames and input latency.
+- [ ] Reduce measured startup work and allocation hotspots. Trace unnecessary component rebuilds, layout and drawing. Test bounded caches for text and geometry, GPU batching and fewer CPU/GPU synchronization points. Compare memory costs and frame times after each change.
+- [ ] Adapt frame scheduling to activity. Measure idle wakeups and battery use, then verify that timers, animation, video, input and resume still respond promptly.
+- [ ] Publish repeatable [performance tests](docs/performance.md) and budgets per device and workload. Use the measured baselines to set regression thresholds.
+
+### 0.31.0 · Editor support and diagnostics
 
 - [ ] Build a language server using the moi frontend. Provide completion, go-to-definition, hover documentation and signature help across `.moi` files, imported Scheme libraries and installed packages. Resolve renamed and prefixed imports.
 - [ ] Offer field completion after `task.` when its record or model is known. Navigate from `task.completed?` to its declaration and distinguish missing fields from unresolved receiver types.
@@ -286,21 +291,21 @@ Use this proposed task card to evaluate the combined syntax. The checkbox and st
 - [ ] Add `moi fmt` and `moi lint` with check modes for CI. Preserve comments, grouping and quoted data. Test that formatting twice produces the same file.
 - [ ] Ship a VS Code extension using the same server. Verify navigation from an application to a Scheme dependency and back.
 
-### 0.31.0 · Visual development tools
+### 0.32.0 · Visual development tools
 
 - [ ] Extend the [live inspector](docs/development.md#repl-and-inspector) with on-screen element selection, layout bounds and constraints. Select a control on Android or Windows and jump to its original source in the editor.
 - [ ] Preview individual components with sample models, screen sizes and themes. Try temporary property edits and reset them without changing application data.
 - [ ] Visualize reactive dependencies and show which state change triggered a rebuild. Connect the graph to a frame timeline showing update, layout, drawing and GC costs.
 - [ ] Add slow-motion playback for animations. Keep previews, editing hooks and inspection services out of release builds.
 
-### 0.32.0 · SDK installation and build speed
+### 0.33.0 · SDK installation and build speed
 
 - [ ] Measure clean installation, first build, rebuild after a single edit, hot reload and disk usage on each supported build host.
 - [ ] Cache compiled libraries by source, dependencies, compiler, flags and target. Compile independent work in parallel. Verify that changes to macros and native packages invalidate all affected outputs.
 - [ ] Offer verified prebuilt toolchains and framework artifacts, retain source builds and download platform tools only when needed. Support pinning the moi SDK version per project.
 - [ ] Continue moving development and verification commands off Python. Evaluate moving shared CLI logic into Chez Scheme while keeping the one-line shell and PowerShell installers.
 
-### 0.33.0 · Optional packages and discovery
+### 0.34.0 · Optional packages and discovery
 
 - [ ] Build and evaluate first-party packages through the [public plugin interface](docs/plugins.md). Prioritize gaps demonstrated by real applications and compare each proposal with existing SDK functionality.
 - [ ] Explore `moi-icons`, `moi-forms`, `moi-i18n` and `moi-test` for vector icons, validation, localization, plural rules, right-to-left layouts, component tests and screenshot comparisons.
@@ -308,44 +313,44 @@ Use this proposed task card to evaluate the combined syntax. The checkbox and st
 - [ ] Prototype optional `moi-material` and `moi-glass` styles using existing controls and rendering fallbacks. Verify that apps using the default theme incur no additional downloads or runtime dependencies.
 - [ ] Publish a searchable package and documentation website backed by the [versioned registry](packages/registry-v1.json). Show supported targets, dependencies, license terms, examples and exact installation commands.
 
-### 0.34.0 and beyond · Platform expansion
+### 0.35.0 and beyond · Platform expansion
 
 - [ ] Start with Linux desktop as an application target. Run a generated project and a full example through input, rendering, accessibility, live development and packaging.
 - [ ] Follow with macOS desktop. Reuse the same Scheme projects and document the platform-specific work required from plugin authors.
 - [ ] Investigate iOS with a small compiled Chez and SDL3 application. Validate runtime and executable-memory requirements, signing, device deployment and distribution before committing to a port.
 - [ ] Evaluate the web separately. Prototype the compilation, rendering and browser integration needed to run a shared Scheme view, then measure download size, startup and interaction latency.
 
-### 0.35.0 · Trace a running UI element back to its source
+### 0.36.0 · Trace a running UI element back to its source
 
-- [ ] Extend the 0.31.0 picker from a control's definition to the exact call site that created the selected instance. Show the owning component, key, source file and line. Let developers follow a macro-generated control back to the form they wrote.
+- [ ] Extend the 0.32.0 picker from a control's definition to the exact call site that created the selected instance. Show the owning component, key, source file and line. Let developers follow a macro-generated control back to the form they wrote.
 - [ ] Support mouse clicks and touch in inspection mode without activating the underlying control. For custom drawing, link to the owning painter and let authors identify individual drawn regions.
 - [ ] Pick a repeated task in [Daybreak](examples/daybreak), follow it into the editor, then repeat after reordering the list and reloading the view. Verify that source locations stay accurate.
 
-### 0.36.0 · Redefine a function in a running app
+### 0.37.0 · Redefine a function in a running app
 
 - [ ] Extend [hot reload and the REPL](docs/development.md) so an editor selection or REPL definition can replace a function used by the running app. Recompile affected callers when necessary and explain when a restart is required.
 - [ ] Apply compatible changes between frames. Preserve the model, focus, scroll position and timers. Keep the last working definition on failure and let the developer undo a change or save it to source.
 - [ ] Change a reducer, a view and a helper imported from another library on Windows and Android. Verify the next event uses the new behavior in the same process without repeating startup effects.
 
-### 0.37.0 · Inspect and rewind application state
+### 0.38.0 · Inspect and rewind application state
 
 - [ ] Record a bounded, opt-in history of events and model snapshots. Show what changed after each event and let developers exclude sensitive fields.
 - [ ] Pause event delivery, inspect an earlier model and render its view. Resume from the latest state or branch from a selected snapshot. Define how timers, pending work and late results behave on each path.
 - [ ] Keep replay from repeating external effects. Use recorded or simulated results and make clear that rewinding a model cannot undo file writes, database commits or network requests. Test a [Folio](examples/folio) edit and an asynchronous save without writing twice.
 
-### 0.38.0 · Experiment with animations through the REPL
+### 0.39.0 · Experiment with animations through the REPL
 
 - [ ] Select a live animation by component and key. Inspect its value, target, velocity and curve, then change spring parameters, easing or duration from the [REPL](docs/development.md#repl-and-inspector).
 - [ ] Pause, step, scrub, replay and retarget motion without restarting the app. Let developers reset temporary overrides or copy the resulting [motion settings](docs/motion.md) into application source.
 - [ ] Tune Daybreak's calendar while it opens, reverse it midway and check continuity. Verify reduced motion and compare the saved result with the live preview.
 
-### 0.39.0 · Author declarative language extensions
+### 0.40.0 · Author declarative language extensions
 
 - [ ] Document how to build and share a small declarative language using hygienic Chez macros, ordinary libraries and the moi frontend. Keep extensions opt-in and preserve the application's vocabulary and reader rules.
 - [ ] Let extension authors describe their forms for completion, formatting and diagnostics. Preserve the user's source location through expansion so the inspector can navigate to the original form.
 - [ ] Publish an example extension as a [package](docs/plugins.md) and use it in two apps without changing the SDK. Test malformed forms, hygiene, single evaluation and equivalent behavior with ordinary Scheme.
 
-### 0.40.0 · From a live session to a standalone native app
+### 0.41.0 · From a live session to a standalone native app
 
 - [ ] Build on the existing [native release process](docs/distribution.md). Show which live function and animation edits are temporary. Let developers review and save the changes they want to ship.
 - [ ] Compile the saved moi program and its Scheme dependencies from a clean checkout using pinned versions. Package the runtime, assets, native libraries and notices needed on each target. Exclude the development compiler, REPL, inspector, session data and recorded history.
