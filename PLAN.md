@@ -179,7 +179,66 @@ Exercise each feature in an application and in focused tests. Keep Scheme in con
 - [x] Add CLI search, package details and installation by name or exact version. Resolve dependencies, check for conflicts and support explicit upgrades while keeping builds reproducible offline.
 - [x] Publish browsable package documentation and a contribution guide. Test a new project from discovery through installation, build, update and removal on Windows and Android.
 
-Exercise the milestones in Daybreak and an offline-first notes example covering typography, folders, search, SQLite, transitions and later synchronization. Continue moving development and verification commands off Python.
+### 0.26.0 · Performance on real devices
+
+- [ ] Establish release-build baselines on Windows and a physical ARM64 Android phone. Time launch to first visible frame and first interaction separately from Chez startup. Record idle and peak memory, allocation rates and garbage collection pauses.
+- [ ] Complete the physical [renderer comparison](docs/renderer.md) from 0.8.0. Compare the default renderer and SDL GPU on the same device, with the same app data, display refresh rate and actions. Check visual parity and report emulator results separately.
+- [ ] Use [profiling traces](docs/profile.md) to find slow frames when opening Daybreak's calendar, scrolling and searching in Folio, and showing Mona's library over paused video. Track median and 95th percentile frame times, missed frames and input latency.
+- [ ] Reduce measured startup work and allocation hotspots. Trace unnecessary component rebuilds, layout and drawing. Test bounded caches for text and geometry, GPU batching and fewer CPU/GPU synchronization points. Compare memory costs and frame times after each change.
+- [ ] Adapt frame scheduling to activity. Measure idle wakeups and battery use, then verify that timers, animation, video, input and resume still respond promptly.
+- [ ] Publish repeatable [performance tests](docs/performance.md) and budgets per device and workload. Use the measured baselines to set regression thresholds.
+
+### 0.27.0 · Editor support and diagnostics
+
+- [ ] Build a language server that understands Chez libraries, renamed and prefixed imports, installed packages and the opt-in [moi syntax](docs/syntax.md). Provide completion, go-to-definition, hover documentation and signature help.
+- [ ] Report diagnostics as developers edit. Point macro errors at the offending source form and make the expansion available for inspection.
+- [ ] Add `moi fmt` and `moi lint` with check modes for CI. Preserve comments, bracket choices and quoted data. Test that formatting twice produces the same file.
+- [ ] Ship a VS Code extension using the same server and diagnostics. Verify navigation from an app to a dependency and back, including a project that mixes ordinary Scheme and `defview`.
+
+### 0.28.0 · Declarative UI ergonomics
+
+Build on [`defview`](docs/syntax.md), [`ui:with`](docs/ui.md), [controls](docs/controls.md), [theme tokens](docs/themes.md) and [spring motion](docs/motion.md). Keep the existing constructors, event dispatch and component identity rules.
+
+- [ ] Implement the same task card with today's API and with proposed shorthand. Use a checkbox, title, flexible space, favorite button, padding, rounded corners and a spring transition. Compare the source and macro expansions before choosing the syntax.
+- [ ] Add opt-in named properties for control values, event messages and styling. Support concise padding, corner radius, font size and weight overrides that compose with themes. Diagnose duplicate or unsupported properties at expansion time.
+- [ ] Infer keys for unambiguous static children. Keep explicit stable identities for dynamic collections and reordering. Test focus, text selection and animation continuity across insertion, deletion and hot reload.
+- [ ] Provide accessible icon buttons and simplify reusable components and conditional transitions. Test keyboard activation, interrupted motion and reduced motion. Verify that both task-card implementations produce the same events and accessibility semantics.
+
+### 0.29.0 · Visual development tools
+
+- [ ] Extend the [live inspector](docs/development.md#repl-and-inspector) with on-screen element selection, layout bounds and constraints. Select a control on Android or Windows and jump to its Scheme source in the editor.
+- [ ] Preview individual components with sample models, screen sizes and themes. Try temporary property edits and reset them without changing application data.
+- [ ] Visualize reactive dependencies and show which state change triggered a rebuild. Connect the graph to a frame timeline showing update, layout, drawing and GC costs.
+- [ ] Add slow-motion playback for animations. Keep previews, editing hooks and inspection services out of release builds.
+
+### 0.30.0 · SDK installation and build speed
+
+- [ ] Measure clean installation, first build, rebuild after a single edit, hot reload and disk usage on each supported build host.
+- [ ] Cache compiled libraries by source, dependencies, compiler, flags and target. Compile independent work in parallel. Verify that changes to macros and native packages invalidate all affected outputs.
+- [ ] Offer verified prebuilt toolchains and framework artifacts, retain source builds and download platform tools only when needed. Support pinning the moi SDK version per project.
+- [ ] Continue moving development and verification commands off Python. Evaluate moving shared CLI logic into Chez Scheme while keeping the one-line shell and PowerShell installers.
+
+### 0.31.0 · Optional packages and discovery
+
+- [ ] Build and evaluate first-party packages through the [public plugin interface](docs/plugins.md). Prioritize gaps demonstrated by real applications and compare each proposal with existing SDK functionality.
+- [ ] Explore `moi-icons`, `moi-forms`, `moi-i18n` and `moi-test` for vector icons, validation, localization, plural rules, right-to-left layouts, component tests and screenshot comparisons.
+- [ ] Explore `moi-charts`, `moi-markdown`, `moi-image` and `moi-audio` for animated charts, rich text, image loading and caching, and audio processing.
+- [ ] Prototype optional `moi-material` and `moi-glass` styles using existing controls and rendering fallbacks. Verify that apps using the default theme incur no additional downloads or runtime dependencies.
+- [ ] Publish a searchable package and documentation website backed by the [versioned registry](packages/registry-v1.json). Show supported targets, dependencies, license terms, examples and exact installation commands.
+
+### 0.32.0 and beyond · Platform expansion
+
+- [ ] Start with Linux desktop as an application target. Run a generated project and a full example through input, rendering, accessibility, live development and packaging.
+- [ ] Follow with macOS desktop. Reuse the same Scheme projects and document the platform-specific work required from plugin authors.
+- [ ] Investigate iOS with a small compiled Chez and SDL3 application. Validate runtime and executable-memory requirements, signing, device deployment and distribution before committing to a port.
+- [ ] Evaluate the web separately. Prototype the compilation, rendering and browser integration needed to run a shared Scheme view, then measure download size, startup and interaction latency.
+
+### Ongoing quality and compatibility
+
+- [ ] Exercise changes in [Daybreak](examples/daybreak), [Mona](examples/mona) and [Folio](examples/folio). Keep Folio's offline typography, folders, search, SQLite and navigation working as synchronization is explored.
+- [ ] Run package discovery, installation, upgrades, conflict rollback, offline builds and removal in CI. Check the [MIT notice](LICENSE) and separate dependency notices in packaged apps.
+- [ ] Expand visual regression coverage across themes, scaling, screen sizes and renderers. Test keyboard navigation, screen readers, input methods, bidirectional text and mixed scripts.
+- [ ] Document compatibility, deprecation and migration rules for the [native plugin ABI](native/moi_plugin.h) alongside the [public API policy](README.md#versioning). Test plugins against their advertised SDK and target ranges.
 
 ## UI direction
 
