@@ -1,9 +1,17 @@
 (import
   (folio model)
+  (folio messages)
   (prefix (moi navigation) n/))
 
 (def rows '(#(1 "Studio" "Folding paper" "First draft") #(2 "Travel" "Yazd" "بادگیر")))
 (def home (loaded rows #f))
+(def persian (change home '(language)))
+(assert (equal? (message persian.locale 'save) "ذخیره"))
+(assert (equal? (folder-label persian.locale "Home") "خانه"))
+(assert (equal? (ordered persian.locale '(back save)) '(save back)))
+(assert (equal? persian.items home.items))
+(def english (change persian '(language)))
+(assert (eq? english.locale 'en))
 (def travel (change home '(filter "Travel")))
 (assert (equal? '(2) (map note-id (visible travel (current travel)))))
 (def fresh (change travel '(new)))

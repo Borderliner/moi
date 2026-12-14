@@ -51,7 +51,7 @@ try {
     Copy-Item -LiteralPath "$root/examples/folio" -Destination $project -Recurse
     $config = Get-Content "$project/moi.json" -Raw | ConvertFrom-Json -AsHashtable
     $config.id = $id
-    [IO.File]::WriteAllText("$project/moi.json", ($config | ConvertTo-Json))
+    [IO.File]::WriteAllText("$project/moi.json", ($config | ConvertTo-Json -Depth 10))
     & "$root/moi.ps1" build $project -Target $Target
     if ($LASTEXITCODE) { throw 'Folio build failed' }
     if (((Invoke-FolioAdb install "$root/build/moi-$Target.apk") -join ' ') -notmatch 'Success') { throw 'Install failed' }

@@ -14,7 +14,7 @@
   (defn body [item] (vector-ref item 3))
   (defn home [] (n/start (n/screen 'library #f "All") (n/screen 'search #f "")))
   (defmodel book [path (home)] [items '()] [overlay #f] [warning #f]
-    [pending #f] [link #f])
+    [pending #f] [link #f] [locale 'en])
   (def initial (make-book))
   (def navigation book-path)
   (def notes book-items)
@@ -94,6 +94,7 @@
                 (route next)))]
           [(back) (if (dirty? m) (modal 'discard) (route (n/back path)))]
           [(discard) (route (n/back path))]
+          [(language) (book-update m [locale (if (eq? m.locale 'en) 'fa 'en)])]
           [(new) (open (vector #f (if (member v folders) v (car folders)) "" ""))]
           [(open) (open (lookup m.items (cadr event)))]
           [(open-url)

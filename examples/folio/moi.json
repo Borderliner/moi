@@ -1,5 +1,23 @@
 {
   "name": "Folio",
   "id": "org.moi.folio",
-  "linkScheme": "moi-folio"
+  "linkScheme": "moi-folio",
+  "dependencies": {
+    "moi-i18n": {
+      "version": "0.1.0",
+      "source": "https://github.com/Borderliner/moi-i18n/releases/download/v0.1.0/moi-i18n-0.1.0.zip",
+      "sha256": "7c661a666f7a6ea62ba2db17573c754973bbadc543a0640ac1881da398bc2262",
+      "constraints": {
+        "sdk": {
+          "min": "0.34.0",
+          "before": "1.0.0"
+        },
+        "targets": [
+          "windows-x64",
+          "android-arm64-v8a",
+          "android-x86_64"
+        ]
+      }
+    }
+  }
 }

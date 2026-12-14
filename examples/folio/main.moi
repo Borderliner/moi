@@ -5,6 +5,7 @@
   (prefix (moi files) fs/)
   (prefix (moi database) db/)
   (folio model)
+  (folio messages)
   (folio view))
 
 (def root #f)
@@ -51,9 +52,9 @@
         [else m])]
     [(failed timeout)
       (case key
-        [(load) (set! root #f) (fail m "Could not open the notebook")]
-        [(save) (fail m "Save failed. Your draft is still open.")]
-        [else (if m.pending m (fail m "Could not save this draft"))])]
+        [(load) (set! root #f) (fail m (message m.locale 'open-error))]
+        [(save) (fail m (message m.locale 'failed))]
+        [else (if m.pending m (fail m (message m.locale 'draft-error)))])]
     [else m]))
 
 (defn checkpoint [m]
@@ -62,14 +63,14 @@
 
 (defevent update [m event]
   [(start)
-    (guard (e [else (fail m "Storage unavailable")])
+    (guard (e [else (fail m (message m.locale 'storage))])
       (set! root (fs/open-root (or (getenv "FOLIO_STORE") "Folio")))
       (m/with-effects (busy m :loading) (job :load load-notes)))]
   [(worker key status value) (worker m key status value)]
   [(pause) (checkpoint m)]
   [(timer key elapsed) (if (eq? key :draft) (checkpoint m) m)]
   [(save)
-    (cond [(not root) (fail m "Storage unavailable")]
+    (cond [(not root) (fail m (message m.locale 'storage))]
       [(or m.pending (not (can-save? m))) m]
       [else (m/with-effects (busy m :saving) (m/cancel :draft)
           (job :save (fn [db] (save db m))))])]

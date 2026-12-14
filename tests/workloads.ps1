@@ -72,7 +72,7 @@ function New-Workload($name, $id, $renderers) {
         '(library (bench scroll) (export offset) (import (chezscheme)) (define offset (make-parameter 0)))' |
             Set-Content "$project/bench/scroll.sls"
         $view = "$project/folio/view.moi"
-        Set-FixtureText $view '(import (folio model)' '(import (bench scroll) (folio model)'
+        Set-FixtureText $view '(folio model)' '(bench scroll) (folio model)'
         Set-FixtureText $view "(ui/memo 'notes items" "(ui/memo 'notes (cons (offset) items)"
         $list = "(ui/lazy-column 'notes (list->vector items) note-id card 106)"
         Set-FixtureText $view $list "(ui/scroll-to (offset) (offset) $list)"

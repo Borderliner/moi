@@ -2,6 +2,7 @@
   (export view)
   (import
     (folio model)
+    (folio messages)
     (prefix (moi ui) ui/)
     (prefix (moi controls) ctl/)
     (prefix (moi navigation) n/)
@@ -50,76 +51,81 @@
         (ui/size #f #f
           (ui/paint paint
             (ui/button 'open (string-append (title item) ", " (folder item)) (list 'open (note-id item))))))))
-  (defview choices [key options selected action]
+  (defview choices [locale key options selected action]
     (apply ui/row key 1 'center
       (map (fn [item]
           (ui/selected (equal? item selected)
-            (ui/type-style 'caption (ui/button item item (action item)))))
-        options)))
+            (ui/type-style 'caption (ui/button item (folder-label locale item) (action item)))))
+        (ordered locale options))))
   (defview library-view [m visit]
     (let* ([search? (eq? 'search (n/name visit))]
         [items (visible m visit)] [q (n/state visit)])
       (ui/inset 'margin 12
         (ui/column 'home 6 'center
           (ui/size #f 52
-            (ui/row 'head 8 'center
-              (ui/type-style 'display (ui/label 'brand "Folio"))
-              (ui/size 136 #f (ui/selected #t (ui/button 'new "+  New note" '(new))))))
+            (apply ui/row 'head 6 'center
+              (ordered m.locale
+                (list (ui/type-style 'display (ui/label 'brand "Folio"))
+                  (ui/size 46 #f (ui/type-style 'caption
+                      (ui/accessible-name (if (eq? m.locale 'en) "فارسی" "English")
+                        (ui/button 'language (if (eq? m.locale 'en) "فا" "EN") '(language)))))
+                  (ui/size 130 #f (ui/selected #t (ui/button 'new (message m.locale 'new) '(new))))))))
           (ui/size #f 52
-            (if search? (ctl/search-field 'query "Search your notes" q (fn [s] (list 'search s)))
-              (choices 'folders (cons "All" folders) q (fn [s] (list 'filter s)))))
+            (if search? (ctl/search-field 'query (message m.locale 'query) q (fn [s] (list 'search s)))
+              (choices m.locale 'folders (cons "All" folders) q (fn [s] (list 'filter s)))))
           (if (null? items)
-            (ui/size #f #f (ui/label 'empty (if search? "No matching notes" "No notes in this folder")))
+            (ui/size #f #f (ui/label 'empty (if search? (message m.locale 'missing) (message m.locale 'empty))))
             (ui/memo 'notes items
               (fn [] (ui/lazy-column 'notes (list->vector items) note-id card 106))))
           (ui/size #f 48
-            (v/tabs 'sections m.path (fn [tab] (if (eq? tab 'library) "Library" "Search"))))))))
+            (v/tabs 'sections m.path (fn [tab] (if (eq? tab 'library) (message m.locale 'library) (message m.locale 'search)))))))))
   (defview editor [m visit]
     (def row (n/state visit))
     (def heading
       (ui/type-style 'title
-        (ui/field 'title "Title" (title row) (fn [v] (list 'field 2 v)))))
+        (ui/field 'title (message m.locale 'title) (title row) (fn [v] (list 'field 2 v)))))
     (ui/inset 'margin 18
       (ui/column 'edit 10 'center
         (ui/size #f 50
-          (ui/row 'tools 6 'center
-            (ui/button 'back "Back" '(back))
-            (ui/button 'folder (folder row) '(pick))
-            (ui/disabled (not (can-save? m))
-              (ui/selected #t (ui/button 'save (if m.pending "Saving…" "Save") '(save))))))
+          (apply ui/row 'tools 6 'center
+            (ordered m.locale (list
+                (ui/button 'back (message m.locale 'back) '(back))
+                (ui/button 'folder (folder-label m.locale (folder row)) '(pick))
+                (ui/disabled (not (can-save? m))
+                  (ui/selected #t (ui/button 'save (if m.pending (message m.locale 'saving) (message m.locale 'save)) '(save))))))))
         (if (note-id row) (ui/shared (note-id row) heading) heading)
         (ui/size #f #f (ui/type-style 'body
             (ui/on-submit '(save)
-              (ui/text-area 'body "Write something…" (body row) (fn [v] (list 'field 3 v)))))))))
+              (ui/text-area 'body (message m.locale 'body) (body row) (fn [v] (list 'field 3 v)))))))))
   (defview view [m screen area]
     (defn render [visit]
       (if (eq? 'note (n/name visit)) (editor m visit) (library-view m visit)))
     (def page
       (ctl/safe-content 'safe area
-        (ctl/loading 'content (and (eq? m.pending 'loading) "Opening Folio…")
+        (ctl/loading 'content (and (eq? m.pending 'loading) (message m.locale 'loading))
           (fn [] (ui/inert m.pending (v/host 'pages m.path (l/width area) render))))))
     (def sheet
       (and (eq? m.overlay 'folders)
         (ctl/sheet-panel 'folders screen area 166
           (ui/column 'folder-list 8 'center
-            (ui/type-style 'title (ui/label 'heading "Move to folder"))
-            (ui/size #f 50 (choices 'options folders (folder (draft m))
+            (ui/type-style 'title (ui/label 'heading (message m.locale 'move)))
+            (ui/size #f 50 (choices m.locale 'options folders (folder (draft m))
                 (fn [s] (list 'field 1 s))))
-            (ui/button 'close "Close" '(close))))))
+            (ui/button 'close (message m.locale 'close) '(close))))))
     (def question
       (and (eq? m.overlay 'discard)
         (ui/size 300 196
           (ui/surface 'surface 'solid 16
             (ui/column 'options 6 'center
-              (ui/label 'question "Discard your changes?")
-              (ui/selected #t (ui/button 'keep "Keep editing" '(close)))
-              (ui/button 'discard "Discard" '(discard)))))))
+              (ui/label 'question (message m.locale 'question))
+              (ui/selected #t (ui/button 'keep (message m.locale 'keep) '(close)))
+              (ui/button 'discard (message m.locale 'discard) '(discard)))))))
     (ui/themed paper
       (v/dialog 'prompt
         (v/bottom-sheet 'move page
           (or sheet (and m.warning
               (ctl/sheet-panel 'error screen area 96
                 (ui/column 'problem 4 'center (ui/label 'message m.warning)
-                  (ui/button 'ok "Close" '(acknowledge))))))
+                  (ui/button 'ok (message m.locale 'close) '(acknowledge))))))
           (if m.warning '(acknowledge) '(close)))
         question '(close)))))
