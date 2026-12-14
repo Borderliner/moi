@@ -184,7 +184,7 @@ function Build-MoiScheme {
         }
         [IO.File]::Copy("$stage/modules.txt", "$work/modules.txt", $true)
         if ($buildTarget -ne 'host') { Write-MoiPlugins $work $libraryDir $buildTarget }
-        $licenses = foreach ($file in "$chez/NOTICE","$chez/LICENSE","$sdl/android/LICENSE.txt",
+        $licenses = foreach ($file in "$root/LICENSE","$chez/NOTICE","$chez/LICENSE","$sdl/android/LICENSE.txt",
                                      "$chez/lz4/lib/LICENSE","$chez/zlib/LICENSE","$root/UNICODE-LICENSE.txt") {
             [IO.File]::ReadAllText($file)
         }

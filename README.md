@@ -161,6 +161,12 @@ For a fresh install of the **Android mascot demo**, choose `moi-arm64-v8a.apk` f
 
 Run `moi test Counter` for your project. To work on moi itself, see [building from source](docs/projects.md#building-from-source) and [testing the framework](docs/testing.md). The [Stability workflow](.github/workflows/stability.yml) covers host builds and packages. Device checks run separately.
 
+## License
+
+The moi framework, documentation and original example code are available under the [MIT License](LICENSE). Windows and Android builds include the framework license in `NOTICES.txt`.
+
+Third-party code, fonts and other assets retain their own licenses. See the [package directory](packages/README.md#distribution-and-terms) for the notices shipped with separately versioned packages.
+
 ## Versioning
 
 moi follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html), starting with `0.1.0`. Git tags use a `v` prefix, as in `v0.11.1`.

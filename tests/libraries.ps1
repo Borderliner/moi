@@ -65,6 +65,9 @@ Invoke-LibraryCli test $app
 Invoke-LibraryCli check $app --target $Target
 Invoke-LibraryCli build $app --release --target $Target
 $notices = Get-Content "$root/build/release-$Target/assets/NOTICES.txt" -Raw
+if (!$notices.Contains([IO.File]::ReadAllText("$root/LICENSE"))) {
+    throw 'Missing moi framework license'
+}
 if (!$notices.Contains('fixture license for tax') -or !$notices.Contains('fixture license for amount')) {
     throw 'Missing package notices'
 }
