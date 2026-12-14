@@ -3,10 +3,11 @@
 [CmdletBinding()]
 param(
     [Parameter(Position=0)]
-    [ValidateSet('help','setup','doctor','prepare','new','migrate','publish','search','info','check','build','package','deps','add','update','remove','run','test','dev','profile','restart','stop','inspect','repl')]
+    [ValidateSet('help','setup','doctor','prepare','new','migrate','fmt','lint','publish','search','info','check','build','package','deps','add','update','remove','run','test','dev','profile','restart','stop','inspect','repl')]
     [string]$Action = 'help',
     [Parameter(Position=1)][string]$Path,
     [Alias('-registry')][string]$Registry,
+    [Alias('-check')][switch]$Check,
     [Alias('-json')][switch]$Json,
     [Alias('-kind')][ValidateSet('scheme','ui','native')][string]$Kind,
     [Alias('-project','Project')][string]$ProjectPath,
@@ -34,6 +35,8 @@ moi • Chez Scheme and SDL3
   ./moi.ps1 new Counter [-Name "Tap Counter"] [-Id com.example.counter]
   ./moi.ps1 new counter.moi
   ./moi.ps1 migrate project-or-file [--output new-path]
+  ./moi.ps1 fmt [project|file.moi] [--check]
+  ./moi.ps1 lint [project|file.moi] [--check]
   ./moi.ps1 new package-name --kind scheme|ui|native
   ./moi.ps1 publish package-name [--output directory]
   ./moi.ps1 search [query] [--target ...] [--registry file-or-https] [--json]
@@ -61,6 +64,7 @@ The default target is arm64-v8a. Omit the entry file for the mascot demo.
 }
 
 $root = Split-Path $PSScriptRoot
+if ($Check -and $Action -notin 'fmt','lint') { throw 'Use --check with fmt or lint.' }
 if ($RawScheme -and $Action -ne 'repl') { throw 'Use --scheme with repl.' }
 . "$PSScriptRoot/project.ps1"
 . "$PSScriptRoot/libraries.ps1"
@@ -478,6 +482,14 @@ if ($Action -in 'add','update','remove') {
     Set-MoiDependency $ProjectPath $Action $Path $Sha256 $Registry $platform
     return
 }
+if ($Action -in 'fmt','lint') {
+    $source = if ($Path) { [IO.Path]::GetFullPath($Path, $PWD.Path) } else { $PWD.Path }
+    Set-Location -LiteralPath $root
+    if (!$IsWindows) { $env:SCHEMEHEAPDIRS = "$chez/$hostMachine/boot/$hostMachine" }
+    $mode = if ($Check) { 'check' } else { 'write' }
+    & $scheme --libdirs scheme --script tools/editor.ss $Action $source $mode
+    exit $LASTEXITCODE
+}
 if ($ProjectPath -or $Sha256) { throw 'Use --project and --sha256 with package editing commands.' }
 if ($Output) { $Output = [IO.Path]::GetFullPath($Output, $PWD.Path) }
 if ($Path) { $Path = [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetFullPath($Path, $PWD.Path)) }
@@ -605,7 +617,7 @@ try {
             }
             return
         }
-        foreach ($suite in 'services','runtime','syntax','bindings','layout','motion','theme','ui','views','scroll','unicode','editor','navigation','async','json','reactive','components','controls') {
+        foreach ($suite in 'services','runtime','syntax','bindings','layout','motion','theme','ui','views','scroll','unicode','editor','editor-tools','navigation','async','json','reactive','components','controls') {
             Invoke-MoiTool $scheme --libdirs "tests/mocks${sep}scheme" --script "tests/$suite.ss"
         }
         Invoke-MoiSuite tests/demo.ss @('tests/mocks','scheme','examples')

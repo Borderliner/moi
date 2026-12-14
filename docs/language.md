@@ -8,6 +8,12 @@ ending in `.moi` and `.ss` under `tests/`. Give each library one source file.
 If you keep both entry files during migration, pass `main.moi` or `main.ss`
 explicitly to select one.
 
+## Format and lint
+
+Run `moi fmt MyApp` or `moi fmt file.moi` to normalize spacing and two-space indentation. Existing line breaks, comments, grouped delimiters, strings and quoted data survive. Directory mode visits `.moi` files, skipping links, hidden directories, assets and build outputs. Check formatting without writing in CI with `moi fmt MyApp --check`.
+
+`moi lint MyApp --check` reports source locations and fails on diagnostic errors. Lint is always read-only. It uses the same annotated reader, import checks, application syntax and view macros as the compiler. Editor checks expand SDK forms in isolation. Use `moi check` for full binding checks and custom macro expansion in a trusted project.
+
 ## Migrate a Scheme app
 
 ```sh
