@@ -23,11 +23,20 @@
   "(import (prefix (moi) moi/) (prefix (moi ui) ui/)\r\n       (only (shop) price total))\r\n"
   "(import\r\n  (prefix (moi) moi/)\r\n  (prefix (moi ui) ui/)\r\n  (only (shop) price total))\r\n")
 (check-format
-  "(library (shop) (export item price (rename [one x] [two y])) (import (a) (rename (b) [x u] [y v])) (def item 1))"
-  "(library (shop)\n  (export\n    item\n    price\n    (rename\n      [one x]\n      [two y]))\n  (import\n    (a)\n    (rename (b) [x u] [y v]))\n  (def item 1))")
+  "(library (shop)\r\n  (export\r\n    a\r\n    b\r\n    c\r\n    d\r\n    e)\r\n  (import))"
+  "(library (shop)\r\n  (export a b c d e)\r\n  (import))")
 (check-format
-  "(library (shop) (export (rename (a one) (b two))) (import))"
-  "(library (shop)\n  (export\n    (rename\n      (a one)\n      (b two)))\n  (import))")
+  "(library (shop) (export a b c d e f g h i j k l) (import))"
+  "(library (shop)\n  (export\n    a b c d e\n    f g h i j\n    k l)\n  (import))")
+(check-format
+  "(library (shop) (export a ; keep\n b c d e f g\n\n h i #;ignored j k) (import))"
+  "(library (shop)\n  (export\n    a ; keep\n    b c d e f\n    g\n\n    h i #;ignored\n    j k)\n  (import))")
+(check-format
+  "(library (shop) (export item price (rename [one x] [two y])) (import (a) (rename (b) [x u] [y v])) (def item 1))"
+  "(library (shop)\n  (export\n    item price\n    (rename [one x] [two y]))\n  (import\n    (a)\n    (rename (b) [x u] [y v]))\n  (def item 1))")
+(check-format
+  "(library (shop) (export (rename (a one) (b two) (c three) (d four) (e five) (f six))) (import))"
+  "(library (shop)\n  (export\n    (rename\n      (a one) (b two) (c three) (d four) (e five)\n      (f six)))\n  (import))")
 (check-format
   "(import (a) ; keep this\n       (b) #| note |# (c)\n\n  #; (ignored) (d)) (def x 1)"
   "(import\n  (a) ; keep this\n  (b) #| note |#\n  (c)\n\n  #; (ignored)\n  (d))\n(def x 1)")

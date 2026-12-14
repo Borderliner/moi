@@ -10,7 +10,9 @@ explicitly to select one.
 
 ## Format and lint
 
-Run `moi fmt MyApp` or `moi fmt file.moi` to normalize spacing and two-space indentation. When a block has multiple entries, each import set or exported name starts on its own indented line. Multiple pairs in an export `rename` also get separate lines. Empty and single-entry blocks can stay compact. The formatter preserves existing line breaks, comments, grouped delimiters, strings and quoted data. Directory mode visits `.moi` files, skipping links, hidden directories, assets and build outputs. Check formatting without writing in CI with `moi fmt MyApp --check`.
+Run `moi fmt MyApp` or `moi fmt file.moi` to normalize spacing and two-space indentation. The formatter puts each import set on its own line and groups exported names in rows of up to five. Short lists such as `(export initial update)` stay on one line. An export `rename` groups up to five pairs per line. Comments and blank lines keep groups separate.
+
+Outside export lists, the formatter preserves existing line breaks. It also preserves comments, grouped delimiters, strings and quoted data. Directory mode visits `.moi` files, skipping links, hidden directories, assets and build outputs. Check formatting without writing in CI with `moi fmt MyApp --check`.
 
 `moi lint MyApp --check` reports source locations and fails on diagnostic errors. Lint is always read-only. It uses the same annotated reader, import checks, application syntax and view macros as the compiler. Editor checks expand SDK forms in isolation. Use `moi check` for full binding checks and custom macro expansion in a trusted project.
 
@@ -52,11 +54,7 @@ Directory mode copies regular project files and assets and converts `.ss` and
 
 ```scheme
 (library (app model)
-  (export
-    Task
-    make-Task
-    toggle-task
-    update)
+  (export Task make-Task toggle-task update)
   (import)
   (defmodel Task [id 1] [title "Water the plants"] [completed? #f])
   (defn toggle-task [id] (list 'toggle id))

@@ -97,10 +97,10 @@ try {
     if ($expanded -notmatch 'label' -or $reports[$uri].Count) { throw 'Missing expansion or stale diagnostics' }
     $change = Test-EditorRequest textDocument/formatting 'ui/text'
     if ($change.newText -notmatch 'ui/text "Title"') { throw 'No format edit' }
-    Set-EditorBuffer "(library (demo) (export a b) (import (moi) (shop)))`r`n"
+    Set-EditorBuffer "(library (demo) (export a b c d e f) (import (moi) (shop)))`r`n"
     $headerEdit = Test-EditorRequest textDocument/formatting 'export'
-    $wanted = "(library (demo)`r`n  (export`r`n    a`r`n    b)`r`n  (import`r`n    (moi)`r`n    (shop)))`r`n"
-    if ($headerEdit.newText -cne $wanted) { throw 'Expected one import and export per line with CRLF' }
+    $wanted = "(library (demo)`r`n  (export`r`n    a b c d e`r`n    f)`r`n  (import`r`n    (moi)`r`n    (shop)))`r`n"
+    if ($headerEdit.newText -cne $wanted) { throw 'Expected five exports and one import per line with CRLF' }
     Set-EditorBuffer $wanted
     if (Test-EditorRequest textDocument/formatting 'import') { throw 'Formatted headers produced further edits' }
     Set-EditorBuffer '(import (prefix (rename (moi views) (button save)) v/) (prefix (moi ui) ui/)) (v/save "OK" (on-click (quote (ok)))) (ui/button :save "OK" (quote (ok)))'

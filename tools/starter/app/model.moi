@@ -1,7 +1,5 @@
 (library (app model)
-  (export
-    initial
-    update)
+  (export initial update)
   (import)
 
   (def initial 0)
