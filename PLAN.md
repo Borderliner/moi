@@ -188,37 +188,82 @@ Exercise each feature in an application and in focused tests. Keep Scheme in con
 - [ ] Adapt frame scheduling to activity. Measure idle wakeups and battery use, then verify that timers, animation, video, input and resume still respond promptly.
 - [ ] Publish repeatable [performance tests](docs/performance.md) and budgets per device and workload. Use the measured baselines to set regression thresholds.
 
-### 0.27.0 · Editor support and diagnostics
+### 0.27.0 · Unified moi language specification
 
-- [ ] Build a language server that understands Chez libraries, renamed and prefixed imports, installed packages and the opt-in [moi syntax](docs/syntax.md). Provide completion, go-to-definition, hover documentation and signature help.
-- [ ] Report diagnostics as developers edit. Point macro errors at the offending source form and make the expansion available for inspection.
-- [ ] Add `moi fmt` and `moi lint` with check modes for CI. Preserve comments, bracket choices and quoted data. Test that formatting twice produces the same file.
-- [ ] Ship a VS Code extension using the same server and diagnostics. Verify navigation from an app to a dependency and back, including a project that mixes ordinary Scheme and `defview`.
+Give application authors one language, one set of examples and one toolchain. Build on the [existing macros](docs/syntax.md) and keep Chez Scheme as the native compiler and runtime. The following forms describe the proposed language for `.moi` files.
 
-### 0.28.0 · Declarative UI ergonomics
+- [ ] Specify the application vocabulary and imports. Use `.moi` for new application code, `.sls` for Scheme libraries and `.ss` for scripts and legacy applications. Share procedures, records, values and events across the boundary. Keep framework internals in idiomatic Scheme.
+- [ ] Define one spelling for each declaration. Retain shared forms such as `let`, `if`, `cond`, `case`, `when`, `unless`, `and`, `or`, `map` and `filter`. Cover docstrings, multiple arities, threading, conditional bindings, immutable updates and event dispatch.
+- [ ] Specify compile-time errors for replaced forms in application source, including nested definitions. Provide equivalent functionality before retiring a spelling. Report the original file, line, column and suggested replacement.
+
+| Purpose | moi application form | Scheme form to diagnose |
+| --- | --- | --- |
+| Values and named functions | `def`, `defn` | `define` |
+| Anonymous and multi-arity functions | `fn`, multi-arity `fn` or `defn` | `lambda`, `case-lambda` |
+| Records and immutable models | `defstruct`, `defmodel` | `define-record-type`, `define-model` |
+| Views and event handlers | `defview`, `defevent` | `define-component`, `event-case` in handler definitions |
+
+#### Namespace qualification
+
+- [ ] Choose one separator for imported names in `.moi` files. Compare `ui/button`, the existing `ui:button` convention and `ui::button` in the same view. Try `(ui/button task.id task.title (list 'open task.id))` to judge how easily readers can distinguish a library binding from a field read.
+- [ ] Resolve qualified names through declared imports. Check division `(/ width 2)`, existing identifiers such as `call/cc` and `call/1cc`, renamed imports, alias collisions and possible keyword literals such as `:name`. Preserve existing Scheme library prefixes during migration.
+
+#### Dotted field access and readable destructuring
+
+- [ ] Make `task.title`, `task.completed?` and nested reads such as `task.owner.name` first-class field access on records and models. Specify how to resolve fields across libraries, distinguish dotted names from field reads and diagnose unknown fields. Evaluate each receiver once. Keep updates explicit and immutable.
+- [ ] Prefer named parameters and dotted reads when several values have the same fields. For example, keep the point names visible throughout a distance calculation.
+
+```scheme
+(defstruct Point [x y])
+
+(defn distance [start end]
+  (let ([dx (- end.x start.x)]
+        [dy (- end.y start.y)])
+    (sqrt (+ (* dx dx) (* dy dy)))))
+```
+
+- [ ] Support destructuring in function parameters and local bindings. Keep the shorthand for fields that retain their names. Evaluate an explicit alias such as `(fields Point [x as start-x] y)`, where field `x` becomes local `start-x` and `y` keeps its name. Compare it with plain dotted reads before settling the grammar. Test nested patterns, rest bindings, duplicate names and single evaluation.
+- [ ] Decide separately how vector literals, maps, keywords and booleans should work. Resolve the overlap between bracketed parameters and collection literals, and preserve the meaning of quoted data. Document which forms require reader support.
+
+### 0.28.0 · Language frontend and migration
+
+- [ ] Implement a controlled application environment using hygienic macros. Expand `defn` and `defstruct` into their underlying Chez forms while rejecting those forms when handwritten. Test imports, aliases, prefixes, re-exports and rebinding. Preserve quoted symbols such as `'define` and legitimate macro expansions.
+- [ ] Implement dotted access and the agreed patterns with source locations intact. Use the standard Chez reader wherever possible. Isolate any necessary reader extensions to moi source and the application REPL.
+- [ ] Apply the same language rules to `moi check`, builds, tests, [hot reload and the application REPL](docs/development.md). Keep a separate low-level Scheme environment for framework development. Verify diagnostics and interoperation on Windows and Android.
+- [ ] Generate new apps in `.moi` and provide a migration tool that previews edits, converts unambiguous forms and flags cases for review. Keep existing Scheme projects and published packages working. Compare a migrated [Mona](examples/mona) with [Sona](examples/sona) for equivalent behavior and test both against the same dependencies.
+
+### 0.29.0 · Declarative UI ergonomics
 
 Build on [`defview`](docs/syntax.md), [`ui:with`](docs/ui.md), [controls](docs/controls.md), [theme tokens](docs/themes.md) and [spring motion](docs/motion.md). Keep the existing constructors, event dispatch and component identity rules.
 
 - [ ] Implement the same task card with today's API and with proposed shorthand. Use a checkbox, title, flexible space, favorite button, padding, rounded corners and a spring transition. Compare the source and macro expansions before choosing the syntax.
-- [ ] Add opt-in named properties for control values, event messages and styling. Support concise padding, corner radius, font size and weight overrides that compose with themes. Diagnose duplicate or unsupported properties at expansion time.
+- [ ] Use `task.title` and `task.completed?` in named properties for control values and pass `task.id` to event handlers. Support concise padding, corner radius, font size and weight overrides that compose with themes. Diagnose duplicate or unsupported properties at expansion time.
 - [ ] Infer keys for unambiguous static children. Keep explicit stable identities for dynamic collections and reordering. Test focus, text selection and animation continuity across insertion, deletion and hot reload.
 - [ ] Provide accessible icon buttons and simplify reusable components and conditional transitions. Test keyboard activation, interrupted motion and reduced motion. Verify that both task-card implementations produce the same events and accessibility semantics.
 
-### 0.29.0 · Visual development tools
+### 0.30.0 · Editor support and diagnostics
 
-- [ ] Extend the [live inspector](docs/development.md#repl-and-inspector) with on-screen element selection, layout bounds and constraints. Select a control on Android or Windows and jump to its Scheme source in the editor.
+- [ ] Build a language server using the moi frontend. Provide completion, go-to-definition, hover documentation and signature help across `.moi` files, imported Scheme libraries and installed packages. Resolve renamed and prefixed imports.
+- [ ] Offer field completion after `task.` when its record or model is known. Navigate from `task.completed?` to its declaration and distinguish missing fields from unresolved receiver types.
+- [ ] Report compiler diagnostics as developers edit, suggest canonical forms and expose macro expansions. Share these rules with the CLI.
+- [ ] Add `moi fmt` and `moi lint` with check modes for CI. Preserve comments, grouping and quoted data. Test that formatting twice produces the same file.
+- [ ] Ship a VS Code extension using the same server. Verify navigation from an application to a Scheme dependency and back.
+
+### 0.31.0 · Visual development tools
+
+- [ ] Extend the [live inspector](docs/development.md#repl-and-inspector) with on-screen element selection, layout bounds and constraints. Select a control on Android or Windows and jump to its original source in the editor.
 - [ ] Preview individual components with sample models, screen sizes and themes. Try temporary property edits and reset them without changing application data.
 - [ ] Visualize reactive dependencies and show which state change triggered a rebuild. Connect the graph to a frame timeline showing update, layout, drawing and GC costs.
 - [ ] Add slow-motion playback for animations. Keep previews, editing hooks and inspection services out of release builds.
 
-### 0.30.0 · SDK installation and build speed
+### 0.32.0 · SDK installation and build speed
 
 - [ ] Measure clean installation, first build, rebuild after a single edit, hot reload and disk usage on each supported build host.
 - [ ] Cache compiled libraries by source, dependencies, compiler, flags and target. Compile independent work in parallel. Verify that changes to macros and native packages invalidate all affected outputs.
 - [ ] Offer verified prebuilt toolchains and framework artifacts, retain source builds and download platform tools only when needed. Support pinning the moi SDK version per project.
 - [ ] Continue moving development and verification commands off Python. Evaluate moving shared CLI logic into Chez Scheme while keeping the one-line shell and PowerShell installers.
 
-### 0.31.0 · Optional packages and discovery
+### 0.33.0 · Optional packages and discovery
 
 - [ ] Build and evaluate first-party packages through the [public plugin interface](docs/plugins.md). Prioritize gaps demonstrated by real applications and compare each proposal with existing SDK functionality.
 - [ ] Explore `moi-icons`, `moi-forms`, `moi-i18n` and `moi-test` for vector icons, validation, localization, plural rules, right-to-left layouts, component tests and screenshot comparisons.
@@ -226,47 +271,47 @@ Build on [`defview`](docs/syntax.md), [`ui:with`](docs/ui.md), [controls](docs/c
 - [ ] Prototype optional `moi-material` and `moi-glass` styles using existing controls and rendering fallbacks. Verify that apps using the default theme incur no additional downloads or runtime dependencies.
 - [ ] Publish a searchable package and documentation website backed by the [versioned registry](packages/registry-v1.json). Show supported targets, dependencies, license terms, examples and exact installation commands.
 
-### 0.32.0 and beyond · Platform expansion
+### 0.34.0 and beyond · Platform expansion
 
 - [ ] Start with Linux desktop as an application target. Run a generated project and a full example through input, rendering, accessibility, live development and packaging.
 - [ ] Follow with macOS desktop. Reuse the same Scheme projects and document the platform-specific work required from plugin authors.
 - [ ] Investigate iOS with a small compiled Chez and SDL3 application. Validate runtime and executable-memory requirements, signing, device deployment and distribution before committing to a port.
 - [ ] Evaluate the web separately. Prototype the compilation, rendering and browser integration needed to run a shared Scheme view, then measure download size, startup and interaction latency.
 
-### 0.33.0 · Trace a running UI element back to its source
+### 0.35.0 · Trace a running UI element back to its source
 
-- [ ] Extend the 0.29.0 picker from a control's definition to the exact call site that created the selected instance. Show the owning component, key, source file and line. Let developers follow a macro-generated control back to the form they wrote.
+- [ ] Extend the 0.31.0 picker from a control's definition to the exact call site that created the selected instance. Show the owning component, key, source file and line. Let developers follow a macro-generated control back to the form they wrote.
 - [ ] Support mouse clicks and touch in inspection mode without activating the underlying control. For custom drawing, link to the owning painter and let authors identify individual drawn regions.
 - [ ] Pick a repeated task in [Daybreak](examples/daybreak), follow it into the editor, then repeat after reordering the list and reloading the view. Verify that source locations stay accurate.
 
-### 0.34.0 · Redefine a function in a running app
+### 0.36.0 · Redefine a function in a running app
 
-- [ ] Extend [hot reload and the REPL](docs/development.md) so an editor selection or REPL definition can replace a Scheme function used by the running app. Recompile affected callers when necessary and explain when a restart is required.
+- [ ] Extend [hot reload and the REPL](docs/development.md) so an editor selection or REPL definition can replace a function used by the running app. Recompile affected callers when necessary and explain when a restart is required.
 - [ ] Apply compatible changes between frames. Preserve the model, focus, scroll position and timers. Keep the last working definition on failure and let the developer undo a change or save it to source.
 - [ ] Change a reducer, a view and a helper imported from another library on Windows and Android. Verify the next event uses the new behavior in the same process without repeating startup effects.
 
-### 0.35.0 · Inspect and rewind application state
+### 0.37.0 · Inspect and rewind application state
 
 - [ ] Record a bounded, opt-in history of events and model snapshots. Show what changed after each event and let developers exclude sensitive fields.
 - [ ] Pause event delivery, inspect an earlier model and render its view. Resume from the latest state or branch from a selected snapshot. Define how timers, pending work and late results behave on each path.
 - [ ] Keep replay from repeating external effects. Use recorded or simulated results and make clear that rewinding a model cannot undo file writes, database commits or network requests. Test a [Folio](examples/folio) edit and an asynchronous save without writing twice.
 
-### 0.36.0 · Experiment with animations through the REPL
+### 0.38.0 · Experiment with animations through the REPL
 
 - [ ] Select a live animation by component and key. Inspect its value, target, velocity and curve, then change spring parameters, easing or duration from the [REPL](docs/development.md#repl-and-inspector).
-- [ ] Pause, step, scrub, replay and retarget motion without restarting the app. Let developers reset temporary overrides or copy the resulting [motion settings](docs/motion.md) into Scheme source.
+- [ ] Pause, step, scrub, replay and retarget motion without restarting the app. Let developers reset temporary overrides or copy the resulting [motion settings](docs/motion.md) into application source.
 - [ ] Tune Daybreak's calendar while it opens, reverse it midway and check continuity. Verify reduced motion and compare the saved result with the live preview.
 
-### 0.37.0 · Author declarative language extensions
+### 0.39.0 · Author declarative language extensions
 
-- [ ] Document how to build and share a small declarative language using hygienic Chez macros, ordinary libraries and the [existing syntax and UI APIs](docs/syntax.md). Keep extensions opt-in and compatible with the standard reader.
+- [ ] Document how to build and share a small declarative language using hygienic Chez macros, ordinary libraries and the moi frontend. Keep extensions opt-in and preserve the application's vocabulary and reader rules.
 - [ ] Let extension authors describe their forms for completion, formatting and diagnostics. Preserve the user's source location through expansion so the inspector can navigate to the original form.
 - [ ] Publish an example extension as a [package](docs/plugins.md) and use it in two apps without changing the SDK. Test malformed forms, hygiene, single evaluation and equivalent behavior with ordinary Scheme.
 
-### 0.38.0 · From a live session to a standalone native app
+### 0.40.0 · From a live session to a standalone native app
 
 - [ ] Build on the existing [native release process](docs/distribution.md). Show which live function and animation edits are temporary. Let developers review and save the changes they want to ship.
-- [ ] Compile the saved Scheme program and its extensions from a clean checkout using pinned dependencies. Package the runtime, assets, native libraries and notices needed on each target. Exclude the development compiler, REPL, inspector, session data and recorded history.
+- [ ] Compile the saved moi program and its Scheme dependencies from a clean checkout using pinned versions. Package the runtime, assets, native libraries and notices needed on each target. Exclude the development compiler, REPL, inspector, session data and recorded history.
 - [ ] Complete the full workflow on Windows and Android. Select a control, edit its behavior, rewind an event, tune its animation and build the app. Launch the release without an SDK or development host and verify the saved behavior survives a cold start.
 
 ### Ongoing quality and compatibility
