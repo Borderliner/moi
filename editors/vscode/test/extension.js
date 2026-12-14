@@ -1,0 +1,34 @@
+// Run with VS Code's extension test host, using a fresh user-data directory.
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const vscode = require("vscode");
+
+exports.run = async function () {
+    const file = path.resolve(__dirname, "../../../examples/tasks/main.moi");
+    const doc = await vscode.workspace.openTextDocument(file);
+    await vscode.window.showTextDocument(doc);
+    assert.equal(doc.languageId, "moi");
+    const ext = vscode.extensions.getExtension("Borderliner.moi-language");
+    await ext.activate();
+    const run = vscode.commands.executeCommand;
+    const at = (d, s, n) => d.positionAt(d.getText().indexOf(s) + n);
+    const defs = await run("vscode.executeDefinitionProvider", doc.uri, at(doc, "host/run", 6));
+    const scheme = defs.find(d => d.uri.fsPath.endsWith("ui.sls"));
+    assert.ok(scheme, "jump to Scheme re-export");
+    const lib = await vscode.workspace.openTextDocument(scheme.uri);
+    await vscode.window.showTextDocument(lib);
+    const refs = await run("vscode.executeReferenceProvider", lib.uri, scheme.range.start);
+    assert.ok(refs.some(r => r.uri.fsPath === doc.uri.fsPath), "find the importing app from the library");
+    await vscode.window.showTextDocument(doc);
+    const list = await run("vscode.executeCompletionItemProvider", doc.uri, at(doc, "task.id", 5));
+    assert.ok(list.items.some(x => x.label === "completed?"), "Task fields");
+    const hints = await run("vscode.executeSignatureHelpProvider", doc.uri, at(doc, "host/run initial", 9));
+    assert.ok(hints.signatures[0].label.includes("initial update view"), "signature");
+    const info = await run("vscode.executeHoverProvider", doc.uri, at(doc, "ui/text", 5));
+    const contents = info.flatMap(h => h.contents).map(c => c.value || c).join("\n");
+    assert.ok(contents.includes("Chez expansion"), "view expansion: " + contents);
+    if (process.env.MOI_EDITOR_REPORT) {
+        require("node:fs").writeFileSync(process.env.MOI_EDITOR_REPORT, "PASS");
+    }
+    console.log("PASS VS Code moi activation, Scheme round trip, completion, hover and signatures");
+};

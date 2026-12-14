@@ -1,0 +1,74 @@
+{
+  "name": "moi",
+  "scopeName": "source.moi",
+  "patterns": [
+    {
+      "name": "comment.block.moi",
+      "begin": "#\\|",
+      "end": "\\|#",
+      "patterns": [
+        {
+          "include": "#nested"
+        }
+      ]
+    },
+    {
+      "name": "comment.line.semicolon.moi",
+      "match": ";.*$"
+    },
+    {
+      "name": "string.quoted.double.moi",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [
+        {
+          "name": "constant.character.escape.moi",
+          "match": "\\\\."
+        }
+      ]
+    },
+    {
+      "name": "constant.language.moi",
+      "match": "(?<!\\S)(?:#t|#f|:[^\\s()\\[\\]]+)"
+    },
+    {
+      "name": "constant.numeric.moi",
+      "match": "(?<![\\w/])[-+]?\\b\\d+(?:\\.\\d+)?\\b"
+    },
+    {
+      "match": "(?<=\\()(defn|def|defview|defevent|defmodel|defstruct)\\s+([^\\s()\\[\\]]+)",
+      "captures": {
+        "1": {
+          "name": "storage.type.moi"
+        },
+        "2": {
+          "name": "entity.name.function.moi"
+        }
+      }
+    },
+    {
+      "name": "keyword.control.moi",
+      "match": "(?<=\\()(?:import|library|export|rename|only|prefix|except|if|let\\*?|cond|when|case|unless|bind|fields|if-let|when-let|fn|->>?|as->)(?=\\s|\\))"
+    },
+    {
+      "name": "entity.name.function.call.moi",
+      "match": "(?<=\\()[^\\s()\\[\\]'\";]+"
+    },
+    {
+      "name": "variable.other.property.moi",
+      "match": "(?<=\\.)[\\w!?-]+"
+    }
+  ],
+  "repository": {
+    "nested": {
+      "name": "comment.block.moi",
+      "begin": "#\\|",
+      "end": "\\|#",
+      "patterns": [
+        {
+          "include": "#nested"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "name": "moi-language",
+  "displayName": "moi",
+  "icon": "moi.png",
+  "description": "Language support for moi applications and their Scheme dependencies.",
+  "publisher": "Borderliner",
+  "version": "0.31.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Borderliner/moi.git",
+    "directory": "editors/vscode"
+  },
+  "engines": {
+    "vscode": "^1.82.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Formatters"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onLanguage:moi"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    }
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "moi",
+        "aliases": [
+          "moi",
+          "Moi"
+        ],
+        "extensions": [
+          ".moi"
+        ],
+        "configuration": "./language-configuration.json"
+      },
+      {
+        "id": "scheme",
+        "aliases": [
+          "Scheme"
+        ],
+        "extensions": [
+          ".sls"
+        ]
+      }
+    ],
+    "grammars": [
+      {
+        "language": "moi",
+        "scopeName": "source.moi",
+        "path": "./moi.tmLanguage.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "moi.expand",
+        "title": "moi: Show Macro Expansion"
+      }
+    ],
+    "configuration": {
+      "title": "moi",
+      "properties": {
+        "moi.server.path": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Absolute path to the moi executable or tools/moi.ps1. Leave empty to use the installed CLI."
+        }
+      }
+    }
+  },
+  "dependencies": {
+    "vscode-languageclient": "9.0.1"
+  }
+}
