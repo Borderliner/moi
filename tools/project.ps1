@@ -1,4 +1,25 @@
 # Project paths are relative to moi.json. Read configuration as data only.
+function Get-MoiPinnedSdk($path) {
+    if (!$path) { return }
+    $dir = [IO.Path]::GetFullPath($path,$PWD.Path)
+    if ([IO.File]::Exists($dir)) { $dir = [IO.Path]::GetDirectoryName($dir) }
+    $pin = "$dir/.moi-version"
+    if (![IO.File]::Exists($pin)) { return }
+    $version = [IO.File]::ReadAllText($pin).Trim()
+    if ($version -notmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\z') {
+        throw "Expected one stable SDK version in $pin"
+    }
+    $current = (Get-MoiSdkVersion).ToString()
+    if ($version -eq $current) { return }
+    $installed = "$sdk/moi/$version"
+    if ([IO.File]::Exists("$root/.source-sha256") -and [IO.File]::Exists("$installed/.source-sha256") -and
+        [IO.File]::Exists("$installed/tools/moi.ps1") -and [IO.File]::Exists("$installed/android/app/build.gradle") -and
+        [IO.File]::ReadAllText("$installed/android/app/build.gradle").Contains("versionName '$version'")) {
+        return "$installed/tools/moi.ps1"
+    }
+    throw "$pin requires moi $version, running $current. Set MOI_VERSION=$version and rerun the installer, or use the matching checkout."
+}
+
 function Test-MoiIdentity($name, $id) {
     if ($name -isnot [string] -or [string]::IsNullOrWhiteSpace($name) -or
         $name -match '[\x00-\x1f]' -or $name -match '^\s*[@?]') {

@@ -111,6 +111,10 @@ Set `MOI_VERSION` to a stable version such as `0.33.0` before running the instal
 
 To warm common libraries from a checkout, run `moi prepare --release --target arm64-v8a`. The [Windows SDK packer](../tools/package-sdk.ps1) runs this step against a clean source release for each target, using a prepared SDK and its verified Chez source archive.
 
+### Pin a project to an SDK
+
+Commit a file named `.moi-version` alongside `moi.json` containing one stable version, for example `0.33.0`. This is separate from the application version. When you pass the project to the installed CLI, it selects that version from the local SDK directory. If it is missing, set `MOI_VERSION` and run the installer once. A source checkout checks the pin and reports a mismatch. Projects without a pin use the active SDK. The editor language server uses the SDK that started it.
+
 ## Building from source
 
 Use a checkout when modifying moi or running its integration tests. Install the [host prerequisites](../README.md#installation) and PowerShell 7. Run the following in PowerShell from the repository root.

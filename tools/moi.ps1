@@ -108,6 +108,16 @@ if (!$IsWindows -and $buildTarget -eq 'windows' -and $Action -in 'setup','doctor
 }
 $benchmark = if ($env:MOI_RENDER_BENCHMARK -eq '1') { 'ON' } else { 'OFF' }
 $sdk = if ($env:MOI_SDK) { [IO.Path]::GetFullPath($env:MOI_SDK, $PWD.Path) } else { "$HOME/.moi/sdk" }
+$pinPath = switch ($Action) {
+    { $_ -in 'build','package','test','check','dev','run','profile','deps','publish','migrate' } { $Path }
+    { $_ -in 'fmt','lint' } { if ($Path) { $Path } else { $PWD.Path } }
+    { $_ -in 'add','remove','update' } { if ($ProjectPath) { $ProjectPath } else { $PWD.Path } }
+}
+$pinned = Get-MoiPinnedSdk $pinPath
+if ($pinned) {
+    & $pinned @PSBoundParameters
+    exit $LASTEXITCODE
+}
 $android = "$sdk/android"
 $chez = "$sdk/csv10.4.1"
 $sdl = "$sdk/SDL3-3.4.22"
@@ -743,6 +753,7 @@ try {
         Invoke-MoiTool pwsh -NoProfile -File tests/lsp.ps1
         Invoke-MoiTool pwsh -NoProfile -File tests/build-cache.ps1
         Invoke-MoiTool pwsh -NoProfile -File tests/sdk-profiles.ps1
+        Invoke-MoiTool pwsh -NoProfile -File tests/sdk-pin.ps1
         Invoke-MoiTool pwsh -NoProfile -File tests/performance-regression.ps1
         Invoke-MoiTool pwsh -NoProfile -File tests/profile-regression.ps1
         Invoke-MoiTool pwsh -NoProfile -File tests/workload-regression.ps1
