@@ -10,7 +10,7 @@ explicitly to select one.
 
 ## Format and lint
 
-Run `moi fmt MyApp` or `moi fmt file.moi` to normalize spacing and two-space indentation. Existing line breaks, comments, grouped delimiters, strings and quoted data survive. Directory mode visits `.moi` files, skipping links, hidden directories, assets and build outputs. Check formatting without writing in CI with `moi fmt MyApp --check`.
+Run `moi fmt MyApp` or `moi fmt file.moi` to normalize spacing and two-space indentation. When a block has multiple entries, each import set or exported name starts on its own indented line. Multiple pairs in an export `rename` also get separate lines. Empty and single-entry blocks can stay compact. The formatter preserves existing line breaks, comments, grouped delimiters, strings and quoted data. Directory mode visits `.moi` files, skipping links, hidden directories, assets and build outputs. Check formatting without writing in CI with `moi fmt MyApp --check`.
 
 `moi lint MyApp --check` reports source locations and fails on diagnostic errors. Lint is always read-only. It uses the same annotated reader, import checks, application syntax and view macros as the compiler. Editor checks expand SDK forms in isolation. Use `moi check` for full binding checks and custom macro expansion in a trusted project.
 
@@ -52,7 +52,11 @@ Directory mode copies regular project files and assets and converts `.ss` and
 
 ```scheme
 (library (app model)
-  (export Task make-Task toggle-task update)
+  (export
+    Task
+    make-Task
+    toggle-task
+    update)
   (import)
   (defmodel Task [id 1] [title "Water the plants"] [completed? #f])
   (defn toggle-task [id] (list 'toggle id))
@@ -67,7 +71,9 @@ Directory mode copies regular project files and assets and converts `.ss` and
 `main.moi` imports the constructor and starts the event loop.
 
 ```scheme
-(import (prefix (moi ui) ui/) (app model))
+(import
+  (prefix (moi ui) ui/)
+  (app model))
 (defview view [task]
   (ui/button task.id task.title (toggle-task task.id)))
 (ui/run (make-Task) update view)

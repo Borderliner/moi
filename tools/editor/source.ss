@@ -69,12 +69,41 @@
           [(eq? (head (imports b)) 'import) (cdr (buffer-forms b))]
           [else (buffer-forms b)])))
 
-;; Format whitespace between annotated datums. Non-whitespace gaps contain
-;; comments, reader directives or skipped datums and are kept byte-for-byte.
+;; Format whitespace between annotated datums. Use the actual header nodes
+;; so nested import sets, quoted data and application calls stay intact.
 (define (format-buffer b)
   (define text (buffer-text b))
   (define out (open-output-string))
+  (define lib (library-form b))
+  (define exports (nth (children lib) 2))
+  (define header (imports b))
+  (define (multiple? form) (> (length (children form)) 2))
+  (define split-import? (and (eq? (head header) 'import) (multiple? header)))
+  (define renames
+    (if (eq? (head exports) 'export)
+        (filter (lambda (a) (and (eq? (head a) 'rename) (multiple? a)))
+                (cdr (children exports)))
+        '()))
+  (define split-export?
+    (and (eq? (head exports) 'export) (or (multiple? exports) (pair? renames))))
+  (define eol
+    (let loop ([i 0])
+      (cond [(= i (string-length text)) "\n"]
+            [(char=? (string-ref text i) #\newline) "\n"]
+            [(char=? (string-ref text i) #\return)
+             (if (and (< (+ i 1) (string-length text))
+                      (char=? (string-ref text (+ i 1)) #\newline)) "\r\n" "\r")]
+            [else (loop (+ i 1))])))
   (define (copy i j) (display (substring text i j) out))
+  ;; Preserve comments, skipped datums and blank lines. Only replace the
+  ;; whitespace immediately before an entry, inserting a break if needed.
+  (define (line-gap i j indent)
+    (let loop ([k j])
+      (cond [(= k i) (display eol out)]
+            [(memv (string-ref text (- k 1)) '(#\newline #\return)) (copy i k)]
+            [(char-whitespace? (string-ref text (- k 1))) (loop (- k 1))]
+            [else (copy i k) (display eol out)]))
+    (display (make-string indent #\space) out))
   (define (gap i j space? indent)
     (let loop ([k i] [line #f])
       (cond
@@ -85,23 +114,33 @@
         [(char-whitespace? (string-ref text k)) (loop (+ k 1) line)]
         [else (copy i j)])))
   (define (emit a indent)
-    (let ([xs (children a)] [i (start a)] [j (end a)])
+    (let ([xs (children a)] [i (start a)] [j (end a)]
+          [vertical? (or (and split-import? (eq? a header))
+                         (and split-export? (eq? a exports))
+                         (memq a renames))])
       (if (or (literal? a) (null? xs) (not (for-all annotation? xs))
               (not (memv (string-ref text i) '(#\( #\[))))
           (copy i j)
           (begin
             (copy i (+ i 1))
-            (let loop ([k (+ i 1)] [rest xs] [first? #t])
+            (let loop ([k (+ i 1)] [rest xs] [previous #f])
               (if (null? rest)
                   (begin (gap k (- j 1) #f indent) (copy (- j 1) j))
                   (let ([item (car rest)])
-                    (gap k (start item) (not first?) (+ indent 2))
+                    (if (and previous
+                             (or vertical?
+                                 (and (eq? a lib) (or split-import? split-export?)
+                                      (or (eq? item exports) (eq? item header) (eq? previous header)))))
+                        (line-gap k (start item) (+ indent 2))
+                        (gap k (start item) previous (+ indent 2)))
                     (emit item (+ indent 2))
-                    (loop (end item) (cdr rest) #f))))))))
+                    (loop (end item) (cdr rest) item))))))))
   (let loop ([i 0] [rest (buffer-forms b)])
     (cond
       [(pair? rest)
-       (gap i (start (car rest)) (> i 0) 0)
+       (if (and (not lib) split-import? (= i (end header)))
+           (line-gap i (start (car rest)) 0)
+           (gap i (start (car rest)) (> i 0) 0))
        (emit (car rest) 0)
        (loop (end (car rest)) (cdr rest))]
       [else

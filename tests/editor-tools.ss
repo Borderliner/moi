@@ -13,6 +13,29 @@
   "(import)\r\n(defn f [x]\r\n  (list \"a   b\" '[  a  b ] #\\; #; (def  k   3)  x)) ; trailing\r\n")
 (assert (equal? expected (format-buffer (parse text))))
 (assert (equal? expected (format-buffer (parse expected))))
+(define (check-format source wanted)
+  (let* ([before (parse source)] [result (format-buffer before)] [after (parse result)])
+    (unless (and (null? (buffer-errors before)) (null? (buffer-errors after))
+                 (equal? result wanted) (equal? result (format-buffer after))
+                 (equal? (map raw (buffer-forms before)) (map raw (buffer-forms after))))
+      (error 'format "unexpected or unstable formatting" source result))))
+(check-format
+  "(import (prefix (moi) moi/) (prefix (moi ui) ui/)\r\n       (only (shop) price total))\r\n"
+  "(import\r\n  (prefix (moi) moi/)\r\n  (prefix (moi ui) ui/)\r\n  (only (shop) price total))\r\n")
+(check-format
+  "(library (shop) (export item price (rename [one x] [two y])) (import (a) (rename (b) [x u] [y v])) (def item 1))"
+  "(library (shop)\n  (export\n    item\n    price\n    (rename\n      [one x]\n      [two y]))\n  (import\n    (a)\n    (rename (b) [x u] [y v]))\n  (def item 1))")
+(check-format
+  "(library (shop) (export (rename (a one) (b two))) (import))"
+  "(library (shop)\n  (export\n    (rename\n      (a one)\n      (b two)))\n  (import))")
+(check-format
+  "(import (a) ; keep this\n       (b) #| note |# (c)\n\n  #; (ignored) (d)) (def x 1)"
+  "(import\n  (a) ; keep this\n  (b) #| note |#\n  (c)\n\n  #; (ignored)\n  (d))\n(def x 1)")
+(for-each (lambda (s) (check-format s s))
+          '("(import)" "(import (prefix (moi ui) ui/))"
+            "(library (x)\n  (export one)\n  (import))"
+            "(import)\n(def data '((import (a) (b)) (export a b)))"
+            "(import)\n(def x (list (import a b) (export x y)))"))
 (assert (pair? (issues "(import) (defn x [a)")))
 (assert (null? (issues "(import) (def x 'define) (defn sum [x] (+ x 1))")))
 (assert (= 10 (issue-from (car (issues "(import) (define bad 1)")))))
