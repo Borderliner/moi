@@ -1,0 +1,15 @@
+(import (prefix (moi ui) ui/))
+
+(defevent update [count event]
+  [(increment) (+ count 1)]
+  [else count])
+
+(defview view [count]
+  (ui/inset 'page 20
+    (ui/column 'counter 12 :center
+      (ui/spacer 'top)
+      (ui/label 'value (format "Count  ~a" count))
+      (ui/button 'add "Add one" '(increment))
+      (ui/spacer 'bottom))))
+
+(ui/run 0 update view)

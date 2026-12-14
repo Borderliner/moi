@@ -26,7 +26,7 @@ try {
         & "$root/moi.ps1" new $project -Name 'moi motion test' -Id $id
         if ($LASTEXITCODE) { throw 'Project creation failed' }
         Copy-Item -LiteralPath "$root/tests/animation.ss" -Destination "$project/main.ss"
-        & "$root/moi.ps1" build $project -Target $Abi
+        & "$root/moi.ps1" build "$project/main.ss" -Target $Abi
         if ($LASTEXITCODE) { throw 'Build failed' }
         if (((Invoke-MoiMotionAdb install --abi $Abi "$root/build/moi-$Abi.apk") -join ' ') -notmatch 'Success') {
             throw 'Install failed'

@@ -1,0 +1,9 @@
+(library (app model)
+  (export initial update)
+  (import)
+
+  (def initial 0)
+  (defevent update [count event]
+    [(increment) (+ count 1)]
+    [(reset) 0]
+    [else count]))

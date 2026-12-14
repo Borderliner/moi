@@ -58,7 +58,7 @@ try {
 (m:run 0 update (lambda (x) (m:clear #x123456)))
 '@)
     $target = if ($Serial) { 'x86_64' } else { 'windows' }
-    & "$root/moi.ps1" build $project -Target $target
+    & "$root/moi.ps1" build "$project/main.ss" -Target $target
     if ($LASTEXITCODE) { throw 'Build failed' }
     if ($Serial) {
         if (((Invoke-MoiLinkAdb install "$root/build/moi-x86_64.apk") -join ' ') -notmatch 'Success') { throw 'Install failed' }

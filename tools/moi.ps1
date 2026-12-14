@@ -32,7 +32,7 @@ moi • Chez Scheme and SDL3
   ./moi.ps1 setup
   ./moi.ps1 doctor
   ./moi.ps1 new Counter [-Name "Tap Counter"] [-Id com.example.counter]
-  ./moi.ps1 new counter.ss
+  ./moi.ps1 new counter.moi
   ./moi.ps1 migrate project-or-file [--output new-path]
   ./moi.ps1 new package-name --kind scheme|ui|native
   ./moi.ps1 publish package-name [--output directory]
@@ -45,12 +45,12 @@ moi • Chez Scheme and SDL3
   ./moi.ps1 remove library [--project MyApp]
   ./moi.ps1 deps MyApp
   ./moi.ps1 package MyLibrary --format library
-  ./moi.ps1 build [project|entry.ss] [-Target windows|arm64-v8a|x86_64] [-Renderer default|gpu|software]
+  ./moi.ps1 build [project|entry.moi|entry.ss] [-Target windows|arm64-v8a|x86_64] [-Renderer default|gpu|software]
   ./moi.ps1 build MyApp --release [--target windows|arm64-v8a|x86_64]
   ./moi.ps1 package MyApp --format aab [--target arm64-v8a|x86_64]
-  ./moi.ps1 run [project|entry.ss] [-Target ...] [-Renderer ...] [-Serial DEVICE_ID]
-  ./moi.ps1 dev [project|entry.ss] [-Target ...] [-Renderer ...] [-Serial DEVICE_ID]
-  ./moi.ps1 profile [project|entry.ss] [--target ...] [--seconds 5] [--output trace.json]
+  ./moi.ps1 run [project|entry.moi|entry.ss] [-Target ...] [-Renderer ...] [-Serial DEVICE_ID]
+  ./moi.ps1 dev [project|entry.moi|entry.ss] [-Target ...] [-Renderer ...] [-Serial DEVICE_ID]
+  ./moi.ps1 profile [project|entry.moi|entry.ss] [--target ...] [--seconds 5] [--output trace.json]
   ./moi.ps1 restart|stop|inspect [-Target ...]
   ./moi.ps1 repl [-Target ...] [-Expression '(+ 1 2)'] [--scheme]
 
@@ -502,14 +502,15 @@ if ($Action -eq 'new') {
         New-MoiPackageProject $Path $Kind
         return
     }
-    if ([IO.Path]::GetExtension($Path) -notin @('.ss','.scm','.sps')) {
+    if ([IO.Path]::GetExtension($Path) -notin @('.moi','.ss','.scm','.sps')) {
         New-MoiProject $Path $Name $Id
         return
     }
     if ($Name -or $Id) { throw 'Use a directory to create a project with an app name and ID.' }
     if (Test-Path -LiteralPath $Path) { throw "Already exists, leaving it untouched. $Path" }
     $null = [IO.Directory]::CreateDirectory((Split-Path $Path))
-    [IO.File]::Copy("$root/examples/minimal.ss", $Path, $false)
+    $template = if ($Path.EndsWith('.moi')) { 'minimal.moi' } else { 'minimal.ss' }
+    [IO.File]::Copy("$root/examples/$template", $Path, $false)
     "Created $Path"
     return
 }

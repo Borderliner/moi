@@ -14,6 +14,11 @@ function Invoke-MoiCheck {
 
 try {
     Invoke-MoiCheck new $project -Name 'Taps & Time' -Id com.example.counter
+    foreach ($path in 'main.moi','app/model.moi','tests/model.moi') {
+        if (!(Test-Path -LiteralPath "$project/$path")) { throw "Missing $path" }
+    }
+    Invoke-MoiCheck new "$project/Sketch.moi"
+    Invoke-MoiCheck check "$project/Sketch.moi"
     $file = "$project/moi.json"
     $original = Get-Content -LiteralPath $file -Raw
     . "$root/tools/project.ps1"
@@ -58,7 +63,7 @@ try {
         if ($LASTEXITCODE -or !(Test-Path frame-2.png)) { throw 'Windows starter failed' }
     } finally { Pop-Location }
 
-    Invoke-MoiCheck build "$project/main.ss" -Target x86_64
+    Invoke-MoiCheck build "$project/main.moi" -Target x86_64
     $manifest = & $aapt dump xmltree "$root/build/moi-x86_64.apk" --file AndroidManifest.xml
     if ($LASTEXITCODE -or $manifest -match 'android.intent.action.VIEW') {
         throw 'A default project registered for deep links'

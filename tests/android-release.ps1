@@ -23,7 +23,7 @@ function Test-Archive([string]$file, [string]$prefix) {
     try {
         $names = $z.Entries.FullName
         if (!$z.GetEntry("${prefix}assets/app.boot") -or !$z.GetEntry("${prefix}lib/$Target/libmain.so") -or
-            ($names -match '(initial\.so|scheme\.boot|\.jks|\.p12|moi\.json|\.sls)$')) {
+            ($names -match '(initial\.so|scheme\.boot|\.jks|\.p12|moi\.json|\.moi|\.sls)$')) {
             throw "Unexpected release content in $file"
         }
     } finally { $z.Dispose() }

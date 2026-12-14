@@ -87,35 +87,34 @@ Set your application version in `moi.json`. Android produces an ARM64 APK or App
 Start `moi dev Counter -Target windows` on Windows or `moi dev Counter -Serial DEVICE_ID` for an ARM64 phone. Leave the command running.
 
 1. Tap **Add one** twice.
-2. In `Counter/main.ss`, change **Add one** to **Add ten**. In `Counter/app/model.sls`, change `(+ count 1)` to `(+ count 10)`. Save both files.
+2. In `Counter/main.moi`, change **Add one** to **Add ten**. In `Counter/app/model.moi`, change `(+ count 1)` to `(+ count 10)`. Save both files.
 3. The button changes and the count stays at **2**. Tap **Add ten** to reach **12**.
 
-Hot reload keeps the current model. If you keep the edit, [update the test](docs/development.md#try-a-live-edit) too. In a second terminal, you can [inspect the UI or open a Scheme REPL](docs/development.md#start-a-session) in the running app.
+Hot reload keeps the current model. If you keep the edit, [update the test](docs/development.md#try-a-live-edit) too. In a second terminal, you can [inspect the UI or open the application REPL](docs/development.md#start-a-session) in the running app.
 
-## A counter in Scheme
+## A counter in moi
 
 This single-file version shows the whole event path. The button sends `(increment)`, `update` returns the next count and `view` describes the interface for that count.
 
 ```scheme
-(import (chezscheme) (prefix (moi state) moi:) (prefix (moi ui) ui:))
+(import (prefix (moi ui) ui/))
 
-(define (update count event)
-  (moi:event-case event
-    [(increment) (+ count 1)]
-    [else count]))
+(defevent update [count event]
+  [(increment) (+ count 1)]
+  [else count])
 
-(ui:define-component (view count)
-  (ui:inset 'page 20
-    (ui:column 'counter 12 'center
-      (ui:spacer 'top)
-      (ui:label 'value (format "Count  ~a" count))
-      (ui:button 'add "Add one" '(increment))
-      (ui:spacer 'bottom))))
+(defview view [count]
+  (ui/inset 'page 20
+    (ui/column 'counter 12 :center
+      (ui/spacer 'top)
+      (ui/label 'value (format "Count  ~a" count))
+      (ui/button 'add "Add one" '(increment))
+      (ui/spacer 'bottom))))
 
-(ui:run 0 update view)
+(ui/run 0 update view)
 ```
 
-Save it as `Count.ss` and run `moi check Count.ss`. Use `moi run Count.ss -Target windows` to open a desktop window or `moi build Count.ss` to make an Android APK. Standalone scripts share the mascot demo’s Android package ID.
+Save it as `Count.moi` and run `moi check Count.moi`. Use `moi run Count.moi -Target windows` to open a desktop window or `moi build Count.moi` to make an Android APK. Standalone scripts share the mascot demo’s Android package ID.
 
 ## Guides
 

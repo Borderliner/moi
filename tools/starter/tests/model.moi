@@ -1,4 +1,4 @@
-(import (chezscheme) (app model))
+(import (app model))
 
 (assert (= 1 (update initial '(increment))))
 (assert (= 0 (update initial '(increment unexpected))))

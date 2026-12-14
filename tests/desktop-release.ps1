@@ -17,7 +17,7 @@ $app.executable = 'Archive'
 $app.version = '1.2.3-beta.1'
 $app | ConvertTo-Json | Set-Content "$project/moi.json"
 # Catch stdout failures both during boot and at the Scheme greeting.
-$file = "$project/main.ss"
+$file = "$project/main.moi"
 $entry = Get-Content -LiteralPath $file
 $entry[0] += ' (display "app started") (flush-output-port)'
 $entry | Set-Content -LiteralPath $file

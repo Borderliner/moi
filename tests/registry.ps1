@@ -42,16 +42,15 @@ function New-RegistryFixture($name,$version,$requires) {
         sdk=@{min='0.24.0';before='1.0.0'};targets=@('android-x86_64','android-arm64-v8a','windows-x64')
     }
 }
-function Build-Offline {
+function Build-Offline($entryFile = "main.ss") {
     $env:MOI_REGISTRY = "$work/deleted.json"
     try {
         $command = if ($Build) { 'build' } else { 'check' }
-        Invoke-RegistryCli $command $project --target $Target
+        Invoke-RegistryCli $command "$project/$entryFile" --target $Target
     } finally { $env:MOI_REGISTRY = $null }
 }
 
 Invoke-RegistryCli new $project
-$initial = [IO.File]::ReadAllText("$project/main.ss")
 foreach ($entry in (Get-Content "$root/packages/registry-v1.json" -Raw | ConvertFrom-Json).packages) {
     Invoke-RegistryCli add "$($entry.name)@$($entry.version)" --project $project --target $Target
     Invoke-RegistryCli remove $entry.name --project $project
@@ -125,6 +124,5 @@ $entries[1].sdk.min = '0.24.0'
 $entries[1].targets = if ($Target -eq 'windows') { ,@('android-arm64-v8a') } else { ,@('windows-x64') }
 Write-Index $entries
 Assert-RegistryFailure 'No compatible release' add story @flags
-[IO.File]::WriteAllText("$project/main.ss",$initial)
-Build-Offline
+Build-Offline 'main.moi'
 "PASS discovery, installation, offline builds, upgrades, conflict rollback and removal on $Target"

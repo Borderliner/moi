@@ -10,20 +10,20 @@ moi new Counter -Name "Tap Counter" -Id com.example.counter
 
 ```text
 Counter/
-├── main.ss          Entry point, theme and view
+├── main.moi         Entry point, theme and view
 ├── app/
-│   └── model.sls    Initial state and update function
+│   └── model.moi    Initial state and update function
 ├── tests/
-│   └── model.ss     Headless model tests
+│   └── model.moi    Headless model tests
 ├── assets/          Files to bundle with the app
 ├── icon.png         Android launcher icon
 ├── icon.ico         Windows application icon
 └── moi.json         Application name, ID and build settings
 ```
 
-Start with the [view](../tools/starter/main.ss) and [model](../tools/starter/app/model.sls). The view imports `(app model)` from `app/model.sls`. Use the same convention for new libraries. For example, put `(app settings)` in `app/settings.sls`. The SDK supplies the Android activity, Windows entry point and SDL3 integration.
+Read the [application language guide](language.md) for field access, imports and migration. Start with the [view](../tools/starter/main.moi) and [model](../tools/starter/app/model.moi). The view imports `(app model)` from `app/model.moi`. Use the same convention for new libraries. For example, put `(app settings)` in `app/settings.moi`. The SDK supplies the Android activity, Windows entry point and SDL3 integration.
 
-Set `appearance` in `main.ss` to `t:night`, `t:day`, `t:high-contrast` or a [custom theme](themes.md). Put images and fonts in `assets/`. Both targets package these files under `content/`. For example, load `assets/art/robot.png` as `"art/robot.png"` with the [canvas API](canvas.md#project-assets). Use [app-private storage](services.md#app-files) for data that changes at runtime.
+Set `appearance` in `main.moi` to `t/night`, `t/day`, `t/high-contrast` or a [custom theme](themes.md). Put images and fonts in `assets/`. Both targets package these files under `content/`. For example, load `assets/art/robot.png` as `"art/robot.png"` with the [canvas API](canvas.md#project-assets). Use [app-private storage](services.md#app-files) for data that changes at runtime.
 
 ## Project settings
 
@@ -59,7 +59,7 @@ Older projects inherit the framework value for each omitted version setting. Whe
 | --- | --- |
 | `moi doctor` | Check SDK files and build tools, then list ADB devices and serials. |
 | `moi check Counter` | Compile the Scheme program for the host without packaging. Add `-Target arm64-v8a` or `-Target x86_64` to check cross-compilation. |
-| `moi test Counter` | Run the `.ss` files directly under `tests/` in filename order, each in a fresh Chez process. |
+| `moi test Counter` | Run the `.moi` and `.ss` files directly under `tests/` in filename order, each in a fresh Chez process. |
 | `moi build Counter` | Build an ARM64 Android APK. The command prints its location. |
 | `moi build Counter --release` | Create a non-debuggable Android [release APK](distribution.md#android). |
 | `moi package Counter --format aab` | Build an Android App Bundle. See [signing settings](distribution.md#signing). |
@@ -71,17 +71,17 @@ Older projects inherit the framework value for each omitted version setting. Whe
 
 For Android, substitute the serial shown by `moi doctor`. If a phone appears as `unauthorized`, unlock it and accept the USB debugging prompt. With several devices connected, use `-Serial` to select one.
 
-Pass the project directory or its `main.ss` to `check`, `build`, `run` or `dev`. Omitting the path builds or runs the [mascot demo](../examples/hello.ss). Running `moi test` without a path runs the framework tests.
+Pass the project directory, `main.moi` or a legacy `main.ss` to `check`, `build`, `run` or `dev`. Omitting the path builds or runs the [mascot demo](../examples/hello.ss). Running `moi test` without a path runs the framework tests.
 
 ### Single-file experiments
 
 ```sh
-moi new Sketch.ss
-moi check Sketch.ss
-moi build Sketch.ss
+moi new Sketch.moi
+moi check Sketch.moi
+moi build Sketch.moi
 ```
 
-A destination ending in `.ss`, `.scm` or `.sps` creates a copy of the [minimal example](../examples/minimal.ss). The generator leaves existing files and directories untouched. A standalone script uses the demo identity `org.moi.scheme` and skips project assets. Use a project directory when you need a separate app ID or bundled files.
+Use `.moi` for the [single-file counter](../examples/minimal.moi). A destination ending in `.ss`, `.scm` or `.sps` creates a copy of the [minimal example](../examples/minimal.ss). The generator leaves existing files and directories untouched. A standalone script uses the demo identity `org.moi.scheme` and skips project assets. Use a project directory when you need a separate app ID or bundled files.
 
 ## Build outputs
 

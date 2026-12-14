@@ -40,7 +40,7 @@ try {
         $source = $source.Replace('(ui:run ', '(ui:system-bars! #t #t)' + [char]10 + '(ui:run ')
         [IO.File]::WriteAllText("$project/main.ss", $source)
     }
-    & "$root/moi.ps1" build $project -Target x86_64
+    & "$root/moi.ps1" build "$project/main.ss" -Target x86_64
     if ($LASTEXITCODE) { throw 'Build failed' }
     if (((Invoke-MoiAdb install "$root/build/moi-x86_64.apk") -join ' ') -notmatch 'Success') { throw 'Install failed' }
     $installed = $true
