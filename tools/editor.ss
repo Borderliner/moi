@@ -2,6 +2,9 @@
 (include "tools/editor/source.ss")
 (include "tools/editor/frontend.ss")
 (include "tools/editor/index.ss")
+(include "tools/editor/protocol.ss")
+(include "tools/editor/features.ss")
+(include "tools/editor/server.ss")
 
 (define (report b issue)
   (let loop ([i 0] [line 1] [col 1])
@@ -39,4 +42,6 @@
     paths)
   (exit (if failed 1 0)))
 
-(apply run-checks (command-line-arguments))
+(if (equal? (command-line-arguments) '("lsp"))
+    (serve (standard-input-port) (standard-output-port))
+    (apply run-checks (command-line-arguments)))

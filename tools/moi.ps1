@@ -3,7 +3,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Position=0)]
-    [ValidateSet('help','setup','doctor','prepare','new','migrate','fmt','lint','publish','search','info','check','build','package','deps','add','update','remove','run','test','dev','profile','restart','stop','inspect','repl')]
+    [ValidateSet('help','setup','doctor','prepare','new','migrate','fmt','lint','lsp','publish','search','info','check','build','package','deps','add','update','remove','run','test','dev','profile','restart','stop','inspect','repl')]
     [string]$Action = 'help',
     [Parameter(Position=1)][string]$Path,
     [Alias('-registry')][string]$Registry,
@@ -35,6 +35,7 @@ moi • Chez Scheme and SDL3
   ./moi.ps1 new Counter [-Name "Tap Counter"] [-Id com.example.counter]
   ./moi.ps1 new counter.moi
   ./moi.ps1 migrate project-or-file [--output new-path]
+  ./moi.ps1 lsp
   ./moi.ps1 fmt [project|file.moi] [--check]
   ./moi.ps1 lint [project|file.moi] [--check]
   ./moi.ps1 new package-name --kind scheme|ui|native
@@ -482,6 +483,20 @@ if ($Action -in 'add','update','remove') {
     Set-MoiDependency $ProjectPath $Action $Path $Sha256 $Registry $platform
     return
 }
+if ($Action -eq 'lsp') {
+    # Inherit the editor's byte streams. PowerShell's pipeline would
+    # transcode Content-Length frames and buffer partial lines.
+    $start = [Diagnostics.ProcessStartInfo]::new($scheme)
+    $start.UseShellExecute = $false
+    $start.WorkingDirectory = $root
+    if (!$IsWindows) { $start.Environment['SCHEMEHEAPDIRS'] = "$chez/$hostMachine/boot/$hostMachine" }
+    foreach ($arg in '--libdirs','scheme','--script','tools/editor.ss','lsp') {
+        $start.ArgumentList.Add($arg)
+    }
+    $server = [Diagnostics.Process]::Start($start)
+    $server.WaitForExit()
+    exit $server.ExitCode
+}
 if ($Action -in 'fmt','lint') {
     $source = if ($Path) { [IO.Path]::GetFullPath($Path, $PWD.Path) } else { $PWD.Path }
     Set-Location -LiteralPath $root
@@ -625,6 +640,7 @@ try {
         Invoke-MoiSuite examples/tasks/tests/parity.moi @('scheme','examples/tasks')
         Invoke-MoiSuite examples/sona/tests/queue.moi @('scheme','examples/sona')
         Invoke-MoiTool pwsh -NoProfile -File tests/language.ps1
+        Invoke-MoiTool pwsh -NoProfile -File tests/lsp.ps1
         Invoke-MoiTool pwsh -NoProfile -File tests/performance-regression.ps1
         Invoke-MoiTool pwsh -NoProfile -File tests/profile-regression.ps1
         Invoke-MoiTool pwsh -NoProfile -File tests/workload-regression.ps1

@@ -16,6 +16,12 @@ Run `moi fmt MyApp` or `moi fmt file.moi` to normalize spacing and two-space ind
 
 Lint also checks fields on known record and model values, including imported constructors. A parameter with an unknown type can receive a completion hint without a missing-field error. The index follows library exports, prefixes, renames, `only` and `except`. Run `moi deps MyApp` after cloning a project with external packages. The CLI keeps verified Scheme sources under `build/editor-packages/<sha256>` for offline navigation. The editor never downloads or executes project packages.
 
+## Language server
+
+Run `moi lsp` over standard input and output. Use a language client with UTF-16 positions and local file URIs. The server reads unsaved edits, follows imports, and supports completion, definition, references, hover, signature help and document formatting. Use a dot after a known record or model and a slash after an import prefix. Hover an SDK syntax or view macro to inspect the Chez expansion. Clients can also send `moi/expand` with the same parameters as hover for the unabridged text.
+
+The index follows constructor values and simple aliases. It uses matching type and parameter names as completion hints. Values flowing through arbitrary calls can have unknown types. Diagnostics cover the reader, application vocabulary, SDK syntax and view forms, plus known fields. The server treats project libraries as source data. Use `moi check` to validate the complete application. References cover open buffers and project source files. A save refreshes the disk cache.
+
 ## Migrate a Scheme app
 
 ```sh

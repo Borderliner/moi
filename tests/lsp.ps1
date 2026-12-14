@@ -1,0 +1,94 @@
+#Requires -Version 7.4
+# Exercise the exact public byte stream used by both clients.
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot
+$start = [Diagnostics.ProcessStartInfo]::new('pwsh')
+$start.UseShellExecute = $false
+$start.CreateNoWindow = $true
+$start.RedirectStandardInput = $start.RedirectStandardOutput = $true
+foreach ($part in '-NoProfile','-File',"$root/moi.ps1",'lsp') { $start.ArgumentList.Add($part) }
+$proc = [Diagnostics.Process]::Start($start)
+$stream = $proc.StandardOutput.BaseStream
+$script:nextId = 0
+$reports = @{}
+function Send-EditorMessage($method,$params,[switch]$Notify) {
+    $msg = @{jsonrpc='2.0';method=$method;params=$params}
+    if (!$Notify) { $msg.id = ++$script:nextId }
+    $bytes = [Text.Encoding]::UTF8.GetBytes(($msg | ConvertTo-Json -Compress -Depth 20))
+    $header = [Text.Encoding]::ASCII.GetBytes("Content-Length: $($bytes.Length)`r`n`r`n")
+    $proc.StandardInput.BaseStream.Write($header)
+    $proc.StandardInput.BaseStream.Write($bytes)
+    $proc.StandardInput.BaseStream.Flush()
+    if ($Notify) { return }
+    do {
+        $line = ''
+        $one = [byte[]]::new(1)
+        while (!$line.EndsWith("`r`n`r`n")) {
+            if (!$stream.ReadAsync($one,0,1).WaitAsync([TimeSpan]::FromSeconds(15)).Result) {
+                throw "No response to $method. Received $line"
+            }
+            $line += [char]$one[0]
+            if ($line.Length -gt 150) { throw "Bad LSP header $line" }
+        }
+        if ($line -notmatch '^Content-Length: (\d+)') { throw $line }
+        $reply = [byte[]]::new([int]$Matches[1])
+        $stream.ReadExactly($reply)
+        $result = [Text.Encoding]::UTF8.GetString($reply) | ConvertFrom-Json -Depth 30
+        if ($result.error) { throw "$method $($result.error.message)" }
+        if ($result.method -eq 'textDocument/publishDiagnostics') {
+            $reports[$result.params.uri] = $result.params.diagnostics
+        }
+    } while ($result.id -ne $msg.id)
+    $result.result
+}
+function Test-EditorRequest($method,$marker,$delta=0) {
+    $i = $text.LastIndexOf($marker,[StringComparison]::Ordinal)
+    if ($i -lt 0) { throw "Missing $marker" }
+    $lines = $text.Substring(0,$i+$marker.Length+$delta).Split("`n")
+    $position = @{line=$lines.Count-1;character=$lines[-1].Length}
+    Send-EditorMessage $method @{textDocument=@{uri=$uri};position=$position;context=@{includeDeclaration=$true}}
+}
+function Set-EditorBuffer($value) {
+    $script:text = $value
+    $script:version++
+    Send-EditorMessage textDocument/didChange @{textDocument=@{uri=$uri;version=$version};contentChanges=@(@{text=$value})} -Notify
+}
+try {
+    $init = Send-EditorMessage initialize @{capabilities=@{}}
+    if (!$init.capabilities.definitionProvider) { throw 'No navigation support' }
+    Send-EditorMessage initialized @{} -Notify
+    $uri = [uri]::new("$root/tests/language/editor آزمایش.moi").AbsoluteUri
+    $text = "(import (prefix (rename (only (shop) total) (total sum)) s/) (sample))`r`n(defstruct Task [id title])`r`n(def t (Task 2 `"🍃`"))`r`n(list `"🍃`" t.title (s/sum 4) (twice 2))"
+    $version = 1
+    Send-EditorMessage textDocument/didOpen @{textDocument=@{uri=$uri;languageId='moi';version=1;text=$text}} -Notify
+    $field = Test-EditorRequest textDocument/definition 't.title' -1
+    if ($field.range.start.line -ne 1 -or $field.range.start.character -ne 20) { throw 'Wrong UTF-16 field definition' }
+    $scheme = Test-EditorRequest textDocument/definition 'twice' -2
+    if ($scheme.uri -notmatch 'sample.sls$') { throw 'Missing Scheme definition' }
+    $hover = Test-EditorRequest textDocument/hover 's/sum' -1
+    if ($hover.contents.value -notmatch 'Sum unit prices') { throw 'Missing docstring' }
+    $sig = Test-EditorRequest textDocument/signatureHelp 's/sum '
+    if ($sig.signatures.Count -ne 2) { throw 'Missing overload' }
+    $refs = @(Test-EditorRequest textDocument/references 'twice' -1)
+    if ($refs.Count -lt 2) { throw 'Missing cross-language references' }
+    Set-EditorBuffer "(import) (defstruct Task [id title]) (defview view [task] task."
+    $choices = @(Test-EditorRequest textDocument/completion 'task.')
+    if ($choices.label -notcontains 'title' -or $choices.label -notcontains 'id') { throw 'Incomplete receiver' }
+    Set-EditorBuffer "(import) (defstruct Task [id]) (def x (Task 1)) (list `"🍃`" x.oops)"
+    $null = Test-EditorRequest textDocument/hover 'x.oops'
+    if ($reports[$uri][0].message -notmatch 'no field oops' -or
+        $reports[$uri][0].range.start.character -ne $text.IndexOf('oops')) { throw 'Wrong field diagnostic' }
+    Set-EditorBuffer '(import (prefix (moi views) ui/)) (ui/text  "Title")'
+    $expanded = Test-EditorRequest moi/expand 'ui/text'
+    if ($expanded -notmatch 'label' -or $reports[$uri].Count) { throw 'Missing expansion or stale diagnostics' }
+    $change = Test-EditorRequest textDocument/formatting 'ui/text'
+    if ($change.newText -notmatch 'ui/text "Title"') { throw 'No format edit' }
+    Send-EditorMessage textDocument/didClose @{textDocument=@{uri=$uri}} -Notify
+    $null = Send-EditorMessage shutdown @{}
+    Send-EditorMessage exit @{} -Notify
+    if (!$proc.WaitForExit(5000) -or $proc.ExitCode) { throw 'Server shutdown failed' }
+    'PASS stdio, Unicode, completion, diagnostics, hover, signatures, expansion, formatting and references'
+} finally {
+    if (!$proc.HasExited) { $proc.Kill($true) }
+    $proc.Dispose()
+}
