@@ -1,4 +1,19 @@
 # Use the watcher's private channel for both local and Android sessions.
+if ($Action -eq 'inspect' -and ($Output -or $Json)) {
+    if ($Pick -or $Editor -or $Reset -or $Speed -or ($Json -and $Output)) {
+        throw 'Use --json or --output on its own with inspect.'
+    }
+    if ($Json) { Send-MoiControl 'visual'; return }
+    if ([IO.Path]::GetExtension($Output) -ne '.html') { throw 'Choose an .html file for the inspector report.' }
+    $snapshot = Send-MoiControl 'visual'
+    $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($snapshot))
+    $template = [IO.File]::ReadAllText("$PSScriptRoot/live/inspector.html")
+    $html = $template.Replace('__MOI_TARGET__',$buildTarget).Replace('__MOI_SNAPSHOT__',$encoded)
+    $null = [IO.Directory]::CreateDirectory((Split-Path $Output))
+    [IO.File]::WriteAllText($Output,$html)
+    "Inspector report $Output"
+    return
+}
 if ($Action -eq 'preview') {
     if ($Reset) { Send-MoiControl 'close-preview'; return }
     $request = @{}
@@ -44,5 +59,4 @@ if ($Editor) {
     }
     return
 }
-if ($Json) { Send-MoiControl 'visual'; return }
 if (!$Pick) { Send-MoiControl 'inspect' }

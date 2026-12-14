@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>moi · Frame inspector</title>
+<style>
+:root {
+  --ink: #122e31; --dim: #50696c; --edge: #d7e3e1; --mint: #a1f2cf; --green: #086448;
+  --mono: "Cascadia Code", Consolas, monospace;
+  color: var(--ink); background: #f3f7f6; font: 15px/1.5 "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+* {box-sizing: border-box}
+body,h1,h2,h3,p {margin: 0}
+main,header {width: min(1280px,94%); margin: auto}
+main {padding-bottom: 48px}
+header,.row,.tabs,.legend,.controls {display: flex; align-items: center; gap: 12px}
+header,.row {justify-content: space-between; flex-wrap: wrap}
+header {padding: 25px 0}
+.brand {display:flex; align-items:center; gap: 12px; font-size: 19px; font-weight:600; letter-spacing:-.4px}
+.brand b {font-weight: 800; font-size: 26px; letter-spacing: -1.6px}
+.mark {width:36px; height:36px}
+small,.mono {font: 13px/1.5 var(--mono); color: var(--dim)}
+small {font-size:12px}
+h1 {font-size: clamp(24px, 3vw, 32px); line-height:1.15; font-weight:600; letter-spacing:-1px}
+h2 {font-size:21px; font-weight:600; letter-spacing:-.55px}
+h3 {font-size:16px; font-weight:600}
+button,input {font:inherit; color:inherit; border-radius:8px; border:1px solid var(--edge); background:white; padding: 8px 12px}
+button {cursor:pointer}
+button:hover {background:#e8f4ef}
+button:disabled {opacity:.45; cursor:default}
+button:focus-visible,input:focus-visible {outline:3px solid #197fc1; outline-offset:2px; position:relative; z-index:1}
+.panel {background:white; border:1px solid var(--edge); border-radius:18px; box-shadow:0 4px 12px #163a3305}
+#timeline {display:grid; grid-template-columns: minmax(0,1.9fr) minmax(305px,1fr)}
+.chart {padding:26px 28px 19px; min-width:0; border-radius:17px 0 0 17px; color:#f4fffe; background:#102f32}
+.chart small {color:#b2ccc9}
+.chart button {background:transparent; color:inherit; border-color:#547376}
+.chart button:hover {background:#28484c}
+.chart button:focus-visible {outline-color:var(--mint)}
+.controls {gap:6px}
+.controls button {padding:5px 10px; min-height:36px}
+.controls small {margin-right:6px}
+#plot {position:relative; margin:34px 0 26px 49px; height:178px; isolation:isolate}
+.rule {position:absolute; left:0; right:0; border-top:1px dashed #315458; pointer-events:none; z-index:-1}
+.rule span {position:absolute; left:-52px; width:45px; text-align:right; top:-9px; font:12px var(--mono); color:#b2ccc9}
+#bars {display:flex; height:100%; align-items:stretch}
+#bars button {display:flex; justify-content:flex-start; flex-direction:column-reverse; flex:1; padding:0; min-width:0; border:0; border-radius:0; position:relative}
+#bars button[aria-pressed=true] {background:#c9fff71c; box-shadow:0 0 0 1px #aff6e6}
+#bars button[aria-pressed=true]::after {content:""; position:absolute; left:50%; bottom:-14px; transform:translateX(-50%); border:5px solid transparent; border-bottom-color:var(--mint)}
+.segment {width:82%; margin:0 auto; max-width:76px}
+#bars button:hover .segment {filter:brightness(1.25)}
+.legend {gap:9px 18px; flex-wrap:wrap; font-size:13px; color:#d0e4e0}
+.dot {display:inline-block; width:9px; height:9px; margin-right:6px; border-radius:3px}
+#frame {padding:22px 24px; min-width:0}
+#frame strong {font:600 19px var(--mono)}
+#costs {display:grid; grid-template-columns:1fr 1fr; gap:7px 18px; font-size:13px; margin:18px 0}
+#costs div {display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap}
+#costs b {font:13px var(--mono)}
+#events {border-top:1px solid var(--edge); padding-top:12px; color:var(--dim); max-height:142px; overflow:auto; overflow-wrap:anywhere; font-size:14px}
+#events p + p {margin-top:5px}
+#events b {color:var(--green)}
+#explore {margin-top:22px}
+.toolbar {padding:14px 20px; border-bottom:1px solid var(--edge)}
+.tabs {gap:4px; flex-wrap:wrap}
+.tabs button {border:none; color:var(--dim); font-weight:600}
+.tabs button[aria-pressed=true] {background:#def6ea; color:var(--green)}
+.tabs small {margin-left:7px; color:inherit}
+input {background:#f8fafa; width:min(270px,100%); min-width:0}
+input::placeholder {color:var(--dim)}
+.workspace {display:grid; grid-template-columns: minmax(240px,30%) minmax(0,1fr)}
+#list {position:relative; border-right:1px solid var(--edge); padding:10px; overflow:auto; max-height:490px}
+#list button {width:100%; border-color:transparent; display:flex; text-align:left; align-items:center; gap:10px; margin:2px 0; padding:10px}
+#list button[aria-pressed=true] {border-color:#a6d9c6; background:#eefaf5}
+#list .identity {flex:1; min-width:0}
+#list b {font-weight:600; display:block; white-space:nowrap; text-overflow:ellipsis; overflow:hidden}
+#list small {display:block}
+.icon {flex:none; width:30px; text-align:center; padding:5px 0; border-radius:8px; font:600 15px var(--mono); color:#206055; background:#cff3e1}
+.icon.signal {color:#4a41a5; background:#eeeaff}
+#detail {padding:22px 26px; min-width:0; overflow-wrap:anywhere}
+#detail h2 small {margin-left:10px}
+#detail p {color:var(--dim); margin-top:5px}
+#detail strong {color:var(--green)}
+#detail .path {font:13px/1.6 var(--mono); padding:12px; background:#f3f7f6; border-radius:9px}
+.flow {display:grid; grid-template-columns: 1fr 24px 1fr 24px 1fr; align-items:center; gap:8px; margin-top:20px; padding:20px; border:1px solid var(--edge); border-radius:12px; background:radial-gradient(#d3e2df .7px, transparent .9px) 0 0/14px 14px,#f9fbfb}
+.flow section {min-width:0; text-align:center}
+.flow section > small {display:block; text-transform:uppercase; letter-spacing:1px; margin-bottom:9px}
+.flow button,.cell {display:block; border:1px solid var(--edge); width:100%; padding:11px 6px; text-align:center; font-weight:600; border-radius:9px; margin:6px 0; background:white}
+.flow button:hover {background:#e1f7ed}
+.flow .affected {border-color:#32aa7a; box-shadow:0 0 0 2px #c5f3df}
+.flow .cell {color:#f4fffe; background:#163b3e}
+.cell small {color:var(--mint)}
+.flow button small,.cell small {display:block}
+.arrow {color:#547476; text-align:center; font-size:22px; margin-top:25px}
+.facts {display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:18px 0}
+.facts div {border-top:1px solid var(--edge); padding-top:9px}
+.facts small {display:block}
+.empty {color:var(--dim); padding:16px}
+#status {margin-top:14px; overflow-wrap:anywhere}
+#status:empty {display:none}
+footer {margin-top:18px; color:var(--dim); font-size:13px}
+@media (max-width:950px) {
+  #timeline {grid-template-columns:1fr}
+  .chart {border-radius:17px 17px 0 0}
+  #costs {grid-template-columns:repeat(3,1fr)}
+  .workspace {grid-template-columns:230px minmax(0,1fr)}
+  .flow {gap:4px; padding:12px}
+}
+@media (max-width:760px) {
+  .workspace {display:block}
+  #list {max-height:210px; border-right:0; border-bottom:1px solid var(--edge)}
+  #costs {grid-template-columns:1fr 1fr}
+  .chart,#detail,#frame {padding:19px}
+  .toolbar {padding:12px}
+  #plot {height:140px}
+  input {width:100%}
+}
+@media (max-width:540px) {
+  .flow {display:flex; flex-direction:column}
+  .flow section {width:100%}
+  .arrow {margin:0; transform:rotate(90deg)}
+  .tabs button {font-size:14px; padding:8px}
+  .tabs small {margin-left:4px}
+  header {padding:18px 0}
+  #costs,.facts {gap:10px}
+  #costs div {display:block}
+  #costs b {display:block}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 40 40" aria-hidden="true">
+      <rect width="40" height="40" rx="12" fill="#123437"/>
+      <path d="M9 26V15l5 4 6-7 6 7 5-4v11" fill="none" stroke="#9cf2cf" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <b>moi</b> Inspector
+  </div>
+  <span class="mono" id="meta"></span>
+</header>
+<main>
+<section class="panel" id="timeline" aria-label="Frame timeline">
+  <div class="chart">
+    <div class="row"><h1>Frame timeline</h1>
+      <div class="controls"><small id="range"></small>
+        <button id="prev" aria-label="Previous frame">←</button>
+        <button id="next" aria-label="Next frame">→</button>
+      </div>
+    </div>
+    <div id="plot"><div id="bars" role="group" aria-label="Frames, use the left and right arrow keys"></div></div>
+    <div class="legend" id="legend"></div>
+  </div>
+  <div id="frame" aria-live="polite">
+    <div class="row"><h2 id="number"></h2><strong id="duration"></strong></div>
+    <div id="costs"></div><div id="events"></div>
+  </div>
+</section>
+<p id="status" role="status"></p>
+<section class="panel" id="explore" aria-label="Inspect the snapshot">
+  <div class="row toolbar">
+    <div class="tabs">
+      <button id="dependencies">Dependencies<small id="cellCount"></small></button>
+      <button id="elements">Elements<small id="nodeCount"></small></button>
+    </div>
+    <input type="search" id="search" aria-label="Filter by name or ID" placeholder="Filter by name or ID">
+  </div>
+  <div class="workspace">
+    <div id="list" role="group" aria-label="Snapshot items"></div>
+    <div id="detail"></div>
+  </div>
+</section>
+<footer>Each bar shows active frame time. Garbage collection can overlap other work. The graph and UI tree show the state at capture.</footer>
+<noscript>Enable JavaScript to explore this local snapshot.</noscript>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+function el(tag, text, cls) {
+  const item = document.createElement(tag);
+  if (text !== undefined) item.textContent = text;
+  if (cls) item.className = cls;
+  return item;
+}
+const ms = us => (us === 0 ? "0" : us < 10 ? (us/1000).toFixed(3) : (us/1000).toFixed(2)) + " ms";
+const name = c => c.name || c.kind;
+const point = x => Number(x.toFixed(2));
+const phases = [
+  ["Update","update_us","#96f2ca"],["View","view_us","#90bbff"],
+  ["Layout","layout_us","#c2a8ff"],["Draw","draw_us","#ffc276"],
+  ["Present","present_us","#439597"],["Semantics","semantics_us","#efa4bb"],
+  ["Other","other","#789395"]
+];
+function dot(color) {
+  const d = el("i",undefined,"dot");
+  d.style.background = color;
+  return d;
+}
+function inspect(data) {
+  const {graph, nodes, timeline} = data;
+  const cells = new Map(graph.map(c => [c.id,c]));
+  const frames = timeline.samples.map((row,i) => {
+    const f = Object.fromEntries(timeline.columns.map((key,j) => [key,row[j]]));
+    f.changes = timeline.changes[i];
+    f.other = Math.max(0, f.frame_us - f.update_us - f.view_us - f.layout_us - f.draw_us - f.present_us - f.semantics_us);
+    return f;
+  });
+  let active = frames.findLastIndex(f => f.changes.length);
+  if (active < 0) active = frames.length-1;
+  let mode = (data.selection || !graph.length) && nodes.length ? "elements" : "dependencies";
+  let selected = data.selection || nodes[0]?.id;
+  let focus = graph[0]?.id;
+  const affected = id => frames[active]?.changes.some(e => e.id === id);
+  const items = () => mode === "elements" ? nodes : graph;
+  const current = () => mode === "elements" ? selected : focus;
+  $("meta").textContent = "__MOI_TARGET__  /  " + frames.length + " frames  /  " + data.speed + "× motion";
+  $("cellCount").textContent = graph.length;
+  $("nodeCount").textContent = nodes.length;
+  if (data.preview) {
+    const {width,height,theme} = data.preview;
+    $("status").textContent = "Preview at capture · " + width + " × " + height + " · " + theme;
+  }
+  if (data.previewError) $("status").textContent = "Preview closed · " + data.previewError;
+  if (data.picking) $("status").textContent = "Picker armed at capture";
+
+  function choose(id, fromLink) {
+    if (mode === "elements") selected = id;
+    else focus = id;
+    if (fromLink) $("search").value = "";
+    populate();
+    const row = $("list").querySelector('[aria-pressed="true"]');
+    if (row) row.focus({preventScroll:true});
+  }
+  function links(title, related) {
+    const group = el("section");
+    group.append(el("small",title));
+    if (!related.length) group.append(el("small","None"));
+    for (const c of related) {
+      const btn = el("button", name(c), affected(c.id) ? "affected" : "");
+      btn.append(el("small","@" + c.id + " · " + c.kind));
+      btn.onclick = () => choose(c.id,true);
+      group.append(btn);
+    }
+    return group;
+  }
+  function dependency(c) {
+    const title = el("h2",name(c));
+    title.append(el("small","@" + c.id + " · " + c.kind));
+    $("detail").append(title,el("p","Version " + c.version + (c.kind === "computed" ?
+      "  ·  " + c.runs + " builds  ·  " + ms(c.microseconds) + " cumulative" : "")));
+    const flow = el("div",undefined,"flow");
+    const chosen = el("section");
+    const box = el("div",name(c),affected(c.id) ? "cell affected" : "cell");
+    box.append(el("small","@" + c.id + " · " + c.kind));
+    chosen.append(el("small","Selected"),box);
+    flow.append(links("Inputs", c.dependencies.map(id => cells.get(id)).filter(Boolean)),
+      el("span","→","arrow"), chosen, el("span","→","arrow"),
+      links("Readers", graph.filter(g => g.dependencies.includes(c.id))));
+    $("detail").append(flow);
+    const indices = frames.flatMap((f,i) => f.changes.some(e => e.id === c.id) ? [i] : []);
+    if (indices.length) {
+      const row = el("div",undefined,"row");
+      row.style.marginTop = "14px";
+      row.append(el("small", "Activity in " + indices.length + (indices.length === 1 ? " frame" : " frames")));
+      const next = indices.find(i => i > active) ?? indices[0];
+      if (next !== active) {
+        const jump = el("button","Go to frame " + frames[next].frame + " →");
+        jump.onclick = () => { selectFrame(next,false); $("bars").children[next].focus(); };
+        row.append(jump);
+      }
+      $("detail").append(row);
+    }
+  }
+  function element(n) {
+    const title = el("h2",n.name || n.key);
+    title.append(el("small","#" + n.id + " · " + n.role));
+    $("detail").append(title,el("p",[n.key,...n.flags].join(" · ")));
+    const summary = el("div",undefined,"facts");
+    function fact(title, value) {
+      const field = el("div");
+      field.append(el("small",title),el("span",value));
+      summary.append(field);
+    }
+    function axis(a) {
+      return a.weight ? "Flex " + point(a.weight) + "  ·  " + point(a.min) + " – " +
+        (a.max === null ? "∞" : point(a.max)) : "Fixed " + point(a.min);
+    }
+    function bounds(b) {
+      return point(b[2]) + " × " + point(b[3]) + " at (" + point(b[0]) + ", " + point(b[1]) + ")";
+    }
+    fact("Bounds",bounds(n.bounds));
+    fact("Visible",bounds(n.visible));
+    fact("Width",axis(n.width));
+    fact("Height",axis(n.height));
+    const s = n.source;
+    $("detail").append(summary,el("h3","Definition"),
+      el("p",s ? s.file + ":" + s.line + ":" + s.column : "No source location recorded.","path"));
+  }
+  function populate() {
+    for (const id of ["dependencies","elements"]) $(id).setAttribute("aria-pressed",mode === id);
+    const term = $("search").value.toLowerCase();
+    const tree = mode === "elements";
+    const list = $("list");
+    const scroll = list.scrollTop;
+    list.replaceChildren();
+    $("detail").replaceChildren();
+    for (const item of items()) {
+      const ref = (tree ? "#" : "@") + item.id;
+      const label = item.name || item.key || item.kind;
+      const kind = item.role || item.kind;
+      if (![label,kind,ref,item.key].join(" ").toLowerCase().includes(term)) continue;
+      const button = el("button");
+      button.setAttribute("aria-pressed",item.id === current());
+      const caption = el("span",undefined,"identity");
+      caption.append(el("b",label),el("small",kind + "  " + ref));
+      if (tree) button.style.paddingLeft = (10 + 12*Math.min(item.depth,7)) + "px";
+      button.append(el("span",tree ? "□" : item.kind === "signal" ? "∿" : "ƒ","icon " + kind),caption);
+      if (!tree && affected(item.id)) button.append(el("small","Active"));
+      button.onclick = () => choose(item.id,false);
+      list.append(button);
+    }
+    if (!list.childElementCount) list.append(el("p",term ? "No matches" : "No items","empty"));
+    list.scrollTop = scroll;
+    const selectedRow = list.querySelector('[aria-pressed="true"]');
+    if (selectedRow && (selectedRow.offsetTop < list.scrollTop ||
+        selectedRow.offsetTop + selectedRow.offsetHeight > list.scrollTop + list.clientHeight)) {
+      list.scrollTop = selectedRow.offsetTop - list.clientHeight/2;
+    }
+    const item = items().find(i => i.id === current());
+    if (item) (tree ? element : dependency)(item);
+    else $("detail").append(el("p",tree ? "No mounted UI tree in this snapshot." : "No mounted reactive readers."));
+  }
+  for (const id of ["dependencies","elements"]) {
+    $(id).onclick = () => { mode = id; $("search").value = ""; populate(); };
+  }
+  $("search").oninput = populate;
+  function describe(change) {
+    const ref = (change.name || "cell") + " @" + change.id;
+    switch(change.kind) {
+      case "model": return ["Model",change.event + " → " + (change.fields.join(", ") || "replacement")];
+      case "write": return ["Signal",ref + " · version " + change.version];
+      case "build": return ["Built",ref];
+      case "rebuild": return ["Rebuilt",ref + (change.inputs.length ? " ← " + change.inputs.map(id => "@" + id).join(", ") : "")];
+      default: return ["Limit","Additional activity omitted"];
+    }
+  }
+  function selectFrame(i, follow=true) {
+    active = i;
+    const f = frames[i];
+    $("prev").disabled = i <= 0;
+    $("next").disabled = i >= frames.length-1;
+    if (!f) {
+      $("number").textContent = "No completed frames";
+      populate();
+      return;
+    }
+    [...$("bars").children].forEach((bar,j) => {
+      bar.tabIndex = i === j ? 0 : -1;
+      bar.setAttribute("aria-pressed",i === j);
+    });
+    $("number").textContent = "Frame " + f.frame;
+    $("duration").textContent = ms(f.frame_us);
+    $("costs").replaceChildren();
+    for (const [label,key,color] of [...phases,["GC","gc_us"]]) {
+      const line = el("div");
+      const title = el("span",label);
+      if (color) title.prepend(dot(color));
+      line.append(title,el("b",ms(f[key])));
+      $("costs").append(line);
+    }
+    $("events").replaceChildren();
+    for (const change of f.changes) {
+      const [tag,body] = describe(change);
+      const note = el("p");
+      note.append(el("b",tag + "  "),document.createTextNode(body));
+      $("events").append(note);
+    }
+    if (!f.changes.length) $("events").append(el("p","No model or reactive changes recorded."));
+    const changed = f.changes.findLast(e => cells.has(e.id));
+    if (changed && follow) focus = changed.id;
+    populate();
+  }
+  for (const [label,,color] of phases) {
+    const key = el("span",label);
+    key.prepend(dot(color));
+    $("legend").append(key);
+  }
+  const ceiling = Math.max(1,...frames.map(f => Math.ceil(f.frame_us/1000)));
+  for (let i=0; i<=4; i++) {
+    const rule = el("div",undefined,"rule");
+    rule.style.bottom = 25*i + "%";
+    rule.append(el("span",point(i*ceiling/4) + (i===4 ? " ms" : "")));
+    $("plot").append(rule);
+  }
+  frames.forEach((f,i) => {
+    const bar = el("button");
+    bar.title = "Frame " + f.frame + " · " + ms(f.frame_us);
+    bar.setAttribute("aria-label",bar.title);
+    let remaining = f.frame_us;
+    for (const [,key,color] of phases) {
+      const value = Math.min(remaining,f[key]);
+      remaining -= value;
+      if (!value) continue;
+      const part = el("span",undefined,"segment");
+      part.style.height = (value/ceiling/10) + "%";
+      part.style.background = color;
+      bar.append(part);
+    }
+    bar.onclick = () => selectFrame(i);
+    bar.onkeydown = event => {
+      const target = {ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:frames.length-1}[event.key];
+      if (typeof target !== "number") return;
+      event.preventDefault();
+      selectFrame(Math.max(0,Math.min(frames.length-1,target)));
+      $("bars").children[active].focus();
+    };
+    $("bars").append(bar);
+  });
+  if (frames.length) $("range").textContent = "#" + frames[0].frame + " – #" + frames.at(-1).frame;
+  $("prev").onclick = () => selectFrame(active-1);
+  $("next").onclick = () => selectFrame(active+1);
+  selectFrame(active);
+}
+try {
+  const bytes = Uint8Array.from(atob("__MOI_SNAPSHOT__"),c => c.charCodeAt(0));
+  inspect(JSON.parse(new TextDecoder().decode(bytes)));
+} catch (error) {
+  $("status").textContent = "Could not read the snapshot. Export it again with moi inspect --output report.html.";
+  console.error(error);
+}
+</script>
+</body>
+</html>

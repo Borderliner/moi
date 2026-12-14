@@ -68,7 +68,7 @@ moi • Chez Scheme and SDL3
   ./moi.ps1 dev [project|entry.moi|entry.ss] [-Target ...] [-Renderer ...] [-Serial DEVICE_ID]
   ./moi.ps1 profile [project|entry.moi|entry.ss] [--target ...] [--seconds 5] [--output trace.json]
   ./moi.ps1 restart|stop [-Target ...]
-  ./moi.ps1 inspect [-Target ...] [--pick [--editor code|zed] | --json | --speed 0.25 | --reset]
+  ./moi.ps1 inspect [-Target ...] [--pick [--editor code|zed] | --json | --output report.html | --speed 0.25 | --reset]
   ./moi.ps1 preview [-Target ...] [--expression FORM] [--width N --height N --theme day|night|high-contrast]
                     [--radius N --font-size N --disabled --selected | --restore | --reset]
   ./moi.ps1 repl [-Target ...] [-Expression '(+ 1 2)'] [--scheme]

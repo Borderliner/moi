@@ -267,6 +267,16 @@ try {
         throw "Missing or leaked rebuild history. $raw"
     }
     'PASS frame history connects model fields and changed signal versions to actual builds'
+    Invoke-LiveCommand inspect --output "$work/timeline.html"
+    $html = [IO.File]::ReadAllText("$work/timeline.html")
+    if ($html -match '__MOI_|First 1!' -or $html -notmatch 'atob\("([A-Za-z0-9+/=]+)"\)') {
+        throw 'Expected an embedded report with isolated snapshot data'
+    }
+    $embedded = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($Matches[1])) | ConvertFrom-Json
+    if ($embedded.nodes[0].name -ne 'First 1!' -or $embedded.timeline.samples.Count -lt 2) {
+        throw 'Report does not contain the live tree and timeline'
+    }
+    'PASS self-contained HTML inspector report'
     Invoke-LiveCommand repl -Expression '(r/set-value! badge "")' | Out-Null
     Wait-LiveTest 'component timing, inputs and selective rebuilds' { (Get-LiveReport) -eq "First 1 $key #t" }
     $answers = @('(error ''live "expected-test-condition")','(+ delta',' 2)',',quit') |

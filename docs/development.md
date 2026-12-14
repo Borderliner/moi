@@ -102,6 +102,10 @@ Direct constructor calls and shorthand views carry their original file and one-b
 
 ## Trace a rebuild
 
+Run `moi inspect --target windows --output report.html` and open the file in a browser. Select a frame with the pointer or arrow keys. The detail panel shows timing and activity for that interval. Choose **Dependencies** to follow a signal through its readers or jump to another frame containing the same computation. Choose **Elements** to search the current hierarchy and compare requested constraints with visible bounds.
+
+The report works offline and contains one snapshot. The graph and tree show the moment of capture. Selecting an older frame highlights matching cells still mounted. GC and update totals cover the interval between presentations and can overlap other work or exceed the active frame time. Bars are capped at that frame time. Export again for a fresh snapshot. The command replaces the named HTML file.
+
 `moi inspect --json` includes the currently mounted `graph` and a `timeline` with the last 360 presentations. Each entry in `timeline.changes` corresponds to the row at the same index in `timeline.samples`. Look up timings by name in `timeline.columns` as in [profiling](profile.md).
 
 * A `model` entry names the event that replaced the model. For records of the same type it lists top-level fields whose identities changed under `eqv?`. It skips payloads and values.
