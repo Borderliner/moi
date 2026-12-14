@@ -445,7 +445,12 @@
                  (input! tree (list 'down (pointer-x) (pointer-y) now))
                  (input! tree (list 'up (pointer-x) (pointer-y) now))]
                 [(3) (close-menu!) (input! tree '(cancel))]
-                [else (pointer-action (read-event (tree-dragging tree)))]))])
+                [else
+                 (let ([event (read-event (tree-dragging tree))])
+                   ;; Exclude idle time from the first animated wheel step.
+                   (when (and (eq? (car event) 'wheel) (not (animating? tree)))
+                     (set! last-frame (session:motion-time now)))
+                   (pointer-action event))]))])
         (values (or (= code 2) message (not (equal? before (interaction)))) message)))
     (c:responsive!)
     (enable!)

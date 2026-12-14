@@ -873,7 +873,15 @@
            [n (or (pick-axis candidates x? (- v))
                   (and (not x?) (pick-axis candidates #t (- v))))])
       (if (and n (not (zero? v)))
-          (begin (scroll-by! tree n (* -44 v)) #f)
+          (let* ([src (option (node-el n) 'source #f)]
+                 [step (if src (min 144 (* 2 (source-extent src))
+                                    (* .875 (l:height (node-bounds n)))) 44)]
+                 [delta (* (- v) step)])
+            ;; Precision devices already stream fractional movement.
+            (if (and src (integer? v) (not (reduced-motion? tree)))
+                (begin (s:wheel! (node-lane n) delta) (refresh-scroll! tree))
+                (scroll-by! tree n delta))
+            #f)
           (let ([handler (root-option tree 'wheel)])
             (and handler
                  (if (and point (logbit? 3 (procedure-arity-mask handler))

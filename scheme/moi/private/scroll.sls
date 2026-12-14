@@ -1,19 +1,20 @@
 (library (moi private scroll)
-  (export make-lane limit position momentum resize moving? jump! settle! grab! drag! release! advance!)
+  (export make-lane limit position momentum resize moving? jump! wheel! settle! grab! drag! release! advance!)
   (import (chezscheme))
 
   ;; Positions are logical units, velocities are logical units/second. A
   ;; lane belongs to a mounted viewport. Descriptions never own input state.
   (define-record-type (lane lane* lane?)
     (fields limit (mutable position) (mutable speed) (mutable grab)
-            (mutable last) (mutable time) (mutable estimate)))
+            (mutable last) (mutable time) (mutable estimate) (mutable goal)))
   (define position lane-position)
   (define limit lane-limit)
   (define (clamp x low high) (max low (min x high)))
   (define (make-lane end)
-    (lane* end 0 0 #f 0 0 0))
+    (lane* end 0 0 #f 0 0 0 #f))
   (define (jump! a x)
     (lane-position-set! a (clamp x 0 (limit a)))
+    (lane-goal-set! a #f)
     (lane-speed-set! a 0)
     (lane-grab-set! a #f))
   (define (settle! a) (jump! a (position a)))
@@ -22,14 +23,25 @@
   (define (resize a end)
     (cond [(not a) (make-lane end)]
           [(= (limit a) end) a]
-          [else (lane* end (clamp (position a) 0 end) 0 #f 0 0 0)]))
+          [else (lane* end (clamp (position a) 0 end) 0 #f 0 0 0 #f)]))
   (define (moving? a)
     (and (not (lane-grab a))
-         (or (not (zero? (lane-speed a))) (< (position a) 0) (> (position a) (limit a)))))
+         (or (number? (lane-goal a)) (not (zero? (lane-speed a)))
+             (< (position a) 0) (> (position a) (limit a)))))
+
+  ;; Preserve every notch in a burst, but discard unfinished travel as
+  ;; soon as the user reverses. Give feedback in the input frame itself.
+  (define (wheel! a amount)
+    (let* ([x (position a)] [target (lane-goal a)]
+           [from (if (and target (positive? (* amount (- target x)))) target x)]
+           [goal (clamp (+ from amount) 0 (limit a))])
+      (jump! a (+ x (* .18 (- goal x))))
+      (unless (= goal (position a)) (lane-goal-set! a goal))))
 
   ;; A grab interrupts a fling immediately. Retain the pointer origin so
   ;; crossing an edge and returning to it does not accumulate drag error.
   (define (grab! a coordinate time)
+    (lane-goal-set! a #f)
     (lane-speed-set! a 0)
     (let* ([edge (clamp (position a) 0 (limit a))]
            [d (- (position a) edge)])
@@ -88,6 +100,10 @@
              [speed (* v (exp (* (- friction) dt)))]
              [next (+ x (/ (- v speed) friction))])
         (cond
+          [(lane-goal a)
+           (let* ([goal (lane-goal a)] [left (* (- goal x) (exp (* -26.0 dt)))])
+             (if (< (abs left) .25) (jump! a goal)
+                 (lane-position-set! a (- goal left))))]
           [(< x 0) (bounce! a 0 x v dt)]
           [(> x end) (bounce! a end (- x end) v dt)]
           [(or (< next 0) (> next end))
