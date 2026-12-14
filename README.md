@@ -94,24 +94,24 @@ Hot reload keeps the current model. If you keep the edit, [update the test](docs
 
 ## A counter in moi
 
-This single-file version shows the whole event path. The button sends `(increment)`, `update` returns the next count and `view` describes the interface for that count.
+The [single-file counter](examples/minimal.moi) shows the whole event path. The button sends `(increment)`, `update` returns the next count and `view` describes the interface for that count.
 
 ```scheme
-(import (prefix (moi ui) ui/))
+(import (prefix (moi views) ui/) (prefix (moi ui) host/))
 
 (defevent update [count event]
   [(increment) (+ count 1)]
   [else count])
 
 (defview view [count]
-  (ui/inset 'page 20
-    (ui/column 'counter 12 :center
-      (ui/spacer 'top)
-      (ui/label 'value (format "Count  ~a" count))
-      (ui/button 'add "Add one" '(increment))
-      (ui/spacer 'bottom))))
+  (host/inset :page 20
+    (ui/column (options (gap :md))
+      (ui/spacer (key :top))
+      (ui/text (format "Count  ~a" count))
+      (ui/button "Add one" (on-click '(increment)))
+      (ui/spacer (key :bottom)))))
 
-(ui/run 0 update view)
+(host/run 0 update view)
 ```
 
 Save it as `Count.moi` and run `moi check Count.moi`. Use `moi run Count.moi -Target windows` to open a desktop window or `moi build Count.moi` to make an Android APK. Standalone scripts share the mascot demo’s Android package ID.

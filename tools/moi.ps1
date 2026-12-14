@@ -509,8 +509,8 @@ if ($Action -eq 'new') {
     if ($Name -or $Id) { throw 'Use a directory to create a project with an app name and ID.' }
     if (Test-Path -LiteralPath $Path) { throw "Already exists, leaving it untouched. $Path" }
     $null = [IO.Directory]::CreateDirectory((Split-Path $Path))
-    $template = if ($Path.EndsWith('.moi')) { 'minimal.moi' } else { 'minimal.ss' }
-    [IO.File]::Copy("$root/examples/$template", $Path, $false)
+    $template = if ([IO.Path]::GetExtension($Path) -eq '.moi') { 'examples/minimal.moi' } else { 'tools/templates/minimal.ss' }
+    [IO.File]::Copy("$root/$template", $Path, $false)
     "Created $Path"
     return
 }

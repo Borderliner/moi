@@ -62,7 +62,7 @@ dest.mkdir(parents=True, exist_ok=True)
 with tempfile.TemporaryDirectory(dir=dest) as work:
     example = Path(work) / "starter.ss"
     subprocess.run([*tool, "new", example], check=True)
-    assert example.read_bytes().replace(b"\r\n", b"\n") == (root / "examples/minimal.ss").read_bytes().replace(b"\r\n", b"\n")
+    assert example.read_bytes().replace(b"\r\n", b"\n") == (root / "tools/templates/minimal.ss").read_bytes().replace(b"\r\n", b"\n")
     smoke(Path(work))
     diagnostics(Path(work))
 for suite in ("services", "runtime"):

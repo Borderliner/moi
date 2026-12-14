@@ -81,7 +81,7 @@ moi check Sketch.moi
 moi build Sketch.moi
 ```
 
-Use `.moi` for the [single-file counter](../examples/minimal.moi). A destination ending in `.ss`, `.scm` or `.sps` creates a copy of the [minimal example](../examples/minimal.ss). The generator leaves existing files and directories untouched. A standalone script uses the demo identity `org.moi.scheme` and skips project assets. Use a project directory when you need a separate app ID or bundled files.
+Use `.moi` for the [single-file counter](../examples/minimal.moi). A destination ending in `.ss`, `.scm` or `.sps` creates a copy of the [legacy Scheme template](../tools/templates/minimal.ss). The generator leaves existing files and directories untouched. A standalone script uses the demo identity `org.moi.scheme` and skips project assets. Use a project directory when you need a separate app ID or bundled files.
 
 ## Build outputs
 

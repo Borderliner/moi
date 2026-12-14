@@ -17,8 +17,15 @@ try {
     foreach ($path in 'main.moi','app/model.moi','tests/model.moi') {
         if (!(Test-Path -LiteralPath "$project/$path")) { throw "Missing $path" }
     }
-    Invoke-MoiCheck new "$project/Sketch.moi"
-    Invoke-MoiCheck check "$project/Sketch.moi"
+    foreach ($extension in 'moi','ss','scm','sps') {
+        $script = "$project/Sketch.$extension"
+        Invoke-MoiCheck new $script
+        $template = if ($extension -eq 'moi') { 'examples/minimal.moi' } else { 'tools/templates/minimal.ss' }
+        if ((Get-FileHash $script).Hash -ne (Get-FileHash "$root/$template").Hash) {
+            throw "Incorrect single-file template for .$extension"
+        }
+        Invoke-MoiCheck check $script
+    }
     $file = "$project/moi.json"
     $original = Get-Content -LiteralPath $file -Raw
     . "$root/tools/project.ps1"
