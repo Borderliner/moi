@@ -1,0 +1,32 @@
+(import (prefix (moi ui) ui/) (prefix (moi theme) theme/))
+
+;; A local draft. No messages or credentials leave this example.
+(def initial '#("سلام دنیا\nمرحبا بالعالم" "" "" ""))
+(defevent update [model event]
+  [(change index value)
+   (let ([next (vector-copy model)])
+     (vector-set! next index value)
+     next)]
+  [(reset) initial]
+  [else model])
+
+(defview view [model]
+  (defn change [i] (fn [text] (list 'change i text)))
+  (defn entry [i name mode]
+    (ui/input-mode mode (ui/field i name (vector-ref model i) (change i))))
+  (def email (vector-ref model 1))
+  (def error-message
+    (and (not (string=? email "")) (not (memv #\@ (string->list email)))
+         "Include @ in the email address"))
+  (ui/themed theme/day
+    (ui/inset 'page 14
+      (ui/scroll-view 'scroll 'vertical
+        (ui/column 'form 8 'center
+          (ui/type-style 'title (ui/label 'heading "Write a note"))
+          (ui/text-area 0 "Note" (vector-ref model 0) (change 0))
+          (ui/validation-error error-message (entry 1 "Email" 'email))
+          (entry 2 "Number" 'number)
+          (entry 3 "Password" 'password)
+          (ui/button 'reset "Reset draft" '(reset)))))))
+
+(ui/run initial update view)

@@ -145,10 +145,10 @@ Choose import prefixes at the call site. For example, `(prefix (moi ui) ui:)` gi
 | `(moi)` | Application loop, state helpers, drawing, logging and basic device access | [Daybreak entry point](../examples/daybreak/main.ss) |
 | `(moi ui)`, `(moi ui tree)` | [Controls and composition](ui.md#modifiers-components-and-lists), including `ui:with`, `ui:for` and `ui:define-component`. The tree library supports headless tests. | [Keyed task rows](../examples/daybreak/day/agenda.sls) |
 | `(moi layout)`, `(moi canvas)` | [Geometry](layout.md), assets, text, paths and [scoped drawing](canvas.md#scoped-drawing) with `c:with` | [Daybreak sky](../examples/daybreak/day/sky.sls) |
-| `(moi theme)`, `(moi motion)` | [Theme inheritance](themes.md), [tweens and springs](motion.md) | [Theme studio](../examples/themes.ss) |
+| `(moi theme)`, `(moi motion)` | [Theme inheritance](themes.md), [tweens and springs](motion.md) | [Theme studio](../examples/themes.moi) |
 | `(moi files)`, `(moi storage)`, `(moi database)` | [Persistence](services.md) in the app’s writable directory | [SQLite tests](../tests/services/database.ss) |
 | `(moi device)`, `(moi android)` | [Sensors, battery and haptics](services.md#sensors-power-and-haptics), Android permissions | [Permission fixture](../tests/permission.ss) |
-| `(moi camera)`, `(moi clipboard)`, `(moi gamepad)` | [Camera preview](services.md#camera), [clipboard and controller input](services.md#clipboard-and-controllers) | [Capture a photo](../examples/camera.ss) |
+| `(moi camera)`, `(moi clipboard)`, `(moi gamepad)` | [Camera preview](services.md#camera), [clipboard and controller input](services.md#clipboard-and-controllers) | [Capture a photo](../examples/camera.moi) |
 
 ### Choosing a helper
 

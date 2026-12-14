@@ -1,6 +1,6 @@
 # Controls
 
-Run `moi run examples/reading.ss -Target windows` or build the same [reading log](../examples/reading.ss) for Android. It keeps two independent counts and swaps themes while preserving the selected unit.
+Run `moi run examples/reading.moi -Target windows` or build the same [reading log](../examples/reading.moi) for Android. It keeps two independent counts and swaps themes while preserving the selected unit.
 
 ## Connect a value to a view
 
@@ -54,7 +54,7 @@ Use `ui:text-button` for a borderless button with the same arguments and semanti
 
 ## Responsive layouts and overlays
 
-[Studio](../examples/studio.ss) is a rehearsal planner that combines a calendar, room grid, time picker and confirmation flow. Run `moi run examples/studio.ss -Target windows` and resize the window. Pass the available content width after padding. Use `ui:run-viewport` for edge-to-edge sheets. Size the page controls from the safe area and let the overlay cover the viewport. For a layout contained entirely in the safe area, use `ui:run-sized`.
+[Studio](../examples/studio.moi) is a rehearsal planner that combines a calendar, room grid, time picker and confirmation flow. Run `moi run examples/studio.moi -Target windows` and resize the window. Pass the available content width after padding. Use `ui:run-viewport` for edge-to-edge sheets. Size the page controls from the safe area and let the overlay cover the viewport. For a layout contained entirely in the safe area, use `ui:run-sized`.
 
 ```scheme
 (ctl:split-view 'panes width 640 12 calendar details)

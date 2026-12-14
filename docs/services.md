@@ -106,7 +106,7 @@ Run `pwsh -File tests/native-services.ps1 -Suite cinema` to test switching both 
 
 ## Camera
 
-From the repository root, run [the camera sample](../examples/camera.ss) with `./moi.ps1 run examples/camera.ss -Target windows` or `./moi.ps1 run examples/camera.ss -Serial DEVICE_ID`. On Android this [standalone script](projects.md#single-file-experiments) shares the mascot demo’s package ID. Use a test device if you want to keep the mascot installed.
+From the repository root, run [the camera sample](../examples/camera.moi) with `./moi.ps1 run examples/camera.moi -Target windows` or `./moi.ps1 run examples/camera.moi -Serial DEVICE_ID`. On Android this [standalone script](projects.md#single-file-experiments) shares the mascot demo’s package ID. Use a test device if you want to keep the mascot installed.
 
 Tap **Open camera** to start a preview. **Save photo** writes the latest frame to the app's private `snapshot.png` and closes the stream.
 

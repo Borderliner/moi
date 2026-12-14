@@ -58,7 +58,7 @@ Use `scroll-view` for a small group of controls. It measures the content along o
 
 Give horizontal items an explicit width and constrain nested viewports with `ui:size` when the parent cannot infer the desired height. Controls keep their natural height in a vertical column. A flex spacer fills spare space.
 
-For long lists use a fixed-height `lazy-column`. The [10,000-row example](../examples/list.ss) builds a button for each visible row plus up to two rows on either side. Use a vector for indexed access or a list, which moi copies into a vector when creating the description. Treat the data as immutable.
+For long lists use a fixed-height `lazy-column`. The [10,000-row example](../examples/list.moi) builds a button for each visible row plus up to two rows on either side. Use a vector for indexed access or a list, which moi copies into a vector when creating the description. Treat the data as immutable.
 
 ```scheme
 (ui:lazy-column 'messages messages message-id
@@ -103,7 +103,7 @@ The tables implement [Unicode 17 extended grapheme boundaries](https://www.unico
 
 ### Text editing
 
-The [editor example](../examples/editor.ss) includes a Persian and Arabic note, a validated email address, a number and a password. Run `./moi.ps1 run examples/editor.ss -Target windows` or build it for Android.
+The [editor example](../examples/editor.moi) includes a Persian and Arabic note, a validated email address, a number and a password. Run `./moi.ps1 run examples/editor.moi -Target windows` or build it for Android.
 
 ```scheme
 (ui:validation-error (and (not (memv #\@ (string->list address)))
@@ -149,7 +149,7 @@ In tests, `(ui:input! tree event)` returns a message or `#f`. Pass `(down x y ti
 
 ## Running a view
 
-Import `(prefix (moi ui) ui:)` and use `(ui:run initial update view)`. An optional fourth procedure receives the same failure record as `moi:run`. Input processing can report the phase `input`. The [form example](../examples/form.ss) runs with `./moi.ps1 run examples/form.ss -Target windows`. The UI uses the responsive canvas and fits the root into the safe area.
+Import `(prefix (moi ui) ui:)` and use `(ui:run initial update view)`. An optional fourth procedure receives the same failure record as `moi:run`. Input processing can report the phase `input`. The [form example](../examples/form.moi) runs with `./moi.ps1 run examples/form.moi -Target windows`. The UI uses the responsive canvas and fits the root into the safe area.
 
 A new model builds a new description. Resizing reuses the description and recalculates bounds. Changes to focus, hover, pressed state and composition repaint the current tree. Use immutable models and return the same object for an unchanged model. One primary pointer is captured at a time. Pausing cancels capture, closes the software keyboard and preserves valid focus for resume. The original `moi:run` still receives a tap on pointer down.
 

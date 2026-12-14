@@ -20,7 +20,7 @@ On Android 15, the emulator's `system_server` crashed while collecting the previ
 
 Both Android 15 comparisons and the Android 11 ARM64 comparison passed. The two APKs grew by about 23–24 KiB each. Median PSS increased by up to 1,695 KiB. No physical phone was benchmarked for this release.
 
-The [theme tests](../tests/themes.ps1) checked color, nested styling, focus and opaque glass fallback on Windows software rendering. The Windows demo also ran with Direct3D 11. The [studio](../examples/themes.ss) retained entered text while switching presets, corner shape and type size through MSAA, then reset to Night. The Android 11 [theme switch test](../tests/theme-demo.ps1) read the visible controls, switched through all three themes and checked rendered colors, focus and the tap count. A separate swipe moved the robot about 94 pixels before it returned to its original position. The form, live motion and reduced motion tests passed on Windows and Android 11.
+The [theme tests](../tests/themes.ps1) checked color, nested styling, focus and opaque glass fallback on Windows software rendering. The Windows demo also ran with Direct3D 11. The [studio](../examples/themes.moi) retained entered text while switching presets, corner shape and type size through MSAA, then reset to Night. The Android 11 [theme switch test](../tests/theme-demo.ps1) read the visible controls, switched through all three themes and checked rendered colors, focus and the tap count. A separate swipe moved the robot about 94 pixels before it returned to its original position. The form, live motion and reduced motion tests passed on Windows and Android 11.
 
 On each Android version, both APKs completed three cold launches, two taps, five pause/resume cycles and switching to Motion and back. On Android 15, after background process reclamation each app restarted in a new process with a reset counter and accepted taps and tab changes. The separate recovery reports use the heap-ready timing marker.
 
@@ -58,7 +58,7 @@ All four comparisons passed the [regression checks](performance.md). Android 11 
 
 Each Android version and ABI completed three launches, five pause/resume cycles, two taps and switching to Motion and back. On Android 15, after Android reclaimed a background process, the new process started with a fresh tap counter and opened Motion. The separate `recovery.json` reports use the heap-ready timing marker.
 
-The [form](../examples/form.ss) tests used a separate process on Windows and a disposable Android 11 emulator package. Windows MSAA reported names, roles, focus, checked and disabled states. Activating controls, entering text and traversing with Tab changed the tree. Android's virtual nodes reflected the software keyboard area, text, focus, checkbox and reset state. Dragging off Reset left the model intact. These tests cover platform APIs. Manual screen-reader usability has yet to be evaluated.
+The [form](../examples/form.moi) tests used a separate process on Windows and a disposable Android 11 emulator package. Windows MSAA reported names, roles, focus, checked and disabled states. Activating controls, entering text and traversing with Tab changed the tree. Android's virtual nodes reflected the software keyboard area, text, focus, checkbox and reset state. Dragging off Reset left the model intact. These tests cover platform APIs. Manual screen-reader usability has yet to be evaluated.
 
 ## 0.2.0 and 0.3.0 on Android 11 and 15
 

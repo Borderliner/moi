@@ -71,7 +71,7 @@ The mascot is available as an [SVG](../assets/moi.svg), a [PNG](../assets/moi.pn
 
 ## Theme studio
 
-Run `./moi.ps1 run examples/themes.ss -Target windows` or build the same [example](../examples/themes.ss) for Android. Type a name, choose a palette, then toggle Square corners and Larger type. The preview derives its appearance from those settings. Changing the palette leaves the text and other options intact. Reset preview restores the initial configuration.
+Run `./moi.ps1 run examples/themes.moi -Target windows` or build the same [example](../examples/themes.moi) for Android. Type a name, choose a palette, then toggle Square corners and Larger type. The preview derives its appearance from those settings. Changing the palette leaves the text and other options intact. Reset preview restores the initial configuration.
 
 This view uses Day for the page and Night for the button.
 

@@ -44,7 +44,7 @@ if ($Serial -notmatch '^emulator-\d+$' -or
 }
 try {
     $null = [IO.Directory]::CreateDirectory($project)
-    Copy-Item -LiteralPath "$root/examples/$example.ss" -Destination "$project/main.ss"
+    Copy-Item -LiteralPath "$root/examples/$example.moi" -Destination "$project/main.moi"
     [IO.File]::WriteAllText("$project/moi.json", (@{name=$example;id=$id} | ConvertTo-Json))
     & "$root/moi.ps1" build $project -Target $Target
     if ($LASTEXITCODE) { throw "$example build failed" }

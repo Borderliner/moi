@@ -1,0 +1,54 @@
+(import (prefix (moi theme) t/) (prefix (moi ui) ui/)
+        (prefix (moi layout) l/))
+
+(defmodel settings [palette 'night] [name ""] [square? #f] [large? #f])
+(def initial (make-settings))
+
+(defevent update [model event]
+  [(palette choice) (settings-update model [palette choice])]
+  [(rename text) (settings-update model [name text])]
+  [(shape) (settings-update model [square? (not model.square?)])]
+  [(scale) (settings-update model [large? (not model.large?)])]
+  [(reset) initial]
+  [else model])
+
+(defn appearance [model]
+  (let* ([base (case model.palette
+                 [(day) t/day] [(contrast) t/high-contrast] [else t/night])]
+         [shape (if model.square?
+                    (t/derive base '(radius control 0) '(radius mark 0) '(radius panel 0))
+                    base)])
+    (if model.large?
+        (t/derive shape '(type title 30) '(type control 20) '(space control 58)
+                        '(space field 62) '(space sm 10))
+        shape)))
+
+(defview view [model]
+  (def theme (appearance model))
+  (def name model.name)
+  (defview choice [key title]
+    (ui/selected (eq? key model.palette)
+      (ui/button key title (list 'palette key))))
+  (defview preview []
+    (ui/column 'preview 'sm 'center
+      (ui/type-style 'title
+        (ui/label 'hello (if (string=? name "") "Hello, moi!" (format "Hello, ~a!" name))))
+      (ui/field 'name "Your name" name (fn [text] (list 'rename text)))
+      (ui/checkbox 'shape "Square corners" model.square? '(shape))
+      (ui/checkbox 'scale "Larger type" model.large? '(scale))))
+  (ui/themed theme
+    (ui/inset 'page 'lg
+      (ui/stack 'frame 'center 'center
+        (ui/size (l/flex 1 0 460) #f
+          (ui/transition 'move
+            (ui/column 'studio 'md 'center
+              (ui/spacer 'top)
+              (ui/type-style 'display (ui/label 'title "Theme studio"))
+              (ui/row 'palettes 'xs 'center
+                (choice 'night "Night") (choice 'day "Day") (choice 'contrast "Contrast"))
+              (ui/size #f (if model.large? 286 260)
+                (ui/surface 'panel 'glass 'lg (preview)))
+              (ui/button 'reset "Reset preview" '(reset))
+              (ui/spacer 'bottom))))))))
+
+(ui/run initial update view)

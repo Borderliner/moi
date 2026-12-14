@@ -1,0 +1,20 @@
+(import (prefix (moi ui) ui/))
+
+(def items (list->vector (iota 10000)))
+
+(defevent update [selection event]
+  [(pick item) item]
+  [else selection])
+
+(defview view [selection]
+  (ui/column 'page 8 'center
+    (ui/label 'selection (if selection (format "Selected ~d" selection) "Choose a row"))
+    (ui/lazy-column 'list items values
+      (fn [item]
+        (ui/inset 'row 4
+          (ui/selected (eqv? item selection)
+            (ui/button 'pick (format "Row ~d" item) (list 'pick item)))))
+      56)
+    (ui/label 'total "10,000 rows")))
+
+(ui/run #f update view)

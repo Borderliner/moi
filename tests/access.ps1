@@ -4,7 +4,7 @@ param([switch]$Palette, [switch]$Sona, [switch]$Studio, [switch]$Reading, [switc
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $player = if ($Sona) { 'Sona' }
-$sample = if ($Palette) { 'palette' } elseif ($player) { $player.ToLowerInvariant() } elseif ($Studio) { 'studio.ss' } elseif ($Reading) { 'reading.ss' } elseif ($Folio) { 'folio' } elseif ($Daybreak) { 'daybreak' } elseif ($Scroll) { 'list.ss' } else { 'form.ss' }
+$sample = if ($Palette) { 'palette' } elseif ($player) { $player.ToLowerInvariant() } elseif ($Studio) { 'studio.moi' } elseif ($Reading) { 'reading.moi' } elseif ($Folio) { 'folio' } elseif ($Daybreak) { 'daybreak' } elseif ($Scroll) { 'list.moi' } else { 'form.moi' }
 $probe = $env:MOI_SERVICE_PROBE
 try {
     if ($Background) { $env:MOI_SERVICE_PROBE = '1' }

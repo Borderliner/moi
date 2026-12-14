@@ -47,7 +47,7 @@ The public [Scheme libraries](scheme/moi.sls) link at build time. [State, events
 - [x] Resolve themes by subtree and preserve control identity, focus, composition and pointer capture during live switches.
 - [x] Use the resolved font in text measurement, control drawing and caret positioning.
 - [x] Offer solid panels and opt-in tinted glass with opaque fallbacks for software rendering, disabled transparency and insufficient contrast.
-- [x] Exercise the [Theme studio](examples/themes.ss), Windows pixel tests and Android theme changes, including accessibility focus.
+- [x] Exercise the [Theme studio](examples/themes.moi), Windows pixel tests and Android theme changes, including accessibility focus.
 
 ## 0.7.0 · Scheme macros and Daybreak
 

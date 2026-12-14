@@ -33,14 +33,14 @@ try {
     & "$root/moi.ps1" new $project -Name 'moi form test' -Id $id
     if ($LASTEXITCODE) { throw 'Project creation failed' }
     $sample = if ($Editor) { 'editor' } elseif ($Scroll) { 'list' } else { 'form' }
-    Copy-Item -LiteralPath "$root/examples/$sample.ss" -Destination "$project/main.ss"
+    Copy-Item -LiteralPath "$root/examples/$sample.moi" -Destination "$project/main.moi"
     if ($Viewport) {
         # Opt into the same window and IME behavior as an edge-to-edge editor.
-        $source = [IO.File]::ReadAllText("$project/main.ss")
-        $source = $source.Replace('(ui:run ', '(ui:system-bars! #t #t)' + [char]10 + '(ui:run ')
-        [IO.File]::WriteAllText("$project/main.ss", $source)
+        $source = [IO.File]::ReadAllText("$project/main.moi")
+        $source = $source.Replace('(ui/run ', '(ui/system-bars! #t #t)' + [char]10 + '(ui/run ')
+        [IO.File]::WriteAllText("$project/main.moi", $source)
     }
-    & "$root/moi.ps1" build "$project/main.ss" -Target x86_64
+    & "$root/moi.ps1" build "$project/main.moi" -Target x86_64
     if ($LASTEXITCODE) { throw 'Build failed' }
     if (((Invoke-MoiAdb install "$root/build/moi-x86_64.apk") -join ' ') -notmatch 'Success') { throw 'Install failed' }
     $installed = $true

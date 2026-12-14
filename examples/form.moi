@@ -1,0 +1,26 @@
+(import (prefix (moi ui) ui/) (prefix (moi views) v/))
+
+(defmodel Form [name ""] [excited? #f])
+
+(defevent update [model event]
+  [(rename text) (Form-update model [name text])]
+  [(toggle) (Form-update model [excited? (not model.excited?)])]
+  [(reset) (make-Form)]
+  [else model])
+
+(defview view [model]
+  (let ([empty? (string=? model.name "")])
+    (ui/inset :page 20
+      (v/column (options (key :form) (gap 10))
+        (v/spacer (key :top))
+        (v/text (format "Hello, ~a~a" (if empty? "moi" model.name)
+                        (if model.excited? "!" "."))
+          (key :hello))
+        (v/field "Your name" (key :name) (value model.name)
+          (on-change (fn [text] (list :rename text))))
+        (ui/checkbox :excited "Add excitement" model.excited? '(toggle))
+        (v/button "Reset" (key :reset) (disabled (and empty? (not model.excited?)))
+          (on-click '(reset)))
+        (v/spacer (key :bottom))))))
+
+(ui/run (make-Form) update view)
