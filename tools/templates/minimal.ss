@@ -1,5 +1,8 @@
-(import (chezscheme) (prefix (moi) moi:) (prefix (moi canvas) c:)
-        (prefix (moi layout) l:))
+(import
+  (chezscheme)
+  (prefix (moi) moi:)
+  (prefix (moi canvas) c:)
+  (prefix (moi layout) l:))
 
 (define (update count event)
   (case (car event)

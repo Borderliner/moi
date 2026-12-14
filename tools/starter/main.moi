@@ -1,4 +1,7 @@
-(import (prefix (moi ui) ui/) (prefix (moi theme) t/) (app model))
+(import
+  (prefix (moi ui) ui/)
+  (prefix (moi theme) t/)
+  (app model))
 
 ;; Choose t/day or t/high-contrast, or derive a custom theme.
 (def appearance t/night)

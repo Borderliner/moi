@@ -17,6 +17,7 @@ try {
     foreach ($path in 'main.moi','app/model.moi','tests/model.moi') {
         if (!(Test-Path -LiteralPath "$project/$path")) { throw "Missing $path" }
     }
+    Invoke-MoiCheck fmt $project --check
     foreach ($extension in 'moi','ss','scm','sps') {
         $script = "$project/Sketch.$extension"
         Invoke-MoiCheck new $script
