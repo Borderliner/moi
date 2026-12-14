@@ -45,23 +45,27 @@
 (define done? #f)
 (define uploads (foreign-procedure "moi_texture_uploads" () unsigned-64))
 
-;; The labels in a date picker and the planner behind it share the same
-;; small working set. Scanning them twice must not rasterize them twice.
+;; Measuring candidates must not upload masks. The eventual drawn label
+;; must return the same dimensions, including weight and raster padding.
 (define (check-label-cache)
   (define (scan)
     (do ([i 0 (+ i 1)]) ((= i 88))
       (c:measure-text 10 (number->string i))))
   (let ([before (uploads)])
     (for-each (lambda (weight)
-                (let ([box (c:measure-text 17 "Weights" #f weight)])
+                (let* ([start (uploads)] [box (c:measure-text 17 "Weights" #f weight)])
+                  (assert (= start (uploads)))
                   (assert (positive? (l:width box)))
-                  (c:label 0 0 17 #xffffff "Weights" #f weight)))
+                  (c:label 0 0 17 #xffffff "Weights" #f weight)
+                  (let ([painted (c:measure-text 17 "Weights" #f weight)])
+                    (assert (= (l:width box) (l:width painted)))
+                    (assert (= (l:height box) (l:height painted))))))
               '(normal medium semibold bold))
     (assert (= (+ before 4) (uploads)))
     (c:measure-text 17 "Weights")
     (assert (= (+ before 4) (uploads))))
-  (scan)
   (let ([first (uploads)])
+    (scan)
     (scan)
     (assert (= first (uploads)))))
 

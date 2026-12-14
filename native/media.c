@@ -25,6 +25,15 @@ typedef struct {
 } Entry;
 
 static Entry cache[SLOTS];
+// Keep speculative measurements (e.g. ellipsis candidates) out of the
+// texture budget. Cache pixel dimensions, then apply the current scale.
+typedef struct {
+    char key[320];
+    Uint32 hash;
+    double width, height;
+} LabelSize;
+static LabelSize sizes[SLOTS];
+static unsigned next_size;
 static int total;
 static Uint64 clock_id;
 static Uint64 uploads;
@@ -65,6 +74,7 @@ void moi_media_clear(void) {
     moi_formats_clear();
 #endif
     for (int i = 0; i < SLOTS; ++i) release(&cache[i]);
+    SDL_memset(sizes, 0, sizeof(sizes));
     for (int i = 0; i < 2; ++i) {
         if (effects[i]) SDL_DestroyGPURenderState(effects[i]);
         effects[i] = NULL;
@@ -446,16 +456,22 @@ static int moi_carets(const char *text, const char *font, double size, int units
 
 // Cache a white coverage mask independent of tint and position. A leading
 // colon cannot occur in image keys. The font path cannot contain one either.
+static char *label_key(const char *text, const char *font, int px, int weight, char *local, size_t capacity) {
+    // Keep common label lookups allocation-free. Long and Unicode keys
+    // must still match in full, even if they share the same prefix.
+    char *key = local;
+    int bytes = SDL_snprintf(local, capacity, ":%d:%d:%s:%s", px, weight, font, text);
+    if (bytes < 0) return NULL;
+    if ((size_t)bytes >= capacity &&
+        SDL_asprintf(&key, ":%d:%d:%s:%s", px, weight, font, text) < 0) return NULL;
+    return key;
+}
+
 static SDL_Texture *label(const char *text, const char *font, double size, int weight, double *scale) {
     int px = font_pixels(size, scale);
     if (!px) return NULL;
-    // Keep common label lookups allocation-free. Long and Unicode keys
-    // must still match in full, even if they share the same prefix.
-    char local[256], *key = local;
-    int bytes = SDL_snprintf(local, sizeof(local), ":%d:%d:%s:%s", px, weight, font, text);
-    if (bytes < 0) return NULL;
-    if ((size_t)bytes >= sizeof(local) &&
-        SDL_asprintf(&key, ":%d:%d:%s:%s", px, weight, font, text) < 0) return NULL;
+    char local[256], *key = label_key(text, font, px, weight, local, sizeof(local));
+    if (!key) return NULL;
     SDL_Texture *texture = moi_texture_find(key);
     if (!texture) {
         char *path = *font ? moi_asset_path(font) : SDL_strdup("");
@@ -475,10 +491,41 @@ static SDL_Texture *label(const char *text, const char *font, double size, int w
 
 static int moi_measure(const char *text, const char *font, double size, int weight, double *out) {
     double scale;
-    SDL_Texture *t = label(text, font, size, weight, &scale);
-    if (!t) return 0;
-    out[0] = t->w / scale;
-    out[1] = t->h / scale;
+    int px = font_pixels(size, &scale);
+    if (!px) return 0;
+    char local[sizeof(sizes[0].key)], *key = label_key(text, font, px, weight, local, sizeof(local));
+    if (!key) return 0;
+    SDL_Texture *t = moi_texture_find(key);
+    if (t) {
+        out[0] = t->w / scale;
+        out[1] = t->h / scale;
+        if (key != local) SDL_free(key);
+        return 1;
+    }
+    Uint32 hash = SDL_murmur3_32(key, SDL_strlen(key), 0);
+    if (key == local) {
+        for (int i = 0; i < SLOTS; ++i) {
+            if (sizes[i].hash == hash && SDL_strcmp(sizes[i].key, key) == 0) {
+                out[0] = sizes[i].width / scale;
+                out[1] = sizes[i].height / scale;
+                return 1;
+            }
+        }
+    }
+    char *path = *font ? moi_asset_path(font) : SDL_strdup("");
+    bool ok = path && moi_measure_text(text, path, px, weight, out);
+    SDL_free(path);
+    if (key != local) SDL_free(key);
+    else if (ok) {
+        LabelSize *entry = &sizes[next_size++ % SLOTS];
+        SDL_strlcpy(entry->key, key, sizeof(entry->key));
+        entry->hash = hash;
+        entry->width = out[0];
+        entry->height = out[1];
+    }
+    if (!ok) return 0;
+    out[0] /= scale;
+    out[1] /= scale;
     return 1;
 }
 

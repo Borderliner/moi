@@ -217,7 +217,7 @@ public final class MoiActivity extends SDLActivity {
         return out;
     }
 
-    public int[] renderText(String text, String font, int pixels, int weight) {
+    public int[] renderText(String text, String font, int pixels, int weight, boolean measureOnly) {
         StaticLayout layout = shapeLine(text, font, pixels, weight);
         int line = layout.getWidth();
         int pad = 1 + pixels / 8;
@@ -225,6 +225,7 @@ public final class MoiActivity extends SDLActivity {
         int w = line + 2 * pad;
         int h = layout.getHeight() + 2 * pad;
         if (w * h > 2097152) return null;
+        if (measureOnly) return new int[]{w, h};
         Bitmap image = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         try {
             Canvas canvas = new Canvas(image);

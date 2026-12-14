@@ -151,7 +151,7 @@ Both formats accept up to 8 MiB per file. An SVG raster fits the two-megapixel t
 (c:label 16 136 18 #xffffff "Favorite" #f 'medium)
 ```
 
-`label` takes the top-left position, size in logical units, RGB tint, text and optional font asset path. `measure-text` takes the size, text and the same optional font. It returns a layout rectangle at zero including the rasterizer's padding. Center with these dimensions and remeasure on display changes.
+`label` takes the top-left position, size in logical units, RGB tint, text and optional font asset path. `measure-text` takes the size, text and the same optional font. It returns a layout rectangle at zero including the rasterizer's padding. Measuring a string does not upload a texture. Center with these dimensions and remeasure on display changes.
 
 Both calls accept a final weight after the font path. Use `#f` for the system font.
 Weights are `normal` (the default), `medium`, `semibold` and `bold`. The native

@@ -9,6 +9,7 @@ extern "C" {
 void moi_text_clear(void);
 #endif
 SDL_Surface *moi_render_text(const char *utf8, const char *font_file, int pixels, int weight);
+bool moi_measure_text(const char *utf8, const char *font_file, int pixels, int weight, double *out);
 // Pixel width and height followed by the leading and trailing x of each
 // UTF-16 code unit. The caller maps grapheme breaks onto this shaped line.
 bool moi_text_stops(const char *utf8, const char *font_file, int pixels, int units, double *out);

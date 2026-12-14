@@ -24,7 +24,7 @@
       (assert (= (l:width short) (l:width (c:measure-text 8 prefix)))))
     ;; Reuse the image after enough distinct labels to evict it.
     (do ([i 0 (+ i 1)]) ((= i 140))
-      (assert (positive? (l:width (c:measure-text 16 (number->string i))))))
+      (c:label -100 -100 16 #xffffff (number->string i)))
     (c:image "art/robot.png" (l:bounds 24 170 128 128))
     (let ([mode (c:image-effect "art/robot.png" (l:bounds 16 588 48 48) 'grayscale)])
       (assert (memq mode '(cpu gpu)))

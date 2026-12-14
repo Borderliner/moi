@@ -17,6 +17,15 @@ struct Apartment {
     ~Apartment() { if (SUCCEEDED(status)) CoUninitialize(); }
 };
 
+// A list can introduce several new labels per frame. Building the same
+// font collection for every string is much more expensive than shaping it.
+struct AssetFont {
+    char *file = nullptr;
+    WCHAR family[256] = {};
+    ComPtr<IDWriteFontCollection1> collection;
+    ~AssetFont() { SDL_free(file); }
+};
+
 // Each uncached string needs its own layout and mask, but creating and
 // destroying the factories for every label defeats the shared font cache.
 // Keep the COM apartment alive until its last interface is released.
@@ -26,6 +35,8 @@ struct TextContext {
     ComPtr<IWICImagingFactory> wic;
     ComPtr<ID2D1Factory> d2d;
     ComPtr<IDWriteRenderingParams1> params;
+    AssetFont fonts[8];
+    unsigned next = 0;
 };
 
 thread_local std::unique_ptr<TextContext> context;
@@ -40,7 +51,7 @@ struct Wide {
 #define CHECK(expr) do { HRESULT hr_ = (expr); if (FAILED(hr_)) return hr_; } while (0)
 
 HRESULT shape(const char *utf8, const char *file, int size, int weight, SDL_Surface **result,
-              int units, double *stops) {
+              int units, double *stops, double *dimensions = nullptr) {
     if (!context) {
         std::unique_ptr<TextContext> next(new (std::nothrow) TextContext());
         if (!next) return E_OUTOFMEMORY;
@@ -52,9 +63,16 @@ HRESULT shape(const char *utf8, const char *file, int size, int weight, SDL_Surf
     Wide text(utf8);
     if (!text.value) return E_OUTOFMEMORY;
     auto &write = context->write;
-    WCHAR family[256] = L"Segoe UI";
-    ComPtr<IDWriteFontCollection1> fonts;
+    AssetFont *asset = nullptr;
     if (*file) {
+        for (auto &entry : context->fonts) {
+            if (entry.file && SDL_strcmp(entry.file, file) == 0) {
+                asset = &entry;
+                break;
+            }
+        }
+    }
+    if (*file && !asset) {
         Wide path(file);
         if (!path.value) return E_OUTOFMEMORY;
         ComPtr<IDWriteFactory5> factory;
@@ -63,6 +81,7 @@ HRESULT shape(const char *utf8, const char *file, int size, int weight, SDL_Surf
         ComPtr<IDWriteFontSet> set;
         ComPtr<IDWriteFontFamily> first;
         ComPtr<IDWriteLocalizedStrings> names;
+        ComPtr<IDWriteFontCollection1> fonts;
         CHECK(write.As(&factory));
         CHECK(write->CreateFontFileReference(path.value, nullptr, &font));
         CHECK(factory->CreateFontSetBuilder(&builder));
@@ -71,12 +90,18 @@ HRESULT shape(const char *utf8, const char *file, int size, int weight, SDL_Surf
         CHECK(factory->CreateFontCollectionFromFontSet(set.Get(), &fonts));
         CHECK(fonts->GetFontFamily(0, &first));
         CHECK(first->GetFamilyNames(&names));
-        CHECK(names->GetString(0, family, ARRAYSIZE(family)));
+        asset = &context->fonts[context->next++ % ARRAYSIZE(context->fonts)];
+        SDL_free(asset->file);
+        asset->file = nullptr;
+        CHECK(names->GetString(0, asset->family, ARRAYSIZE(asset->family)));
+        asset->collection = std::move(fonts);
+        asset->file = SDL_strdup(file);
     }
 
     ComPtr<IDWriteTextFormat> format;
     ComPtr<IDWriteTextLayout> layout;
-    CHECK(write->CreateTextFormat(family, fonts.Get(), static_cast<DWRITE_FONT_WEIGHT>(weight),
+    CHECK(write->CreateTextFormat(asset ? asset->family : L"Segoe UI",
+          asset ? asset->collection.Get() : nullptr, static_cast<DWRITE_FONT_WEIGHT>(weight),
           DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, (float)size, L"", &format));
     CHECK(format->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP));
     // Resolve the paragraph's base direction from its first strong character.
@@ -113,6 +138,11 @@ HRESULT shape(const char *utf8, const char *file, int size, int weight, SDL_Surf
     int w = (int)SDL_ceilf(m.widthIncludingTrailingWhitespace) + 2*pad;
     int h = (int)SDL_ceilf(m.height) + 2*pad;
     if (w*h > 2097152) return E_INVALIDARG;
+    if (dimensions) {
+        dimensions[0] = w;
+        dimensions[1] = h;
+        return S_OK;
+    }
 
     auto &wic = context->wic;
     auto &d2d = context->d2d;
@@ -148,6 +178,12 @@ HRESULT shape(const char *utf8, const char *file, int size, int weight, SDL_Surf
 } // namespace
 
 void moi_text_clear(void) { context.reset(); }
+
+bool moi_measure_text(const char *utf8, const char *file, int pixels, int weight, double *out) {
+    HRESULT hr = shape(utf8, file, pixels, weight, nullptr, 0, nullptr, out);
+    if (FAILED(hr)) SDL_SetError("DirectWrite measurement failed (0x%08lx)", (unsigned long)hr);
+    return SUCCEEDED(hr);
+}
 
 bool moi_text_stops(const char *utf8, const char *file, int pixels, int units, double *out) {
     return SUCCEEDED(shape(utf8, file, pixels, DWRITE_FONT_WEIGHT_NORMAL, nullptr, units, out));
