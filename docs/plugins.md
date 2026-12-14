@@ -41,6 +41,19 @@ In `src/host-info.sls`, use `(define platform-name (foreign-procedure "host_info
 
 Keep callbacks short. Do not retain SDL events or renderers, call into Chez from unmanaged threads, or assume a full restart on a Scheme hot reload. Rebuild the dev host after changing a native import or its sources. Permissions declared in a package still require normal platform consent when applicable.
 
+## Signed GitHub Releases
+
+A package can have its own public repository, version history and issue tracker. Name the repository after its namespace and publish from a signed, annotated `v<version>` tag. From a moi checkout, these commands first rebuild the signed source locally, then publish after you have tested that ZIP and pushed the same tag.
+
+```powershell
+./tools/release-package.ps1 -Path ../measurements -Repository owner/measurements -Version 0.1.0
+./tools/release-package.ps1 -Path ../measurements -Repository owner/measurements -Version 0.1.0 -Publish
+```
+
+The second command needs GitHub CLI access and the publisher's GPG key. It checks the remote tag object, signs the checksum, uploads a draft, compares all three uploaded digests, publishes it and repeats the checks. Prerelease versions are marked as previews. A failed upload may leave a draft for review. Published assets are never replaced. Verify the signature with a trusted publisher key and compare the ZIP digest before installation.
+
+Declare [package assets](libraries.md#package-assets) explicitly and test each target. To list a release, submit its immutable URL, digest, documentation, targets and license to the [public catalog](https://github.com/Borderliner/moi-registry#contribute). You can also distribute it directly.
+
 ## Publishing independently
 
 1. Set the SemVer version and exact `requires` in the manifest. Choose your own distribution terms in `LICENSE`. Document imports, dependencies, supported targets, example usage and any permission requirements in `README.md`.
