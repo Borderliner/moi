@@ -26,6 +26,14 @@ function Test-Archive([string]$file, [string]$prefix) {
             ($names -match '(initial\.so|scheme\.boot|\.jks|\.p12|moi\.json|\.moi|\.sls)$')) {
             throw "Unexpected release content in $file"
         }
+        if (!$prefix) {
+            foreach ($asset in 'assets/app.boot','assets/petite.boot') {
+                $entry = $z.GetEntry($asset)
+                if (!$entry.Length -or $entry.Length -ne $entry.CompressedLength) {
+                    throw "Expected a stored Chez boot image in $file ($asset)"
+                }
+            }
+        }
     } finally { $z.Dispose() }
 }
 Invoke-TestBuild new $project -Name 'First App' -Id $id

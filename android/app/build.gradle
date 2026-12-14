@@ -76,6 +76,9 @@ android {
         sourceSets.main.assets.srcDir assetsDir
     }
     if (metadata?.linkScheme) sourceSets.main.manifest.srcFile new File(resourcesDir, 'AndroidManifest.xml')
+    // Both Chez boot images are already compressed by the Scheme compiler.
+    // Let Android read them directly instead of inflating a second ZIP layer.
+    androidResources.noCompress += ['boot']
     if (pluginDir) sourceSets.main.jniLibs.srcDir new File(pluginDir, 'runtime')
     if (modules.contains('playback')) {
         sourceSets.main.java.srcDir 'src/playback/java'
