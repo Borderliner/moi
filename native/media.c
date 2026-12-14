@@ -18,6 +18,7 @@
 enum { SLOTS = 128, MAX_PIXELS = 2 * 1024 * 1024 };
 typedef struct {
     char *key;
+    Uint32 hash;
     SDL_Texture *texture;
     Uint64 last;
     int pixels;
@@ -83,8 +84,9 @@ static Entry *oldest(void) {
 }
 
 SDL_Texture *moi_texture_find(const char *key) {
+    Uint32 hash = SDL_murmur3_32(key, SDL_strlen(key), 0);
     for (int i = 0; i < SLOTS; ++i) {
-        if (cache[i].texture && SDL_strcmp(cache[i].key, key) == 0) {
+        if (cache[i].texture && cache[i].hash == hash && SDL_strcmp(cache[i].key, key) == 0) {
             cache[i].last = ++clock_id;
             return cache[i].texture;
         }
@@ -118,6 +120,7 @@ SDL_Texture *moi_texture_put(const char *key, SDL_Surface *surface) {
         return NULL;
     }
     SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_BLEND);
+    entry->hash = SDL_murmur3_32(key, SDL_strlen(key), 0);
     entry->texture = texture;
     entry->last = ++clock_id;
     entry->pixels = pixels;
@@ -446,8 +449,13 @@ static int moi_carets(const char *text, const char *font, double size, int units
 static SDL_Texture *label(const char *text, const char *font, double size, int weight, double *scale) {
     int px = font_pixels(size, scale);
     if (!px) return NULL;
-    char *key = NULL;
-    if (SDL_asprintf(&key, ":%d:%d:%s:%s", px, weight, font, text) < 0) return NULL;
+    // Keep common label lookups allocation-free. Long and Unicode keys
+    // must still match in full, even if they share the same prefix.
+    char local[256], *key = local;
+    int bytes = SDL_snprintf(local, sizeof(local), ":%d:%d:%s:%s", px, weight, font, text);
+    if (bytes < 0) return NULL;
+    if ((size_t)bytes >= sizeof(local) &&
+        SDL_asprintf(&key, ":%d:%d:%s:%s", px, weight, font, text) < 0) return NULL;
     SDL_Texture *texture = moi_texture_find(key);
     if (!texture) {
         char *path = *font ? moi_asset_path(font) : SDL_strdup("");
@@ -461,7 +469,7 @@ static SDL_Texture *label(const char *text, const char *font, double size, int w
             texture = moi_texture_put(key, surface);
         }
     }
-    SDL_free(key);
+    if (key != local) SDL_free(key);
     return texture;
 }
 

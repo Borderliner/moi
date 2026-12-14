@@ -16,8 +16,14 @@
     (assert (guard (e [else #t]) (c:image-size "missing.png") #f))
     (assert (guard (e [else #t]) (c:measure-text 14 "bad" "none.ttf") #f))
     (assert (guard (e [else #t]) (c:fill-path '((0 0) (1 1) (2 2)) 0) #f))
+    ;; Long UTF-8 cache keys must retain the part after the stack buffer.
+    (let* ([prefix (make-string 132 #\é)]
+           [short (c:measure-text 8 prefix)]
+           [long (c:measure-text 8 (string-append prefix "wide"))])
+      (assert (< (l:width short) (l:width long)))
+      (assert (= (l:width short) (l:width (c:measure-text 8 prefix)))))
     ;; Reuse the image after enough distinct labels to evict it.
-    (do ([i 0 (+ i 1)]) ((= i 70))
+    (do ([i 0 (+ i 1)]) ((= i 140))
       (assert (positive? (l:width (c:measure-text 16 (number->string i))))))
     (c:image "art/robot.png" (l:bounds 24 170 128 128))
     (let ([mode (c:image-effect "art/robot.png" (l:bounds 16 588 48 48) 'grayscale)])
