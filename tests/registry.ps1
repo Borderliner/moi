@@ -62,8 +62,13 @@ $detail = Invoke-RegistryCli info swatches@1.0.0 --json | ConvertFrom-Json
 if ($detail.requires.spectrum -ne '1.0.0') { throw 'Missing SDK requirement' }
 Invoke-RegistryCli add swatches --project $project --target $Target
 if (!(Read-State).spectrum.indirect) { throw 'Missing automatic native dependency' }
-Copy-Item -LiteralPath "$root/examples/palette/main.ss" -Destination "$project/main.ss" -Force
-Build-Offline
+$starter = [IO.File]::ReadAllBytes("$project/main.moi")
+try {
+    Copy-Item -LiteralPath "$root/examples/palette/main.moi" -Destination "$project/main.moi" -Force
+    Build-Offline 'main.moi'
+} finally {
+    [IO.File]::WriteAllBytes("$project/main.moi", $starter)
+}
 Invoke-RegistryCli add spectrum --project $project
 Invoke-RegistryCli remove swatches --project $project
 if (!(Read-State).spectrum -or (Read-State).spectrum.indirect) { throw 'Lost direct dependency' }

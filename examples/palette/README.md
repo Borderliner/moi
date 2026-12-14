@@ -7,4 +7,4 @@ moi run examples/palette --target windows
 moi run examples/palette --target arm64-v8a --serial DEVICE_ID
 ```
 
-The manifest pins both packages. No codec or network dependency is required.
+See [main.moi](main.moi) for the selection model, clipboard handler and swatch layout. The manifest pins both packages. No codec or network dependency is required.

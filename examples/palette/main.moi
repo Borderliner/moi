@@ -1,0 +1,38 @@
+(import (prefix (moi ui) ui/) (prefix (moi theme) t/)
+        (prefix (moi clipboard) clip/) (swatches))
+
+;; Keep the choices and clipboard feedback in the model. The packages own no app state.
+(defmodel palette [hue 165] [shade 2] [message #f])
+(defn color [m] (list-ref (ramp m.hue) m.shade))
+(defevent update [m event]
+  [(pick index) (palette-update m [shade index] [message #f])]
+  [(rotate delta) (palette-update m [hue (modulo (+ m.hue delta) 360)] [message #f])]
+  [(copy)
+   (palette-update m [message (if (clip/write-text! (hex-color (color m)))
+                                  "Copied" "Clipboard unavailable")])]
+  [else m])
+
+(def ink
+  (t/derive t/night '(color background #x14181e) '(color surface #x1e252c)
+    '(color accent #xb7efcc) '(color control #x293039) '(color text #xfffaf0)))
+(defview view [m]
+  (def hue m.hue)
+  (ui/themed ink
+    (ui/inset 'page 20
+      (ui/column 'studio 14 'center
+        (ui/spacer 'top)
+        (ui/type-style 'caption (ui/label 'headline "P A L E T T E"))
+        (ui/type-style 'title (ui/label 'value (hex-color (color m))))
+        (apply ui/row 'ramp 6 'center
+          (map (fn [rgb i]
+                 (swatch-button (format "shade-~a" i) rgb (= m.shade i) (list 'pick i)))
+               (ramp hue) '(0 1 2 3 4)))
+        (ui/row 'hue 10 'center
+          (ui/button 'prev "−15°" '(rotate -15))
+          (ui/size 84 #f (ui/label 'degrees (format "Hue ~a°" hue)))
+          (ui/button 'next "+15°" '(rotate 15)))
+        (ui/selected #t (ui/button 'copy (or m.message "Copy hex") '(copy)))
+        (ui/spacer 'bottom)))))
+
+(ui/system-bars! #f #f)
+(ui/run (make-palette) update view)
