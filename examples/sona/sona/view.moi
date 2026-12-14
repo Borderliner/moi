@@ -210,10 +210,8 @@
               (ui/inert (or overlay? (and pinned? (not side?)))
                 (at x y deck ah (player d deck ah (+ x (* .5 deck)))))])
           (feedback d sw sh)
-          (if overlay?
-            (button 'scrim "Dismiss panel" '(back)
-              (fn [tree node w h] (veil (* .45 (track tree 'sheet)) 0 0 w h 0 #x060911)))
-            (layer 'dimmer (fn [tree node w h] (veil (* .45 (track tree 'sheet)) 0 0 w h 0 #x060911))))
+          (scrim overlay? sw sh
+            (fn [tree node] (veil (* .45 (track tree 'sheet)) 0 0 sw sh 0 #x060911)))
           (if side?
             (side-sheet d.sheet px py sw pw ph (shelf d pw ph))
             (library-sheet d.sheet px py sh pw ph (shelf d pw ph))))))))

@@ -76,3 +76,19 @@
 (side #t)
 (assert (= 600 (left)))
 (display "PASS wide drawer enters from the right and drops input immediately on close\n")
+
+(defn check-scrim [w h]
+  (defn mount-scrim [active?]
+    (ui/reconcile! tree
+      (ui/stack 'main 'start 'start (scrim active? w h (fn [t n] (void))))
+      (l/bounds 0 0 w h)))
+  (mount-scrim #t)
+  (let ([box (ui/node-bounds (cadr (ui/nodes tree)))])
+    (assert (= w (l/width box)))
+    (assert (= h (l/height box))))
+  (assert (= 1 (length (ui/semantics tree))))
+  (mount-scrim #f)
+  (assert (null? (ui/semantics tree))))
+(check-scrim 1040 762)
+(check-scrim 360 720)
+(display "PASS drawer scrim covers the full viewport and releases input on close\n")

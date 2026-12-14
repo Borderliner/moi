@@ -1,5 +1,7 @@
 (library (sona sheet)
-  (export sheet-motion library-sheet sliding-panel panel-duration side-sheet)
+  (export
+    sheet-motion library-sheet sliding-panel panel-duration side-sheet
+    scrim)
   (import
     (prefix (moi ui tree) ui/)
     (prefix (moi motion) m/))
@@ -12,6 +14,12 @@
       [x y (m/tween panel-duration 'ease-out)]
       [x (+ bottom 12) (m/tween .17 'ease-in)]
       (ui/size w h content)))
+
+  ;; A plain button gets the theme's control height. Give the backdrop
+  ;; the entire viewport on both sides of the transition.
+  (defview scrim [enabled? w h draw]
+    (ui/inert (not enabled?)
+      (ui/size w h (ui/paint draw (ui/button 'scrim "Dismiss panel" '(back))))))
 
   (defview side-sheet [open? x y right w h content]
     (ui/slide open? [x y sheet-motion] [(+ right 12) y sheet-motion]
