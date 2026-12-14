@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.30.0 · Release performance on real devices
+
+- The [release workloads](docs/performance.md#release-workloads) measure Daybreak, Folio and Sona on Windows and native ARM64 Android. On the Galaxy A34, Daybreak reached its first frame in 1.16 s with SDL GPU and 1.64 s with OpenGL ES. GPU used 78.5 MiB more peak memory. Direct3D 11 started sooner on Windows. SDL GPU remains opt-in.
+- Idle apps wake for SDL input and scheduled work. Daybreak’s idle loop fell from about 81 to 10.5 iterations per second on the A34. The phone was charging, so battery savings remain unmeasured.
+- Folio allocated 34% less per frame during the A34 search workload. The runtime reuses accessibility snapshots during paint-only animations, bounds text and geometry caches and skips redundant clip changes. Android packages store precompressed Chez boot images directly.
+- Startup still exceeds the tentative 500 ms Android and 200 ms Windows goals. Opening Sona’s library over paused video took 34.7 ms per frame at p95 on the A34. The [report](docs/performance.md#0300-results) includes the method, device budgets and remaining bottlenecks.
+- The [examples](README.md#examples) now use the unified moi language. [Sona](examples/sona) replaces the separate Mona example. Sona retains its package ID. Mona’s local data stays with its original installation.
+- The Windows and Android mascot downloads now use the production compiler path. Android version code advances to 34. Use the standard APK for new installations or the matching `moi-legacy-*.apk` to upgrade an installation signed with the older key.
+
 ## 0.29.0 · Declarative UI ergonomics
 
 - Import [`(moi views)`](docs/views.md) to compose cards, layouts and controls with named properties. The expander checks properties and infers keys for unambiguous static children. Use `ui/each` with an item ID for lists that move.

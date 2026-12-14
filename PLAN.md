@@ -61,7 +61,7 @@ The public [Scheme libraries](scheme/moi.sls) link at build time. [State, events
 
 - [x] Add an SDL GPU renderer alongside the existing SDL renderer. Keep the public Scheme drawing API stable.
 - [x] Compare startup, peak memory, frame intervals and visual output on Windows and an Android emulator. Include Daybreak’s calendar and editor.
-- [ ] Repeat the [comparison](docs/renderer.md) on a physical Android phone.
+- [x] Repeat the [comparison](docs/renderer.md#0300) on a physical Android phone.
 - [x] Exercise shader effects, simulated device loss and fallback rendering with no suitable GPU driver.
 - [x] Keep the new backend opt-in based on the [renderer results](docs/renderer.md).
 
@@ -276,12 +276,17 @@ Import `(prefix (moi views) ui/)` for the shorthand below. [Tasks](examples/task
 
 ### 0.30.0 · Performance on real devices
 
-- [ ] Establish release-build baselines on Windows and a physical ARM64 Android phone. Time launch to first visible frame and first interaction separately from Chez startup. Record idle and peak memory, allocation rates and garbage collection pauses.
-- [ ] Complete the physical [renderer comparison](docs/renderer.md) from 0.8.0. Compare the default renderer and SDL GPU on the same device, with the same app data, display refresh rate and actions. Check visual parity and report emulator results separately.
-- [ ] Use [profiling traces](docs/profile.md) to find slow frames when opening Daybreak's calendar, scrolling and searching in Folio, and showing Sona's library over paused video. Track median and 95th percentile frame times, missed frames and input latency.
-- [ ] Reduce measured startup work and allocation hotspots. Trace unnecessary component rebuilds, layout and drawing. Test bounded caches for text and geometry, GPU batching and fewer CPU/GPU synchronization points. Compare memory costs and frame times after each change.
-- [ ] Adapt frame scheduling to activity. Measure idle wakeups and battery use, then verify that timers, animation, video, input and resume still respond promptly.
-- [ ] Publish repeatable [performance tests](docs/performance.md) and budgets per device and workload. Use the measured baselines to set regression thresholds.
+- [x] Establish [release baselines](docs/performance.md#0300-results) on Windows and a physical ARM64 Galaxy A34. Separate launch to first present, Chez startup and first scripted interaction. Record idle and peak memory, allocation rates and per-frame garbage collection time.
+- [x] Complete the physical [renderer comparison](docs/renderer.md#0300) from 0.8.0. Compare the same Daybreak data, refresh rate and actions, check visual parity and report emulator results separately.
+- [x] Trace Daybreak's calendar, scrolling and searching in Folio, and Sona's library over paused video. Report median and p95 frame work, slow frames and scripted response times.
+- [x] Reduce boot asset processing and Folio search allocations. Trace rebuilds, layout and drawing. Bound text and geometry caches, reuse accessibility snapshots and avoid redundant clipping changes.
+- [x] Adapt idle waits to SDL input and timer deadlines. Check idle loop frequency, wake latency, animation, playback and lifecycle handling.
+- [x] Publish repeatable [release tests](docs/performance.md#reproduce-the-comparison) and regression budgets per device and workload.
+
+Follow-up measurements
+
+- [ ] Measure idle energy off USB power over longer controlled intervals. Short charge-counter samples while charging were inconclusive.
+- [ ] Investigate launch cost toward 500 ms on ARM64 and 200 ms on Windows. Separate GPU synchronization and draw costs in Sona, compare each change against the release baselines and verify compositor drops and touch latency with a system trace.
 
 ### 0.31.0 · Editor support and diagnostics
 
