@@ -21,14 +21,10 @@
         (let ([area (bounds 0 0 w h)])
           (c/backdrop #x0a1018
             (fn []
-              (let ([wash (if item.bundled? (art-path "wash" item) (and sleeve (cadr sleeve)))]
-                  [thumb (if item.bundled? (art-path "small" item) item.art)])
+              (let ([wash (if item.bundled? (art-path "wash" item) (and sleeve (cadr sleeve)))])
                 (if wash
-                  (c/image wash (bounds (* -.16 w) (* -.16 h) (* 1.32 w) (* 1.32 h)))
-                  (c/rectangle area (c/linear-gradient 'vertical #x33535c #x10202b)))
-                (when thumb
-                  (c/with ([opacity .47])
-                    (c/image-region thumb (bounds 29 52 89 67) area))))
+                  (c/fitted-image wash area 'cover)
+                  (c/rectangle area (c/linear-gradient 'vertical #x33535c #x10202b))))
               (c/rectangle area
                 (c/linear-gradient 'vertical '((0 #x1a0e19 .54) (.38 #x1b1118 .37)
                                                (.78 #x03121b .55) (1 #x02080e .76))))

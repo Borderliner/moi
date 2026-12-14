@@ -11,6 +11,7 @@
     (prefix (mpv) v/)
     (sona catalog)
     (sona index)
+    (sona background)
     (sona documents)
     (sona playlist)
     (sona tracks)
@@ -393,8 +394,10 @@
           ;; Only a newly selected local track needs a large texture.
           [changed?
             (a/perform-when (and path (not (Track-bundled? (current next)))) ['sleeve 12] (report cancelled?)
-              (if-let [cover (p/cover-art path 640)]
-                (and (not (cancelled?)) (list path cover (p/cover-art path 18)))
+              (if-let [pixels (p/cover-rgba path cover-side)]
+                (and (not (cancelled?))
+                  (list path (c/make-bitmap cover-side cover-side pixels)
+                    (c/make-bitmap backdrop-side backdrop-side (blurred-cover pixels))))
                 #f))]))))
 
   (defn run-sona [initial]

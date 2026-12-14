@@ -1,0 +1,46 @@
+(library (sona background)
+  (export cover-side backdrop-side blurred-cover)
+  (import)
+
+  ;; Filter once on the sleeve worker. Average each 4x4 cell before
+  ;; downsampling so fine type and high-contrast lines do not alias.
+  (def cover-side 640)
+  (def backdrop-side (div cover-side 4))
+  (defn downsample [source target]
+    (do ([y 0 (+ y 1)]) ((= y backdrop-side))
+      (do ([x 0 (+ x 1)]) ((= x backdrop-side))
+        (let ([start (* 16 (+ x (* y cover-side)))]
+            [pixel (* 4 (+ x (* y backdrop-side)))])
+          (do ([c 0 (+ c 1)]) ((= c 4))
+            (let ([total 0])
+              (do ([j 0 (+ j 1)]) ((= j 4))
+                (let ([i (+ start c (* 4 j cover-side))])
+                  (set! total (+ total (bytevector-u8-ref source i)
+                      (bytevector-u8-ref source (+ i 4)) (bytevector-u8-ref source (+ i 8))
+                      (bytevector-u8-ref source (+ i 12))))))
+              (bytevector-u8-set! target (+ pixel c) (div (+ total 8) 16))))))))
+
+  ;; Transposing each pass lets the same running sum filter both axes.
+  ;; Repeat edge pixels to avoid a dark rim around bright artwork.
+  (defn blur-pass [source target radius]
+    (let ([n backdrop-side] [span (+ 1 (* 2 radius))])
+      (do ([row 0 (+ row 1)]) ((= row n))
+        (do ([c 0 (+ c 1)]) ((= c 4))
+          (let ([sum 0])
+            (defn sample [x]
+              (bytevector-u8-ref source (+ c (* 4 (+ (* n row) (max 0 (min (- n 1) x)))))))
+            (do ([i (- radius) (+ i 1)]) ((> i radius))
+              (set! sum (+ sum (sample i))))
+            (do ([x 0 (+ x 1)]) ((= x n))
+              (bytevector-u8-set! target (+ c (* 4 (+ row (* x n)))) (div (+ sum radius) span))
+              (set! sum (+ sum (sample (+ x radius 1)) (- (sample (- x radius)))))))))))
+
+  (defn blurred-cover [pixels]
+    (let* ([size (* 4 backdrop-side backdrop-side)]
+        [out (make-bytevector size)] [scratch (make-bytevector size)])
+      (downsample pixels out)
+      (for-each (fn [radius]
+          (blur-pass out scratch radius)
+          (blur-pass scratch out radius))
+        '(9 10 11))
+      out)))
