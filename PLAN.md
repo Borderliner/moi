@@ -235,10 +235,10 @@ Use `/` for imported names, `.` for fields and a leading `:` for a literal symbo
 
 ### 0.28.0 · Language frontend and migration
 
-- [ ] Implement a controlled application environment using hygienic macros. Expand `defn` and `defstruct` into their underlying Chez forms while rejecting those forms when handwritten. Test imports, aliases, prefixes, re-exports and rebinding. Preserve quoted symbols such as `'define` and legitimate macro expansions.
-- [ ] Implement dotted access and the agreed patterns with source locations intact. Use the standard Chez reader wherever possible. Isolate any necessary reader extensions to moi source and the application REPL.
-- [ ] Apply the same language rules to `moi check`, builds, tests, [hot reload and the application REPL](docs/development.md). Keep a separate low-level Scheme environment for framework development. Verify diagnostics and interoperation on Windows and Android.
-- [ ] Generate new apps in `.moi` and provide a migration tool that previews edits, converts unambiguous forms and flags cases for review. Keep existing Scheme projects and published packages working. Compare a migrated [Mona](examples/mona) with [Sona](examples/sona) for equivalent behavior and test both against the same dependencies.
+- [x] Implement a controlled application environment using hygienic macros. Expand `defn` and `defstruct` into their underlying Chez forms while rejecting those forms when handwritten. Test imports, aliases, prefixes, re-exports and rebinding. Preserve quoted symbols such as `'define` and legitimate macro expansions.
+- [x] Implement dotted access and the agreed patterns with source locations intact. Use the standard Chez reader wherever possible. Isolate any necessary reader extensions to moi source and the application REPL.
+- [x] Apply the same language rules to `moi check`, builds, tests, [hot reload and the application REPL](docs/development.md). Keep a separate low-level Scheme environment for framework development. Verify diagnostics and interoperation on Windows and Android.
+- [x] Generate new apps in `.moi` and provide a migration tool that previews edits, converts unambiguous forms and flags cases for review. Keep existing Scheme projects and published packages working. Compare a migrated [Mona](examples/mona) with [Sona](examples/sona) for equivalent behavior and test both against the same dependencies.
 
 ### 0.29.0 · Declarative UI ergonomics
 

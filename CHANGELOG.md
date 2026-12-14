@@ -1,5 +1,13 @@
 # Release notes
 
+## 0.28.0 · Application workflow and migration
+
+- `moi new Counter` now generates [application modules and a headless test](docs/projects.md). **Generator change** for scripts that edit starter files. Use `main.moi`, `app/model.moi` and `tests/model.moi`. Existing projects keep their Scheme entry points.
+- Preview a [migration](docs/language.md#migrate-a-scheme-app) with `moi migrate Counter`. Write a separate copy with `--output CounterMoi`. The converter flags ambiguous cases for review.
+- [Hot reload and the application REPL](docs/development.md#repl-and-inspector) share language checks. Use `moi repl --scheme` for the separate framework console.
+- [Mona](examples/mona) now uses application modules and dotted fields. It shares the same optional mpv dependency and playback tests with [Sona](examples/sona).
+- Android version code advances to 32. Use the standard mascot demo for a new installation or the matching `moi-legacy-*.apk` for a legacy upgrade.
+
 ## 0.27.0 · Unified application language
 
 - Write an application in [`.moi`](docs/language.md) and check it with `moi check main.moi`. Use `ui/button` for a prefixed binding, `task.owner.name` for a field path and `:primary` for a literal symbol.
