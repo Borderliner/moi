@@ -114,10 +114,12 @@ public final class Playback implements TextureView.SurfaceTextureListener {
     // A single document grant does not confer access to siblings. Resolve
     // names only inside the folder the user picked in the system dialog.
     private static String document(MoiActivity owner, String path, int mode) {
-        if (mode == 3) { owner.chooseMediaFolder(); return "started"; }
+        if (mode == 3 || mode == 8) { owner.chooseMediaFolder(mode == 8); return "started"; }
         if (mode == 4) return owner.mediaFolder;
-        if (mode == 5) return owner.mediaFolder == null ? null :
-            "ready".equals(owner.mediaFolder) ? owner.mediaTree : "cancel";
+        if (mode == 5) {
+            String result = owner.mediaTree.getAndSet(null);
+            return "denied".equals(result) ? "cancel" : result;
+        }
         if (mode == 6) return directory(owner, Uri.parse(path));
         if (mode == 7) return tags(owner, Uri.parse(path));
         String[] parts = path.split("\n", 2);

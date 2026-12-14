@@ -46,7 +46,7 @@
   (define (tree-request mode)
     (query "tree" 16384 (lambda (ptr n) (provider ptr n mode))))
   (define (choose-directory!)
-    (if windows? (not (zero? (pick-mode 4))) (and (tree-request 3) #t)))
+    (if windows? (not (zero? (pick-mode 4))) (and (tree-request 8) #t)))
   (define (directory-selection)
     (if windows? (selection)
         (let ([reply (tree-request 5)])

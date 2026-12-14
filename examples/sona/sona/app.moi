@@ -264,15 +264,17 @@
   (defevent step [d event]
     [(start)
       (c/window-size! 1040 762)
-      (let ([s (browse (restore d))])
+      (let ([s (browse (restore d))] [pending (and (not (eq? (machine-type) 'ta6nt)) (p/directory-selection))])
         (m/extend-effects
           [next (if-let [item (current s)]
               (as-> s state (show-item state item #f) (open-item state) (watch d state))
               s)]
-          (if next.folder
-            (m/with-effects (deck-update next [scanning #t] [summary "Scanning…"])
-              (scan-action next.folder))
-            next)))]
+          ;; Android can recreate the app while its picker is foreground.
+          (cond [(pair? pending) (begin-scan next (car pending))]
+            [next.folder
+              (m/with-effects (deck-update next [scanning #t] [summary "Scanning…"])
+                (scan-action next.folder))]
+            [else next])))]
     [(scan) (if (p/choose-directory!)
         (m/with-effects (deck-update d [picker 'directory] [panel #f]) (m/every 'picker .15)) d)]
     [(refresh) (begin-scan d d.folder)]

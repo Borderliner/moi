@@ -126,9 +126,16 @@ public final class MoiActivity extends SDLActivity {
         receiveLink(intent);
     }
 
+    // Keep sibling grants separate from catalog selections, including
+    // results delivered to a new Activity after background process death.
+    private static final int GRANT_FOLDER = 0x4d4f, PICK_TREE = 0x4d50;
+    volatile String mediaFolder;
+    final java.util.concurrent.atomic.AtomicReference<String> mediaTree =
+        new java.util.concurrent.atomic.AtomicReference<>();
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        if (requestCode != 0x4d4f) {
+        if (requestCode != GRANT_FOLDER && requestCode != PICK_TREE) {
             super.onActivityResult(requestCode, resultCode, data);
             return;
         }
@@ -136,20 +143,22 @@ public final class MoiActivity extends SDLActivity {
         if (resultCode == RESULT_OK && data != null && data.getData() != null) {
             try {
                 getContentResolver().takePersistableUriPermission(data.getData(), Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                mediaTree = data.getData().toString();
-                result = "ready";
+                result = requestCode == PICK_TREE ? data.getData().toString() : "ready";
             } catch (SecurityException ignored) { result = "denied"; }
         }
-        mediaFolder = result;
+        if (requestCode == PICK_TREE) mediaTree.set(result);
+        else mediaFolder = result;
     }
 
-    volatile String mediaFolder, mediaTree;
-    void chooseMediaFolder() {
-        mediaFolder = null;
-        mediaTree = null;
+    void chooseMediaFolder(boolean tree) {
+        if (tree) mediaTree.set(null);
+        else mediaFolder = null;
         runOnUiThread(() -> {
-            try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 0x4d4f); }
-            catch (RuntimeException e) { mediaFolder = "denied"; }
+            try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), tree ? PICK_TREE : GRANT_FOLDER); }
+            catch (RuntimeException e) {
+                if (tree) mediaTree.set("denied");
+                else mediaFolder = "denied";
+            }
         });
     }
 
