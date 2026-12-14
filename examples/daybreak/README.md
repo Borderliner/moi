@@ -2,6 +2,8 @@
 
 A local daily planner written in Chez Scheme with moi and SDL3. Tap the date to browse the calendar, or the moon to watch the landscape change. The first launch adds five examples to the current day. Open the sliders and choose **Remove examples** for an empty planner. Editing and saving an example keeps it as your own task.
 
+The task editor validates titles with [moi-forms](https://github.com/Borderliner/moi-forms). Its host suite sends a button tap through [moi-test](https://github.com/Borderliner/moi-test), which is only installed for tests. The first build downloads the pinned form library.
+
 ## Downloads
 
 The [0.7.0 release](https://github.com/Borderliner/moi/releases/tag/v0.7.0) includes prebuilt Daybreak demos for [Windows x64](https://github.com/Borderliner/moi/releases/download/v0.7.0/Daybreak-windows-x64-release.zip), [Android ARM64](https://github.com/Borderliner/moi/releases/download/v0.7.0/Daybreak-arm64-v8a-release.apk) and [Android x86-64](https://github.com/Borderliner/moi/releases/download/v0.7.0/Daybreak-x86_64-release.apk). Extract the Windows ZIP before running `Daybreak.exe`. The APKs use a demo signing key.

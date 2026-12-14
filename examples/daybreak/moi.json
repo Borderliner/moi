@@ -2,5 +2,41 @@
   "name": "Daybreak",
   "id": "org.moi.daybreak",
   "androidIcon": "icon.png",
-  "windowsIcon": "icon.ico"
+  "windowsIcon": "icon.ico",
+  "dependencies": {
+    "moi-forms": {
+      "version": "0.1.0",
+      "source": "https://github.com/Borderliner/moi-forms/releases/download/v0.1.0/moi-forms-0.1.0.zip",
+      "sha256": "5897c6ade160025c46780350fbba2d6baba6ccad3adb1c386946036751f1d35e",
+      "constraints": {
+        "sdk": {
+          "min": "0.34.0",
+          "before": "1.0.0"
+        },
+        "targets": [
+          "windows-x64",
+          "android-arm64-v8a",
+          "android-x86_64"
+        ]
+      }
+    },
+    "moi-test": {
+      "version": "0.1.0",
+      "source": "https://github.com/Borderliner/moi-test/releases/download/v0.1.0/moi-test-0.1.0.zip",
+      "sha256": "5d909449be8bfdc3578918cc66a08f187668ffa0f899ab60c658c3f367b4c0cc",
+      "constraints": {
+        "sdk": {
+          "min": "0.34.0",
+          "before": "1.0.0"
+        },
+        "targets": [
+          "windows-x64",
+          "android-arm64-v8a",
+          "android-x86_64"
+        ]
+      },
+      "dev": true,
+      "testOnly": true
+    }
+  }
 }

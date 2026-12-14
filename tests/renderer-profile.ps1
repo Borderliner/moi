@@ -14,7 +14,8 @@ $null = [IO.Directory]::CreateDirectory($project)
 foreach ($part in 'day','assets') { Copy-Item "$root/examples/daybreak/$part" $project -Recurse }
 Copy-Item "$PSScriptRoot/renderer-profile.ss" "$project/main.ss"
 $id = 'org.moi.bench.render'
-@{id=$id;name='moi renderer benchmark'} | ConvertTo-Json | Set-Content "$project/moi.json"
+$pins = (Get-Content "$root/examples/daybreak/moi.json" -Raw | ConvertFrom-Json).dependencies
+@{id=$id;name='moi renderer benchmark';dependencies=$pins} | ConvertTo-Json -Depth 10 | Set-Content "$project/moi.json"
 $sdk = if ($env:MOI_SDK) { $env:MOI_SDK } else { "$HOME/.moi/sdk" }
 $adb = "$sdk/android/platform-tools/adb"
 if ($IsWindows) { $adb += '.exe' }
