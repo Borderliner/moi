@@ -13,6 +13,13 @@ using winrt::check_hresult;
 using winrt::com_ptr;
 
 namespace {
+// The shell parser requires backslashes even when directory enumeration accepts both.
+std::wstring shellPath(std::string_view path) {
+    std::wstring name(winrt::to_hstring(path).c_str());
+    std::replace(name.begin(), name.end(), L'/', L'\\');
+    return name;
+}
+
 // The Windows thumbnail provider can miss APIC frames in ID3v2.4 tags.
 // Bound reads to the tag, skip unrelated frames and pass image decoding to WIC.
 unsigned syncsafe(const BYTE *p) {
@@ -77,7 +84,7 @@ void render(IWICImagingFactory *factory, IWICBitmapSource *source, int side, BYT
 }
 
 bool load(const char *path, int side, BYTE *out) {
-    auto wide = winrt::to_hstring(path);
+    auto wide = shellPath(path);
     com_ptr<IWICImagingFactory> factory;
     check_hresult(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER,
         IID_PPV_ARGS(factory.put())));
@@ -165,7 +172,7 @@ int moi_player_tags(void *buffer, int length, int capacity) {
     if (FAILED(hr) && hr != RPC_E_CHANGED_MODE) return 0;
     int count = 0;
     try {
-        auto path = winrt::to_hstring(std::string_view(static_cast<char *>(buffer), length));
+        auto path = shellPath(std::string_view(static_cast<char *>(buffer), length));
         com_ptr<IShellItem2> file;
         check_hresult(SHCreateItemFromParsingName(path.c_str(), nullptr, IID_PPV_ARGS(file.put())));
         std::string result;
