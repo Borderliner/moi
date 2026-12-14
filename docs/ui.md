@@ -168,7 +168,9 @@ keeps the checkbox role, name and state. `(ui:icon-button key icon name message)
 uses the standard button hit area, focus and activation behavior. The built-in
 icons `star`, `plus` and `close` have default names Favorite, Add and Close
 when `name` is `#f`. Supply a localized name or pair an SVG asset path with
-a required name. Wrap a toggle in `ui:selected` to expose its state.
+a required name. Wrap a toggle in `ui:selected` to expose its state. Compact
+icons keep their full hit area and show a background on selection, keyboard
+focus, hover or press.
 
 `(ui:typography size weight color label)` accepts a numeric size or type token,
 a [font weight](canvas.md), and an RGB value or color token. `primary` resolves

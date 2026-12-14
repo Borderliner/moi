@@ -236,7 +236,7 @@
         [(progress) (paint-range n b)]
         [(button checkbox field switch radio slider choice)
          (let* ([ring (t:space theme 'ring)] [r (node-radius n)]
-                [face (l:inset b ring)] [plain? (node-text-button? n)]
+                [face (l:inset b ring)] [plain? (or (node-text-button? n) (node-icon n))]
                 [border (if (or plain? primary?) 0 1)]
                 [fill (if primary?
                           (cond [active? 'accent-pressed] [over? 'accent-hover] [else 'accent])
