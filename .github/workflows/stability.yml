@@ -56,6 +56,10 @@ jobs:
         run: ./moi.ps1 doctor
       - name: Verify the generated project on Windows and Android
         run: pwsh -NoProfile -File tests/projects.ps1
+      - name: Check package discovery, updates, scope changes and conflict rollback
+        run: pwsh -NoProfile -File tests/registry.ps1
+      - name: Verify the optional packages in Windows and Android releases
+        run: pwsh -NoProfile -File tests/ecosystem.ps1
       - name: Test Windows bundle and Scheme services
         run: pwsh -NoProfile -File tests/windows.ps1
       - name: Build both ABIs and verify non-debuggable distribution APKs

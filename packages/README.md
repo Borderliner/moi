@@ -1,9 +1,15 @@
 # moi package directory
 
-Find a package, read its imports and inspect the source before adding it. All three releases below support Windows x64, Android arm64-v8a and Android x86_64. The [versioned index](registry-v1.json) records the exact source pins and SDK bounds.
+[Explore packages](https://borderliner.github.io/moi-registry/) or inspect the [SDK snapshot](registry-v1.json). The following releases support Windows x64, Android arm64-v8a and Android x86_64. The first six packages have independent repositories, MIT licenses, signed release checksums and a minimum SDK version of 0.34.0.
 
 | Package | Use | Requires | Example |
 | --- | --- | --- | --- |
+| [moi-icons 0.1.0](https://github.com/Borderliner/moi-icons/tree/v0.1.0) | 32 tintable SVG masks and an animated pulse | Canvas | [Sona](../examples/sona) |
+| [moi-forms 0.1.0](https://github.com/Borderliner/moi-forms/tree/v0.1.0) | Validation rules, submission and dirty checks | Scheme | [Daybreak](../examples/daybreak) |
+| [moi-i18n 0.1.0](https://github.com/Borderliner/moi-i18n/tree/v0.1.0) | English and Persian messages, integer plurals and reading direction | Scheme | [Folio](../examples/folio) |
+| [moi-test 0.1.0](https://github.com/Borderliner/moi-test/tree/v0.1.0) | Component input and RGBA comparisons | Host tests | [Button test](../tests/ecosystem/check.moi) |
+| [moi-charts 0.1.0-preview.1](https://github.com/Borderliner/moi-charts/tree/v0.1.0-preview.1) | Animated bars and lines | Canvas | [Report](../tests/ecosystem/main.moi) |
+| [moi-markdown 0.1.0-preview.1](https://github.com/Borderliner/moi-markdown/tree/v0.1.0-preview.1) | Headings, paragraphs, lists and fenced code | UI tree | [Report](../tests/ecosystem/main.moi) |
 | [mpv 1.0.0](mpv/1.0.0) | Music, video, audio tracks and subtitles via libmpv | moi 0.23.0 or later in 0.x, native ABI 1 | [Sona](../examples/sona) |
 | [spectrum 1.0.0](spectrum/1.0.0) | Convert HSV to packed RGB | moi 0.24.0 or later in 0.x, native ABI 1 | [Palette](../examples/palette) |
 | [swatches 1.0.0](swatches/1.0.0) | Five-shade ramps and accessible color buttons | moi 0.24.0 or later in 0.x, spectrum 1.0.0 | [Palette](../examples/palette) |
@@ -23,6 +29,19 @@ Add `(swatches)` to your imports. The CLI also pins Spectrum, which the UI uses 
 
 Commit `moi.json` alongside your application. Build from the same SDK with local archives available or HTTPS and native archives cached. The bundled source packages work offline. To use mpv offline, build once for each required target to cache its runtime and headers.
 
+## Public catalog
+
+The new packages download on demand from GitHub Releases. A fresh SDK installation and default app need none of them. Commit the resulting pins. After the first download the CLI verifies its local cache on every build. Developers can install the two previews by their exact versions.
+
+```sh
+moi add moi-icons
+moi add moi-test --dev
+moi add moi-charts@0.1.0-preview.1
+moi search --registry https://borderliner.github.io/moi-registry/registry-v1.json
+```
+
+Set `MOI_REGISTRY` to the same URL for new releases between SDK versions. Builds use the project lock and do not query the website. The [registry repository](https://github.com/Borderliner/moi-registry) accepts independent submissions.
+
 ## Versions and changes
 
 - `moi search` lists all compatible versions. Add a name or description fragment to filter. `--json` provides machine-readable results for search and info. `--target windows`, `--target arm64-v8a` or `--target x86_64` filters compatibility.
@@ -35,6 +54,6 @@ Commit `moi.json` alongside your application. Build from the same SDK with local
 
 The [0.24.0 release](https://github.com/Borderliner/moi/releases/tag/v0.24.0) also provides independently downloadable ZIPs. Use the signed release checksums for those archives. The SDK pins use the [canonical source digest](../docs/libraries.md#migrating-media-projects), which differs from a ZIP digest.
 
-Read the terms for [mpv](mpv/1.0.0/LICENSE), [Spectrum](spectrum/1.0.0/LICENSE) and [Swatches](swatches/1.0.0/LICENSE). These packages retain the SDK authors' rights. Media builds also carry third-party notices and terms. A registry listing makes no grant of rights.
+Read the terms for [mpv](mpv/1.0.0/LICENSE), [Spectrum](spectrum/1.0.0/LICENSE) and [Swatches](swatches/1.0.0/LICENSE). Those three older packages retain their original terms. Media builds also carry third-party notices and terms. A registry listing makes no grant of rights.
 
 See [Authoring](../docs/plugins.md) and [Contributing and running a registry](CONTRIBUTING.md).

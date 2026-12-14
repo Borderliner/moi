@@ -1,0 +1,7 @@
+(import
+  (prefix (moi ui tree) ui/)
+  (prefix (moi-test) test/))
+
+(def tree (test/mount (ui/button :save "Save" '(save)) 320 480))
+(test/assert-text! tree :save "Save")
+(assert (equal? (test/tap! tree :save) '(save)))

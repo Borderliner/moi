@@ -1,0 +1,24 @@
+(import
+  (prefix (moi ui) ui/)
+  (prefix (moi layout) l/)
+  (prefix (moi-icons) icon/)
+  (prefix (moi-forms) form/)
+  (prefix (moi-i18n) lang/)
+  (prefix (moi-charts) chart/)
+  (prefix (moi-markdown) md/))
+
+(defn plot [tree node]
+  (let ([b (ui/node-bounds node)] [sales '(2 5 4 8 7)])
+    (chart/bars sales b #x86e5c4 1)
+    (chart/line sales b #x125341 1)
+    (icon/draw 'heart (+ (l/x b) 20) (+ (l/y b) 20) 28 #xe55673)))
+
+(defview view [value]
+  (ui/inset :page 18
+    (ui/column :report 8 'center
+      (md/preview :headline "# Weekly report\n- Orders received")
+      (ui/size #f 120 (ui/canvas :plot plot))
+      (ui/label :number (lang/number-text 'fa 12345))
+      (ui/label :name (or (form/validate value (form/required "Missing")) value)))))
+
+(ui/run "Store" (fn [m e] m) view)
