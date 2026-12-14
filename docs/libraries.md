@@ -82,7 +82,7 @@ Windows targets can specify `"exports": {"example.dll": ["example_init"]}` to li
 
 ## Migrating media projects
 
-In moi 0.23.0, libmpv becomes an optional, independently versioned [plugin](../packages/mpv/1.0.0). Run `moi add mpv@1.0.0` inside the project, replace `(prefix (moi cinema) v:)` with `(prefix (mpv) v:)`, keep `(moi playback)`, and restart development. Existing calls through `v:` work as before. [Sona](../examples/sona) and [Mona](../examples/mona) demonstrate the change.
+In moi 0.23.0, libmpv becomes an optional, independently versioned [plugin](../packages/mpv/1.0.0). Run `moi add mpv@1.0.0` inside the project, replace `(prefix (moi cinema) v:)` with `(prefix (mpv) v:)`, keep `(moi playback)`, and restart development. Existing calls through `v:` work as before. [Sona](../examples/sona) imports the plugin as `(prefix (mpv) v/)` in its `.moi` modules.
 
 The SDK includes the small plugin sources. A `sdk:mpv` pin records the exact package version and the SHA-256 of a UTF-8 index containing one `path sha256` line per packaged file in ordinal path order, with lowercase hex and LF endings. Native archives are separate downloads. The first build fetches only the headers and selected ABI. Only one plugin may declare `"role": "playback"`. Its descriptor supplies [command, display and close callbacks](../native/playback.h) and its Scheme bindings must import `(moi playback)`.
 

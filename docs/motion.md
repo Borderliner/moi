@@ -100,4 +100,4 @@ Call `ui:marquee` inside a painter. Supply a stable identity and the amount by w
 
 The title holds at each end for 1.45 seconds and travels at up to 43 logical units per second. `(ui:marquee key overflow speed hold)` sets a positive speed and nonnegative pause in seconds. A new key, distance or timing restarts the motion. Fitting or reduced titles request no frames. Use `(m:marquee-offset overflow seconds)` or `(m:marquee-offset overflow seconds speed hold)` from `(moi motion)` to sample the same trajectory without a UI clock. Nonpositive distances sample as zero.
 
-[Sona’s title painter](../examples/sona/sona/transport.sls) handles the font, clipping, edge fades and ellipsis locally.
+[Sona’s title painter](../examples/sona/sona/transport.moi) handles the font, clipping, edge fades and ellipsis locally.

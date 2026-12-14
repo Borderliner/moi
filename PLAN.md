@@ -158,7 +158,7 @@ Exercise each feature in an application and in focused tests. Keep Scheme in con
 - [x] Add `defstruct`, `defmodel`, `defview` and `defevent` for immutable records, models, views and event handlers. Reuse moi’s existing field checks, component identity and event semantics.
 - [x] Provide the threading macros `->`, `->>` and `as->` and conditional bindings `when-let` and `if-let`. Document how Chez reads brackets and how to mix both styles in one library.
 - [x] Publish equivalent examples in standard Scheme and `(moi syntax)`. Test both against the same behavior on Windows and Android, including macro hygiene, malformed patterns and ambiguous arities.
-- [x] Rewrite Sona as [Mona](examples/mona) using the [opt-in syntax](docs/syntax.md). Keep both apps available and compare their playback behavior.
+- [x] Compare the opt-in syntax with the original [Sona](examples/sona) player and verify equivalent playback.
 
 ### 0.23.0 · Native packages and optional media backends
 
@@ -238,7 +238,7 @@ Use `/` for imported names, `.` for fields and a leading `:` for a literal symbo
 - [x] Implement a controlled application environment using hygienic macros. Expand `defn` and `defstruct` into their underlying Chez forms while rejecting those forms when handwritten. Test imports, aliases, prefixes, re-exports and rebinding. Preserve quoted symbols such as `'define` and legitimate macro expansions.
 - [x] Implement dotted access and the agreed patterns with source locations intact. Use the standard Chez reader wherever possible. Isolate any necessary reader extensions to moi source and the application REPL.
 - [x] Apply the same language rules to `moi check`, builds, tests, [hot reload and the application REPL](docs/development.md). Keep a separate low-level Scheme environment for framework development. Verify diagnostics and interoperation on Windows and Android.
-- [x] Generate new apps in `.moi` and provide a migration tool that previews edits, converts unambiguous forms and flags cases for review. Keep existing Scheme projects and published packages working. Compare a migrated [Mona](examples/mona) with [Sona](examples/sona) for equivalent behavior and test both against the same dependencies.
+- [x] Generate new apps in `.moi` and provide a migration tool that previews edits, converts unambiguous forms and flags cases for review. Keep existing Scheme projects and published packages working. Verify [Sona](examples/sona) against its original playback behavior and dependencies.
 
 ### 0.29.0 · Declarative UI ergonomics
 
@@ -278,7 +278,7 @@ Import `(prefix (moi views) ui/)` for the shorthand below. [Tasks](examples/task
 
 - [ ] Establish release-build baselines on Windows and a physical ARM64 Android phone. Time launch to first visible frame and first interaction separately from Chez startup. Record idle and peak memory, allocation rates and garbage collection pauses.
 - [ ] Complete the physical [renderer comparison](docs/renderer.md) from 0.8.0. Compare the default renderer and SDL GPU on the same device, with the same app data, display refresh rate and actions. Check visual parity and report emulator results separately.
-- [ ] Use [profiling traces](docs/profile.md) to find slow frames when opening Daybreak's calendar, scrolling and searching in Folio, and showing Mona's library over paused video. Track median and 95th percentile frame times, missed frames and input latency.
+- [ ] Use [profiling traces](docs/profile.md) to find slow frames when opening Daybreak's calendar, scrolling and searching in Folio, and showing Sona's library over paused video. Track median and 95th percentile frame times, missed frames and input latency.
 - [ ] Reduce measured startup work and allocation hotspots. Trace unnecessary component rebuilds, layout and drawing. Test bounded caches for text and geometry, GPU batching and fewer CPU/GPU synchronization points. Compare memory costs and frame times after each change.
 - [ ] Adapt frame scheduling to activity. Measure idle wakeups and battery use, then verify that timers, animation, video, input and resume still respond promptly.
 - [ ] Publish repeatable [performance tests](docs/performance.md) and budgets per device and workload. Use the measured baselines to set regression thresholds.
@@ -358,7 +358,7 @@ Import `(prefix (moi views) ui/)` for the shorthand below. [Tasks](examples/task
 
 ### Ongoing quality and compatibility
 
-- [ ] Exercise changes in [Daybreak](examples/daybreak), [Mona](examples/mona) and [Folio](examples/folio). Keep Folio's offline typography, folders, search, SQLite and navigation working as synchronization is explored.
+- [ ] Exercise changes in [Daybreak](examples/daybreak), [Sona](examples/sona) and [Folio](examples/folio). Keep Folio's offline typography, folders, search, SQLite and navigation working as synchronization is explored.
 - [ ] Run package discovery, installation, upgrades, conflict rollback, offline builds and removal in CI. Check the [MIT notice](LICENSE) and separate dependency notices in packaged apps.
 - [ ] Expand visual regression coverage across themes, scaling, screen sizes and renderers. Test keyboard navigation, screen readers, input methods, bidirectional text and mixed scripts.
 - [ ] Document compatibility, deprecation and migration rules for the [native plugin ABI](native/moi_plugin.h) alongside the [public API policy](README.md#versioning). Test plugins against their advertised SDK and target ranges.

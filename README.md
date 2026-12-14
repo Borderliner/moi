@@ -145,8 +145,7 @@ SDL GPU is opt-in. Try `moi build Counter -Renderer gpu`. The [Daybreak benchmar
 
 - [Tasks](examples/tasks) · Compare a card written with named properties and explicit constructors. Toggle completion, star a task and reverse the list to see keyed motion.
 - [Palette](examples/palette) · Pick a shade and copy its hex value. It pairs a native color package with a reusable set of swatch buttons.
-- [Sona](examples/sona) · Play music and video in a shared library, scrub a waveform and explore artwork-driven glass controls. The player opts into the mpv package.
-- [Mona](examples/mona) · Compare Sona with a standalone rewrite using `.moi` modules, dotted fields, events and views.
+- [Sona](examples/sona) · Play music and video in a shared library, scrub a waveform and explore artwork-driven glass controls. The player uses [moi application modules](examples/sona/sona/app.moi) and the optional mpv package.
 - [Studio](examples/studio.ss) · Plan a rehearsal with a calendar, room grid and responsive split view.
 - [Reading log](examples/reading.ss) · Switch themes and track pages or minutes with keyboard, touch and accessibility actions.
 - [Mascot demo](examples/hello.ss) · Drag the robot, switch themes and watch live sensor readings. [Download the Windows and Android builds](https://github.com/Borderliner/moi/releases/latest) or [compare the three themes](docs/themes.md#try-the-mascot-demo).

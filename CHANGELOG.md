@@ -12,7 +12,7 @@
 - `moi new Counter` now generates [application modules and a headless test](docs/projects.md). **Generator change** for scripts that edit starter files. Use `main.moi`, `app/model.moi` and `tests/model.moi`. Existing projects keep their Scheme entry points.
 - Preview a [migration](docs/language.md#migrate-a-scheme-app) with `moi migrate Counter`. Write a separate copy with `--output CounterMoi`. The converter flags ambiguous cases for review.
 - [Hot reload and the application REPL](docs/development.md#repl-and-inspector) share language checks. Use `moi repl --scheme` for the separate framework console.
-- [Mona](examples/mona) now uses application modules and dotted fields. It shares the same optional mpv dependency and playback tests with [Sona](examples/sona).
+- [Mona](https://github.com/Borderliner/moi/tree/v0.28.0/examples/mona) now uses application modules and dotted fields. It shares the same optional mpv dependency and playback tests with [Sona](examples/sona).
 - Android version code advances to 32. Use the standard mascot demo for a new installation or the matching `moi-legacy-*.apk` for a legacy upgrade.
 
 ## 0.27.0 · Unified application language
@@ -46,7 +46,7 @@
 ## 0.23.0 · Native packages and optional playback
 
 - Add, update and remove [pinned packages](docs/libraries.md) from the CLI. Native plugins declare their SDK range, ABI, permissions, source files and runtime dependencies. Builds verify hashes, select the current target and include notices.
-- **Migration for movie apps.** Run `moi add mpv@1.0.0` and change `(moi cinema)` imports to `(mpv)`. Keep `(moi playback)` for the basic player. [Sona](examples/sona) and [Mona](examples/mona) now use the same separately versioned plugin.
+- **Migration for movie apps.** Run `moi add mpv@1.0.0` and change `(moi cinema)` imports to `(mpv)`. Keep `(moi playback)` for the basic player. [Sona](examples/sona) and [Mona](https://github.com/Borderliner/moi/tree/v0.23.0/examples/mona) now use the same separately versioned plugin.
 - Live development and regular builds select plugins by import. Unrelated projects skip the codec downloads and binaries.
 - Android version code advances to 27. Use the standard mascot demo for a new installation or the matching `moi-legacy-*.apk` for a legacy upgrade.
 
@@ -54,7 +54,7 @@
 
 - Import [`(moi syntax)`](docs/syntax.md) to use `def`, `defn`, `fn`, nested patterns and pipelines. `doc` reads documentation from a binding in the REPL. The standard Chez reader and existing imports are unchanged.
 - Define immutable records, models, event handlers and keyed views with `defstruct`, `defmodel`, `defevent` and `defview`. Use an explicit `case` for multiple arities and `fields` for lexical field bindings. [Compare the two styles](docs/syntax.md#one-reducer-two-spellings).
-- Try [Mona](examples/mona), a standalone rewrite of [Sona](examples/sona) with its own app ID and preferences. Both players use SDL_GPU and optional libmpv. Open local media or an M3U playlist to get started.
+- Try [Mona](https://github.com/Borderliner/moi/tree/v0.22.0/examples/mona), a standalone rewrite of [Sona](examples/sona) with its own app ID and preferences. Both players use SDL_GPU and optional libmpv. Open local media or an M3U playlist to get started.
 - Android version code advances to 26. Install the standard mascot demo for a new installation or use the matching `moi-legacy-*.apk` to upgrade an existing legacy installation.
 
 ## 0.21.0 · Reusable UI and effect helpers

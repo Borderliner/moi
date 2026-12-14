@@ -4,7 +4,7 @@ Find a package, read its imports and inspect the source before adding it. All th
 
 | Package | Use | Requires | Example |
 | --- | --- | --- | --- |
-| [mpv 1.0.0](mpv/1.0.0) | Music, video, audio tracks and subtitles via libmpv | moi 0.23.0 or later in 0.x, native ABI 1 | [Sona](../examples/sona) and [Mona](../examples/mona) |
+| [mpv 1.0.0](mpv/1.0.0) | Music, video, audio tracks and subtitles via libmpv | moi 0.23.0 or later in 0.x, native ABI 1 | [Sona](../examples/sona) |
 | [spectrum 1.0.0](spectrum/1.0.0) | Convert HSV to packed RGB | moi 0.24.0 or later in 0.x, native ABI 1 | [Palette](../examples/palette) |
 | [swatches 1.0.0](swatches/1.0.0) | Five-shade ramps and accessible color buttons | moi 0.24.0 or later in 0.x, spectrum 1.0.0 | [Palette](../examples/palette) |
 

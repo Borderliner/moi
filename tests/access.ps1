@@ -1,9 +1,9 @@
 #Requires -Version 7.0
-param([switch]$Palette, [switch]$Sona, [switch]$Mona, [switch]$Studio, [switch]$Reading, [switch]$Scroll, [switch]$Daybreak, [switch]$Folio, [switch]$Background)
+param([switch]$Palette, [switch]$Sona, [switch]$Studio, [switch]$Reading, [switch]$Scroll, [switch]$Daybreak, [switch]$Folio, [switch]$Background)
 # Exercise MSAA from a separate process against the exact Windows form build.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
-$player = if ($Mona) { 'Mona' } elseif ($Sona) { 'Sona' }
+$player = if ($Sona) { 'Sona' }
 $sample = if ($Palette) { 'palette' } elseif ($player) { $player.ToLowerInvariant() } elseif ($Studio) { 'studio.ss' } elseif ($Reading) { 'reading.ss' } elseif ($Folio) { 'folio' } elseif ($Daybreak) { 'daybreak' } elseif ($Scroll) { 'list.ss' } else { 'form.ss' }
 $probe = $env:MOI_SERVICE_PROBE
 try {
@@ -16,13 +16,11 @@ try {
         foreach ($name in 'moi.json', 'icon.ico', 'icon.png', 'assets', $sample) {
             Copy-Item -LiteralPath "$project/$name" -Destination $fixture -Recurse -Force
         }
-        Copy-Item -LiteralPath "$project/tests/catalog.sls" -Destination "$fixture/tests" -Force
-        Copy-Item -Path "$root/examples/sona/tests/media/*" -Destination "$fixture/assets" -Recurse -Force
-        $entry = if ($Mona) { 'main.moi' } else { 'main.ss' }
-        $prelude = if ($Mona) { '' } else { '(chezscheme) ' }
-        Set-Content -LiteralPath "$fixture/$entry" -Value @(
-            "(import $prelude($sample app) (tests catalog))"
-            "(run-$sample (demo-deck))"
+        Copy-Item -LiteralPath "$project/tests/fixtures" -Destination "$fixture/tests" -Recurse
+        Copy-Item -Path "$project/tests/media/*" -Destination "$fixture/assets" -Recurse -Force
+        Set-Content -LiteralPath "$fixture/main.moi" -Value @(
+            '(import (sona app) (tests fixtures catalog))'
+            '(run-sona (demo-deck))'
         )
         $project = $fixture
     }

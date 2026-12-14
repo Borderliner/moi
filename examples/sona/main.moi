@@ -1,0 +1,2 @@
+(import (sona app) (sona model))
+(-> (make-deck) run-sona)

@@ -1,0 +1,31 @@
+(import (sona model) (sona playlist))
+
+;; Exercise a mixed queue without any media files. An active item outside
+;; the filter keeps its place in the full queue until the next selection.
+(def paths '("Morning.flac" "Film.mkv" "Morning.flac" "Evening.mp3"))
+(def queue (-> (make-deck) (add-sources paths) toggle-like))
+(defn check-queue [d titles id]
+  (assert (equal? d.id id))
+  (assert (eq? d.status :loading))
+  (assert (eq? d.playing-video (equal? id "Film.mkv")))
+  (assert (equal? d.likes '("Morning.flac")))
+  (assert (equal? (map (fn [item] item.title) (collection d)) titles))
+  (assert (equal? (utf8->string (write-m3u (map (fn [item] item.source) (local-music d))))
+                  "#EXTM3U\nMorning.flac\nEvening.mp3\n")))
+
+(defn check-tab [tab titles forward backward]
+  (let ([d (deck-update queue [filter tab])])
+    (check-queue d titles "Morning.flac")
+    (check-queue (sequence-step d 1) titles forward)
+    (check-queue (sequence-step d -1) titles backward)))
+
+(check-tab :all '("Morning" "Film" "Evening") "Film.mkv" "Evening.mp3")
+(check-tab :liked '("Morning") "Morning.flac" "Morning.flac")
+(check-tab :music '("Morning" "Evening") "Evening.mp3" "Evening.mp3")
+(check-tab :video '("Film") "Film.mkv" "Evening.mp3")
+(def video (learn-format (sequence-step queue 1) 127 #t))
+(check-queue video '("Morning" "Film" "Evening") "Film.mkv")
+(assert (= (seek-offset video :right) 10))
+(let ([adjusted (adjust-video video :left .2 :drag)])
+  (assert (= adjusted.light .7)))
+(display "PASS Sona imports, filtered navigation, favorites, M3U and video controls\n")

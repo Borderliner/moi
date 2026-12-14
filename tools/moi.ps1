@@ -611,7 +611,7 @@ try {
         Invoke-MoiTool $scheme --libdirs "tests/mocks${sep}scheme${sep}examples" --script tests/demo.ss
         Invoke-MoiSuite tests/language/main.moi @('scheme','tests/language')
         Invoke-MoiSuite examples/tasks/tests/parity.moi @('scheme','examples/tasks')
-        Invoke-MoiSuite tests/players.ss @('scheme','examples/sona','examples/mona')
+        Invoke-MoiSuite examples/sona/tests/queue.moi @('scheme','examples/sona')
         Invoke-MoiTool pwsh -NoProfile -File tests/language.ps1
         Invoke-MoiTool pwsh -NoProfile -File tests/performance-regression.ps1
         Invoke-MoiTool pwsh -NoProfile -File tests/profile-regression.ps1

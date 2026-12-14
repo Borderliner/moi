@@ -12,7 +12,7 @@ For the framework, follow [Building from source](projects.md#building-from-sourc
 ./moi.ps1 test examples/daybreak
 ```
 
-The first suite compares the [Sona and Mona player models](../tests/players.ss) and exercises Scheme services, the event loop, macros, layout, motion, themes, UI, the mascot model and performance comparison thresholds. The second checks Daybreak’s model and file recovery. Neither needs a window, an Android device or Python.
+The first suite checks [Sona’s queue and playback behavior](../examples/sona/tests/queue.moi) and exercises Scheme services, the event loop, macros, layout, motion, themes, UI, the mascot model and performance comparison thresholds. The second checks Daybreak’s model and file recovery. Neither needs a window, an Android device or Python.
 
 The [Stability workflow](../.github/workflows/stability.yml) runs the Windows packaging job on pushes and pull requests. Release branches and manual runs also exercise the installer, Scheme tests and Android builds on Linux and macOS. The Linux job checks activation in Bash, Zsh, Fish and PowerShell. Emulator and physical device checks run separately.
 
@@ -22,7 +22,7 @@ The [Stability workflow](../.github/workflows/stability.yml) runs the Windows pa
 | --- | --- |
 | `pwsh -File tests/migrate.ps1` | Preview a legacy app, create and check a new copy, retain comments and assets, and flag ambiguous conversions. |
 | `pwsh -File tests/live.ps1 -Application` | Migrate the live fixture, exercise dotted reads and separate REPLs, reject an invalid edit and preserve keyed focus, selection and motion through a list reorder and deletion. Add `-Target x86_64 -Serial emulator-5584` for Android. |
-| `./tests/access.ps1 -Mona -Background` and `./tests/access.ps1 -Sona -Background` | The same playback, volume, favorites, filtering and media transitions in both players. |
+| `./tests/access.ps1 -Sona -Background` | Playback, volume, favorites, filtering and media transitions in Sona. |
 | `pwsh -File tests/projects.ps1` | Generate a project in a path with spaces. Verify overwrite protection, app metadata and assets on Windows and Android. |
 | `pwsh -File tests/canvas.ps1` | Check clipping, paths, gradients, PNGs, multilingual labels and a local Arial font. |
 | `pwsh -File tests/android-release.ps1` | Build a new project with and without a temporary key. Check APK and bundle signatures, versions and native symbols. Add `-Serial emulator-5584` for a launch test on moi16k. |
