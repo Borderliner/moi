@@ -1,5 +1,5 @@
-# Internal release check. Run in a new PowerShell 7 process from any directory.
-# Demo signing stays separate from the CLI release path for app projects.
+# Internal distribution check. Run from a fresh PowerShell process on Windows.
+# Stage the mascot as a project so it takes the production path on both hosts.
 #Requires -Version 7.0
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot)
@@ -8,47 +8,76 @@ $env:JAVA_HOME = Join-Path $sdk 'jdk17.0.21_1'
 $env:ANDROID_HOME = $env:ANDROID_SDK_ROOT = Join-Path $sdk 'android'
 $env:GRADLE_USER_HOME = Join-Path $sdk 'gradle-home'
 $tools = Join-Path $env:ANDROID_HOME 'build-tools/35.0.0'
-$gradle = Join-Path $sdk 'gradle-8.11.1/bin/gradle.bat'
-if (!(Test-Path $gradle)) { $gradle = 'android/gradlew.bat' }
-
-function Get-MoiSigner($apk, [bool]$debuggable) {
-    $info = & "$tools/aapt2.exe" dump badging $apk
-    if ($LASTEXITCODE -or ($info -contains 'application-debuggable') -ne $debuggable) {
-        throw "Unexpected debugger setting in $apk"
-    }
-    $cert = & "$tools/apksigner.bat" verify --print-certs $apk
-    $digest = [regex]::Match(($cert -join [char]10), '(?m)^Signer #1 certificate SHA-256 digest: ([0-9a-f]{64})')
-    if ($LASTEXITCODE -or !$digest.Success) { throw "Cannot verify signer of $apk" }
-    return $digest.Groups[1].Value
-}
-
 $out = 'build/distribution'
-New-Item $out -ItemType Directory -Force | Out-Null
-$signer = $null
-foreach ($abi in 'arm64-v8a','x86_64') {
-    # Refresh the Scheme assets for this ABI before packaging either variant.
-    pwsh -NoProfile -File tools/moi.ps1 build -Target $abi
-    if ($LASTEXITCODE) { throw "Development build failed for $abi" }
-    $debug = Get-MoiSigner "build/moi-$abi.apk" $true
-    if (!$signer) { $signer = $debug }
-    & $gradle -p android "-Pabi=$abi" :app:assembleRelease --console=plain
-    if ($LASTEXITCODE) { throw "Distribution build failed for $abi" }
-    $apk = 'android/app/build/outputs/apk/release/app-release.apk'
-    if ($debug -ne $signer -or (Get-MoiSigner $apk $false) -ne $signer) {
-        throw "Demo signing keys differ for $abi"
-    }
-    $zip = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $apk))
+$project = "$out/mascot-$([guid]::NewGuid().ToString('N'))"
+$null = [IO.Directory]::CreateDirectory("$project/assets")
+Copy-Item examples/hello.moi "$project/main.moi"
+Copy-Item examples/demo "$project/demo" -Recurse
+Copy-Item assets/moi.png "$project/assets/moi.png"
+$gradleConfig = Get-Content android/app/build.gradle -Raw
+$version = [regex]::Match($gradleConfig, "versionName '([^']+)'").Groups[1].Value
+$code = [int][regex]::Match($gradleConfig, 'versionCode (\d+)').Groups[1].Value
+$id = 'org.moi.scheme'
+@{name='moi'; id=$id; executable='moi'; version=$version; versionCode=$code} |
+    ConvertTo-Json | Set-Content "$project/moi.json"
+
+function Build-Mascot($target) {
+    & pwsh -NoProfile -File tools/moi.ps1 build $project -Target $target -Release
+    if ($LASTEXITCODE) { throw "Production build failed for $target" }
+}
+function Test-MascotAssets($file, $target, $prefix) {
+    $zip = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $file))
+    $folder = if ($target -eq 'windows') { 'native' } else { 'assets' }
     try {
         foreach ($asset in 'app.boot','petite.boot','NOTICES.txt','content/moi.png') {
-            $stream = $zip.GetEntry("assets/$asset").Open()
+            $entry = $zip.GetEntry("$prefix$asset")
+            if (!$entry.Length) { throw "Missing $asset for $target" }
+            $stream = $entry.Open()
             try {
-                if ((Get-FileHash -InputStream $stream).Hash -ne (Get-FileHash "build/$abi/assets/$asset").Hash) {
-                    throw "Stale $asset in $abi distribution"
+                if ((Get-FileHash -InputStream $stream).Hash -ne (Get-FileHash "build/release-$target/$folder/$asset").Hash) {
+                    throw "Stale $asset for $target"
                 }
             } finally { $stream.Dispose() }
         }
     } finally { $zip.Dispose() }
-    Copy-Item $apk "$out/moi-$abi.apk" -Force
+}
+
+# A developer's private project signing settings must never sign the demo.
+$env:MOI_KEY_ALIAS = $env:MOI_KEYSTORE = $env:MOI_STORE_PASSWORD = $env:MOI_KEY_PASSWORD = $null
+Build-Mascot windows
+$windows = "build/release/$id/moi-$version-windows-x64.zip"
+Test-MascotAssets $windows windows ''
+Copy-Item $windows "build/moi-windows-x64.zip" -Force
+
+# Retain the demo's Gradle debug certificate across upgrades. Ask Gradle to
+# initialize its standard test key on a fresh machine, without building an APK.
+$userHome = if ($env:ANDROID_USER_HOME) { $env:ANDROID_USER_HOME } else { "$HOME/.android" }
+$store = Join-Path $userHome 'debug.keystore'
+if (!(Test-Path -LiteralPath $store)) {
+    $gradle = Join-Path $sdk 'gradle-8.11.1/bin/gradle.bat'
+    if (!(Test-Path $gradle)) { $gradle = 'android/gradlew.bat' }
+    & $gradle -p android :app:validateSigningDebug --console=plain
+    if ($LASTEXITCODE -or !(Test-Path -LiteralPath $store)) { throw 'Cannot initialize the Android demo key' }
+}
+try {
+    $env:MOI_KEYSTORE = (Resolve-Path -LiteralPath $store).Path
+    $env:MOI_KEY_ALIAS = 'androiddebugkey'
+    $env:MOI_STORE_PASSWORD = 'android'
+    & "$env:JAVA_HOME/bin/keytool" -exportcert -alias $env:MOI_KEY_ALIAS -keystore $store -storepass:env MOI_STORE_PASSWORD -file "$project/demo.der"
+    if ($LASTEXITCODE) { throw 'Cannot read Android demo certificate' }
+    $digest = (Get-FileHash "$project/demo.der").Hash
+    foreach ($abi in 'arm64-v8a','x86_64') {
+        Build-Mascot $abi
+        $file = "build/release/$id/$id-$version-$abi.apk"
+        Test-MascotAssets $file $abi 'assets/'
+        $cert = & "$tools/apksigner.bat" verify --print-certs $file
+        if ($LASTEXITCODE -or !($cert -match "certificate SHA-256 digest: $digest")) {
+            throw "Unexpected demo certificate for $abi"
+        }
+        Copy-Item $file "$out/moi-$abi.apk" -Force
+    }
+} finally {
+    $env:MOI_KEY_ALIAS = $env:MOI_KEYSTORE = $env:MOI_STORE_PASSWORD = $null
 }
 pwsh -NoProfile -File tests/apks.ps1 -ApkDir $out
 if ($LASTEXITCODE) { throw 'Distribution APK checks failed' }

@@ -105,10 +105,9 @@ python tests/stability.py emulator-5584 arm64-v8a --pages 16384
 
 ## Release packages
 
-For a release checkout, build the Windows mascot ZIP and both non-debuggable Android demos. The packaging script also checks that the debug and release APKs use the same local demo key and include the expected boot files, notices and mascot artwork.
+The packaging script stages the mascot as a project and runs the same `--release` compiler and native packaging path as other apps. It verifies the local Android demo certificate and compares packaged boot files, notices and mascot artwork with the production outputs.
 
 ```powershell
-./moi.ps1 build -Target windows
 pwsh -File tools/package-demo.ps1
 pwsh -File tests/apks.ps1 -ApkDir build/distribution
 ```
