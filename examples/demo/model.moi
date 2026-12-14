@@ -1,14 +1,7 @@
 (library (demo model)
   (export
-    initial
-    update
-    model-taps
-    model-motion?
-    model-raised?
-    model-charge
-    model-reading
-    model-drag
-    model-theme)
+    initial update model-taps model-motion? model-raised?
+    model-charge model-reading model-drag model-theme)
   (import (prefix (moi) moi/))
 
   (defmodel model

@@ -1,25 +1,9 @@
 (library (folio model)
   (export
-    initial
-    loaded
-    change
-    committed
-    fail
-    busy
-    pending
-    finish-load
-    current
-    draft
-    visible
-    notes
-    navigation
-    layer
-    notice
-    folders
-    can-save?
-    note-id
-    folder
-    title
+    initial loaded change committed fail
+    busy pending finish-load current draft
+    visible notes navigation layer notice
+    folders can-save? note-id folder title
     body)
   (import (prefix (moi navigation) n/))
 

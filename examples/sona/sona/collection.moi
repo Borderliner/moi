@@ -1,7 +1,5 @@
 (library (sona collection)
-  (export
-    shelf
-    add-files)
+  (export shelf add-files)
   (import
     (prefix (moi canvas) c/)
     (prefix (moi layout) l/)

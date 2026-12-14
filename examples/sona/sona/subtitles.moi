@@ -1,14 +1,7 @@
 (library (sona subtitles)
   (export
-    read-key
-    preferred-language
-    store-key!
-    forget-key!
-    set-language!
-    discover
-    find-online
-    get-online
-    local-subtitle)
+    read-key preferred-language store-key! forget-key! set-language!
+    discover find-online get-online local-subtitle)
   (import
     (prefix (moi files) f/)
     (prefix (moi http) h/)

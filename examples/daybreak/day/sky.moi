@@ -1,8 +1,5 @@
 (library (day sky)
-  (export
-    landscape
-    heading
-    theme-switch)
+  (export landscape heading theme-switch)
   (import
     (day model)
     (day art)

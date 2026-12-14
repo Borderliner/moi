@@ -1,9 +1,5 @@
 (library (sona tracks)
-  (export
-    refresh-tracks
-    track-action
-    discover-action
-    track-result)
+  (export refresh-tracks track-action discover-action track-result)
   (import
     (prefix (moi) m/)
     (prefix (moi async) a/)

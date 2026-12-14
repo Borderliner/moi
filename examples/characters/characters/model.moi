@@ -1,8 +1,5 @@
 (library (characters model)
-  (export
-    initial
-    update
-    describe-text)
+  (export initial update describe-text)
   (import
     (prefix (moi state) m/)
     (prefix (moi async) a/)

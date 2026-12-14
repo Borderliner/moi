@@ -1,7 +1,5 @@
 (library (sona documents)
-  (export
-    load-music
-    save-music)
+  (export load-music save-music)
   (import
     (prefix (mpv) v/)
     (prefix (moi playback) p/)

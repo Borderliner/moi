@@ -1,50 +1,14 @@
 (library (day art)
   (export
-    medium
-    bold
-    serif
-    ink
-    paper
-    muted
-    line
-    action
-    inverse
-    accent
-    sun
-    tag-ink
-    tag-bg
-    mix
-    unit
-    lerp
-    pi
-    half
-    at
-    widget
-    layer
-    tap
-    tile
-    dot
-    stroke
-    path
-    ring
-    tick
-    chevron
-    star
-    calendar
-    clock
-    close
-    plus
-    sliders
-    sun-moon
-    trash
-    text
-    center
-    measure
-    fit-text
-    track
-    pop
-    flow
-    forms
+    medium bold serif ink paper
+    muted line action inverse accent
+    sun tag-ink tag-bg mix unit
+    lerp pi half at widget
+    layer tap tile dot stroke
+    path ring tick chevron star
+    calendar clock close plus sliders
+    sun-moon trash text center measure
+    fit-text track pop flow forms
     feedback)
   (import
     (prefix (moi canvas) c/)

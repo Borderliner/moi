@@ -1,7 +1,5 @@
 (library (sona transport)
-  (export
-    transport
-    cinema-controls)
+  (export transport cinema-controls)
   (import
     (prefix (moi canvas) c/)
     (prefix (moi ui) ui/)

@@ -1,7 +1,5 @@
 (library (tests fixtures catalog)
-  (export
-    samples
-    demo-deck)
+  (export samples demo-deck)
   (import (sona model))
 
   (def samples

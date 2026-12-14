@@ -1,9 +1,5 @@
 (library (tasks card)
-  (export
-    Task
-    task-card
-    explicit-task-card
-    update)
+  (export Task task-card explicit-task-card update)
   (import
     (prefix (moi views) ui/)
     (prefix (moi ui tree) tree/))

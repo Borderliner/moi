@@ -1,28 +1,10 @@
 (library (sona art)
   (export
-    bounds
-    at
-    paint
-    layer
-    button
-    active?
-    focus?
-    track
-    regular
-    medium
-    strong
-    white
-    muted
-    accent
-    tile
-    disk
-    label
-    center
-    fit
-    veil
-    glass
-    artwork
-    art-path)
+    bounds at paint layer button
+    active? focus? track regular medium
+    strong white muted accent tile
+    disk label center fit veil
+    glass artwork art-path)
   (import
     (prefix (moi canvas) c/)
     (prefix (moi ui) ui/)

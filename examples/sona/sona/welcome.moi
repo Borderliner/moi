@@ -1,7 +1,5 @@
 (library (sona welcome)
-  (export
-    welcome
-    welcome-action)
+  (export welcome welcome-action)
   (import
     (prefix (moi ui) ui/)
     (prefix (moi layout) l/)

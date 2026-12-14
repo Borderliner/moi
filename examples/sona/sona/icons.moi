@@ -1,8 +1,5 @@
 (library (sona icons)
-  (export
-    glyph
-    icon-button
-    playing-bars)
+  (export glyph icon-button playing-bars)
   (import
     (prefix (moi canvas) c/)
     (prefix (moi ui) ui/)

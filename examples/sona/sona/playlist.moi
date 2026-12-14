@@ -1,10 +1,6 @@
 (library (sona playlist)
   (export
-    read-m3u
-    write-m3u
-    extension
-    stem
-    local-path?
+    read-m3u write-m3u extension stem local-path?
     content?)
   (import)
   (defn content? [name]
