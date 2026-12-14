@@ -95,8 +95,9 @@
   (defn scan-action [folder]
     (a/perform 'catalog
       (fn [report cancelled?]
-        (scan folder p/directory-entries p/media-tags
-          (fn [file] (p/cover-art file 120)) report cancelled?))))
+        (cons (if (eq? (machine-type) 'ta6nt) folder (p/display-name folder))
+          (scan folder p/directory-entries p/media-tags
+            (fn [file] (p/cover-art file 120)) report cancelled?)))))
   (defn begin-scan [d folder]
     (m/with-effects
       (deck-update d [scanning #t] [summary "Scanning…"] [picker #f]
@@ -106,9 +107,10 @@
     (cond [(not d.scanning) d]
       [(eq? status 'progress) (deck-update d [summary (format "Scanning · ~a files" result)])]
       [(eq? status 'done)
-        (bind ([(list folder files note) result]
+        (bind ([(list name folder files note) result]
             [fresh? (not (equal? folder d.folder))]
-            [state (merge-tags (deck-update d [catalog files] [folder folder] [scanning #f] [summary note]) files)])
+            [state (merge-tags (deck-update d [catalog files] [folder folder]
+                  [folder-label name] [scanning #f] [summary note]) files)])
           (remember (browse (if fresh?
                 (deck-update state [query ""] [group #f] [filter 'all] [favorites #f]) state))))]
       [else (deck-update d [scanning #f] [summary "Can’t read folder · Choose again"])]))
@@ -139,7 +141,7 @@
     [(pin) (remember (deck-update d [pinned (not d.pinned)]))]
     [(queue) (deck-update d [sheet #t] [browser 'queue])]
     [(forget-folder)
-      (remember (browse (deck-update d [folder #f] [catalog '()] [summary #f] [group #f]
+      (remember (browse (deck-update d [folder #f] [folder-label #f] [catalog '()] [summary #f] [group #f]
             [favorites #f] [filter 'all] [query ""] [panel #f])))]
     [(play) (toggle d)]
     [(previous)

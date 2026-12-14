@@ -59,9 +59,14 @@ public final class Playback implements TextureView.SurfaceTextureListener {
         if (!"content".equals(uri.getScheme())) return null;
         if (side > 0) return artwork(owner, uri, side);
         String[] columns = {OpenableColumns.DISPLAY_NAME};
-        try (Cursor cursor = owner.getContentResolver().query(uri, columns, null, null, null)) {
-            if (cursor != null && cursor.moveToFirst() && !cursor.isNull(0))
-                return cursor.getString(0).getBytes(StandardCharsets.UTF_8);
+        try {
+            // Providers expose the root's name through its document, not the tree grant.
+            if (DocumentsContract.isTreeUri(uri) && !DocumentsContract.isDocumentUri(owner, uri))
+                uri = DocumentsContract.buildDocumentUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri));
+            try (Cursor cursor = owner.getContentResolver().query(uri, columns, null, null, null)) {
+                if (cursor != null && cursor.moveToFirst() && !cursor.isNull(0))
+                    return cursor.getString(0).getBytes(StandardCharsets.UTF_8);
+            }
         } catch (RuntimeException ignored) {
             // Access may have expired or the provider may not implement this column.
         }

@@ -98,3 +98,5 @@ The Windows accessibility test builds a separate project with four original inst
 For a visual check, open a file with a title wider than the panel. Pause playback and check that the title still scrolls to the end and back without touching the heart. Switch to a shorter title and verify that it stays still.
 
 To check Android recovery on a disposable emulator, open **Choose folder** with no saved library. While the system picker is in front, run `adb -e shell am kill org.moi.sona` and check that `adb -e shell pidof org.moi.sona` returns no process. Pick a folder with media in a subfolder and allow access. The restarted player should open Library and list those files without asking again.
+
+Open **Library folder** after the scan. Verify that the dialog shows the selected folder name on Android and the full path on Windows.

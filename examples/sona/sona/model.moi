@@ -16,12 +16,12 @@
     deck-update deck-items deck-id deck-likes deck-filter
     deck-shuffle deck-loop deck-rate deck-gain deck-muted
     deck-sheet deck-full deck-status deck-position deck-duration
-    deck-auto deck-notice deck-history deck-playing-video)
+    deck-auto deck-notice deck-history deck-playing-video deck-folder-label)
   (import)
 
   (defstruct Track [source title artist art video? seconds bundled? album])
   (defmodel deck
-    [catalog '()] [folder #f] [scanning #f] [summary #f]
+    [catalog '()] [folder #f] [folder-label #f] [scanning #f] [summary #f]
     [browser 'library] [group #f] [query ""] [pinned #f] [day #f]
     [target #f] [browse '()] [favorites #f]
     [items '()] [id #f] [likes '()] [filter 'all] [shuffle #f]

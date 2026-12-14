@@ -101,7 +101,7 @@
             [(results) "Choose a subtitle"] [else "Playlists"])]
         [note (or d.message
             (case section
-              [(folders) (or d.summary d.folder "Include subfolders")]
+              [(folders) (or d.summary d.folder-label "Includes subfolders")]
               [(order) "Sorting turns shuffle off"]
               [(item) (Track-artist d.target)]
               [(tracks) "Choose a track or add a file"]
