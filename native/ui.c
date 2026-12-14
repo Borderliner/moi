@@ -389,7 +389,7 @@ int moi_ui_event(SDL_Event *event) {
     }
 }
 
-// A captured scroll uses absolute positions. Catch up to the latest
+// Scrolls and slider previews use absolute positions. Catch up to the latest
 // consecutive sample before drawing, without crossing a release, another
 // finger, or a non-motion event. Other gestures still see the full path.
 static void moi_ui_latest_drag(void) {

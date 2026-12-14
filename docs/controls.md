@@ -27,6 +27,8 @@ Import `(moi ui)` with the prefix `ui:`. Each interactive element has a stable k
 
 Use `ui:direction` with `'rtl` to reverse the slider and horizontal arrow keys. A vertical swipe starting on a slider can still scroll a parent viewport. A horizontal drag keeps control of the slider when the pointer leaves it.
 
+Wrap a slider in `(ui:slider-preview preview slider)` to defer an expensive operation such as seeking in a movie. During a drag, `preview` receives the latest tick, or `#f` on cancellation or loss of window focus. Display that temporary value until release. The slider’s normal change callback receives the final tick once, even if the preview already shows it. Taps, keyboard input and accessibility actions still use the normal callback directly.
+
 ## Custom appearances
 
 Wrap a control in `(ui:paint painter element)`. The painter receives the tree and mounted node. It can read `ui:node-value`, `ui:node-selected?` and `ui:node-theme`. For a slider, `ui:node-range` returns `(low high step)` and `ui:slider-track` returns the same bounds used for hit testing. Draw a visible focus indication when `ui:focus-visible?` applies. The control keeps its role, input handlers, name and disabled state.

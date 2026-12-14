@@ -4,11 +4,11 @@
           text-area input-mode validation-error direction selection selected-text
           node-input-mode node-error node-multiline? node-direction
           field-hit field-move tree-editor hidden-source? backdrop inherit-actions constrain-like
-          switch radio slider progress-bar choice matrix tooltip active-tooltip placeholder node-range slider-track accessible-name node-accessible-name
+          switch radio slider slider-preview progress-bar choice matrix tooltip active-tooltip placeholder node-range slider-track accessible-name node-accessible-name
           row column stack inset size label button text-button node-text-button? checkbox field canvas spacer
           scroll-view lazy-column scroll-to scroll-by scroll-position scroll-limit
           scroll-to! scroll-by! node-visible-bounds
-          tree-revision tree-dragging
+          tree-revision tracking-position?
           themed type-style surface node-theme node-type node-finish
           keyed typography corner-radius checkmark icon-button
           node-font-size node-font-weight node-text-color node-radius node-icon
@@ -259,6 +259,10 @@
                  (< low high) (<= low value high) (positive? step) (procedure? change))
       (error 'slider "expected a finite value within the range, positive step and change procedure"))
     (with (leaf key 'slider name value change) 'range (list low high step)))
+  (define (slider-preview preview el)
+    (unless (and (procedure? preview) (eq? (element-kind el) 'slider))
+      (error 'slider-preview "expected a preview callback and a slider"))
+    (with el 'preview preview))
   (define-control (progress-bar key name fraction)
     (unless (and (finite-real? fraction) (<= 0 fraction 1))
       (error 'progress-bar "expected a fraction between zero and one" fraction))
@@ -460,6 +464,12 @@
   (define (pressed tree)
     (let ([p (tree-capture tree)])
       (and p (not (cadddr p)) (find-id tree (car p)))))
+  (define (tracking-position? tree)
+    (or (tree-dragging tree)
+        (let ([p (tree-capture tree)])
+          (and p (cadddr p)
+               (let ([n (find-id tree (car p))])
+                 (and n (option (node-el n) 'preview #f)))))))
   (define (active-tooltip tree)
     (let ([n (or (pressed tree) (and (focus-visible? tree) (focused tree)) (hovered tree))])
       (and (available? n) (visible? n) (node-hint n) (cons n (node-hint n)))))
@@ -930,17 +940,26 @@
   (define (activate n)
     (and (available? n) (memq (node-role n) '(button checkbox switch radio choice))
          (option (node-el n) 'action #f)))
-  (define (slider-set n value)
+  (define (slider-tick n value)
     (let* ([range (node-range n)] [low (car range)] [high (cadr range)] [step (caddr range)]
            [v (cond [(<= value low) low] [(>= value high) high]
                     [else (min high (+ low (* step (exact (floor (+ 1/2 (/ (- value low) step)))))))])])
+      v))
+  (define (slider-set n value)
+    (let ([v (slider-tick n value)])
       (and (not (= (node-value n) v)) ((option (node-el n) 'action #f) v))))
-  (define (slider-pointer n x)
+  (define (slider-pointer n x up? dragged?)
     (let* ([track (slider-track n)] [width (l:width track)] [range (node-range n)]
            [low (car range)] [high (cadr range)])
       (and (positive? width)
-           (let ([p (/ (- x (l:x track)) width)])
-             (slider-set n (+ low (* (- high low) (if (eq? (node-direction n) 'rtl) (- 1 p) p))))))))
+           (let* ([p (/ (- x (l:x track)) width)]
+                  [value (+ low (* (- high low) (if (eq? (node-direction n) 'rtl) (- 1 p) p)))]
+                  [preview (option (node-el n) 'preview #f)])
+             ;; Preview may already be reflected in the controlled value.
+             ;; The final change must still fire once when the pointer lifts.
+             (if (and preview dragged?)
+                 ((if up? (option (node-el n) 'action #f) preview) (slider-tick n value))
+                 (slider-set n value))))))
   (define (slider-step n key)
     (let* ([range (node-range n)] [low (car range)] [high (cadr range)] [step (caddr range)]
            [v (node-value n)] [dir (if (eq? (node-direction n) 'rtl) -1 1)])
@@ -1071,7 +1090,7 @@
               (cond [(eq? kind 'up) (tree-capture-set! tree #f)]
                     [(and drag? (not (cadddr p)))
                      (tree-capture-set! tree (list (car p) (cadr p) (caddr p) #t (list-ref p 4)))])
-              (and (or (eq? kind 'up) drag?) (slider-pointer n x))]
+              (and (or (eq? kind 'up) drag?) (slider-pointer n x (eq? kind 'up) drag?))]
              [(and selection-start (eq? n (focused tree)) (or drag? held?))
               (tree-capture-set! tree
                 (and (eq? kind 'move) (list (car p) (cadr p) (caddr p) drag? (list-ref p 4) selection-start)))
@@ -1121,7 +1140,10 @@
        (tree-capture-set! tree #f)
        (tree-hover-set! tree #f)
        (e:command! (tree-editor tree) 'compose "" #f)
-       (and p (gesture (find-id tree (car p)) '(cancel)))]
+       (and p
+            (let* ([item (find-id tree (car p))]
+                   [preview (and item (cadddr p) (option (node-el item) 'preview #f))])
+              (if preview (preview #f) (gesture item '(cancel)))))]
       [(activate focus page-forward page-backward set-progress)
        (let ([item (find-id tree (cadr event))])
          (and (available? item) (visible? item)

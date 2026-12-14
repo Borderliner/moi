@@ -3,7 +3,7 @@
           scroll-view lazy-column scroll-to scroll-by scroll-position scroll-limit
           scroll-to! scroll-by! node-visible-bounds
           with for define-component memo
-          switch radio slider progress-bar choice node-range slider-track accessible-name node-accessible-name
+          switch radio slider slider-preview progress-bar choice node-range slider-track accessible-name node-accessible-name
           row column stack inset size label button text-button node-text-button? checkbox field canvas spacer
           text-area input-mode validation-error direction selection selected-text
           node-input-mode node-error node-multiline? node-direction
@@ -83,7 +83,7 @@
                    (if range (inexact (car range)) 0.0) (if range (inexact (cadr range)) 0.0)
                    (if range (inexact value) 0.0))))
          (semantics tree)))
-  (define (read-event scrolling?)
+  (define (read-event tracking?)
     (let ([tag (string->symbol (kind))])
       (case tag
         [(up-arrow down-arrow left right home end)
@@ -91,7 +91,7 @@
            (if (positive? (shifted)) (list 'key key 'shift) (list 'key key)))]
         [(down move up)
          ;; Dispatch may trail the finger by several presented frames.
-         (when (and scrolling? (eq? tag 'move)) (latest-drag!))
+         (when (and tracking? (eq? tag 'move)) (latest-drag!))
          (list tag (px) (py) (input-seconds))]
         [(set-progress) (list tag (target-id) (progress-value))]
         [(focus activate page-backward page-forward) (list tag (target-id))]
@@ -446,7 +446,7 @@
                  (input! tree (list 'up (pointer-x) (pointer-y) now))]
                 [(3) (close-menu!) (input! tree '(cancel))]
                 [else
-                 (let ([event (read-event (tree-dragging tree))])
+                 (let ([event (read-event (tracking-position? tree))])
                    ;; Exclude idle time from the first animated wheel step.
                    (when (and (eq? (car event) 'wheel) (not (animating? tree)))
                      (set! last-frame (session:motion-time now)))
