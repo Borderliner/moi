@@ -71,6 +71,10 @@ static SDL_Renderer *renderer;
 static SDL_AtomicInt suspended;
 static SDL_AtomicInt stopping;
 static SDL_AtomicInt transitions;
+#ifdef __ANDROID__
+static SDL_Semaphore *input_ready;
+static SDL_AtomicInt waiting;
+#endif
 static int handled;
 static int x, y;
 static bool smoke;
@@ -157,6 +161,27 @@ static int moi_y(void) { return y; }
 static double moi_seconds(void) { return SDL_GetTicks() / 1000.0; }
 static void moi_delay(int ms) { SDL_Delay(ms); }
 
+// Keep events queued for moi_next. Live commands and plugin redraw callbacks
+// can arrive outside SDL, so keep their existing polling bound.
+static void moi_wait(int ms) {
+#if defined(MOI_DEVELOPMENT) || defined(MOI_PLUGINS)
+    ms = SDL_min(ms, 12);
+#endif
+#ifdef __ANDROID__
+    // Android delivers input on a separate thread. Sleep on a notification
+    // instead of spinning in SDL's generic event-pump timeout loop.
+    if (input_ready) {
+        SDL_SetAtomicInt(&waiting, 1);
+        if (!SDL_HasEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST) &&
+            handled == SDL_GetAtomicInt(&transitions) && !SDL_GetAtomicInt(&stopping))
+            SDL_WaitSemaphoreTimeout(input_ready, ms);
+        SDL_SetAtomicInt(&waiting, 0);
+        return;
+    }
+#endif
+    SDL_WaitEventTimeout(NULL, ms);
+}
+
 static bool SDLCALL lifecycle(void *data, SDL_Event *e) {
     (void)data;
     // Mobile lifecycle events may only reach this watch, outside the poll
@@ -168,6 +193,9 @@ static bool SDLCALL lifecycle(void *data, SDL_Event *e) {
         SDL_CompareAndSwapAtomicInt(&suspended, 1, 0))
         SDL_AddAtomicInt(&transitions, 1);
     if (e->type == SDL_EVENT_TERMINATING) SDL_SetAtomicInt(&stopping, 1);
+#ifdef __ANDROID__
+    if (SDL_CompareAndSwapAtomicInt(&waiting, 1, 0)) SDL_SignalSemaphore(input_ready);
+#endif
     return true;
 }
 
@@ -348,7 +376,7 @@ static void register_api(void) {
     BIND(moi_preferences); BIND(moi_replace_file);
     BIND(moi_log); BIND(moi_clear); BIND(moi_rect); BIND(moi_text); BIND(moi_present);
     BIND(moi_link); BIND(moi_x); BIND(moi_y); BIND(moi_next); BIND(moi_seconds); BIND(moi_delay);
-    BIND(moi_active); BIND(moi_haptic); BIND(moi_power); BIND(moi_sensor_open);
+    BIND(moi_wait); BIND(moi_active); BIND(moi_haptic); BIND(moi_power); BIND(moi_sensor_open);
     BIND(moi_sensor_axis); BIND(moi_sensor_close);
     BIND(moi_gyro_open); BIND(moi_gyro_axis);
     BIND(moi_request_permission); BIND(moi_permission_result);
@@ -445,6 +473,9 @@ int main(int argc, char **argv) {
         SDL_Log("SDL initialization failed: %s", SDL_GetError());
         return 1;
     }
+#ifdef __ANDROID__
+    input_ready = SDL_CreateSemaphore(0);
+#endif
     SDL_AddEventWatch(lifecycle, NULL);
     int status = 1;
 #ifdef _WIN32
@@ -464,6 +495,10 @@ int main(int argc, char **argv) {
         status = run_chez();
     } else SDL_Log("SDL display failed: %s", SDL_GetError());
     SDL_RemoveEventWatch(lifecycle, NULL);
+#ifdef __ANDROID__
+    SDL_DestroySemaphore(input_ready);
+    input_ready = NULL;
+#endif
     moi_camera_close();
     moi_peripherals_close();
     moi_sensor_close();

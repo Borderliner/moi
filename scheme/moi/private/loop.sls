@@ -1,7 +1,7 @@
 (library (moi private loop)
   (export run run-app run-ui failure? failure-phase failure-event failure-condition)
   (import (chezscheme) (prefix (moi private trace) trace:) (moi private diagnostics) (moi private native) (moi private permissions)
-          (moi private timers) (only (moi private workers) with-workers poll-workers!)
+          (moi private timers) (only (moi private workers) with-workers poll-workers! workers-pending?)
           (prefix (moi private session) session:) (only (moi private reactive) epoch))
 
   (define-record-type failure (fields phase event condition))
@@ -118,8 +118,13 @@
            (trace:finish-frame!)
            (set! dirty? #f)]
           [(and (null? front) (null? back))
-           (let ([wait (- (min redraw (next-deadline alarms)) now)])
-             (delay-ms (exact (ceiling (min 12.0 (* 1000 wait))))))])))
+           ;; SDL wakes on input. Mailboxes and permissions are polled,
+           ;; while timers and requested frames have their own deadlines.
+           (let* ([limit (if (or (workers-pending?) (permission-pending?)) 12 100)]
+                  [wait (- (min redraw (next-deadline alarms)) now)]
+                  [remaining (- wait (max 0 (- (seconds) time)))])
+             (when (positive? remaining)
+               (wait-event (exact (ceiling (min limit (* 1000 remaining)))))))])))
 
     (guard (condition
             [else

@@ -37,6 +37,8 @@
 (mock! 'pointer-y (lambda () 32))
 (mock! 'log-line record!)
 (mock! 'delay-ms (lambda (n) (assert (<= 0 n 50))))
+(define waits '())
+(mock! 'wait-event (lambda (n) (assert (<= 1 n 100)) (set! waits (cons n waits))))
 (mock! 'close-sensor (lambda () (set! closed (+ closed 1))))
 (mock! 'present (lambda () (set! frames (+ frames 1))))
 
@@ -112,6 +114,22 @@
 (assert (zero? ((scheme-start))))
 (assert (equal? (reverse views) '(0.0 0.25 0.25 0.75)))
 (display "PASS frame scheduling, background freeze and idle suspension\n")
+
+(set! waits '())
+(set! input '((0 0) (0 0) (.03125 0) (.03125 0) (.04 2) (.05 1)))
+(set! events '())
+(moi:run 0
+  (lambda (state event)
+    (set! events (cons (car event) events))
+    (case (car event)
+      [(start) (moi:with-effects state (moi:after 'soon .03125))]
+      [(timer tap) (+ state 1)]
+      [else state]))
+  (lambda (_) (void)))
+(assert (zero? ((scheme-start))))
+(assert (equal? (reverse waits) '(32 100)))
+(assert (equal? (reverse events) '(start timer tap stop)))
+(display "PASS deadline-aware idle waits and input delivery\n")
 
 (set! events '())
 (mock! 'link-url (lambda () "folio://note/32"))

@@ -21,6 +21,7 @@
 (assert (guard (e [else #t]) ((a:perform 'x slow) send!) #f))
 (w:with-workers
   (lambda ()
+    (assert (not (w:workers-pending?)))
     ((a:perform 'index
        (lambda (report stopped?)
          (assert (not (= owner (get-thread-id))))
@@ -29,6 +30,7 @@
          "finished")) send!)
     ((a:perform 'broken (lambda (p c) (error 'fixture "bad work"))) send!)
     ((a:perform 'cancel slow) send!)
+    (assert (w:workers-pending?))
     ((a:cancel 'cancel) send!)
     ((a:perform 'timeout slow .025) send!)
     ((a:perform 'replace slow) send!)

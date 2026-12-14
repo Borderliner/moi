@@ -1,5 +1,5 @@
 (library (moi private workers)
-  (export perform cancel with-workers poll-workers!)
+  (export perform cancel with-workers poll-workers! workers-pending?)
   (import (chezscheme))
 
   ;; Scheduling is single-threaded. Workers only publish to their own
@@ -85,6 +85,7 @@
       (deliver j progress)
       (deliver j result)
       (not finished?)))
+  (define (workers-pending?) (pair? (pool-jobs (owner))))
   (define (poll-workers!)
     (let ([p (owner)])
       (unless (null? (pool-jobs p))

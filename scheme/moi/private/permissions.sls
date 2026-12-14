@@ -1,8 +1,9 @@
 (library (moi private permissions)
-  (export request-permission deliver-permission)
+  (export request-permission deliver-permission permission-pending?)
   (import (chezscheme) (moi private native))
 
   (define permission-handler #f)
+  (define (permission-pending?) (and permission-handler #t))
   (define (request-permission name callback)
     (cond [permission-handler (callback 'busy)]
           [(zero? (start-permission name)) (callback 'unavailable)]
