@@ -68,14 +68,27 @@ function Visit-MoiDependency($state,$name,$wanted,$parent) {
         Visit-MoiDependency $state $dep $spec.requires[$dep] $name
     }
     $state.visiting.Remove($name)
-    $state.visited[$name] = $true
+    $state.visited[$name] = @($spec.requires.psbase.Keys | Where-Object { $_ })
 }
 
 function Resolve-MoiDependencies($state) {
     $pins = $state.pins
     $roots = @($pins.psbase.Keys | Where-Object { !$pins[$_].indirect } | Sort-Object)
     foreach ($name in $roots) { Visit-MoiDependency $state $name $null $null }
+    # Reachability from any application root wins, even for an explicitly
+    # installed test package. Recompute the closure after every graph edit.
+    $runtime = @{}
+    $pending = [Collections.Generic.Stack[string]]::new()
+    foreach ($name in $roots) { if (!$pins[$name].dev) { $pending.Push($name) } }
+    while ($pending.Count) {
+        $name = $pending.Pop()
+        if ($runtime.Contains($name)) { continue }
+        $runtime[$name] = $true
+        foreach ($child in $state.visited[$name]) { $pending.Push($child) }
+    }
     foreach ($name in @($pins.psbase.Keys)) {
         if (!$state.visited.Contains($name)) { $pins.Remove($name) }
+        elseif (!$runtime.Contains($name)) { $pins[$name].testOnly = $true }
+        else { $pins[$name].Remove('testOnly') }
     }
 }

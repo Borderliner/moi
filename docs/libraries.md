@@ -51,6 +51,12 @@ Only use trusted packages. The hash verifies the archive against the pin you sup
 - Include at most 512 entries and 8 MiB uncompressed per archive. Application builds copy each package’s `LICENSE` into `NOTICES.txt`. Packages cannot provide build scripts. Native plugins may contain the declarative inputs described below.
 - `check`, `test`, `build`, `run`, `dev` and project releases use the same pins. Restart live development after changing dependencies. The [integration test](../tests/libraries.ps1) shows a project with two packages.
 
+## Test dependencies
+
+Run `moi add moi-test --dev` to install a test library. `moi test` and `moi deps` verify the full graph. App builds, checks, live sessions and releases skip test-only archives before downloading or extracting them. Import test libraries from files in `tests/`. Updating a direct pin preserves its scope.
+
+The lock records `dev: true` on explicitly requested test roots and recomputes `testOnly: true` on every pin reachable exclusively through them. An application dependency always wins if both scopes share a library. One exact version still has to satisfy both scopes. Remove and add a direct dependency to change its scope.
+
 ## Package assets
 
 Declare individual public files relative to the package's `assets/` directory in `moi-package.json`. Both `moi publish` and `moi package --format library` include only listed files. Use the same names at every display scale.

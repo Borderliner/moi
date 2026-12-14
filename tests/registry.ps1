@@ -90,6 +90,28 @@ if ($found.version -ne '1.1.0') { throw 'Defaulted to a prerelease or stale pack
 $env:MOI_REGISTRY = $null
 $flags = @('--registry',$location,'--project',$project,'--target',$Target)
 Assert-RegistryFailure 'cycle' add alpha @flags
+Invoke-RegistryCli add story@1.0.0 --dev @flags
+$state = Read-State
+if (!$state.story.dev -or !$state.story.testOnly -or !$state.words.testOnly) { throw 'Test closure missing' }
+Invoke-RegistryCli add words@1.0.0 @flags
+if ((Read-State).words.testOnly) { throw 'Direct dependency incorrectly excluded' }
+Invoke-RegistryCli update story@1.0.0 @flags
+if (!(Read-State).story.dev) { throw 'Update lost test scope' }
+Invoke-RegistryCli remove story --project $project
+Invoke-RegistryCli remove words --project $project
+Invoke-RegistryCli add words@1.0.0 --dev @flags
+Invoke-RegistryCli add story@1.0.0 @flags
+if ((Read-State).words.testOnly) { throw 'A production root needs this test dependency' }
+Invoke-RegistryCli remove story --project $project
+if (!(Read-State).words.testOnly) { throw 'Removing a shared root must restore test scope' }
+$archive = "$work/words-1.0.0.zip"
+[IO.File]::Move($archive,"$archive.saved")
+try {
+    Build-Offline 'main.moi'
+    $result = & "$root/moi.ps1" test $project 2>&1
+    if (!$LASTEXITCODE -or ($result -join ' ') -notmatch 'words-1.0.0.zip') { throw 'Test must still require the archive' }
+} finally { [IO.File]::Move("$archive.saved",$archive) }
+Invoke-RegistryCli remove words --project $project
 Invoke-RegistryCli add story@1.0.0 @flags
 $state = Read-State
 if ($state.words.source -ne '../words-1.0.0.zip' -or !$state.words.indirect) { throw 'Wrong relative pin' }

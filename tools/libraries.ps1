@@ -142,7 +142,9 @@ function Get-MoiSdkArchive($name,$version) {
 }
 
 function Get-MoiLibraryArchive($project, $pin) {
-    if ($pin -isnot [Collections.IDictionary] -or ($pin.psbase.Keys | Where-Object { $_ -cnotin 'version','source','sha256','constraints','indirect' }) -or
+    if ($pin -isnot [Collections.IDictionary] -or ($pin.psbase.Keys | Where-Object { $_ -cnotin 'version','source','sha256','constraints','indirect','dev','testOnly' }) -or
+        ($pin.Contains('dev') -and $pin.dev -isnot [bool]) -or
+        ($pin.Contains('testOnly') -and $pin.testOnly -isnot [bool]) -or
         ($pin.Contains('indirect') -and $pin.indirect -isnot [bool]) -or
         $pin.source -isnot [string] -or !$pin.source -or
         $pin.sha256 -isnot [string] -or $pin.sha256 -notmatch '^[a-f0-9]{64}\z') {
@@ -307,7 +309,7 @@ function Get-MoiArchivePin($project, $source, $digest) {
     return @{name=$spec.name;pin=$pin}
 }
 
-function Set-MoiDependency($project, $operation, $source, $digest, $location, $platform) {
+function Set-MoiDependency($project, $operation, $source, $digest, $location, $platform, $devOnly=$false) {
     $file = Join-Path $project 'moi.json'
     $original = [IO.File]::ReadAllText($file)
     $null = Read-MoiProject $project
@@ -333,6 +335,7 @@ function Set-MoiDependency($project, $operation, $source, $digest, $location, $p
             $pins[$name].sha256 -ne $candidate.pin.sha256) { throw "Immutable release hash changed for $name $($candidate.pin.version)" }
         if ($operation -eq 'add' -and $pins.Contains($name) -and !$pins[$name].indirect) { throw "Already pinned $name. Use moi update." }
         if ($operation -eq 'update' -and !$pins.Contains($name)) { throw "No dependency named $name. Use moi add." }
+        if ($devOnly -or ($operation -eq 'update' -and $pins[$name].dev)) { $candidate.pin.dev = $true }
         $pins[$name] = $candidate.pin
     }
     $token = [guid]::NewGuid().ToString('N')

@@ -8,6 +8,7 @@ param(
     [Parameter(Position=1)][string]$Path,
     [Alias('-registry')][string]$Registry,
     [Alias('-check')][switch]$Check,
+    [Alias('-dev')][switch]$Dev,
     [Alias('-json')][switch]$Json,
     [Alias('-kind')][ValidateSet('scheme','ui','native')][string]$Kind,
     [Alias('-project','Project')][string]$ProjectPath,
@@ -59,6 +60,7 @@ moi • Chez Scheme and SDL3
   ./moi.ps1 add github:owner/package-name@1.2.3 --sha256 HEX
   ./moi.ps1 check [project|entry.moi|entry.ss] [-Target ...]
   ./moi.ps1 test [project]
+  ./moi.ps1 add package[@version] --dev   Pin for tests only
   ./moi.ps1 add|update package[@version]|path/to/library.zip|https://... [--project MyApp] [--sha256 HEX] [--registry file-or-https] [--target ...]
   ./moi.ps1 remove library [--project MyApp]
   ./moi.ps1 deps MyApp
@@ -543,6 +545,7 @@ function Build-MoiAndroid {
     }
 }
 
+if ($Dev -and $Action -ne 'add') { throw 'Use --dev with add to install a test dependency.' }
 if ($Registry -and $Action -notin 'search','info','add','update') { throw 'Use --registry with search, info, add or update.' }
 if (!$Registry) { $Registry = $env:MOI_REGISTRY }
 $platform = if ($PSBoundParameters.ContainsKey('Target')) { Get-MoiPluginTarget $buildTarget }
@@ -555,7 +558,7 @@ if ($Kind -and $Action -ne 'new') { throw 'Use --kind with new.' }
 if ($Action -in 'add','update','remove') {
     if (!$ProjectPath) { $ProjectPath = $PWD.Path }
     $ProjectPath = [IO.Path]::GetFullPath($ProjectPath, $PWD.Path)
-    Set-MoiDependency $ProjectPath $Action $Path $Sha256 $Registry $platform
+    Set-MoiDependency $ProjectPath $Action $Path $Sha256 $Registry $platform $Dev.IsPresent
     return
 }
 if ($Action -in 'fmt','lint','lsp','migrate' -and ![IO.File]::Exists($scheme)) {
@@ -697,6 +700,13 @@ $env:MOI_NATIVE_NAMES = $null
 $env:MOI_LIBRARY_ROOT = $null
 $libraryDir = $null
 try {
+    if ($config.Contains('dependencies') -and $Action -notin 'test','deps') {
+        foreach ($name in @($config.dependencies.psbase.Keys)) {
+            $pin = $config.dependencies[$name]
+            if ($pin.testOnly -is [bool] -and $pin.testOnly) { $config.dependencies.Remove($name) }
+        }
+        if (!$config.dependencies.psbase.Count) { $config.Remove('dependencies') }
+    }
     if ($config.Contains('dependencies')) {
         $libraryDir = Join-Path $root "build/packages/$([guid]::NewGuid().ToString('N'))"
         $platform = if ($buildTarget -ne 'host') { Get-MoiPluginTarget $buildTarget }
