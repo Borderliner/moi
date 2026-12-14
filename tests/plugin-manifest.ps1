@@ -30,6 +30,7 @@ $native.targets['windows-x64'].script = 'install'
 Reject-Manifest {Read-Fixture} 'native target'
 $native.targets['windows-x64'].Remove('script')
 $native.sdk.min = '10.0.0'
+$native.sdk.before = '11.0.0'
 Reject-Manifest {Read-Fixture} 'requires moi'
 $native.abi = 2
 Reject-Manifest {Read-Fixture} 'unsupported native ABI'
@@ -37,6 +38,7 @@ Reject-Manifest {Read-Fixture} 'unsupported native ABI'
 
 $native.abi = 1
 $native.sdk.min = '0.22.0'
+$native.sdk.before = '1.0.0'
 $sdk = $work
 $null = [IO.Directory]::CreateDirectory("$sdk/moi-cache")
 $path = "$sdk/moi-cache/mock.zip"

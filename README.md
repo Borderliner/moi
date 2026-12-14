@@ -60,6 +60,18 @@ The starter includes a view, a model and a test that runs without opening a wind
 
 For Android, enable USB debugging on the phone or start an emulator. Replace the ID with the serial from `moi doctor`. The [project guide](docs/projects.md) covers app names, icons, package IDs, assets and build outputs.
 
+## Packages
+
+```sh
+moi search color
+moi info swatches
+moi add swatches --project Counter
+```
+
+Import `(swatches)` to use the controls. The CLI pins the UI library and its Spectrum dependency in `moi.json`. Commit this file to keep builds reproducible. Use `moi update swatches` inside the project to request an upgrade.
+
+[Browse packages](packages/README.md) · [Publish your own](docs/plugins.md) · [Run an independent registry](packages/CONTRIBUTING.md)
+
 ## Build a release
 
 ```sh

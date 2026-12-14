@@ -1,5 +1,7 @@
 . "$PSScriptRoot/native-packages.ps1"
 . "$PSScriptRoot/package-author.ps1"
+. "$PSScriptRoot/registry.ps1"
+. "$PSScriptRoot/resolve.ps1"
 # The project pins every dependency, including those required by another one.
 function Test-MoiLibraryName($name) {
     if ($name -isnot [string] -or $name -cnotmatch '^[a-z][a-z0-9-]{0,62}\z' -or
@@ -138,12 +140,18 @@ function Get-MoiSdkArchive($name,$version) {
 }
 
 function Get-MoiLibraryArchive($project, $pin) {
-    if ($pin -isnot [Collections.IDictionary] -or $pin.Count -ne 3 -or
+    if ($pin -isnot [Collections.IDictionary] -or ($pin.psbase.Keys | Where-Object { $_ -cnotin 'version','source','sha256','constraints','indirect' }) -or
+        ($pin.Contains('indirect') -and $pin.indirect -isnot [bool]) -or
         $pin.source -isnot [string] -or !$pin.source -or
         $pin.sha256 -isnot [string] -or $pin.sha256 -notmatch '^[a-f0-9]{64}\z') {
         throw 'Pin each library with source, version and sha256.'
     }
     Test-MoiVersion $pin.version
+    if ($pin.Contains('constraints')) {
+        Test-MoiMap $pin.constraints @('sdk','targets') 'package constraints'
+        Test-MoiBounds $pin.constraints.sdk $pin.constraints.targets
+        if (!(Test-MoiCompatible $pin.constraints $null)) { throw "Incompatible moi SDK for $($pin.source)" }
+    }
     $digest = $pin.sha256.ToLowerInvariant()
     if ($pin.source -cmatch '^sdk:([a-z][a-z0-9-]*)\z') {
         $bytes = Get-MoiSdkArchive $Matches[1] $pin.version
@@ -189,7 +197,7 @@ function Read-MoiZipEntry($entry) {
     } finally { $stream.Dispose() }
 }
 
-function Expand-MoiLibraries($project, $pins, $directory) {
+function Expand-MoiLibraries($project, $pins, $directory, $platform = $null) {
     $null = [IO.Directory]::CreateDirectory($directory)
     if ($pins -isnot [Collections.IDictionary]) { throw 'Expected a dependency map' }
     foreach ($name in ($pins.psbase.Keys | Sort-Object)) {
@@ -199,6 +207,9 @@ function Expand-MoiLibraries($project, $pins, $directory) {
         }
         $pin = $pins[$name]
         $bytes = Get-MoiLibraryArchive $project $pin
+        if ($platform -and $pin.constraints -and !(Test-MoiCompatible $pin.constraints $platform)) {
+            throw "$name has no support for $platform"
+        }
         $zip = [IO.Compression.ZipArchive]::new([IO.MemoryStream]::new($bytes, $false), 'Read')
         try {
             if ($zip.Entries.Count -gt 512) { throw 'Too many package entries' }
@@ -247,21 +258,6 @@ function Expand-MoiLibraries($project, $pins, $directory) {
 # Read-MoiProject, which expands paths for the build.
 function Get-MoiArchivePin($project, $source, $digest) {
     if (!$source) { throw 'Specify a package name, ZIP or HTTPS URL.' }
-    if ($source -cmatch '^([a-z][a-z0-9-]*)(?:@(.+))?\z') {
-        $name = $Matches[1]
-        $version = $Matches[2]
-        Test-MoiLibraryName $name
-        if (!$version) {
-            $version = Get-ChildItem -LiteralPath "$root/packages/$name" -Directory -ErrorAction SilentlyContinue |
-                Where-Object { $_.Name -match '^\d+\.\d+\.\d+\z' } |
-                Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1 -ExpandProperty Name
-            if (!$version) { throw "Unknown SDK package $name. Specify a ZIP or HTTPS URL." }
-        }
-        $bytes = Get-MoiSdkArchive $name $version
-        $hash = Get-MoiSourceDigest $bytes
-        if ($digest -and $digest -ne $hash) { throw "Library hash mismatch for $name" }
-        return @{name=$name;pin=[ordered]@{version=$version;source="sdk:$name";sha256=$hash}}
-    }
     $github = $source -cmatch '^github:'
     if ($github) {
         $identity = $source.Split('/')[1]
@@ -276,20 +272,13 @@ function Get-MoiArchivePin($project, $source, $digest) {
         if (!$digest) { $digest = (Get-FileHash -LiteralPath $path).Hash }
     }
     $pin = [ordered]@{version='0.0.0';source=$source;sha256=$digest.ToLowerInvariant()}
-    $bytes = Get-MoiLibraryArchive $project $pin
-    $zip = [IO.Compression.ZipArchive]::new([IO.MemoryStream]::new($bytes,$false),'Read')
-    try {
-        $entry = $zip.GetEntry('moi-package.json')
-        if (!$entry -or $entry.Length -gt 8MB) { throw 'Missing or oversized moi-package.json' }
-        $data = Read-MoiZipEntry $entry
-        $spec = Read-MoiLibraryManifest ([Text.Encoding]::UTF8.GetString($data).TrimStart([char]0xfeff))
-        if ($github -and "$($spec.name)@$($spec.version)" -cne $identity) { throw "GitHub release does not match $identity" }
-        $pin.version = $spec.version
-        return @{name=$spec.name;pin=$pin}
-    } finally { $zip.Dispose() }
+    $spec = Read-MoiArchiveSpec $project $pin
+    if ($github -and "$($spec.name)@$($spec.version)" -cne $identity) { throw "GitHub release does not match $identity" }
+    $pin.version = $spec.version
+    return @{name=$spec.name;pin=$pin}
 }
 
-function Set-MoiDependency($project, $operation, $source, $digest) {
+function Set-MoiDependency($project, $operation, $source, $digest, $location, $platform) {
     $file = Join-Path $project 'moi.json'
     $original = [IO.File]::ReadAllText($file)
     $null = Read-MoiProject $project
@@ -297,14 +286,23 @@ function Set-MoiDependency($project, $operation, $source, $digest) {
     if (!$settings.Contains('dependencies')) { $settings.dependencies = [ordered]@{} }
     $pins = $settings.dependencies
     if ($pins -isnot [Collections.IDictionary]) { throw 'Expected a dependency map' }
+    $named = $source -cmatch '^[a-z][a-z0-9-]*(?:@[^/]+)?\z'
+    $state = @{
+        project=$project; pins=$pins; location=$location; platform=$platform
+        selected=@{}; visiting=@{}; visited=@{}
+        resolve=($operation -ne 'remove' -and ($named -or $location))
+    }
     if ($operation -eq 'remove') {
         Test-MoiLibraryName $source
         if (!$pins.Contains($source)) { throw "No dependency named $source" }
         $pins.Remove($source)
     } else {
-        $candidate = Get-MoiArchivePin $project $source $digest
+        $candidate = if ($named) { Get-MoiRegistryPin $state $source $digest }
+                     else { Get-MoiArchivePin $project $source $digest }
         $name = $candidate.name
-        if ($operation -eq 'add' -and $pins.Contains($name)) { throw "Already pinned $name. Use moi update." }
+        if ($pins.Contains($name) -and $pins[$name].version -ceq $candidate.pin.version -and
+            $pins[$name].sha256 -ne $candidate.pin.sha256) { throw "Immutable release hash changed for $name $($candidate.pin.version)" }
+        if ($operation -eq 'add' -and $pins.Contains($name) -and !$pins[$name].indirect) { throw "Already pinned $name. Use moi update." }
         if ($operation -eq 'update' -and !$pins.Contains($name)) { throw "No dependency named $name. Use moi add." }
         $pins[$name] = $candidate.pin
     }
@@ -312,7 +310,9 @@ function Set-MoiDependency($project, $operation, $source, $digest) {
     $scratch = Join-Path $root "build/packages/$token"
     $temp = "$file.$token.tmp"
     try {
-        Expand-MoiLibraries $project $pins $scratch
+        Resolve-MoiDependencies $state
+        Expand-MoiLibraries $project $pins $scratch $platform
+        if ($platform) { Test-MoiPluginSet $scratch $pins.psbase.Keys $platform }
         if (!$pins.psbase.Count) { $settings.Remove('dependencies') }
         $json = ConvertTo-Json -InputObject $settings -Depth 32
         [IO.File]::WriteAllText($temp, $json + [char]10)

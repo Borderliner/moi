@@ -11,14 +11,10 @@ function Test-MoiNativeSpec($spec) {
     $n = $spec.native
     Test-MoiMap $n @('abi','sdk','targets','permissions','role','shared') 'native manifest'
     if ($n.abi -isnot [long] -or $n.abi -ne 1) { throw "$($spec.name) requires unsupported native ABI. Expected 1." }
-    Test-MoiMap $n.sdk @('min','before') 'SDK range'
-    foreach ($v in $n.sdk.min,$n.sdk.before) {
-        Test-MoiVersion $v
-        if ($v -notmatch '^\d+\.\d+\.\d+$') { throw 'SDK bounds require three numeric components.' }
-    }
-    $version = [regex]::Match([IO.File]::ReadAllText("$root/android/app/build.gradle"),"versionName '([^']+)'").Groups[1].Value
-    if ([version]$version -lt [version]$n.sdk.min -or [version]$version -ge [version]$n.sdk.before) {
-        throw "$($spec.name) requires moi >= $($n.sdk.min) and < $($n.sdk.before), found $version"
+    if ($n.targets -isnot [Collections.IDictionary]) { throw 'Expected a native target map' }
+    Test-MoiBounds $n.sdk @($n.targets.psbase.Keys)
+    if (!(Test-MoiCompatible $n $null)) {
+        throw "$($spec.name) requires moi >= $($n.sdk.min) and < $($n.sdk.before), found $(Get-MoiSdkVersion)"
     }
     if ($n.Contains('role') -and $n.role -cne 'playback') { throw 'Unknown native plugin role' }
     if ($n.Contains('permissions')) {
@@ -29,8 +25,6 @@ function Test-MoiNativeSpec($spec) {
             }
         }
     }
-    Test-MoiMap $n.targets @('windows-x64','android-arm64-v8a','android-x86_64') 'native targets'
-    if (!$n.targets.psbase.Count) { throw 'Specify at least one native target' }
     foreach ($key in $n.targets.psbase.Keys) {
         Test-MoiArtifacts $n $key $n.targets[$key]
     }

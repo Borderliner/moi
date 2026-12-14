@@ -3,9 +3,11 @@
 [CmdletBinding()]
 param(
     [Parameter(Position=0)]
-    [ValidateSet('help','setup','doctor','prepare','new','publish','check','build','package','deps','add','update','remove','run','test','dev','profile','restart','stop','inspect','repl')]
+    [ValidateSet('help','setup','doctor','prepare','new','publish','search','info','check','build','package','deps','add','update','remove','run','test','dev','profile','restart','stop','inspect','repl')]
     [string]$Action = 'help',
     [Parameter(Position=1)][string]$Path,
+    [Alias('-registry')][string]$Registry,
+    [Alias('-json')][switch]$Json,
     [Alias('-kind')][ValidateSet('scheme','ui','native')][string]$Kind,
     [Alias('-project','Project')][string]$ProjectPath,
     [Alias('-sha256')][string]$Sha256,
@@ -32,10 +34,12 @@ moi • Chez Scheme and SDL3
   ./moi.ps1 new counter.ss
   ./moi.ps1 new package-name --kind scheme|ui|native
   ./moi.ps1 publish package-name [--output directory]
+  ./moi.ps1 search [query] [--target ...] [--registry file-or-https] [--json]
+  ./moi.ps1 info package[@version] [--target ...] [--registry file-or-https] [--json]
   ./moi.ps1 add github:owner/package-name@1.2.3 --sha256 HEX
   ./moi.ps1 check [project|entry.ss] [-Target ...]
   ./moi.ps1 test [project]
-  ./moi.ps1 add|update package[@version]|path/to/library.zip|https://... [--project MyApp] [--sha256 HEX]
+  ./moi.ps1 add|update package[@version]|path/to/library.zip|https://... [--project MyApp] [--sha256 HEX] [--registry file-or-https] [--target ...]
   ./moi.ps1 remove library [--project MyApp]
   ./moi.ps1 deps MyApp
   ./moi.ps1 package MyLibrary --format library
@@ -443,11 +447,19 @@ function Build-MoiAndroid {
     }
 }
 
+if ($Registry -and $Action -notin 'search','info','add','update') { throw 'Use --registry with search, info, add or update.' }
+if (!$Registry) { $Registry = $env:MOI_REGISTRY }
+$platform = if ($PSBoundParameters.ContainsKey('Target')) { Get-MoiPluginTarget $buildTarget }
+if ($Action -in 'search','info') {
+    Show-MoiRegistry $Action $Path $Registry $platform $Json.IsPresent
+    return
+}
+if ($Json) { throw 'Use --json with search or info.' }
 if ($Kind -and $Action -ne 'new') { throw 'Use --kind with new.' }
 if ($Action -in 'add','update','remove') {
     if (!$ProjectPath) { $ProjectPath = $PWD.Path }
     $ProjectPath = [IO.Path]::GetFullPath($ProjectPath, $PWD.Path)
-    Set-MoiDependency $ProjectPath $Action $Path $Sha256
+    Set-MoiDependency $ProjectPath $Action $Path $Sha256 $Registry $platform
     return
 }
 if ($ProjectPath -or $Sha256) { throw 'Use --project and --sha256 with package editing commands.' }
@@ -537,7 +549,8 @@ $libraryDir = $null
 try {
     if ($config.Contains('dependencies')) {
         $libraryDir = Join-Path $root "build/packages/$([guid]::NewGuid().ToString('N'))"
-        Expand-MoiLibraries $project $config.dependencies $libraryDir
+        $platform = if ($buildTarget -ne 'host') { Get-MoiPluginTarget $buildTarget }
+        Expand-MoiLibraries $project $config.dependencies $libraryDir $platform
         $env:MOI_LIBRARY_ROOT = $libraryDir
         if ([IO.Directory]::Exists("$libraryDir/.native")) {
             $env:MOI_NATIVE_NAMES = (Get-ChildItem -LiteralPath "$libraryDir/.native" -Directory | Sort-Object Name).Name -join ' '

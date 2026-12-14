@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "packages": [
+    {
+      "name": "mpv",
+      "version": "1.0.0",
+      "summary": "Local music and video playback with libmpv, track selection and subtitles.",
+      "license": "LicenseRef-moi (all rights reserved) and separate upstream terms",
+      "repository": "https://github.com/Borderliner/moi/tree/v0.24.0/packages/mpv/1.0.0",
+      "documentation": "https://github.com/Borderliner/moi/blob/v0.24.0/packages/mpv/1.0.0/README.md",
+      "source": "sdk:mpv",
+      "sha256": "19696ff2196913bfc7631577a4f8b66a45c33aa0b4d6a9a294d99fbfae9d69e5",
+      "sdk": {
+        "min": "0.23.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "windows-x64",
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
+    },
+    {
+      "name": "spectrum",
+      "version": "1.0.0",
+      "summary": "Native HSV to RGB color conversion without external libraries.",
+      "license": "LicenseRef-moi (all rights reserved)",
+      "repository": "https://github.com/Borderliner/moi/tree/v0.24.0/packages/spectrum/1.0.0",
+      "documentation": "https://github.com/Borderliner/moi/blob/v0.24.0/packages/spectrum/1.0.0/README.md",
+      "source": "sdk:spectrum",
+      "sha256": "875febfb7699816b2bbda2d40e14f1a6cf579e953079759b52e1395cf4e57806",
+      "sdk": {
+        "min": "0.24.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "windows-x64",
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
+    },
+    {
+      "name": "swatches",
+      "version": "1.0.0",
+      "summary": "Accessible color buttons and five-shade ramps for moi UI.",
+      "license": "LicenseRef-moi (all rights reserved)",
+      "repository": "https://github.com/Borderliner/moi/tree/v0.24.0/packages/swatches/1.0.0",
+      "documentation": "https://github.com/Borderliner/moi/blob/v0.24.0/packages/swatches/1.0.0/README.md",
+      "source": "sdk:swatches",
+      "sha256": "d59f8a9ae49d39f3e6cb275f83074c34a2f8831ae12e8e9dd7e1abc22689b443",
+      "sdk": {
+        "min": "0.24.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "windows-x64",
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {
+        "spectrum": "1.0.0"
+      }
+    }
+  ]
+}
