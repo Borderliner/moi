@@ -3,37 +3,37 @@
           mix unit lerp pi half at widget layer tap tile dot stroke path ring tick chevron
           star calendar clock close plus sliders sun-moon trash text center measure fit-text
           track pop flow forms feedback)
-  (import (chezscheme) (prefix (moi canvas) c:) (prefix (moi layout) l:)
-          (prefix (moi ui) ui:) (prefix (moi motion) m:) (prefix (moi theme) t:))
+  (import (prefix (moi canvas) c/) (prefix (moi layout) l/)
+          (prefix (moi ui) ui/) (prefix (moi motion) m/) (prefix (moi theme) t/))
 
-  (define medium "fonts/500Medium/Outfit_500Medium.ttf")
-  (define bold "fonts/600SemiBold/Outfit_600SemiBold.ttf")
-  (define serif "fonts/400Regular/DMSerifDisplay_400Regular.ttf")
-  (define pi (acos -1.0))
-  (define (half n) (* .5 n))
-  (define (unit n) (min 1 (max 0 n)))
-  (define (lerp a b p) (+ a (* (- b a) p)))
-  (define (mix a b p)
-    (define (byte v shift) (bitwise-and 255 (ash v (- shift))))
-    (define (part n) (ash (exact (round (lerp (byte a n) (byte b n) (unit p)))) n))
+  (def medium "fonts/500Medium/Outfit_500Medium.ttf")
+  (def bold "fonts/600SemiBold/Outfit_600SemiBold.ttf")
+  (def serif "fonts/400Regular/DMSerifDisplay_400Regular.ttf")
+  (def pi (acos -1.0))
+  (defn half [n] (* .5 n))
+  (defn unit [n] (min 1 (max 0 n)))
+  (defn lerp [a b p] (+ a (* (- b a) p)))
+  (defn mix [a b p]
+    (defn byte [v shift] (bitwise-and 255 (ash v (- shift))))
+    (defn part [n] (ash (exact (round (lerp (byte a n) (byte b n) (unit p)))) n))
     (cond [(<= p 0) a] [(>= p 1) b] [else (+ (part 16) (part 8) (part 0))]))
-  (define (ink n) (mix #x34253c #xfff5ec n))
-  (define (paper n) (mix #xfffcf8 #x201d33 n))
-  (define (muted n) (mix #x756a7a #xbcafc9 n))
-  (define (line n) (mix #xf0e9e4 #x383249 n))
-  (define (action n) (mix #x392642 #xffbb9e n))
-  (define (inverse n) (mix #xfffffa #x352037 n))
-  (define (accent n) (mix #xe46547 #xffffaf n))
-  (define (sun n) (mix #xf4a534 #xffc768 n))
-  (define (tag-color day night i n) (mix (vector-ref day i) (vector-ref night i) n))
-  (define (tag-ink i n)
+  (defn ink [n] (mix #x34253c #xfff5ec n))
+  (defn paper [n] (mix #xfffcf8 #x201d33 n))
+  (defn muted [n] (mix #x756a7a #xbcafc9 n))
+  (defn line [n] (mix #xf0e9e4 #x383249 n))
+  (defn action [n] (mix #x392642 #xffbb9e n))
+  (defn inverse [n] (mix #xfffffa #x352037 n))
+  (defn accent [n] (mix #xe46547 #xffffaf n))
+  (defn sun [n] (mix #xf4a534 #xffc768 n))
+  (defn tag-color [day night i n] (mix (vector-ref day i) (vector-ref night i) n))
+  (defn tag-ink [i n]
     (tag-color '#(#xac492e #x6f4aaa #x227360 #x985d0a)
                '#(#xffb69f #xd4bcff #x8ee1c3 #xffd78a) i n))
-  (define (tag-bg i n)
+  (defn tag-bg [i n]
     (tag-color '#(#xffe7dc #xefe7ff #xdaf3e9 #xffefca)
                '#(#x522f37 #x41305d #x1d4140 #x4d392f) i n))
-  (define (forms n)
-    (t:derive (if (> n .5) t:night t:day)
+  (defn forms [n]
+    (t/derive (if (> n .5) t/night t/day)
       (list 'font 'family medium) '(type control 15) '(space ring 2)
       (list 'color 'background (paper n))
       (list 'color 'text (ink n)) (list 'color 'muted (muted n))
@@ -41,100 +41,100 @@
       (list 'color 'control (mix (paper n) (line n) .42))
       (list 'color 'hover (line n)) (list 'color 'pressed (line n))
       (list 'color 'outline (mix (line n) (muted n) .2))))
-  (define flow (m:spring 3.2 .88))
-  (define pop (m:spring 4 .54))
-  (define (track tree name) (ui:animated (car (ui:nodes tree)) name))
-  (define (at x y w h el) (ui:offset x y (ui:size w h el)))
+  (def flow (m/spring 3.2 .88))
+  (def pop (m/spring 4 .54))
+  (defn track [tree name] (ui/animated (car (ui/nodes tree)) name))
+  (defview at [x y w h el] (ui/offset x y (ui/size w h el)))
   ;; The painter knows the visible shape. Keep the larger hit target invisible.
-  (define (feedback tree node base tint)
-    (cond [(eq? node (ui:pressed tree)) (mix base tint .23)]
-          [(and (ui:focus-visible? tree) (eq? node (ui:focused tree))) (mix base tint .28)]
-          [(eq? node (ui:hovered tree)) (mix base tint .11)]
+  (defn feedback [tree node base tint]
+    (cond [(eq? node (ui/pressed tree)) (mix base tint .23)]
+          [(and (ui/focus-visible? tree) (eq? node (ui/focused tree))) (mix base tint .28)]
+          [(eq? node (ui/hovered tree)) (mix base tint .11)]
           [else base]))
-  (define (widget draw el)
-    (ui:paint
-      (lambda (tree node)
-        (let ([b (ui:node-bounds node)])
-          (c:translate (l:x b) (l:y b)
-            (lambda () (draw tree node (l:width b) (l:height b) (track tree 'night))))))
+  (defview widget [draw el]
+    (ui/paint
+      (fn [tree node]
+        (let ([b (ui/node-bounds node)])
+          (c/translate (l/x b) (l/y b)
+            (fn [] (draw tree node (l/width b) (l/height b) (track tree 'night))))))
       el))
-  (define (layer key draw) (widget draw (ui:spacer key)))
-  (define (tap key name event draw) (widget draw (ui:button key name event)))
+  (defview layer [key draw] (widget draw (ui/spacer key)))
+  (defview tap [key name event draw] (widget draw (ui/button key name event)))
 
-  (define (measure str size font) (l:width (c:measure-text size str font)))
-  (define (text x y str size font color)
-    (c:label x (- y (half (l:height (c:measure-text size str font)))) size color str font))
-  (define (center x y str size font color)
+  (defn measure [str size font] (l/width (c/measure-text size str font)))
+  (defn text [x y str size font color]
+    (c/label x (- y (half (l/height (c/measure-text size str font)))) size color str font))
+  (defn center [x y str size font color]
     (text (- x (half (measure str size font))) y str size font color))
-  (define (fit-text str size font available)
+  (defn fit-text [str size font available]
     (if (<= (measure str size font) available) str
         (let search ([lo 0] [hi (string-length str)])
           (let* ([k (div (+ lo hi) 2)] [part (string-append (substring str 0 k) "…")])
             (cond [(= lo k) part]
                   [(<= (measure part size font) available) (search k hi)]
                   [else (search lo k)])))))
-  (define (tile x y w h r color)
-    (when (and (> w 0) (> h 0)) (c:rounded-rect (l:bounds x y w h) r color)))
-  (define (dot x y r color) (tile (- x r) (- y r) (* 2 r) (* 2 r) r color))
-  (define (stroke x y a b thick color)
+  (defn tile [x y w h r color]
+    (when (and (> w 0) (> h 0)) (c/rounded-rect (l/bounds x y w h) r color)))
+  (defn dot [x y r color] (tile (- x r) (- y r) (* 2 r) (* 2 r) r color))
+  (defn stroke [x y a b thick color]
     (let* ([dx (- a x)] [dy (- b y)] [length (sqrt (+ (* dx dx) (* dy dy)))])
       (when (> length .001)
-        (c:translate x y (lambda ()
-          (c:rotate (atan dy dx)
-            (lambda () (tile (* -.5 thick) (* -.5 thick) (+ length thick) thick (half thick) color))))))))
-  (define (path points width color)
-    (for-each (lambda (p q) (stroke (car p) (cadr p) (car q) (cadr q) width color))
+        (c/translate x y (fn []
+          (c/rotate (atan dy dx)
+            (fn [] (tile (* -.5 thick) (* -.5 thick) (+ length thick) thick (half thick) color))))))))
+  (defn path [points width color]
+    (for-each (fn [p q] (stroke (car p) (cadr p) (car q) (cadr q) width color))
               (reverse (cdr (reverse points))) (cdr points)))
-  (define (ring x y r width fg bg)
+  (defn ring [x y r width fg bg]
     (dot x y r fg) (dot x y (- r width) bg))
-  (define (tick x y r col)
+  (defn tick [x y r col]
     (stroke (- x (* r .48)) y (- x (* .12 r)) (+ y (* .36 r)) (* r .20) col)
     (stroke (- x (* .12 r)) (+ y (* .36 r)) (+ x (* r .52)) (- y (* .34 r)) (* r .20) col))
-  (define (chevron x y angle r col)
-    (c:translate x y (lambda ()
-      (c:rotate angle (lambda ()
+  (defn chevron [x y angle r col]
+    (c/translate x y (fn []
+      (c/rotate angle (fn []
         (stroke (- r) (* -.4 r) 0 (* .5 r) 1.65 col)
         (stroke 0 (* .5 r) r (* -.4 r) 1.65 col))))))
-  (define (star x y r p n)
+  (defn star [x y r p n]
     (let* ([radius (* r (+ 1 (* .27 (sin (* pi (unit p))))))]
-           [points (map (lambda (i)
+           [points (map (fn [i]
                           (let ([a (* .2 pi i)] [d (* radius (if (odd? i) .53 1))])
                             (list (+ x (* d (sin a))) (- y (* d (cos a)))))) (iota 10))]
            [color (mix (mix #xc6bec5 #x8e849f n) (sun n) p)])
-      (when (> p .01) (c:opacity (unit p) (lambda () (c:fill-path points color))))
+      (when (> p .01) (c/opacity (unit p) (fn [] (c/fill-path points color))))
       (path (append points (list (car points))) 1.55 color)))
-  (define (calendar x y color bg)
+  (defn calendar [x y color bg]
     (tile (- x 7) (- y 6) 14 13 3 color)
     (tile (- x 5.5) (- y 4.5) 11 10 1.5 bg)
-    (for-each (lambda (a) (tile (+ x a) (- y 8) 1.55 4.5 .75 color)) '(-4.1 2.6))
+    (for-each (fn [a] (tile (+ x a) (- y 8) 1.55 4.5 .75 color)) '(-4.1 2.6))
     (tile (- x 6) (- y 2) 12 1.4 0 color)
     (dot (- x 2.6) (+ y 1.8) 1 color))
-  (define (clock x y color bg)
+  (defn clock [x y color bg]
     (ring x y 5.7 1.15 color bg)
     (stroke x (- y 2.7) x y 1.1 color)
     (stroke x y (+ x 2) (+ y 1.15) 1.1 color))
-  (define (plus x y color)
+  (defn plus [x y color]
     (stroke (- x 6) y (+ x 6) y 2 color)
     (stroke x (- y 6) x (+ y 6) 2 color))
-  (define (close x y color)
+  (defn close [x y color]
     (stroke (- x 5) (- y 5) (+ x 5) (+ y 5) 1.8 color)
     (stroke (- x 5) (+ y 5) (+ x 5) (- y 5) 1.8 color))
-  (define (sliders x y color bg)
-    (for-each (lambda (d)
+  (defn sliders [x y color bg]
+    (for-each (fn [d]
                 (stroke (- x 9) (+ y d) (+ x 9) (+ y d) 1.65 color)
                 (ring (- x d) (+ y d) 3.35 1.55 color bg)) '(-4 4)))
-  (define (sun-moon x y n bg)
+  (defn sun-moon [x y n bg]
     (let ([col (ink n)])
       (dot x y (- 8.2 (* 3.2 n)) col)
       (when (< n 1) (dot (+ x 3.8) (- y 3.3) (* 7.5 (- 1 n)) bg))
       (when (> n .02)
-        (c:opacity n (lambda ()
+        (c/opacity n (fn []
           (do ([i 0 (+ i 1)]) ((= i 8))
             (let* ([a (+ (* .25 pi i) (* .5 pi n))] [u (cos a)] [v (sin a)])
               (stroke (+ x (* 7.5 u)) (+ y (* 7.5 v)) (+ x (* 10 u)) (+ y (* 10 v)) 1.6 col))))))))
-  (define (trash x y col bg)
+  (defn trash [x y col bg]
     (tile (- x 6) (- y 5) 12 13 2 col)
     (tile (- x 4.4) (- y 4) 8.8 10.4 1 bg)
     (tile (- x 8) (- y 6) 16 1.8 .8 col)
     (tile (- x 3) (- y 8.5) 6 2 1 col)
-    (for-each (lambda (d) (tile (+ x d) (- y 2) 1.4 6 .7 col)) '(-2.3 1))))
+    (for-each (fn [d] (tile (+ x d) (- y 2) 1.4 6 .7 col)) '(-2.3 1))))

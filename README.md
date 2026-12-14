@@ -9,7 +9,7 @@
   <img src="docs/daybreak-night.png" width="240" alt="The same Daybreak tasks under a starry night sky">
 </p>
 
-**[Daybreak](examples/daybreak/README.md)** is a daily planner built with moi. It combines an animated landscape, a calendar and an editable task list with local storage. Explore the [model](examples/daybreak/day/model.sls), [view](examples/daybreak/day/view.sls) and [animations](examples/daybreak/day/sky.sls), or [download the demo](examples/daybreak/README.md#downloads).
+**[Daybreak](examples/daybreak/README.md)** is a daily planner built with moi. It combines an animated landscape, a calendar and an editable task list with local storage. Explore the [model](examples/daybreak/day/model.moi), [view](examples/daybreak/day/view.moi) and [animations](examples/daybreak/day/sky.moi), or [download the demo](examples/daybreak/README.md#downloads).
 
 ## Installation
 

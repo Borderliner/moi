@@ -1,19 +1,19 @@
 (library (day store)
   (export load-tasks store-tasks!)
-  (import (chezscheme) (day model))
+  (import (day model))
 
-  (define (read-state path day)
+  (defn read-state [path day]
     (guard (e [else #f])
       (let ([p (open-input-file path)])
         (dynamic-wind void
-          (lambda ()
+          (fn []
             (let ([s (decode day (read p))])
               (and (eof-object? (read p)) s)))
-          (lambda () (close-input-port p))))))
+          (fn [] (close-input-port p))))))
 
   ;; Keep the last valid revision through an interrupted save. Never rotate
   ;; a broken primary over a working backup or reset a damaged collection.
-  (define (load-tasks path day)
+  (defn load-tasks [path day]
     (let ([backup (string-append path ".prev")])
       (or (read-state path day)
           (read-state backup day)
@@ -23,14 +23,14 @@
                 (store-tasks! path s)
                 s)))))
 
-  (define (store-tasks! path state)
+  (defn store-tasks! [path state]
     (let ([tmp (string-append path ".new")] [backup (string-append path ".prev")])
       (call-with-output-file tmp
-        (lambda (p) (write (encode state) p) (newline p)) 'replace)
+        (fn [p] (write (encode state) p) (newline p)) 'replace)
       (when (file-exists? path)
-        (cond [(read-state path (plan-today state))
+        (cond [(read-state path state.today)
                (when (file-exists? backup) (delete-file backup))
                (rename-file path backup)]
-              [(read-state backup (plan-today state)) (delete-file path)]
+              [(read-state backup state.today) (delete-file path)]
               [else (error 'daybreak "Cannot replace damaged data")]))
       (rename-file tmp path))))
