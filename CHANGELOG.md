@@ -1,5 +1,12 @@
 # Release notes
 
+## 0.27.0 · Unified application language
+
+- Write an application in [`.moi`](docs/language.md) and check it with `moi check main.moi`. Use `ui/button` for a prefixed binding, `task.owner.name` for a field path and `:primary` for a literal symbol.
+- The application prelude diagnoses replaced declarations, including handwritten nested forms and renamed imports. Scheme libraries can still implement macros and share values with application modules.
+- Build projects with `main.moi` or `main.ss`. `moi test` runs application and Scheme tests. Pass an explicit entry path if both exist.
+- Android version code advances to 31. Use the standard mascot demo for a new installation or the matching `moi-legacy-*.apk` for a legacy upgrade.
+
 ## 0.26.0 · Record fields and explicit aliases
 
 - Bind `(fields Point [x as start-x] y)` in parameters and local patterns. Nested and rest patterns keep single evaluation. Existing Scheme aliases remain supported.

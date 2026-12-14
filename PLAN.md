@@ -190,9 +190,9 @@ The [language specification](docs/language.md) builds on the [existing macros](d
 
 **Readability is a design criterion for every new form.** Compare equivalent examples side by side. A reader new to Lisp should be able to identify where a value comes from, what appears on screen and which event an interaction sends. Prefer the simpler spelling when extra syntax obscures those answers.
 
-- [ ] Specify the application vocabulary and imports. Use `.moi` for new application code, `.sls` for Scheme libraries and `.ss` for scripts and legacy applications. Share procedures, records, values and events across the boundary. Keep framework internals in idiomatic Scheme.
-- [ ] Define one spelling for each declaration. Retain shared forms such as `let`, `if`, `cond`, `case`, `when`, `unless`, `and`, `or`, `map` and `filter`. Cover docstrings, multiple arities, threading, conditional bindings, immutable updates and event dispatch.
-- [ ] Specify compile-time errors for replaced forms in application source, including nested definitions. Provide equivalent functionality before retiring a spelling. Report the original file, line, column and suggested replacement.
+- [x] Specify the application vocabulary and imports. Use `.moi` for new application code, `.sls` for Scheme libraries and `.ss` for scripts and legacy applications. Share procedures, records, values and events across the boundary. Keep framework internals in idiomatic Scheme.
+- [x] Define one spelling for each declaration. Retain shared forms such as `let`, `if`, `cond`, `case`, `when`, `unless`, `and`, `or`, `map` and `filter`. Cover docstrings, multiple arities, threading, conditional bindings, immutable updates and event dispatch.
+- [x] Specify compile-time errors for replaced forms in application source, including nested definitions. Provide equivalent functionality before retiring a spelling. Report the original file, line, column and suggested replacement.
 
 | Purpose | moi application form | Scheme form to diagnose |
 | --- | --- | --- |
@@ -203,8 +203,8 @@ The [language specification](docs/language.md) builds on the [existing macros](d
 
 #### Namespace qualification
 
-- [ ] Choose one separator for imported names in `.moi` files. Compare `ui/button`, the existing `ui:button` convention and `ui::button` in the same view. Try `(ui/button task.id task.title (list 'open task.id))` to judge how easily readers can distinguish a library binding from a field read.
-- [ ] Resolve qualified names through declared imports. Check division `(/ width 2)`, existing identifiers such as `call/cc` and `call/1cc`, renamed imports, alias collisions and possible keyword literals such as `:name`. Preserve existing Scheme library prefixes during migration.
+- [x] Choose one separator for imported names in `.moi` files. Compare `ui/button`, the existing `ui:button` convention and `ui::button` in the same view. Try `(ui/button task.id task.title (list 'open task.id))` to judge how easily readers can distinguish a library binding from a field read.
+- [x] Resolve qualified names through declared imports. Check division `(/ width 2)`, existing identifiers such as `call/cc` and `call/1cc`, renamed imports, alias collisions and possible keyword literals such as `:name`. Preserve existing Scheme library prefixes during migration.
 
 Use `/` for imported names, `.` for fields and a leading `:` for a literal symbol. Keep the familiar `?` suffix for predicates and `!` for effectful operations such as `save!`. This greeting illustrates the UI shorthand planned for 0.29.0.
 
@@ -218,8 +218,8 @@ Use `/` for imported names, `.` for fields and a leading `:` for a literal symbo
 
 #### Dotted field access and readable destructuring
 
-- [ ] Make `task.title`, `task.completed?` and nested reads such as `task.owner.name` first-class field access on records and models. Specify how to resolve fields across libraries, distinguish dotted names from field reads and diagnose unknown fields. Evaluate each receiver once. Keep updates explicit and immutable.
-- [ ] Prefer named parameters and dotted reads when several values have the same fields. For example, keep the point names visible throughout a distance calculation.
+- [x] Make `task.title`, `task.completed?` and nested reads such as `task.owner.name` first-class field access on records and models. Specify how to resolve fields across libraries, distinguish dotted names from field reads and diagnose unknown fields. Evaluate each receiver once. Keep updates explicit and immutable.
+- [x] Prefer named parameters and dotted reads when several values have the same fields. For example, keep the point names visible throughout a distance calculation.
 
 ```scheme
 (defstruct Point [x y])
@@ -230,8 +230,8 @@ Use `/` for imported names, `.` for fields and a leading `:` for a literal symbo
     (sqrt (+ (* dx dx) (* dy dy)))))
 ```
 
-- [ ] Support destructuring in function parameters and local bindings. Keep the shorthand for fields that retain their names. Evaluate an explicit alias such as `(fields Point [x as start-x] y)`, where field `x` becomes local `start-x` and `y` keeps its name. Compare it with plain dotted reads before settling the grammar. Test nested patterns, rest bindings, duplicate names and single evaluation.
-- [ ] Decide separately how vector literals, maps, keywords and booleans should work. Resolve the overlap between bracketed parameters and collection literals, and preserve the meaning of quoted data. Document which forms require reader support.
+- [x] Support destructuring in function parameters and local bindings. Keep the shorthand for fields that retain their names. Evaluate an explicit alias such as `(fields Point [x as start-x] y)`, where field `x` becomes local `start-x` and `y` keeps its name. Compare it with plain dotted reads before settling the grammar. Test nested patterns, rest bindings, duplicate names and single evaluation.
+- [x] Decide separately how vector literals, maps, keywords and booleans should work. Resolve the overlap between bracketed parameters and collection literals, and preserve the meaning of quoted data. Document which forms require reader support.
 
 ### 0.28.0 · Language frontend and migration
 
