@@ -48,7 +48,7 @@ The [Stability workflow](../.github/workflows/stability.yml) runs the Windows pa
 | `pwsh -File tests/graphics.ps1 -Renderer gpu` | Check blur boundaries, shadow falloff, glass fallback, project shader variants and uniforms. Sample color stops, SVG, animated GIF, masks, blending and image transformations. Also run with `-Renderer software` on Windows and `-Target x86_64 -Serial emulator-5584` or `-Target arm64-v8a -Serial emulator-5584` on the dedicated 720 × 1280 emulator. |
 | `pwsh -File tests/renderers.ps1 -RequireGPU` | Check GPU image filters, simulated device loss and fallback. Omit `-RequireGPU` when testing on a host without a supported driver. |
 | `pwsh -File tests/live.ps1 -Target windows` | Test hot reload, REPL evaluation, inspection, error recovery, file locks and restart. |
-| `python tests/windows.py` | Unpack the Windows ZIP, capture three software-rendered frames and check starter generation, mocked services and startup failures. |
+| `pwsh -File tests/windows.ps1` | Unpack the Windows ZIP, capture three software-rendered frames and check starter generation, mocked services and startup failures. |
 
 The `python` commands in this guide use Python 3.11 or later. Installation, the CLI, app builds and Scheme tests use PowerShell and Chez Scheme.
 

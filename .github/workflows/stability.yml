@@ -48,9 +48,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.13"
       - name: Test performance comparison thresholds
         run: pwsh -NoProfile -File tests/performance-regression.ps1
       - name: Install pinned build dependencies
@@ -60,7 +57,7 @@ jobs:
       - name: Verify the generated project on Windows and Android
         run: pwsh -NoProfile -File tests/projects.ps1
       - name: Test Windows bundle and Scheme services
-        run: python tests/windows.py
+        run: pwsh -NoProfile -File tests/windows.ps1
       - name: Build both ABIs and verify non-debuggable distribution APKs
         run: pwsh -NoProfile -File tools/package-demo.ps1
       - name: Verify development APKs and 16 KiB alignment
