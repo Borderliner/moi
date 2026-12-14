@@ -192,6 +192,8 @@ Exercise each feature in an application and in focused tests. Keep Scheme in con
 
 Give application authors one language, one set of examples and one toolchain. Build on the [existing macros](docs/syntax.md) and keep Chez Scheme as the native compiler and runtime. The following forms describe the proposed language for `.moi` files.
 
+**Readability is a design criterion for every new form.** Compare equivalent examples side by side. A reader new to Lisp should be able to identify where a value comes from, what appears on screen and which event an interaction sends. Prefer the simpler spelling when extra syntax obscures those answers.
+
 - [ ] Specify the application vocabulary and imports. Use `.moi` for new application code, `.sls` for Scheme libraries and `.ss` for scripts and legacy applications. Share procedures, records, values and events across the boundary. Keep framework internals in idiomatic Scheme.
 - [ ] Define one spelling for each declaration. Retain shared forms such as `let`, `if`, `cond`, `case`, `when`, `unless`, `and`, `or`, `map` and `filter`. Cover docstrings, multiple arities, threading, conditional bindings, immutable updates and event dispatch.
 - [ ] Specify compile-time errors for replaced forms in application source, including nested definitions. Provide equivalent functionality before retiring a spelling. Report the original file, line, column and suggested replacement.
@@ -207,6 +209,16 @@ Give application authors one language, one set of examples and one toolchain. Bu
 
 - [ ] Choose one separator for imported names in `.moi` files. Compare `ui/button`, the existing `ui:button` convention and `ui::button` in the same view. Try `(ui/button task.id task.title (list 'open task.id))` to judge how easily readers can distinguish a library binding from a field read.
 - [ ] Resolve qualified names through declared imports. Check division `(/ width 2)`, existing identifiers such as `call/cc` and `call/1cc`, renamed imports, alias collisions and possible keyword literals such as `:name`. Preserve existing Scheme library prefixes during migration.
+
+This design sketch uses `/` for imported names, `.` for fields and `:` for keyword literals. The namespace separator and keyword syntax remain open. Keep the familiar `?` suffix for predicates and `!` for effectful operations such as `save!`.
+
+```scheme
+(defview greeting [user]
+  (ui/text user.name
+    (font-size 24)
+    (font-weight :bold)
+    (color :primary)))
+```
 
 #### Dotted field access and readable destructuring
 
@@ -240,6 +252,31 @@ Build on [`defview`](docs/syntax.md), [`ui:with`](docs/ui.md), [controls](docs/c
 - [ ] Use `task.title` and `task.completed?` in named properties for control values and pass `task.id` to event handlers. Support concise padding, corner radius, font size and weight overrides that compose with themes. Diagnose duplicate or unsupported properties at expansion time.
 - [ ] Infer keys for unambiguous static children. Keep explicit stable identities for dynamic collections and reordering. Test focus, text selection and animation continuity across insertion, deletion and hot reload.
 - [ ] Provide accessible icon buttons and simplify reusable components and conditional transitions. Test keyboard activation, interrupted motion and reduced motion. Verify that both task-card implementations produce the same events and accessibility semantics.
+
+Use this proposed task card to evaluate the combined syntax. The checkbox and star read from the same task and send its ID to different handlers.
+
+```scheme
+(defview task-card [task]
+  (ui/card
+    (ui/row
+      (ui/checkbox
+        (checked task.completed?)
+        (on-change (toggle-task task.id)))
+
+      (ui/text task.title
+        (font-size 16)
+        (font-weight :medium))
+
+      (ui/spacer)
+
+      (ui/icon-button :star
+        (selected task.favorite?)
+        (on-click (favorite-task task.id))))
+
+    (padding 16)
+    (corner-radius 20)
+    (animate :spring)))
+```
 
 ### 0.30.0 · Editor support and diagnostics
 
