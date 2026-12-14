@@ -57,6 +57,14 @@ int moi_player_resolve(void *buffer, int length, int mode) {
     return metadata(buffer, length, 16384, -mode);
 }
 
+int moi_player_directory(void *buffer, int length, int capacity) {
+    return metadata(buffer, length, capacity, -6);
+}
+
+int moi_player_tags(void *buffer, int length, int capacity) {
+    return metadata(buffer, length, capacity, -7);
+}
+
 int moi_player_name(void *buffer, int length, int capacity) {
     return metadata(buffer, length, capacity, 0);
 }

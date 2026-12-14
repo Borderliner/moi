@@ -3,6 +3,7 @@
 #include <windows.h>
 #include <shobjidl.h>
 #include <wincodec.h>
+#include <propkey.h>
 #include <winrt/base.h>
 #include <algorithm>
 #include <vector>
@@ -118,4 +119,64 @@ int moi_player_cover(void *buffer, int length, int side) {
     } catch (...) {}
     if (SUCCEEDED(hr)) CoUninitialize();
     return ok;
+}
+
+// NUL-separated UTF-8 fields keep filenames independent of delimiters.
+// A final empty field distinguishes an empty directory from a failed read.
+int moi_player_directory(void *buffer, int length, int capacity) {
+    try {
+        auto path = winrt::to_hstring(std::string_view(static_cast<char *>(buffer), length));
+        std::wstring base(path.c_str());
+        if (base.empty()) return 0;
+        if (base.back() != L'\\' && base.back() != L'/') base += L'\\';
+        WIN32_FIND_DATAW entry;
+        HANDLE handle = FindFirstFileW((base + L"*").c_str(), &entry);
+        if (handle == INVALID_HANDLE_VALUE) return 0;
+        struct Search { HANDLE h; ~Search() { FindClose(h); } } search{handle};
+        std::string result;
+        do {
+            if ((entry.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) ||
+                !wcscmp(entry.cFileName, L".") || !wcscmp(entry.cFileName, L"..")) continue;
+            result += (entry.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) ? 'd' : 'f';
+            result += '\0';
+            result += winrt::to_string(base + entry.cFileName);
+            result += '\0';
+            result += winrt::to_string(std::wstring_view(entry.cFileName));
+            result += '\0';
+            if (result.size() >= static_cast<size_t>(capacity)) return 0;
+        } while (FindNextFileW(handle, &entry));
+        if (GetLastError() != ERROR_NO_MORE_FILES) return 0;
+        memcpy(buffer, result.c_str(), result.size() + 1);
+        return static_cast<int>(result.size() + 1);
+    } catch (...) { return 0; }
+}
+
+int moi_player_tags(void *buffer, int length, int capacity) {
+    auto hr = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    if (FAILED(hr) && hr != RPC_E_CHANGED_MODE) return 0;
+    int count = 0;
+    try {
+        auto path = winrt::to_hstring(std::string_view(static_cast<char *>(buffer), length));
+        com_ptr<IShellItem2> file;
+        check_hresult(SHCreateItemFromParsingName(path.c_str(), nullptr, IID_PPV_ARGS(file.put())));
+        std::string result;
+        for (auto key : {PKEY_Title, PKEY_Music_Artist, PKEY_Music_AlbumTitle, PKEY_Media_Duration}) {
+            struct Property : PROPVARIANT { ~Property() { PropVariantClear(this); } } value{};
+            if (SUCCEEDED(file->GetProperty(key, &value))) {
+                if (value.vt == VT_LPWSTR && value.pwszVal)
+                    result += winrt::to_string(std::wstring_view(value.pwszVal));
+                else if (value.vt == (VT_VECTOR | VT_LPWSTR) && value.calpwstr.cElems)
+                    result += winrt::to_string(std::wstring_view(value.calpwstr.pElems[0]));
+                else if (value.vt == VT_UI8)
+                    result += std::to_string(value.uhVal.QuadPart / 10000);
+            }
+            result += '\0';
+        }
+        if (result.size() <= static_cast<size_t>(capacity)) {
+            memcpy(buffer, result.data(), result.size());
+            count = static_cast<int>(result.size());
+        }
+    } catch (...) {}
+    if (SUCCEEDED(hr)) CoUninitialize();
+    return count;
 }

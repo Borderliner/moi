@@ -68,11 +68,58 @@ public final class Playback implements TextureView.SurfaceTextureListener {
         return null;
     }
 
+    private static String directory(MoiActivity owner, Uri tree) {
+        if (!DocumentsContract.isTreeUri(tree)) return null;
+        String id = DocumentsContract.isDocumentUri(owner, tree)
+            ? DocumentsContract.getDocumentId(tree) : DocumentsContract.getTreeDocumentId(tree);
+        Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, id);
+        String[] fields = {DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            OpenableColumns.DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE};
+        StringBuilder out = new StringBuilder();
+        try (Cursor cursor = owner.getContentResolver().query(children, fields, null, null, null)) {
+            if (cursor == null || cursor.getExtras().getBoolean(DocumentsContract.EXTRA_LOADING, false))
+                return null;
+            while (cursor.moveToNext()) {
+                String name = cursor.getString(1);
+                if (cursor.isNull(0) || name == null || name.indexOf('\0') >= 0) continue;
+                boolean dir = DocumentsContract.Document.MIME_TYPE_DIR.equals(cursor.getString(2));
+                out.append(dir ? 'd' : 'f').append('\0')
+                   .append(DocumentsContract.buildDocumentUriUsingTree(tree, cursor.getString(0)))
+                   .append('\0').append(name).append('\0');
+                if (out.length() >= 4194304) return null;
+            }
+        }
+        return out.append('\0').toString();
+    }
+
+    private static String tags(MoiActivity owner, Uri uri) {
+        if (!"content".equals(uri.getScheme())) return null;
+        MediaMetadataRetriever reader = new MediaMetadataRetriever();
+        try {
+            reader.setDataSource(owner, uri);
+            StringBuilder out = new StringBuilder();
+            for (int field : new int[]{MediaMetadataRetriever.METADATA_KEY_TITLE,
+                    MediaMetadataRetriever.METADATA_KEY_ARTIST, MediaMetadataRetriever.METADATA_KEY_ALBUM,
+                    MediaMetadataRetriever.METADATA_KEY_DURATION}) {
+                String value = reader.extractMetadata(field);
+                if (value != null) out.append(value.replace('\0', ' '));
+                out.append('\0');
+            }
+            return out.toString();
+        } finally {
+            try { reader.release(); } catch (Exception ignored) {}
+        }
+    }
+
     // A single document grant does not confer access to siblings. Resolve
     // names only inside the folder the user picked in the system dialog.
     private static String document(MoiActivity owner, String path, int mode) {
         if (mode == 3) { owner.chooseMediaFolder(); return "started"; }
         if (mode == 4) return owner.mediaFolder;
+        if (mode == 5) return owner.mediaFolder == null ? null :
+            "ready".equals(owner.mediaFolder) ? owner.mediaTree : "cancel";
+        if (mode == 6) return directory(owner, Uri.parse(path));
+        if (mode == 7) return tags(owner, Uri.parse(path));
         String[] parts = path.split("\n", 2);
         Uri base = Uri.parse(parts[0]);
         android.content.ContentResolver resolver = owner.getContentResolver();

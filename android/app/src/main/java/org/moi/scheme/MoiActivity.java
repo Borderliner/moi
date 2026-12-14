@@ -132,18 +132,21 @@ public final class MoiActivity extends SDLActivity {
             super.onActivityResult(requestCode, resultCode, data);
             return;
         }
-        mediaFolder = "cancel";
+        String result = "cancel";
         if (resultCode == RESULT_OK && data != null && data.getData() != null) {
             try {
                 getContentResolver().takePersistableUriPermission(data.getData(), Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                mediaFolder = "ready";
-            } catch (SecurityException ignored) { mediaFolder = "denied"; }
+                mediaTree = data.getData().toString();
+                result = "ready";
+            } catch (SecurityException ignored) { result = "denied"; }
         }
+        mediaFolder = result;
     }
 
-    volatile String mediaFolder;
+    volatile String mediaFolder, mediaTree;
     void chooseMediaFolder() {
         mediaFolder = null;
+        mediaTree = null;
         runOnUiThread(() -> {
             try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 0x4d4f); }
             catch (RuntimeException e) { mediaFolder = "denied"; }

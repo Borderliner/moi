@@ -41,7 +41,8 @@ static int pick(int mode) {
     static const SDL_DialogFileFilter playlist[] = {{"Playlists", "m3u;m3u8"}, {"All files", "*"}};
     static const SDL_DialogFileFilter subtitles[] = {{"Subtitles", "srt;ass;ssa;vtt;sub"}, {"All files", "*"}};
     if (start) {
-        if (mode == 2) SDL_ShowSaveFileDialog(chosen, NULL, window, playlist, 1, "Playlist.m3u");
+        if (mode == 4) SDL_ShowOpenFolderDialog(chosen, NULL, window, SDL_GetUserFolder(SDL_FOLDER_MUSIC), false);
+        else if (mode == 2) SDL_ShowSaveFileDialog(chosen, NULL, window, playlist, 1, "Playlist.m3u");
         else SDL_ShowOpenFileDialog(chosen, NULL, window,
             mode == 1 ? playlist : mode == 3 ? subtitles : filters, 2, NULL, mode == 0);
     }
@@ -144,6 +145,7 @@ void moi_playback_register(SDL_Window *win) {
     Sforeign_symbol("moi_player_resolve", (void *)moi_player_resolve);
 #endif
 #define BIND(name) Sforeign_symbol(#name, (void *)name)
+    BIND(moi_player_directory); BIND(moi_player_tags);
     BIND(moi_player_light); BIND(moi_player_cover);
     Sforeign_symbol("moi_player_copy", (void *)SDL_memcpy);
     BIND(moi_player_fullscreen); BIND(moi_player_name);
