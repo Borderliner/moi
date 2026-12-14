@@ -2,14 +2,16 @@
   (export glyph icon-button playing-bars)
   (import
     (prefix (moi canvas) c/)
+    (prefix (moi-icons) icon/)
     (prefix (moi ui) ui/)
     (sona art))
 
   (defn glyph [kind x y scale col]
-    ;; Size the vector mask on the physical pixel grid at fractional DPI.
-    (let* ([dpi (c/display-scale)] [size (/ (round (* 28 scale dpi)) dpi)]
-        [left (- x (* size .5))] [top (- y (* size .5))])
-      (c/svg (format "icons/~a.svg" kind) (bounds left top size size) col)))
+    (if (eq? kind 'logo)
+      (let* ([dpi (c/display-scale)] [size (/ (round (* 28 scale dpi)) dpi)]
+          [left (- x (* size .5))] [top (- y (* size .5))])
+        (c/svg "icons/logo.svg" (bounds left top size size) col))
+      (icon/draw kind x y (* 28 scale) col)))
 
   (defview icon-button [key name event kind scale col selected]
     (ui/selected selected

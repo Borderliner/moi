@@ -7,6 +7,7 @@
     glass artwork art-path)
   (import
     (prefix (moi canvas) c/)
+    (prefix (moi-icons) icon/)
     (prefix (moi ui) ui/)
     (prefix (moi layout) l/)
     (sona model))
@@ -66,7 +67,7 @@
           (tile 0 0 100 100 (if small? 16 6)
             (c/linear-gradient 'vertical #x355961 #x162231))
           (c/with ([opacity .8])
-            (c/svg (if item.video? "icons/film.svg" "icons/music.svg")
+            (c/svg (icon/path (if item.video? 'film 'music))
               (bounds 20 20 60 60) (accent item)))))))
   (defn glass [w h r darkness]
     (let ([b (bounds 1 1 (- w 2) (- h 2))])

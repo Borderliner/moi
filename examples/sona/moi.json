@@ -12,6 +12,22 @@
       "version": "1.0.0",
       "source": "sdk:mpv",
       "sha256": "19696ff2196913bfc7631577a4f8b66a45c33aa0b4d6a9a294d99fbfae9d69e5"
+    },
+    "moi-icons": {
+      "version": "0.1.0",
+      "source": "https://github.com/Borderliner/moi-icons/releases/download/v0.1.0/moi-icons-0.1.0.zip",
+      "sha256": "1b47e465a6b08d7e1f7e9f93fdf049bd96ad9eb5042a659fa4aff398a64d2f9b",
+      "constraints": {
+        "sdk": {
+          "min": "0.34.0",
+          "before": "1.0.0"
+        },
+        "targets": [
+          "windows-x64",
+          "android-arm64-v8a",
+          "android-x86_64"
+        ]
+      }
     }
   }
 }
