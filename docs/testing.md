@@ -16,6 +16,12 @@ For [release performance checks](performance.md#release-workloads), use the dedi
 
 The first suite checks [Sona’s queue and playback behavior](../examples/sona/tests/queue.moi) and exercises Scheme services, the event loop, macros, layout, motion, themes, UI, the mascot model and performance comparison thresholds. The second checks Daybreak’s model and file recovery. Neither needs a window, an Android device or Python.
 
+### Measuring build speed
+
+Run `pwsh -NoProfile -File tests/build-speed.ps1 -Target arm64-v8a` from a Git checkout with a prepared SDK. On Windows also run it with `-Target windows`. Each run extracts HEAD into a new build directory, generates a counter and measures a first release build, an unchanged build and an edit to the button label. The check verifies boot file reuse and rejects stale output after the edit. Use `-WarmFramework` to include a separate preparation step. Signing credentials are cleared for this process.
+
+The script reports milliseconds and bytes in `build/speed/<run>/results.json`. The reload value is the median of three project compilations after an initial warm-up. It excludes change detection, device transfer and drawing. The first build may include platform provisioning or Gradle downloads. For installation timing, point `MOI_SDK` at an empty directory and run `pwsh -NoProfile -File tests/install.ps1`. The installer uses a local release fixture, so the timing excludes GitHub transfer time. On Windows set `MOI_TEST_PREBUILT` to a matching SDK ZIP to test prebuilt installation, corruption rejection and the first Windows build.
+
 The [Stability workflow](../.github/workflows/stability.yml) runs the Windows packaging job on pushes and pull requests. Release branches and manual runs also exercise the installer, Scheme tests and Android builds on Linux and macOS. The Linux job checks activation in Bash, Zsh, Fish and PowerShell. Emulator and physical device checks run separately.
 
 ## Windows integration

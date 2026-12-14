@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15]
+        os: [ubuntu-24.04, macos-15, macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -25,6 +25,10 @@ jobs:
         run: |
           bash -n install.sh
           MOI_SDK="$HOME/.moi/sdk" pwsh -NoProfile -File tests/install.ps1
+      - name: Measure clean release, incremental builds and live update compilation
+        run: pwsh -NoProfile -File tests/build-speed.ps1 -Target arm64-v8a
+      - name: Check host libraries and tooling
+        run: |
           pwsh -NoProfile -File moi.ps1 test
       - name: Check immediate activation and new shells
         if: runner.os == 'Linux'
