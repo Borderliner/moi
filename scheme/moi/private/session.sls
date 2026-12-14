@@ -1,6 +1,6 @@
 ;; Compile away the development hooks in ordinary builds.
 (library (moi private session)
-  (export attach poll! refreshed? observe! capture? pick-event! paint! motion-time)
+  (export attach poll! refreshed? observe! capture? pick-event! sync-capture! paint! motion-time)
   (import (chezscheme))
   (define-syntax attach
     (syntax-rules ()
@@ -9,6 +9,7 @@
   (define-syntax refreshed? (syntax-rules () [(_) #f]))
   (define-syntax capture? (syntax-rules () [(_) #f]))
   (define-syntax pick-event! (syntax-rules () [(_ event) (void)]))
+  (define-syntax sync-capture! (syntax-rules () [(_ . args) (void)]))
   (define-syntax motion-time (syntax-rules () [(_ now) now]))
   (define-syntax paint!
     (syntax-rules ()

@@ -1,6 +1,6 @@
 ;; Only tools/live/compile.ss puts this library ahead of the empty hooks.
 (library (moi private session)
-  (export attach poll! refreshed? serve observe! capture? pick-event! paint! motion-time)
+  (export attach poll! refreshed? serve observe! capture? pick-event! sync-capture! paint! motion-time)
   (import (chezscheme) (prefix (moi json) json:) (prefix (moi private trace) trace:) (prefix (moi private reactive) r:) (moi private migrate) (moi private console)
           (only (moi private native) seconds log-line))
 

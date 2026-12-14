@@ -161,6 +161,11 @@ try {
         if ($client.Trim() -ne '#t') { throw "Missing live WebSocket client. $client" }
     }
     if ($Application) {
+        if (!$desktop) {
+            Wait-LiveTest 'test window has focus' {
+                (Invoke-TestDevice shell dumpsys window) -match "mCurrentFocus=.*$([regex]::Escape($id))/"
+            }
+        }
         Invoke-LiveCommand inspect --pick
         Send-TestTap
         $snapshot = Invoke-LiveCommand inspect --json | ConvertFrom-Json
@@ -187,6 +192,13 @@ try {
         Invoke-LiveCommand preview --restore --theme high-contrast
         $trial = Invoke-LiveCommand inspect --json | ConvertFrom-Json
         if ($trial.preview.selected -or $trial.preview.theme -ne 'high-contrast') { throw 'Preview edits persisted' }
+        if ($desktop) {
+            foreach ($code in 256,257) {
+                if (![MoiLiveTest]::PostMessage($app.MainWindowHandle,$code,27,0x00010001)) { throw 'No window' }
+            }
+        } else { Invoke-TestDevice shell input keyevent KEYCODE_ESCAPE }
+        if ((Invoke-LiveCommand inspect --json | ConvertFrom-Json).preview) { throw 'Escape did not close preview' }
+        Invoke-LiveCommand preview --expression $example
         Invoke-LiveCommand preview --reset
         Invoke-LiveCommand inspect --speed 0.1
         $startTime = [Diagnostics.Stopwatch]::StartNew()

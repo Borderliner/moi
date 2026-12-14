@@ -123,7 +123,7 @@ moi preview --target windows --reset
 
 Each edit reevaluates the sample in a fresh application environment. It can read `preview-width`, `preview-height` and `preview-theme`. Defaults are 360 × 640 logical units and `day`. The available themes are `day`, `night` and `high-contrast`. The sample scales down to fit the safe area. Use `--disabled` to test disabled styling. Root overrides persist until `--restore` or a new expression. A failed evaluation or layout keeps the previous preview. A paint failure returns to the app and records `previewError` in `inspect --json`.
 
-The preview uses a separate tree and consumes UI input. Press Escape or use `preview --reset` to close it. The original model and dispatch procedure are absent from the sample environment. The app's own timers and effects continue. As in the REPL, use trusted, side-effect-free sample code. Imported libraries share the process and can perform I/O.
+The preview uses a separate tree and consumes UI input. Press Escape, send the Android back key or use `preview --reset` to close it. The original model and dispatch procedure are absent from the sample environment. The app's own timers and effects continue. As in the REPL, use trusted, side-effect-free sample code. Imported libraries share the process and can perform I/O.
 
 ## Slow down motion
 

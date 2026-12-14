@@ -1,7 +1,7 @@
 ;; Loaded only by the development host. All expressions run on the SDL
 ;; thread between frames, against the same objects the application is using.
 (library (moi private console)
-  (export observe! inspect-tree evaluate reset-console! pick! reset-inspector! capture? pick-event! paint!
+  (export observe! inspect-tree evaluate reset-console! pick! reset-inspector! capture? pick-event! sync-capture! paint!
           motion-time set-speed! preview! reset-preview! visual-snapshot selected-source)
   (import (chezscheme) (prefix (moi private trace) trace:) (moi private instrument) (prefix (moi theme) t:) (prefix (moi canvas) c:) (prefix (moi json) json:)
           (prefix (moi reactive) r:) (prefix (moi ui tree) ui:) (prefix (moi layout) l:))

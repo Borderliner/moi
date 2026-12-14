@@ -362,6 +362,7 @@
           (session:observe! tree view-cell)
           (handle-back! (if (back-message tree) 1 0))
           (set! area dimensions))
+        (session:sync-capture! handle-back! close-menu!)
         (trace:measure 'semantics
           ;; Reconciliation replaces the node list. In between, only
           ;; scrolling, animated bounds, focus and scale affect semantics.

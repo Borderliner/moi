@@ -28,6 +28,14 @@
     [(key) (when (memq (cadr event) '(escape back)) (reset-picker!))]
     [(cancel blur) (reset-picker!)]))
 (define (capture?) (or picking? preview))
+;; Escape normally exits a window with no application back handler.
+;; Arming and dismissing tools also repaint without reconciling the app.
+(define (sync-capture! back! close-menu!)
+  (when tree
+    (when (capture?)
+      (close-menu!)
+      (when (ui:pressed tree) (ui:input! tree '(cancel))))
+    (back! (if (or (capture?) (ui:back-message tree)) 1 0))))
 (define (overlay! draw current screen)
   (draw current screen)
   (let ([node (selected-node)])
