@@ -19,10 +19,16 @@ $app | ConvertTo-Json | Set-Content "$project/moi.json"
 # Catch stdout failures both during boot and at the Scheme greeting.
 $file = "$project/main.moi"
 $entry = Get-Content -LiteralPath $file
-$entry[0] += ' (display "app started") (flush-output-port)'
+$entry = $entry -replace '^\(ui/run ', '(display "app started") (flush-output-port) (ui/run '
 $entry | Set-Content -LiteralPath $file
 & "$root/moi.ps1" build $project --release --target windows
 if ($LASTEXITCODE) { throw 'Release failed' }
+$env:MOI_BUILD_TRACE = '1'
+$repeat = & "$root/moi.ps1" build $project --release --target windows
+if ($LASTEXITCODE -or $repeat -notcontains 'Reused Scheme boot files' -or
+    $repeat -notcontains 'Ninja confirmed Windows native outputs are current') {
+    throw "Unexpected work on a repeat release build: $repeat"
+}
 $base = "$root/build/release/$id/Archive-1.2.3-beta.1-windows-x64"
 if (!(Test-Path "$base.pdb")) { throw 'Missing private symbols' }
 $dest = "$project/unpacked"

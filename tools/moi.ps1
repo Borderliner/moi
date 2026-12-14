@@ -342,7 +342,6 @@ function Copy-MoiContent($output) {
 }
 
 function Build-MoiWindows {
-    Initialize-MoiVisualStudio
     $native = "$work/native"
     $serviceProbe = if ($env:MOI_SERVICE_PROBE -eq '1') { 'ON' } else { 'OFF' }
     $images = if ((Get-Content "$work/modules.txt") -contains 'images') { 'ON' } else { 'OFF' }
@@ -353,10 +352,30 @@ function Build-MoiWindows {
     $metrics = if ($development) { 'ON' } else { 'OFF' }
     $production = if ($Release) { 'ON' } else { 'OFF' }
     Write-MoiWindowsResources $config "$work/resources"
-    Invoke-MoiTool "$cmake/cmake.exe" -S "$root/native" -B $native -G Ninja '-DCMAKE_BUILD_TYPE=Release' `
-        "-DCHEZ_ROOT=$($chez.Replace('\','/'))" "-DSDL3_DIR=$($sdl.Replace('\','/'))/cmake" "-DMOI_RENDERER=$Renderer" `
-        "-DMOI_PLUGIN_DIR=$pluginDir" "-DMOI_DEVELOPMENT=$metrics" "-DMOI_PRODUCTION=$production" "-DMOI_RENDER_BENCHMARK=$benchmark" "-DMOI_DATABASE=$database" "-DMOI_PLAYBACK=$playback" "-DMOI_NETWORK=$network" "-DMOI_IMAGES=$images" "-DMOI_SERVICE_PROBE=$serviceProbe"
-    Invoke-MoiTool "$cmake/cmake.exe" --build $native
+    $options = @("-DCHEZ_ROOT=$($chez.Replace('\','/'))","-DSDL3_DIR=$($sdl.Replace('\','/'))/cmake",
+        "-DMOI_RENDERER=$Renderer","-DMOI_PLUGIN_DIR=$pluginDir","-DMOI_DEVELOPMENT=$metrics",
+        "-DMOI_PRODUCTION=$production","-DMOI_RENDER_BENCHMARK=$benchmark","-DMOI_DATABASE=$database",
+        "-DMOI_PLAYBACK=$playback","-DMOI_NETWORK=$network","-DMOI_IMAGES=$images","-DMOI_SERVICE_PROBE=$serviceProbe")
+    # Ninja owns the dependency check. Any uncertainty, shader compiler use
+    # or plugin regeneration takes the full Visual Studio and CMake path.
+    $stamp = "$native/moi-config.txt"
+    $signature = @($root,$cmake,$env:CL,$env:_CL_,$env:LINK) + $options -join [char]10
+    $ready = $false
+    if (!$pluginDir -and $env:MOI_CACHE -ne 'off' -and (!$project -or ![IO.Directory]::Exists("$project/shaders")) -and
+        [IO.File]::Exists($stamp) -and [IO.File]::ReadAllText($stamp) -ceq $signature -and
+        [IO.File]::Exists("$native/build.ninja") -and [IO.File]::Exists("$native/moi.exe") -and
+        [IO.File]::Exists("$native/SDL3.dll") -and [IO.File]::Exists("$native/csv1041.dll") -and
+        (!$Release -or [IO.File]::Exists("$native/moi.pdb"))) {
+        $dryRun = & "$cmake/ninja.exe" -C $native -n
+        $ready = !$LASTEXITCODE -and $dryRun -contains 'ninja: no work to do.'
+    }
+    if (!$ready) {
+        [IO.File]::Delete($stamp)
+        Initialize-MoiVisualStudio
+        Invoke-MoiTool "$cmake/cmake.exe" -S "$root/native" -B $native -G Ninja '-DCMAKE_BUILD_TYPE=Release' @options
+        Invoke-MoiTool "$cmake/cmake.exe" --build $native
+        [IO.File]::WriteAllText($stamp,$signature)
+    } elseif ($env:MOI_BUILD_TRACE) { 'Ninja confirmed Windows native outputs are current' }
     $files = 'app.boot','petite.boot','NOTICES.txt'
     foreach ($file in $files) { [IO.File]::Copy("$assets/$file", "$native/$file", $true) }
     $files += @(Copy-MoiContent 'native')
