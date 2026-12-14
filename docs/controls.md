@@ -45,7 +45,7 @@ Import `(prefix (moi controls) ctl:)` for controls composed from ordinary UI ele
 (ctl:time-picker 'clock "Start" 570 (lambda (minutes) (list 'time minutes)))
 ```
 
-- A nonempty search field includes a clear button that sends the empty string. The field keeps its identity as the button appears. See [Folio](../examples/folio/folio/view.sls).
+- A nonempty search field includes a clear button that sends the empty string. The field keeps its identity as the button appears. See [Folio](../examples/folio/folio/view.moi).
 - The dropdown requires a unique key for each nonempty label and a selected key present in the list. Update `open?` in response to the toggle and close it on selection. A short list opens inline. Longer lists scroll within the dropdown.
 - The date picker uses a Gregorian `(year month day)` list, years 1 through 9999 and English weekday and month labels. The optional week start ranges from 0 for Sunday to 6 for Saturday. Moving to another month selects the same day or the last available day. A date represents a civil day without any time zone conversion.
 - The time picker edits whole minutes since midnight, from 0 to 1439, using independent hour and minute sliders. 570 displays as 09:30.
