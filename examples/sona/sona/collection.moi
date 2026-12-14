@@ -28,9 +28,20 @@
             (button key (if (eq? key 'queue) "Queue" name) (list key)
               (fn [tree node w h]
                 (veil (active? tree node) 0 4 w (- h 8) 19 (ink d))
-                (let ([size (if (< w 106) 14 16)])
-                  (center (* .5 w) (* .5 h) (fit name size strong (- w 6)) size strong
-                    (if on? (if d.day white #x12242a) (ink d)))))))))
+                ;; Keep both captions stationary. Only the part under the
+                ;; moving pill changes ink, even on an interrupted switch.
+                (let* ([size (if (< w 106) 14 16)]
+                    [text (fit name size strong (- w 6))]
+                    [box (ui/node-bounds node)] [left (l/x box)]
+                    [edge (+ left (* w (track tree 'browser)))]
+                    [first? (eq? key 'library)])
+                  (defn part [a b filled?]
+                    (when (< a b)
+                      (c/with ([clip (bounds a (l/y box) (- b a) h)])
+                        (center (* .5 w) (* .5 h) text size strong
+                          (if filled? (if d.day white #x12242a) (ink d))))))
+                  (part left edge (not first?))
+                  (part edge (+ left w) first?)))))))
       (ui/stack 'switcher 'start 'center
         (layer 'rail
           (fn [tree node w h]
