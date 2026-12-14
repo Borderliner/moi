@@ -1,4 +1,6 @@
-(import (prefix (moi ui) ui/) (prefix (moi theme) theme/))
+(import
+  (prefix (moi ui) ui/)
+  (prefix (moi theme) theme/))
 
 ;; A local draft. No messages or credentials leave this example.
 (def initial '#("سلام دنیا\nمرحبا بالعالم" "" "" ""))

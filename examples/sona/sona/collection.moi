@@ -1,7 +1,14 @@
 (library (sona collection)
-  (export shelf add-files)
-  (import (prefix (moi canvas) c/) (prefix (moi layout) l/) (prefix (moi ui) ui/)
-          (sona art) (sona model) (sona icons))
+  (export
+    shelf
+    add-files)
+  (import
+    (prefix (moi canvas) c/)
+    (prefix (moi layout) l/)
+    (prefix (moi ui) ui/)
+    (sona art)
+    (sona model)
+    (sona icons))
 
   (defview add-files []
     (button 'open "Open files" '(open)

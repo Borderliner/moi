@@ -1,4 +1,7 @@
-(import (sona sheet) (prefix (moi ui tree) ui/) (prefix (moi layout) l/))
+(import
+  (sona sheet)
+  (prefix (moi ui tree) ui/)
+  (prefix (moi layout) l/))
 (def tree (ui/make-tree))
 (defn mount [open?]
   (ui/reconcile! tree

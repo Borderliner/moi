@@ -1,7 +1,14 @@
 (library (day view)
   (export view)
-  (import (day model) (day art) (day agenda) (day sheets) (day sky)
-          (prefix (moi layout) l/) (prefix (moi ui) ui/) (prefix (moi motion) m/))
+  (import
+    (day model)
+    (day art)
+    (day agenda)
+    (day sheets)
+    (day sky)
+    (prefix (moi layout) l/)
+    (prefix (moi ui) ui/)
+    (prefix (moi motion) m/))
 
   (defview view [s screen safe]
     (let* ([modal (or s.leaving (and s.sheet s))]

@@ -1,5 +1,7 @@
 (library (day store)
-  (export load-tasks store-tasks!)
+  (export
+    load-tasks
+    store-tasks!)
   (import (day model))
 
   (defn read-state [path day]

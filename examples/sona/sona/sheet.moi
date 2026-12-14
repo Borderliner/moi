@@ -1,6 +1,12 @@
 (library (sona sheet)
-  (export sheet-motion library-sheet sliding-panel panel-duration)
-  (import (prefix (moi ui tree) ui/) (prefix (moi motion) m/))
+  (export
+    sheet-motion
+    library-sheet
+    sliding-panel
+    panel-duration)
+  (import
+    (prefix (moi ui tree) ui/)
+    (prefix (moi motion) m/))
 
   (def sheet-motion (m/tween .246 'ease-out))
   (def panel-duration .22)

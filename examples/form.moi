@@ -1,4 +1,6 @@
-(import (prefix (moi ui) ui/) (prefix (moi views) v/))
+(import
+  (prefix (moi ui) ui/)
+  (prefix (moi views) v/))
 
 (defmodel Form [name ""] [excited? #f])
 

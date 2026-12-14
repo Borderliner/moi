@@ -1,14 +1,74 @@
 (library (sona model)
-  (export sleeve-layout deck-audio-list deck-audio deck-sub-list deck-sub deck-results deck-language
-          deck-configured deck-request deck-attached
-          deck-light deck-chrome deck-hud deck-tap deck-drag adjust-video seek-offset double-tap?
-          deck-picker deck-panel deck-outgoing deck-message local-music deck
-          Track Track-source Track-title Track-artist Track-art Track-video? Track-seconds Track-bundled? timecode
-          collection current liked? playing? sequence-step adjacent cycle-loop
-          add-sources apply-names apply-covers apply-sleeve deck-sleeve toggle-like show-item learn-format next-speed
-          make-deck deck-update deck-items deck-id deck-likes deck-filter deck-shuffle
-          deck-loop deck-rate deck-gain deck-muted deck-sheet deck-full deck-status
-          deck-position deck-duration deck-auto deck-notice deck-history deck-playing-video)
+  (export
+    sleeve-layout
+    deck-audio-list
+    deck-audio
+    deck-sub-list
+    deck-sub
+    deck-results
+    deck-language
+    deck-configured
+    deck-request
+    deck-attached
+    deck-light
+    deck-chrome
+    deck-hud
+    deck-tap
+    deck-drag
+    adjust-video
+    seek-offset
+    double-tap?
+    deck-picker
+    deck-panel
+    deck-outgoing
+    deck-message
+    local-music
+    deck
+    Track
+    Track-source
+    Track-title
+    Track-artist
+    Track-art
+    Track-video?
+    Track-seconds
+    Track-bundled?
+    timecode
+    collection
+    current
+    liked?
+    playing?
+    sequence-step
+    adjacent
+    cycle-loop
+    add-sources
+    apply-names
+    apply-covers
+    apply-sleeve
+    deck-sleeve
+    toggle-like
+    show-item
+    learn-format
+    next-speed
+    make-deck
+    deck-update
+    deck-items
+    deck-id
+    deck-likes
+    deck-filter
+    deck-shuffle
+    deck-loop
+    deck-rate
+    deck-gain
+    deck-muted
+    deck-sheet
+    deck-full
+    deck-status
+    deck-position
+    deck-duration
+    deck-auto
+    deck-notice
+    deck-history
+    deck-playing-video)
   (import)
 
   (defstruct Track [source title artist art video? seconds bundled?])

@@ -1,6 +1,12 @@
 (library (sona icons)
-  (export glyph icon-button playing-bars)
-  (import (prefix (moi canvas) c/) (prefix (moi ui) ui/) (sona art))
+  (export
+    glyph
+    icon-button
+    playing-bars)
+  (import
+    (prefix (moi canvas) c/)
+    (prefix (moi ui) ui/)
+    (sona art))
 
   (defn glyph [kind x y scale col]
     ;; Size the vector mask on the physical pixel grid at fractional DPI.

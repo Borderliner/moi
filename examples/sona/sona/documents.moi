@@ -1,6 +1,11 @@
 (library (sona documents)
-  (export load-music save-music)
-  (import (prefix (mpv) v/) (prefix (moi playback) p/) (sona playlist))
+  (export
+    load-music
+    save-music)
+  (import
+    (prefix (mpv) v/)
+    (prefix (moi playback) p/)
+    (sona playlist))
 
   (defn load-music [path cancelled?]
     (defn resolve [file]

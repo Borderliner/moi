@@ -1,7 +1,13 @@
 (library (sona menu)
   (export menu)
-  (import (prefix (moi ui) ui/) (prefix (moi canvas) c/)
-          (prefix (moi layout) l/) (sona model) (sona sheet) (sona art) (sona icons))
+  (import
+    (prefix (moi ui) ui/)
+    (prefix (moi canvas) c/)
+    (prefix (moi layout) l/)
+    (sona model)
+    (sona sheet)
+    (sona art)
+    (sona icons))
   (def mint #x8cecd8)
   (def android? (not (eq? (machine-type) 'ta6nt)))
   (defn option [title action selected?]

@@ -1,7 +1,12 @@
 (library (characters model)
-  (export initial update describe-text)
-  (import (prefix (moi state) m/) (prefix (moi async) a/)
-          (prefix (moi text) txt/))
+  (export
+    initial
+    update
+    describe-text)
+  (import
+    (prefix (moi state) m/)
+    (prefix (moi async) a/)
+    (prefix (moi text) txt/))
 
   (defmodel page [text "Cafe\x301; 👋🏽"] [summary "Reading text…"] [codes "…"] [ready? #f])
   (def initial (make-page))

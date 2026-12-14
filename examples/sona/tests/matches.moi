@@ -1,4 +1,6 @@
-(import (sona matches) (prefix (moi json) j/))
+(import
+  (sona matches)
+  (prefix (moi json) j/))
 (defn hit [lang id exact count]
   (j/object (cons "attributes"
     (j/object (cons "language" lang) (cons "download_count" count) (cons "release" "Sample")

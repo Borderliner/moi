@@ -1,5 +1,11 @@
 (library (sona matches)
-  (export movie-title matches search-path valid-key? subtitle-link? trim-key)
+  (export
+    movie-title
+    matches
+    search-path
+    valid-key?
+    subtitle-link?
+    trim-key)
   (import (prefix (moi json) j/))
   (defn valid-key? [key]
     (and (string? key) (<= 16 (string-length key) 128)

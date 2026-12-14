@@ -1,7 +1,14 @@
 (library (day sky)
-  (export landscape heading theme-switch)
-  (import (day model) (day art) (prefix (moi canvas) c/)
-          (prefix (moi layout) l/) (prefix (moi ui) ui/))
+  (export
+    landscape
+    heading
+    theme-switch)
+  (import
+    (day model)
+    (day art)
+    (prefix (moi canvas) c/)
+    (prefix (moi layout) l/)
+    (prefix (moi ui) ui/))
 
   (defn bird [x y r t n]
     (let ([dy (* r (+ .35 (* .22 (sin (* t 3)))))] [col (mix #x734050 #xffe6cd n)])

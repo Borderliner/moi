@@ -1,6 +1,11 @@
-(import (prefix (moi) m/) (prefix (moi ui) ui/)
-        (prefix (moi navigation) n/) (prefix (moi files) fs/)
-        (prefix (moi database) db/) (folio model) (folio view))
+(import
+  (prefix (moi) m/)
+  (prefix (moi ui) ui/)
+  (prefix (moi navigation) n/)
+  (prefix (moi files) fs/)
+  (prefix (moi database) db/)
+  (folio model)
+  (folio view))
 
 (def root #f)
 (defn insert! [db row]

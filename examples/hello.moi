@@ -1,5 +1,9 @@
-(import (prefix (moi ui) ui/) (prefix (moi canvas) c/)
-        (prefix (moi theme) t/) (prefix (moi layout) l/) (demo model))
+(import
+  (prefix (moi ui) ui/)
+  (prefix (moi canvas) c/)
+  (prefix (moi theme) t/)
+  (prefix (moi layout) l/)
+  (demo model))
 
 (defn palette [key]
   (case key [(day) t/day] [(contrast) t/high-contrast] [else t/night]))

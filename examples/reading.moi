@@ -1,5 +1,7 @@
-(import (prefix (moi ui) ui/) (prefix (moi theme) t/)
-        (prefix (moi reactive) r/))
+(import
+  (prefix (moi ui) ui/)
+  (prefix (moi theme) t/)
+  (prefix (moi reactive) r/))
 
 (def dark? (r/signal #f 'dark))
 (def pages (r/signal 8 'pages))

@@ -1,5 +1,8 @@
-(import (tasks card) (prefix (moi views) ui/)
-        (prefix (moi ui) host/) (prefix (moi layout) layout/))
+(import
+  (tasks card)
+  (prefix (moi views) ui/)
+  (prefix (moi ui) host/)
+  (prefix (moi layout) layout/))
 
 (def initial
   (list (Task 1 "Walk" #t #f) (Task 2 "Sketch" #f #t) (Task 3 "Read" #f #f)))

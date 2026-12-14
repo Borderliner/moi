@@ -1,5 +1,7 @@
-(import (prefix (moi theme) t/) (prefix (moi ui) ui/)
-        (prefix (moi layout) l/))
+(import
+  (prefix (moi theme) t/)
+  (prefix (moi ui) ui/)
+  (prefix (moi layout) l/))
 
 (defmodel settings [palette 'night] [name ""] [square? #f] [large? #f])
 (def initial (make-settings))

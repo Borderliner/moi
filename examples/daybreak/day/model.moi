@@ -1,11 +1,62 @@
 (library (day model)
-  (export today civil day-key month-label month-start move-month day-label date-label
-          clock-label parse-clock trim labels Task Task-id Task-title Task-minutes Task-due Task-done? Task-starred? Task-example?
-          plan-tasks plan-next plan-today plan-day plan-night plan-filter plan-sort plan-stars
-          plan-offset plan-relative plan-scroll-id plan-sheet plan-draft plan-month plan-clock plan-error plan-notice plan-undo
-          plan-shown plan-loaded plan-leaving plan-wind plan-awake plan-active plan-highlight plan-burst
-          plan-update make-state reduce visible-tasks listed-tasks all-tasks
-          empty-task update-task editing? encode decode)
+  (export
+    today
+    civil
+    day-key
+    month-label
+    month-start
+    move-month
+    day-label
+    date-label
+    clock-label
+    parse-clock
+    trim
+    labels
+    Task
+    Task-id
+    Task-title
+    Task-minutes
+    Task-due
+    Task-done?
+    Task-starred?
+    Task-example?
+    plan-tasks
+    plan-next
+    plan-today
+    plan-day
+    plan-night
+    plan-filter
+    plan-sort
+    plan-stars
+    plan-offset
+    plan-relative
+    plan-scroll-id
+    plan-sheet
+    plan-draft
+    plan-month
+    plan-clock
+    plan-error
+    plan-notice
+    plan-undo
+    plan-shown
+    plan-loaded
+    plan-leaving
+    plan-wind
+    plan-awake
+    plan-active
+    plan-highlight
+    plan-burst
+    plan-update
+    make-state
+    reduce
+    visible-tasks
+    listed-tasks
+    all-tasks
+    empty-task
+    update-task
+    editing?
+    encode
+    decode)
   (import (prefix (moi state) moi/))
 
   ;; Calendar dates are local year/month/day converted to UTC day numbers.

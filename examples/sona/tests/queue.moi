@@ -1,4 +1,6 @@
-(import (sona model) (sona playlist))
+(import
+  (sona model)
+  (sona playlist))
 
 ;; Exercise a mixed queue without any media files. An active item outside
 ;; the filter keeps its place in the full queue until the next selection.

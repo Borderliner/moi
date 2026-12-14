@@ -1,8 +1,17 @@
 (library (sona tracks)
-  (export refresh-tracks track-action discover-action track-result)
-  (import (prefix (moi) m/) (prefix (moi async) a/) (prefix (mpv) v/)
-          (prefix (moi clipboard) clip/)
-          (sona model) (sona matches) (sona subtitles))
+  (export
+    refresh-tracks
+    track-action
+    discover-action
+    track-result)
+  (import
+    (prefix (moi) m/)
+    (prefix (moi async) a/)
+    (prefix (mpv) v/)
+    (prefix (moi clipboard) clip/)
+    (sona model)
+    (sona matches)
+    (sona subtitles))
 
   (defn refresh-tracks [d]
     (deck-update d [audio-list (v/audio-tracks)] [sub-list (v/subtitle-tracks)]

@@ -1,4 +1,6 @@
-(import (folio model) (prefix (moi navigation) n/))
+(import
+  (folio model)
+  (prefix (moi navigation) n/))
 
 (def rows '(#(1 "Studio" "Folding paper" "First draft") #(2 "Travel" "Yazd" "بادگیر")))
 (def home (loaded rows #f))

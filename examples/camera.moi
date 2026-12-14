@@ -1,6 +1,10 @@
-(import (prefix (moi) moi/) (prefix (moi ui) ui/)
-        (prefix (moi layout) l/) (prefix (moi theme) t/)
-        (prefix (moi camera) cam/) (prefix (moi files) fs/))
+(import
+  (prefix (moi) moi/)
+  (prefix (moi ui) ui/)
+  (prefix (moi layout) l/)
+  (prefix (moi theme) t/)
+  (prefix (moi camera) cam/)
+  (prefix (moi files) fs/))
 
 (def photos (fs/open-root "Camera"))
 (defmodel screen [mode 'idle] [frame 0])

@@ -1,7 +1,11 @@
 (library (day sheets)
   (export sheets)
-  (import (day model) (day art) (prefix (moi canvas) c/)
-          (prefix (moi ui) ui/) (prefix (moi motion) m/))
+  (import
+    (day model)
+    (day art)
+    (prefix (moi canvas) c/)
+    (prefix (moi ui) ui/)
+    (prefix (moi motion) m/))
 
   (defview panel-header [name w h]
     (at 0 0 w h

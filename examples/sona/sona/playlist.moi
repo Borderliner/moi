@@ -1,5 +1,11 @@
 (library (sona playlist)
-  (export read-m3u write-m3u extension stem local-path? content?)
+  (export
+    read-m3u
+    write-m3u
+    extension
+    stem
+    local-path?
+    content?)
   (import)
   (defn content? [name]
     (and (>= (string-length name) 10) (string=? (substring name 0 10) "content://")))

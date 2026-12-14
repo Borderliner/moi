@@ -1,7 +1,15 @@
 (library (sona transport)
-  (export transport cinema-controls)
-  (import (prefix (moi canvas) c/) (prefix (moi ui) ui/)
-          (prefix (moi layout) l/) (sona art) (sona icons) (sona model) (sona waveforms))
+  (export
+    transport
+    cinema-controls)
+  (import
+    (prefix (moi canvas) c/)
+    (prefix (moi ui) ui/)
+    (prefix (moi layout) l/)
+    (sona art)
+    (sona icons)
+    (sona model)
+    (sona waveforms))
 
   (defn text-width [str size font] (l/width (c/measure-text size str font)))
 

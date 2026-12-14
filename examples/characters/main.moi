@@ -1,5 +1,9 @@
-(import (characters model) (prefix (moi ui) ui/)
-        (prefix (moi motion) m/) (prefix (moi layout) l/) (prefix (moi canvas) c/))
+(import
+  (characters model)
+  (prefix (moi ui) ui/)
+  (prefix (moi motion) m/)
+  (prefix (moi layout) l/)
+  (prefix (moi canvas) c/))
 
 (defview code-line [page]
   (def codes page.codes)

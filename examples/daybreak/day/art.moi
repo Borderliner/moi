@@ -1,10 +1,57 @@
 (library (day art)
-  (export medium bold serif ink paper muted line action inverse accent sun tag-ink tag-bg
-          mix unit lerp pi half at widget layer tap tile dot stroke path ring tick chevron
-          star calendar clock close plus sliders sun-moon trash text center measure fit-text
-          track pop flow forms feedback)
-  (import (prefix (moi canvas) c/) (prefix (moi layout) l/)
-          (prefix (moi ui) ui/) (prefix (moi motion) m/) (prefix (moi theme) t/))
+  (export
+    medium
+    bold
+    serif
+    ink
+    paper
+    muted
+    line
+    action
+    inverse
+    accent
+    sun
+    tag-ink
+    tag-bg
+    mix
+    unit
+    lerp
+    pi
+    half
+    at
+    widget
+    layer
+    tap
+    tile
+    dot
+    stroke
+    path
+    ring
+    tick
+    chevron
+    star
+    calendar
+    clock
+    close
+    plus
+    sliders
+    sun-moon
+    trash
+    text
+    center
+    measure
+    fit-text
+    track
+    pop
+    flow
+    forms
+    feedback)
+  (import
+    (prefix (moi canvas) c/)
+    (prefix (moi layout) l/)
+    (prefix (moi ui) ui/)
+    (prefix (moi motion) m/)
+    (prefix (moi theme) t/))
 
   (def medium "fonts/500Medium/Outfit_500Medium.ttf")
   (def bold "fonts/600SemiBold/Outfit_600SemiBold.ttf")

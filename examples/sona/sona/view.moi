@@ -1,8 +1,19 @@
 (library (sona view)
   (export view)
-  (import (prefix (moi ui) ui/) (prefix (moi canvas) c/)
-          (prefix (moi layout) l/) (prefix (moi playback) p/) (prefix (moi motion) m/)
-          (sona model) (sona menu) (sona welcome) (sona sheet) (sona art) (sona transport) (sona collection) (sona icons))
+  (import
+    (prefix (moi ui) ui/)
+    (prefix (moi canvas) c/)
+    (prefix (moi layout) l/)
+    (prefix (moi playback) p/)
+    (prefix (moi motion) m/)
+    (sona model)
+    (sona menu)
+    (sona welcome)
+    (sona sheet)
+    (sona art)
+    (sona transport)
+    (sona collection)
+    (sona icons))
 
   (defview landscape [item sleeve]
     (layer 'landscape

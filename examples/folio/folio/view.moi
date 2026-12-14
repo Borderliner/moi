@@ -1,9 +1,15 @@
 (library (folio view)
   (export view)
-  (import (folio model) (prefix (moi ui) ui/) (prefix (moi controls) ctl/)
-          (prefix (moi navigation) n/) (prefix (moi navigation ui) v/)
-          (prefix (moi layout) l/) (prefix (moi theme) t/)
-          (prefix (moi text) txt/) (prefix (moi canvas) c/))
+  (import
+    (folio model)
+    (prefix (moi ui) ui/)
+    (prefix (moi controls) ctl/)
+    (prefix (moi navigation) n/)
+    (prefix (moi navigation ui) v/)
+    (prefix (moi layout) l/)
+    (prefix (moi theme) t/)
+    (prefix (moi text) txt/)
+    (prefix (moi canvas) c/))
 
   (def paper
     (t/derive t/day

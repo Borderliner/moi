@@ -1,4 +1,6 @@
-(import (sona model) (tests fixtures catalog))
+(import
+  (sona model)
+  (tests fixtures catalog))
 (assert (null? (deck-items (make-deck))))
 (assert (not (current (make-deck))))
 (def d (demo-deck))

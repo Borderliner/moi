@@ -1,4 +1,6 @@
-(import (prefix (moi views) ui/) (prefix (moi ui) host/))
+(import
+  (prefix (moi views) ui/)
+  (prefix (moi ui) host/))
 
 (defevent update [count event]
   [(increment) (+ count 1)]

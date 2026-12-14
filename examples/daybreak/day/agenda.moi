@@ -1,7 +1,13 @@
 (library (day agenda)
   (export agenda)
-  (import (day model) (day art) (day sky) (prefix (moi canvas) c/)
-          (prefix (moi layout) l/) (prefix (moi ui) ui/) (prefix (moi motion) m/))
+  (import
+    (day model)
+    (day art)
+    (day sky)
+    (prefix (moi canvas) c/)
+    (prefix (moi layout) l/)
+    (prefix (moi ui) ui/)
+    (prefix (moi motion) m/))
 
   (defview tabs [s w h total done]
     (def step (min 87 (/ (- w 68) 3)))

@@ -1,7 +1,11 @@
 ;; An in-memory rehearsal planner. The same layout adapts to a phone or
 ;; a wide desktop, with the schedule controls mounted across resizes.
-(import (moi state) (prefix (moi ui) ui/)
-        (prefix (moi controls) ctl/) (prefix (moi layout) l/) (prefix (moi theme) t/))
+(import
+  (moi state)
+  (prefix (moi ui) ui/)
+  (prefix (moi controls) ctl/)
+  (prefix (moi layout) l/)
+  (prefix (moi theme) t/))
 
 (def rooms '((loft . "Loft") (hall . "Hall") (garden . "Garden") (stage . "Stage")))
 (defn today []

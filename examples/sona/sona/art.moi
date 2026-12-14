@@ -1,8 +1,33 @@
 (library (sona art)
-  (export bounds at paint layer button active? focus? track regular medium strong white muted accent
-          tile disk label center fit veil glass artwork art-path)
-  (import (prefix (moi canvas) c/) (prefix (moi ui) ui/)
-          (prefix (moi layout) l/) (sona model))
+  (export
+    bounds
+    at
+    paint
+    layer
+    button
+    active?
+    focus?
+    track
+    regular
+    medium
+    strong
+    white
+    muted
+    accent
+    tile
+    disk
+    label
+    center
+    fit
+    veil
+    glass
+    artwork
+    art-path)
+  (import
+    (prefix (moi canvas) c/)
+    (prefix (moi ui) ui/)
+    (prefix (moi layout) l/)
+    (sona model))
 
   (def regular "fonts/Outfit_400Regular.ttf")
   (def medium "fonts/Outfit_500Medium.ttf")

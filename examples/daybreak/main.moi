@@ -1,5 +1,10 @@
-(import (prefix (moi) moi/) (prefix (moi ui) ui/)
-        (moi storage) (day model) (day store) (day view))
+(import
+  (prefix (moi) moi/)
+  (prefix (moi ui) ui/)
+  (moi storage)
+  (day model)
+  (day store)
+  (day view))
 
 (def path #f)
 (defn load-day []
