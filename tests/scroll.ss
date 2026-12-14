@@ -139,6 +139,29 @@
 (u:set-reduced-motion! tree #f)
 (display "PASS scroll capture through unmount, release, interruption, wheel, keyboard and accessibility\n")
 
+;; The finger always moves the content by 120 units. Only release speed
+;; affects travel after lift, including when a second swipe catches a fling.
+(define (flick! start duration sign)
+  (let ([y (if (positive? sign) 150 25)] [origin (pos)])
+    (send (list 'down 40 y start))
+    (send (list 'move 40 (- y (* 60 sign)) (+ start (* duration .5))))
+    (send (list 'up 40 (- y (* 120 sign)) (+ start duration)))
+    (assert (< (abs (- (pos) origin (* 120 sign))) 1e-5))
+    (u:advance! tree .12)
+    (* sign (- (pos) origin))))
+(u:scroll-to! tree (node 'list) 0)
+(assert (< 120 (flick! 3 .24 1) 180))
+(u:scroll-to! tree (node 'list) 0)
+(let* ([fast (flick! 3.5 .06 1)]
+       [repeat (flick! 3.68 .06 1)] [reverse (flick! 3.86 .06 -1)])
+  (assert (< 380 fast repeat))
+  (assert (< (abs (- reverse fast)) 1e-5))
+  (send '(down 40 130 4.1))
+  (send '(move 40 50 4.14))
+  (send '(up 40 50 4.35))
+  (assert (not (u:animating? tree))))
+(display "PASS flick acceleration, same-direction carry, reversal and hold to stop\n")
+
 (define (wide key) (u:size 190 44 (u:button key "Wide" (list key))))
 (define nested
   (u:scroll-view 'outer

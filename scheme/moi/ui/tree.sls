@@ -990,16 +990,18 @@
     (define x? (horizontal? viewport))
     (define lane (node-lane viewport))
     (define starting? (not (tree-dragging tree)))
+    (define prior (if (eqv? (node-id viewport) (car p)) (list-ref p 6) 0))
     (when starting?
       (s:grab! lane (if x? (cadr p) (caddr p)) (list-ref p 4))
       (tree-dragging-set! tree (node-id viewport))
       ;; Transfer capture to the viewport before its original child unmounts.
       (tree-capture-set! tree
-        (list (node-id viewport) (cadr p) (caddr p) #t (list-ref p 4)))
+        (list (node-id viewport) (cadr p) (caddr p) #t (list-ref p 4) #f prior))
       (focus! tree #f))
     (s:drag! lane (if x? x y) time (reduced-motion? tree))
     (when up?
-      (s:release! lane time (reduced-motion? tree))
+      (s:release! lane time (reduced-motion? tree)
+                  (if (< (- time (list-ref p 4)) .25) prior 0))
       (tree-dragging-set! tree #f)
       (tree-capture-set! tree #f))
     (refresh-scroll! tree)
@@ -1030,15 +1032,17 @@
     (case kind
       [(down)
        (unless p
-         (let ([previous (focused tree)]
-               [coasting (find (lambda (n) (s:moving? (node-lane n))) (chain hit))])
+         (let* ([previous (focused tree)]
+                [coasting (find (lambda (n) (s:moving? (node-lane n))) (chain hit))]
+                [prior (if coasting (s:momentum (node-lane coasting)) 0)])
            (when coasting
              (s:settle! (node-lane coasting))
              (refresh-scroll! tree))
            (focus! tree (and (not coasting) hit (control? hit) hit))
            (when hit (tree-capture-set! tree
                        (list (node-id (or coasting hit)) x y #f time
-                             (and (not coasting) (begin-selection! tree hit x y previous)))))))
+                             (and (not coasting) (begin-selection! tree hit x y previous))
+                             prior)))))
        #f]
       [(move up)
        (and p
