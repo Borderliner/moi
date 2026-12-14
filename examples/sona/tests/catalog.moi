@@ -4,18 +4,42 @@
   (tests fixtures catalog))
 (defn children [path]
   (case (string->symbol path)
-    [(root) '((#t "a" "Arden Vale") (#t "bad" "Offline") (#f "clip" "Orbit.MKV"))]
-    [(a) '((#t "b" "Salt Air") (#f "other" "cover.jpg"))]
-    [(b) '((#f "first" "01 - Afterglow.flac") (#f "second" "02.mp3")
-           (#f "first" "duplicate.mp3") (#t "root" "loop"))]
+    [(root) '((#t "a" "Arden Vale" #f) (#t "bad" "Offline" #f) (#f "clip" "Orbit.MKV" #f))]
+    [(a) '((#t "b" "Salt Air" #f) (#f "other" "cover.jpg" #f))]
+    [(b) '((#f "first" "01 - Afterglow.flac" #f) (#f "second" "02.mp3" #f)
+           (#f "first" "duplicate.mp3" #f) (#t "root" "loop" #f))]
     [else #f]))
 (defn tags [id] (and (equal? id "second") '("Low Tide" "Arden Vale" "Salt Air" 41)))
-(def result (scan "root" children tags (fn [id] #f) (fn [n] n) (fn [] #f)))
+(def result (scan "root" children tags (fn [id] #f) (fn [n] n) (fn [] #f) '()))
 (def tracks (cadr result))
 (assert (equal? (map Track-title tracks) '("Afterglow" "Low Tide" "Orbit")))
 (assert (= (Track-seconds (cadr tracks)) 41))
 (assert (equal? (caddr result) "Skipped 1 folders"))
-(assert (null? (cadr (scan "root" children tags void (fn [n] n) (fn [] #t)))))
+(assert (null? (cadr (scan "root" children tags void (fn [n] n) (fn [] #t) '()))))
+(def reads '())
+(defn record-read [id] (set! reads (cons id reads)) #f)
+(defn rescan [entries cancelled?]
+  (scan "root" entries record-read record-read (fn [n] n) cancelled? (cadddr result)))
+(def same (rescan children (fn [] #f)))
+(assert (and (null? reads) (null? (cadddr same)) (null? (list-ref same 4))))
+(assert (eq? (car tracks) (car (cadr same))))
+(defn revisions [path]
+  (if (equal? path "root")
+    '((#t "a" "Arden Vale" #f) (#f "new" "New.mp3" "42:777"))
+    (if (equal? path "b")
+      '((#f "first" "01 - Afterglow.flac" #f) (#f "second" "02.mp3" "43:221"))
+      (children path))))
+(def delta (rescan revisions (fn [] #f)))
+(assert (equal? reads '("new" "new" "second" "second")))
+(assert (equal? (list-ref delta 4) '("clip")))
+(assert (equal? (map Track-source (cadr delta)) '("first" "second" "new")))
+(assert (equal? (length (cadddr delta)) 2))
+(def partial (rescan (fn [path] (and (equal? path "root") '((#t "bad" "Offline" #f)))) (fn [] #f)))
+(assert (and (null? (list-ref partial 4)) (= 3 (length (cadr partial)))))
+(def stopped (rescan revisions (fn [] #t)))
+(assert (and (null? (cadddr stopped)) (null? (list-ref stopped 4))))
+(assert (guard (e [else #t]) (rescan (fn [path] #f) (fn [] #f)) #f))
+(display "PASS index reuse, incremental reads, deletion, incomplete folders and cancellation\n")
 (def d (deck-update (make-deck) [catalog tracks]))
 (def grouped (browse (deck-update d [filter 'albums])))
 (def album (car (deck-browse grouped)))

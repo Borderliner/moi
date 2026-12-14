@@ -8,10 +8,10 @@
     (sona art))
 
   (defn glyph [kind x y scale col]
-    (if (eq? kind 'logo)
+    (if (memq kind '(logo rescan))
       (let* ([dpi (c/display-scale)] [size (/ (round (* 28 scale dpi)) dpi)]
           [left (- x (* size .5))] [top (- y (* size .5))])
-        (c/svg "icons/logo.svg" (bounds left top size size) col))
+        (c/svg (if (eq? kind 'logo) "icons/logo.svg" "icons/rescan.svg") (bounds left top size size) col))
       (icon/draw kind x y (* 28 scale) col)))
 
   (defview icon-button [key name event kind scale col selected]

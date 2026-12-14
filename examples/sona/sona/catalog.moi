@@ -41,14 +41,31 @@
     (for-each (fn [item] (hashtable-set! index item.source item)) tracks)
     (deck-update d [items (map merge d.items)]
       [catalog (if d.folder d.catalog (map merge d.catalog))]))
-  (defn scan [root entries metadata thumbnail report cancelled?]
+  ;; A snapshot is a list of (signature . track) pairs scoped to this root.
+  ;; Keep display names in the signature for providers with opaque IDs.
+  (defn scan [root entries metadata thumbnail report cancelled? prior]
     (def seen (make-hashtable string-hash string=?))
+    (def known (make-hashtable string-hash string=?))
+    (def changed '())
+    (def covers 0)
     (def count 0)
     (def files '())
     (def skipped 0)
     (def limited #f)
     (defn read-entry [proc key]
       (guard (e [else #f]) (proc key)))
+    (defn identify [id name parents version]
+      (let* ([stamp (format "~s" (list name parents version))]
+          [old (hashtable-ref known id #f)])
+        (if (and old (string=? stamp (car old))) (cdr old)
+          (let* ([tags (read-entry metadata id)]
+              [art (and (< count 48) (or (< covers 48) (and old (Track-art (cdr old))))
+                  (not (cancelled?)) (read-entry thumbnail id))]
+              [item (tagged id name parents tags art)])
+            (when (and old (Track-art (cdr old))) (set! covers (- covers 1)))
+            (when art (set! covers (+ 1 covers)))
+            (set! changed (cons (cons stamp item) changed))
+            item))))
     (defn walk [path parents]
       (cond
         [(or (cancelled?) limited (hashtable-contains? seen path)) (void)]
@@ -59,7 +76,7 @@
           (if-let [children (read-entry entries path)]
             (let loop ([rest children])
               (unless (or (null? rest) (cancelled?) limited)
-                (bind ([(list dir? id name) (car rest)])
+                (bind ([(list dir? id name version) (car rest)])
                   (cond
                     [dir? (walk id (cons name parents))]
                     [(and (member (extension name)
@@ -67,18 +84,27 @@
                             "mp4" "mov" "webm" "mkv" "avi" "m4v" "wmv"))
                         (not (hashtable-contains? seen id)))
                       (if (= count 10000) (set! limited #t)
-                        (let* ([tags (read-entry metadata id)]
-                            [art (and (< count 48) (not (cancelled?)) (read-entry thumbnail id))])
+                        (let ([item (identify id name parents version)])
                           (hashtable-set! seen id #t)
-                          (set! files (cons (tagged id name parents tags art) files))
+                          (set! files (cons item files))
                           (set! count (+ 1 count))
                           (when (or (= count 1) (zero? (mod count 16))) (report count))))]))
                 (loop (cdr rest))))
             (if (null? parents) (error 'scan "Cannot read this folder")
               (set! skipped (+ 1 skipped))))]))
+    (for-each (fn [pair]
+        (hashtable-set! known (Track-source (cdr pair)) pair)
+        (when (Track-art (cdr pair)) (set! covers (+ 1 covers)))) prior)
     (walk root '())
-    (list root (reverse files) (cond [limited "Limit reached · 10,000 files"]
-        [(positive? skipped) (format "Skipped ~a folders" skipped)] [else #f])))
+    (let* ([note (cond [limited "Limit reached · 10,000 files"]
+            [(positive? skipped) (format "Skipped ~a folders" skipped)] [else #f])]
+        [missing (filter (fn [t] (not (hashtable-contains? seen t.source))) (map cdr prior))])
+      ;; An incomplete walk cannot establish that an unseen file was removed.
+      (cond [(cancelled?) (list root (map cdr prior) #f '() '())]
+        [(and note (> (+ count (length missing)) 10000))
+          (list root (map cdr prior) "Limit reached · Kept index" '() '())]
+        [note (list root (append (reverse files) missing) note changed '())]
+        [else (list root (reverse files) #f changed (map Track-source missing))])))
 
   (defstruct Group [key name items])
   (defn group-name [mode item]

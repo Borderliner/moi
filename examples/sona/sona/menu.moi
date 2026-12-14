@@ -38,7 +38,7 @@
   (defn folder-options [d]
     (if d.scanning (list (option "Cancel scan" '(cancel-scan) #f))
       (if d.folder
-        (list (option "Refresh library" '(refresh) #f)
+        (list (option "Rescan library" '(refresh) #f)
           (option "Choose another folder" '(scan) #f)
           (option "Forget this folder" '(forget-folder) #f))
         (list (option "Choose folder" '(scan) #f)))))

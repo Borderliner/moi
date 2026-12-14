@@ -175,7 +175,7 @@
               [else (action d 'reset "Clear filters" '(reset) 'close #f)]))))))
 
   (defview library-tools [d w]
-    (let ([room (- w 96)])
+    (let ([room (- w 96)] [end (- w (if d.folder 161 115))])
       (ui/stack 'tools 'start 'start
         (at 0 0 (if (equal? d.query "") room (- room 41)) 44
           (ui/themed (t/derive (if d.day t/day t/night) (list 'font 'family regular)
@@ -192,19 +192,25 @@
           (icon-button 'folder "Library folder" '(menu folders) 'folder .86 (ink d) #f))
         (at 0 46 w 44 (filters d w))
         (if d.group
-          (at 0 92 (- w 116) 44
+          (at 0 92 (- end 1) 44
             (button 'return "Back to groups" '(group #f)
               (fn [t n w h]
                 (veil (active? t n) 0 4 w 36 18 (ink d))
                 (glyph 'back 13 22 .7 (ink d))
                 (label 30 22 (fit d.group 15 strong (- w 32)) 15 strong (ink d)))))
-          (at 5 92 (- w 123) 44
+          (at 5 92 (- end 8) 44
             (layer 'library-count
               (fn [tree node w h]
                 (label 0 22 (fit (or d.summary
                       (format "~a ~a" (length d.browse)
                         (case d.filter [(albums) "albums"] [(artists) "artists"] [else "titles"])))
                     14 medium w) 14 medium (soft d))))))
+        (if d.folder
+          (at end 92 44 44
+            (if d.scanning
+              (icon-button 'stop-index "Cancel scan" '(cancel-scan) 'close .7 (ink d) #f)
+              (icon-button 'rescan "Rescan library" '(refresh) 'rescan .8 (ink d) #f)))
+          (ui/spacer 'no-rescan))
         (at (- w 115) 92 115 44
           (if (and (pair? d.browse) (not (Group? (car d.browse))))
             (action d 'queue-all "Queue all" (list 'append d.browse) 'add #f)

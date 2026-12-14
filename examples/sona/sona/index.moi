@@ -1,0 +1,66 @@
+(library (sona index)
+  (export library-job forget-index)
+  (import
+    (prefix (moi database) db/)
+    (prefix (moi playback) p/)
+    (prefix (moi canvas) c/)
+    (sona catalog)
+    (sona model))
+
+  ;; A folder row with no media is a valid, indexed empty collection.
+  (defn migrate! [db]
+    (db/execute! db "CREATE TABLE library(id INTEGER PRIMARY KEY, folder TEXT NOT NULL, label TEXT NOT NULL, note TEXT)")
+    (db/execute! db "CREATE TABLE media(path TEXT PRIMARY KEY, stamp TEXT NOT NULL, title TEXT NOT NULL, artist TEXT NOT NULL, album TEXT NOT NULL, video INTEGER NOT NULL, ms INTEGER NOT NULL, cover BLOB)"))
+
+  (defn cached [db]
+    (map (fn [row]
+        (bind ([(vector path stamp title artist album video ms cover) row])
+          (cons stamp (Track path title artist (and (bytevector? cover) cover)
+              (= video 1) (/ ms 1000) #f album))))
+      (db/query db "SELECT path,stamp,title,artist,album,video,ms,cover FROM media")))
+
+  ;; Pixels live in SQLite. Assign a new renderer key only when hydrating
+  ;; the in-memory catalog, without opening any of the original media.
+  (defn hydrate [item]
+    (if item.art
+      (Track item.source item.title item.artist (c/make-bitmap 120 120 item.art)
+        item.video? item.seconds #f item.album)
+      item))
+
+  (defn clear! [db]
+    (db/execute! db "DELETE FROM media")
+    (db/execute! db "DELETE FROM library"))
+  (defn forget-index [root]
+    (db/perform 'forget-index root "library.db" (list migrate!)
+      (fn [db report cancelled?] (db/transaction db (fn [] (clear! db))))))
+
+  (defn store! [db same? folder label note changes missing cancelled?]
+    (db/transaction db
+      (fn []
+        (unless same? (clear! db))
+        (db/execute! db "INSERT OR REPLACE INTO library VALUES(1,?,?,?)" folder label (or note db/sql-null))
+        (for-each (fn [path] (db/execute! db "DELETE FROM media WHERE path=?" path)) missing)
+        (for-each (fn [pair]
+            (when (cancelled?) (error 'index "Cancelled"))
+            (let ([t (cdr pair)])
+              (db/execute! db "INSERT OR REPLACE INTO media VALUES(?,?,?,?,?,?,?,?)"
+                t.source (car pair) t.title t.artist t.album t.video?
+                (exact (round (* 1000 t.seconds))) (or t.art db/sql-null)))) changes)
+        (when (cancelled?) (error 'index "Cancelled")))))
+
+  (defn library-job [root folder restore?]
+    (db/perform 'catalog root "library.db" (list migrate!)
+      (fn [db report cancelled?]
+        (let* ([rows (db/query db "SELECT label,note FROM library WHERE id=1 AND folder=?" folder)]
+            [same? (pair? rows)] [prior (if same? (cached db) '())])
+          (if (and restore? same?)
+            (let ([row (car rows)] [note (vector-ref (car rows) 1)])
+              (list (vector-ref row 0) folder (map (fn [pair] (hydrate (cdr pair))) prior)
+                (and (string? note) note)))
+            (bind ([label (if (eq? (machine-type) 'ta6nt) folder (or (p/display-name folder) "Library"))]
+                [(list path items note changes missing)
+                  (scan folder (fn [dir] (p/directory-entries dir 'versioned)) p/media-tags
+                    (fn [file] (p/cover-rgba file 120)) report cancelled? prior)])
+              (unless (cancelled?)
+                (store! db same? path label note changes missing cancelled?))
+              (list label path (map hydrate items) note))))))))

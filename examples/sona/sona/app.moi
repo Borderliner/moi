@@ -10,6 +10,7 @@
     (prefix (moi async) a/)
     (prefix (mpv) v/)
     (sona catalog)
+    (sona index)
     (sona documents)
     (sona playlist)
     (sona tracks)
@@ -92,17 +93,11 @@
   (defn enqueue [d tracks]
     (let ([state (queue-add d tracks)])
       (if (or d.id (not state.id)) state (open-item state))))
-  (defn scan-action [folder]
-    (a/perform 'catalog
-      (fn [report cancelled?]
-        (cons (if (eq? (machine-type) 'ta6nt) folder (p/display-name folder))
-          (scan folder p/directory-entries p/media-tags
-            (fn [file] (p/cover-art file 120)) report cancelled?)))))
   (defn begin-scan [d folder]
     (m/with-effects
       (deck-update d [scanning #t] [summary "Scanning…"] [picker #f]
         [panel #f] [browser 'library] [sheet #t])
-      (m/cancel 'picker) (scan-action folder)))
+      (m/cancel 'picker) (library-job root folder #f)))
   (defn scan-result [d status result]
     (cond [(not d.scanning) d]
       [(eq? status 'progress) (deck-update d [summary (format "Scanning · ~a files" result)])]
@@ -140,9 +135,6 @@
     [(theme) (remember (deck-update d [day (not d.day)]))]
     [(pin) (remember (deck-update d [pinned (not d.pinned)]))]
     [(queue) (deck-update d [sheet #t] [browser 'queue])]
-    [(forget-folder)
-      (remember (browse (deck-update d [folder #f] [folder-label #f] [catalog '()] [summary #f] [group #f]
-            [favorites #f] [filter 'all] [query ""] [panel #f])))]
     [(play) (toggle d)]
     [(previous)
       (if (and (> d.position 3) (eq? d.status 'playing))
@@ -274,12 +266,17 @@
           ;; Android can recreate the app while its picker is foreground.
           (cond [(pair? pending) (begin-scan next (car pending))]
             [next.folder
-              (m/with-effects (deck-update next [scanning #t] [summary "Scanning…"])
-                (scan-action next.folder))]
+              (m/with-effects (deck-update next [scanning #t] [summary "Loading library…"])
+                (library-job root next.folder #t))]
             [else next])))]
     [(scan) (if (p/choose-directory!)
         (m/with-effects (deck-update d [picker 'directory] [panel #f]) (m/every 'picker .15)) d)]
-    [(refresh) (begin-scan d d.folder)]
+    [(refresh) (if (and d.folder (not d.scanning)) (begin-scan d d.folder) d)]
+    [(forget-folder)
+      (m/with-effects
+        (remember (browse (deck-update d [folder #f] [folder-label #f] [catalog '()] [summary #f]
+              [scanning #f] [group #f] [favorites #f] [filter 'all] [query ""] [panel #f])))
+        (a/cancel 'catalog) (forget-index root))]
     [(cancel-scan)
       (m/with-effects (deck-update d [scanning #f] [summary #f] [panel #f]) (a/cancel 'catalog))]
     [(video-tap side)
