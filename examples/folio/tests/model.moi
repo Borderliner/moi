@@ -18,6 +18,16 @@
   (let ([m (change search (list 'search query))]) (map note-id (visible m (current m)))))
 (assert (equal? '(1) (matches "FIRST")))
 (assert (equal? '(2) (matches "باد")))
+(assert (equal? '(1 2) (matches "")))
+(assert (equal? '(1) (matches "DRAFT")))
+(assert (equal? '() (matches "Folding paper and more")))
+(let* ([items '(#(3 "Travel" "Straße" "aaaab"))]
+       [page (change (loaded items #f) '(navigation 1 tab search))])
+  (for-each
+    (fn [q]
+      (let ([m (change page (list 'search q))])
+        (assert (equal? items (visible m (current m))))))
+    '("STRASSE" "aaab")))
 (def linked (change home '(open-url "moi-folio://note/2")))
 (assert (equal? "Yazd" (title (draft linked))))
 (assert (eq? linked (change linked '(open-url "moi-folio://note/1"))))

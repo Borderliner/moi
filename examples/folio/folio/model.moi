@@ -43,10 +43,18 @@
     (and (eq? (n/name (current m)) 'note)
          (exists (fn [c] (not (char-whitespace? c))) (string->list (title (draft m))))))
   (defn contains? [text needle]
-    (let ([s (string-foldcase text)] [n (string-length needle)])
-      (let loop ([i 0])
-        (and (<= (+ i n) (string-length s))
-             (or (string=? (substring s i (+ i n)) needle) (loop (+ i 1)))))))
+    ;; Compare in place. A separate substring at every offset produces
+    ;; thousands of short-lived strings on each keystroke.
+    (or (string=? needle "")
+        (let* ([s (string-foldcase text)] [n (string-length needle)]
+               [last (- (string-length s) n)])
+          (let scan ([i 0])
+            (and (<= i last)
+                 (let match ([j 0])
+                   (cond [(= j n) #t]
+                         [(char=? (string-ref s (+ i j)) (string-ref needle j))
+                          (match (+ j 1))]
+                         [else (scan (+ i 1))])))))))
   (defn visible [m page]
     (let* ([value (n/state page)] [search? (eq? 'search (n/name page))]
            [query (and search? (string-foldcase value))])
