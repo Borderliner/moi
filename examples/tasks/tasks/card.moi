@@ -1,0 +1,48 @@
+(library (tasks card)
+  (export Task task-card explicit-task-card update)
+  (import (prefix (moi views) ui/) (prefix (moi ui tree) tree/))
+
+  (defstruct Task [id title completed? favorite?])
+  (defn toggle-task [id] (list :toggle id))
+  (defn favorite-task [id] (list :favorite id))
+
+  (defview task-card [task]
+    (ui/card
+      (ui/row
+        (ui/checkbox
+          (name (string-append "Complete " task.title))
+          (checked task.completed?)
+          (on-change (toggle-task task.id)))
+        (ui/text task.title (font-size 16) (font-weight :medium))
+        (ui/spacer)
+        (ui/icon-button :star
+          (name (string-append "Favorite " task.title))
+          (selected task.favorite?)
+          (on-click (favorite-task task.id))))
+      (padding 16)
+      (corner-radius 20)
+      (animate :spring)))
+
+  (defview explicit-task-card [task]
+    (tree/transition :bounce
+      (tree/corner-radius 20
+        (tree/surface :card :solid 16
+          (tree/row :row :sm :center
+            (tree/checkmark :checkbox (string-append "Complete " task.title)
+              task.completed? (toggle-task task.id))
+            (tree/typography 16 :medium #f (tree/label :text task.title))
+            (tree/spacer :spacer)
+            (tree/selected task.favorite?
+              (tree/icon-button :icon-button :star (string-append "Favorite " task.title)
+                (favorite-task task.id))))))))
+
+  (defn change [tasks id edit]
+    (map (fn [t] (if (= id t.id) (edit t) t)) tasks))
+
+  (defevent update [tasks event]
+    [(toggle id)
+     (change tasks id (fn [t] (Task id t.title (not t.completed?) t.favorite?)))]
+    [(favorite id)
+     (change tasks id (fn [t] (Task id t.title t.completed? (not t.favorite?))))]
+    [(reverse-order) (reverse tasks)]
+    [else tasks]))

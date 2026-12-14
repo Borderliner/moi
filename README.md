@@ -143,6 +143,7 @@ SDL GPU is opt-in. Try `moi build Counter -Renderer gpu`. The [Daybreak benchmar
 
 ## Examples
 
+- [Tasks](examples/tasks) · Compare a card written with named properties and explicit constructors. Toggle completion, star a task and reverse the list to see keyed motion.
 - [Palette](examples/palette) · Pick a shade and copy its hex value. It pairs a native color package with a reusable set of swatch buttons.
 - [Sona](examples/sona) · Play music and video in a shared library, scrub a waveform and explore artwork-driven glass controls. The player opts into the mpv package.
 - [Mona](examples/mona) · Compare Sona with a standalone rewrite using `.moi` modules, dotted fields, events and views.

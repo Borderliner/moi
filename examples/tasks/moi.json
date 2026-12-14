@@ -1,0 +1,7 @@
+{
+  "name": "Tasks",
+  "id": "org.moi.examples.tasks",
+  "version": "0.1.0",
+  "versionCode": 1,
+  "executable": "Tasks"
+}

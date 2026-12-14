@@ -206,7 +206,7 @@ The [language specification](docs/language.md) builds on the [existing macros](d
 - [x] Choose one separator for imported names in `.moi` files. Compare `ui/button`, the existing `ui:button` convention and `ui::button` in the same view. Try `(ui/button task.id task.title (list 'open task.id))` to judge how easily readers can distinguish a library binding from a field read.
 - [x] Resolve qualified names through declared imports. Check division `(/ width 2)`, existing identifiers such as `call/cc` and `call/1cc`, renamed imports, alias collisions and possible keyword literals such as `:name`. Preserve existing Scheme library prefixes during migration.
 
-Use `/` for imported names, `.` for fields and a leading `:` for a literal symbol. Keep the familiar `?` suffix for predicates and `!` for effectful operations such as `save!`. This greeting illustrates the UI shorthand planned for 0.29.0.
+Use `/` for imported names, `.` for fields and a leading `:` for a literal symbol. Keep the familiar `?` suffix for predicates and `!` for effectful operations such as `save!`. This greeting uses [named view properties](docs/views.md).
 
 ```scheme
 (defview greeting [user]
@@ -249,7 +249,7 @@ Build on [`defview`](docs/syntax.md), [`ui:with`](docs/ui.md), [controls](docs/c
 - [ ] Infer keys for unambiguous static children. Keep explicit stable identities for dynamic collections and reordering. Test focus, text selection and animation continuity across insertion, deletion and hot reload.
 - [ ] Provide accessible icon buttons and simplify reusable components and conditional transitions. Test keyboard activation, interrupted motion and reduced motion. Verify that both task-card implementations produce the same events and accessibility semantics.
 
-Use this proposed task card to evaluate the combined syntax. The checkbox and star read from the same task and send its ID to different handlers.
+Import `(prefix (moi views) ui/)` for the shorthand below. [Tasks](examples/tasks) implements the card with both APIs and includes each task title in the accessible names. The checkbox and star send the same ID to different handlers.
 
 ```scheme
 (defview task-card [task]

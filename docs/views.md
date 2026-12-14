@@ -3,6 +3,7 @@
 Import `(moi views)` for concise view expressions. Use `(moi ui)` to run the
 app and to reach the full [UI API](ui.md). Both libraries build the same
 elements, so a view written with one can be a child of the other.
+Try [Tasks](../examples/tasks) for a runnable side-by-side comparison.
 
 ```scheme
 (import (prefix (moi views) ui/) (prefix (moi ui) host/))
