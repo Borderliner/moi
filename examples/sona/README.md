@@ -34,7 +34,13 @@ Extract the entire Windows ZIP and run `Sona.exe`. Android release builds need [
 - Drag the waveform or seek bar to scrub. Tap the speed to cycle between 1×, 1.25×, 1.5×, 2× and 0.75×. Double-tap either half of a video to skip back or forward ten seconds. The expand button enters fullscreen. Tap once there to toggle controls. Swipe vertically or scroll on the left to change brightness, or on the right to adjust volume. Escape or Android Back returns to the player.
 - The sun and moon button switches between dark and light glass. Fullscreen video keeps dark controls in both themes. The player remembers the theme, panel pin, folder, volume and favorite IDs in local app storage. An ID can be a path or a document URI. Selected files stay in place and the imported queue lasts for the session. Reopen a file to see its favorite again. Playback pauses when the app is suspended.
 
-## Fullscreen keyboard controls
+## Video playback
+
+Windowed video follows the source aspect ratio inside a rounded frame. On wide screens, playback controls share a shallow bar below the picture. The fullscreen view uses the full display without a frame.
+
+![Orbit paused in the wide player with the library closed](../../docs/sona-video.png)
+
+### Fullscreen keyboard controls
 
 Sona passes keyboard input to [mpv’s built-in bindings](https://mpv.io/manual/stable/#keyboard-control) while a fullscreen video has focus. Opening a dialog or leaving fullscreen releases held keys. This keeps shortcuts out of the library, file picker and dialogs.
 

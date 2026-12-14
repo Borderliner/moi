@@ -1,22 +1,22 @@
 (library (sona model)
   (export
-    Track-album import-item deck-catalog deck-folder deck-scanning
-    deck-summary deck-browser deck-group deck-query deck-pinned
-    deck-day deck-target deck-browse deck-favorites sleeve-layout
-    deck-audio-list deck-audio deck-sub-list deck-sub deck-results
-    deck-language deck-configured deck-request deck-attached deck-light
-    deck-chrome deck-hud deck-tap deck-drag adjust-video
-    seek-offset double-tap? deck-picker deck-panel deck-outgoing
-    deck-message local-music deck Track Track-source
-    Track-title Track-artist Track-art Track-video? Track-seconds
-    Track-bundled? timecode collection current liked?
-    playing? sequence-step adjacent cycle-loop add-sources
-    apply-names apply-covers apply-sleeve deck-sleeve toggle-like
-    show-item learn-format next-speed make-deck deck-update
-    deck-items deck-id deck-likes deck-filter deck-shuffle
-    deck-loop deck-rate deck-gain deck-muted deck-sheet
-    deck-full deck-status deck-position deck-duration deck-auto
-    deck-notice deck-history deck-playing-video)
+    video-frame Track-album import-item deck-catalog deck-folder
+    deck-scanning deck-summary deck-browser deck-group deck-query
+    deck-pinned deck-day deck-target deck-browse deck-favorites
+    sleeve-layout deck-audio-list deck-audio deck-sub-list deck-sub
+    deck-results deck-language deck-configured deck-request deck-attached
+    deck-light deck-chrome deck-hud deck-tap deck-drag
+    adjust-video seek-offset double-tap? deck-picker deck-panel
+    deck-outgoing deck-message local-music deck Track
+    Track-source Track-title Track-artist Track-art Track-video?
+    Track-seconds Track-bundled? timecode collection current
+    liked? playing? sequence-step adjacent cycle-loop
+    add-sources apply-names apply-covers apply-sleeve deck-sleeve
+    toggle-like show-item learn-format next-speed make-deck
+    deck-update deck-items deck-id deck-likes deck-filter
+    deck-shuffle deck-loop deck-rate deck-gain deck-muted
+    deck-sheet deck-full deck-status deck-position deck-duration
+    deck-auto deck-notice deck-history deck-playing-video)
   (import)
 
   (defstruct Track [source title artist art video? seconds bundled? album])
@@ -32,6 +32,15 @@
     [language "en"] [configured #f] [request "en"] [attached #f]
     [picker #f] [panel #f] [outgoing #f] [message #f]
     [history '()] [playing-video #f] [sleeve #f])
+
+  ;; The rectangular decoder output stays entirely inside a 16-unit
+  ;; rounded frame. Six units clear the diagonal even at fractional DPI.
+  (defn video-frame [w h vw vh]
+    (let* ([pad (if (< (min w h) 36) 0 6)]
+        [inner-w (- w (* 2 pad))] [inner-h (- h (* 2 pad))]
+        [scale (and (positive? vw) (positive? vh) (min (/ inner-w vw) (/ inner-h vh)))]
+        [width (if scale (* vw scale) inner-w)] [height (if scale (* vh scale) inner-h)])
+      (values (* .5 (- w width)) (* .5 (- h height)) width height pad)))
 
   ;; Size for the fully extended record, then center the visible pair.
   (defn sleeve-layout [w h progress]

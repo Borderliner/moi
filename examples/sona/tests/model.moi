@@ -68,3 +68,16 @@
       '(-.02 0 .4 1 1.03)))
   '(210 284 326 358 480 530))
 (display "PASS vinyl remains centered and inside compact layouts throughout playback\n")
+
+(defn check-frame [w h vw vh]
+  (let-values ([(x y width height pad) (video-frame w h vw vh)])
+    (assert (and (>= x pad) (>= y pad)))
+    (assert (and (= (+ x x width) w) (= (+ y y height) h)))
+    (assert (= (* width vh) (* height vw)))
+    (when (positive? pad)
+      (assert (<= (* 2 (- 16 pad) (- 16 pad)) (* 16 16))))))
+(check-frame 1040 540 1920 1080)
+(check-frame 320 450 720 1280)
+(check-frame 360 202 1280 720)
+(check-frame 145 22 640 480)
+(display "PASS video corners stay within the matte with no aspect distortion\n")

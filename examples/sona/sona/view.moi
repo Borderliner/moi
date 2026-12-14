@@ -61,6 +61,26 @@
             (veil .38 (- x 1) (- y 1) (+ size 2) (+ size 2) (* .058 size) white)
             (artwork item x y size #f d.sleeve))))))
 
+  (defn windowed-frame [box notice]
+    (let ([source (p/video-size)] [matte #x07090c])
+      (let-values ([(dx dy w h pad)
+            (video-frame (l/width box) (l/height box) (l/width source) (l/height source))])
+        (def x (+ (l/x box) dx))
+        (def y (+ (l/y box) dy))
+        (defn corner [xx yy angle]
+          (c/with ([translate xx yy] [rotate angle])
+            (c/svg "icons/corner.svg" (bounds -.5 -.5 11 11) matte)))
+        (tile (- x pad) (- y pad) (+ w pad pad) (+ h pad pad) (if (zero? pad) 0 16) matte)
+        (unless notice
+          (p/video! (bounds x y w h))
+          ;; Trim the picture itself, including pillarboxed and portrait
+          ;; sources. Only four tiny masks are needed, with no frame copy.
+          (when (and (positive? pad) (>= (min w h) 21))
+            (corner x y 0)
+            (corner (+ x w) y 1.570796327)
+            (corner (+ x w) (+ y h) 3.141592654)
+            (corner x (+ y h) -1.570796327))))))
+
   (defview video [d mid height]
     (defn side [x] (if (< x mid) 'left 'right))
     (defn adjust [state kind x dx dy]
@@ -78,8 +98,7 @@
       (ui/paint
         (fn [tree node]
           (let ([b (ui/node-bounds node)])
-            (c/rounded-rect b (if d.full 0 19) #x07090c)
-            (unless d.notice (p/video! b))))
+            (if d.full (unless d.notice (p/video! b)) (windowed-frame b d.notice))))
         (ui/spacer 'video))))
   (defview feedback [d w h]
     (layer 'feedback
