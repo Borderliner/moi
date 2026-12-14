@@ -1,6 +1,6 @@
 # Mona
 
-Mona is a music and video player built with [moi’s opt-in Scheme syntax](../../docs/syntax.md). It implements [Sona](../sona) as a separate project. Install both to compare them. Mona uses `org.moi.mona` on Android and its own `Mona` data directory on Windows. The two apps share a visual design and icon. They keep separate favorites, volume, playback position and subtitle settings.
+Mona is a music and video player built with [the moi application language](../../docs/language.md). It implements [Sona](../sona) as a separate project. Install both to compare them. Mona uses `org.moi.mona` on Android and its own `Mona` data directory on Windows. The two apps share a visual design and icon. They keep separate favorites, volume, playback position and subtitle settings.
 
 ## Run it
 
@@ -21,10 +21,10 @@ Both builds start with an empty library. Select **Open files** for local music o
 
 | Feature | Sona | Mona |
 | --- | --- | --- |
-| Track and queue | [Records and accessors](../sona/sona/model.sls) | [`defstruct`, `defmodel` and named fields](mona/model.sls) |
-| Playback commands | [Message dispatch](../sona/sona/app.sls) | [`defevent` with named payloads](mona/app.sls) |
-| Library and controls | [Element builders](../sona/sona/collection.sls) | [`defview` and `bind`](mona/collection.sls) |
-| Subtitle ranking | [Nested calls](../sona/sona/matches.sls) | [`->>` and list patterns](mona/matches.sls) |
+| Track and queue | [Records and accessors](../sona/sona/model.sls) | [`defstruct`, `defmodel` and named fields](mona/model.moi) |
+| Playback commands | [Message dispatch](../sona/sona/app.sls) | [`defevent` with named payloads](mona/app.moi) |
+| Library and controls | [Element builders](../sona/sona/collection.sls) | [`defview` and `bind`](mona/collection.moi) |
+| Subtitle ranking | [Nested calls](../sona/sona/matches.sls) | [`->>` and list patterns](mona/matches.moi) |
 
 Sona finds the selected item by reading the queue inside a predicate.
 
@@ -40,7 +40,7 @@ Mona binds the fields as arguments. The procedure still accepts one deck and ret
   (find (fn [(fields Track source)] (equal? source id)) items))
 ```
 
-In a development REPL, try `(import (moi syntax) (mona model))` followed by `(doc current)`. For navigation, `(sequence-step d 1)` models a manual skip and `(sequence-step d 1 #t)` handles the end of playback. Both arities use the same queue rules.
+In a development REPL, try `(import (mona model))` followed by `(doc current)`. For navigation, `(sequence-step d 1)` models a manual skip and `(sequence-step d 1 #t)` handles the end of playback. Both arities use the same queue rules.
 
 ## Check parity
 

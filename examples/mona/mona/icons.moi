@@ -1,19 +1,19 @@
 (library (mona icons)
   (export glyph icon-button playing-bars)
-  (import (chezscheme) (moi syntax) (prefix (moi canvas) c:) (prefix (moi ui) ui:) (mona art))
+  (import (prefix (moi canvas) c/) (prefix (moi ui) ui/) (mona art))
 
   (defn glyph [kind x y scale col]
     ;; Size the vector mask on the physical pixel grid at fractional DPI.
-    (let* ([dpi (c:display-scale)] [size (/ (round (* 28 scale dpi)) dpi)]
+    (let* ([dpi (c/display-scale)] [size (/ (round (* 28 scale dpi)) dpi)]
            [left (- x (* size .5))] [top (- y (* size .5))])
-      (c:svg (format "icons/~a.svg" kind) (bounds left top size size) col)))
+      (c/svg (format "icons/~a.svg" kind) (bounds left top size size) col)))
 
   (defview icon-button [key name event kind scale col selected]
-    (ui:selected selected
+    (ui/selected selected
       (button key name event
         (fn [tree node w h]
           (let* ([x (* w .5)] [y (* h .5)] [r (min x y 23)]
-                 [pressed (eq? node (ui:pressed tree))])
+                 [pressed (eq? node (ui/pressed tree))])
             (veil (active? tree node) (- x r) (- y r) (* 2 r) (* 2 r) r white)
             (let* ([love? (memq kind '(heart filled))]
                    [v (if love? (track tree 'favorite) 0)]

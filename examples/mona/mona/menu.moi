@@ -1,7 +1,7 @@
 (library (mona menu)
   (export menu)
-  (import (chezscheme) (moi syntax) (prefix (moi ui) ui:) (prefix (moi canvas) c:)
-          (prefix (moi layout) l:) (mona model) (mona sheet) (mona art) (mona icons))
+  (import (prefix (moi ui) ui/) (prefix (moi canvas) c/)
+          (prefix (moi layout) l/) (mona model) (mona sheet) (mona art) (mona icons))
   (def mint #x8cecd8)
   (def android? (not (eq? (machine-type) 'ta6nt)))
   (defn option [title action selected?]
@@ -23,20 +23,20 @@
                      (list 'select-track kind (car item)) (= id (car item))))
            choices (iota (length choices))))
     (append
-      (entries 'audio (deck-audio-list d) (deck-audio d))
-      (list (option "Subtitles off" '(select-track subtitle -1) (= -1 (deck-sub d))))
-      (entries 'subtitle (deck-sub-list d) (deck-sub d))
+      (entries 'audio d.audio-list d.audio)
+      (list (option "Subtitles off" '(select-track subtitle -1) (= -1 d.sub)))
+      (entries 'subtitle d.sub-list d.sub)
       (list (option "Open subtitle file" '(pick subtitle) #f)
             (option "OpenSubtitles" '(online) #f))
       (folder-option)))
   (defn online-options [d]
-    (if (deck-configured d)
+    (if d.configured
         (append
           (list (option "Search in English" '(search "en") #f)
                 (option "Search in Persian" '(search "fa") #f)
                 (option (string-append "Auto-download   ·   "
-                          (cond [(equal? (deck-language d) "en") "English"]
-                                [(equal? (deck-language d) "fa") "Persian"] [else "Off"]))
+                          (cond [(equal? d.language "en") "English"]
+                                [(equal? d.language "fa") "Persian"] [else "Off"]))
                         '(language) #f)
                 (option "Remove API key" '(forget-key) #f))
           (list (option "Back to tracks" '(tracks) #f)))
@@ -47,12 +47,12 @@
       (map (fn [(list id name exact? _)]
              (option (string-append (if exact? "Exact   ·   " "") name)
                      (list 'download id) #f))
-           (if (equal? (deck-message d) "Downloading…") '() (deck-results d)))))
+           (if (equal? d.message "Downloading…") '() d.results))))
   (defn entry-key [(list _ action _)] (format "~s" action))
   (defview row [entry]
     (bind ([(list title action on?) entry])
-      (ui:selected on?
-        (ui:size #f 52
+      (ui/selected on?
+        (ui/size #f 52
           (button (entry-key entry) title action
             (fn [tree node w h]
               (let ([col (if on? mint white)])
@@ -61,33 +61,33 @@
                 (if on? (disk (- w 22) (/ h 2) 4 mint)
                     (center (- w 22) (/ h 2) "›" 21 medium muted)))))))))
   (defview menu [d screen safe]
-    (let* ([section (or (deck-panel d) (deck-outgoing d))]
+    (let* ([section (or d.panel d.outgoing)]
            [items (case section [(tracks) (track-options d)] [(online) (online-options d)]
                     [(results) (search-options d)] [else (playlist-options d)])]
            [title (case section [(tracks) "Audio & subtitles"] [(online) "OpenSubtitles"]
                     [(results) "Choose a subtitle"] [else "Playlists"])]
-           [note (or (deck-message d)
+           [note (or d.message
                      (case section
                        [(tracks) "Choose a track or add a file"]
-                       [(online) (if (deck-configured d) "Search shares the title and fingerprint" "Key stays on this device")]
+                       [(online) (if d.configured "Search shares the title and fingerprint" "Key stays on this device")]
                        [(results) "Tap to download and use"]
                        [else "Music only  ·  M3U and M3U8"]))]
-           [margin (max 0 (- 16 (min (l:x safe) (- (l:width screen) (l:x safe) (l:width safe)))))]
-           [width (min 428 (- (l:width safe) (* 2 margin)))]
-           [height (min (- (l:height safe) 22) (+ 122 (* 52 (length items))))]
-           [x (+ (l:x safe) (* .5 (- (l:width safe) width)))]
-           [y (+ (l:y safe) (* .5 (- (l:height safe) height)))])
-      (ui:stack 'menu 'start 'start
+           [margin (max 0 (- 16 (min (l/x safe) (- (l/width screen) (l/x safe) (l/width safe)))))]
+           [width (min 428 (- (l/width safe) (* 2 margin)))]
+           [height (min (- (l/height safe) 22) (+ 122 (* 52 (length items))))]
+           [x (+ (l/x safe) (* .5 (- (l/width safe) width)))]
+           [y (+ (l/y safe) (* .5 (- (l/height safe) height)))])
+      (ui/stack 'menu 'start 'start
         (layer 'night
           (fn [t n w h]
             (veil (* .68 (track t 'dialog)) 0 0 w h 0 #x060911)))
-        (sliding-panel (deck-panel d) x y (l:height screen) width height
-            (ui:stack 'options 'start 'start
+        (sliding-panel d.panel x y (l/height screen) width height
+            (ui/stack 'options 'start 'start
               (layer 'base
                 (fn [t n w h]
                   (glass w h 27 .79)
                   (label 22 36 (fit title 24 strong (- w 83)) 24 strong white)
-                  (label 22 72 (fit note 14 regular (- w 44)) 14 regular (if (deck-message d) mint muted))))
+                  (label 22 72 (fit note 14 regular (- w 44)) 14 regular (if d.message mint muted))))
               (at (- width 60) 14 44 44 (icon-button 'close "Close" '(dismiss) 'close .93 white #f))
               (at 14 96 (- width 28) (max 1 (- height 116))
-                (ui:lazy-column section items entry-key row 52))))))))
+                (ui/lazy-column section items entry-key row 52))))))))

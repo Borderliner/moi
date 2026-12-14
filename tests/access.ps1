@@ -11,15 +11,17 @@ try {
     $project = "$root/examples/$sample"
     if ($player) {
         # Only the accessibility fixture starts with a populated library.
-        $fixture = Join-Path $root "build/native-tests/$sample"
+        $fixture = Join-Path $root "build/native-tests/$sample-$([guid]::NewGuid().ToString('N'))"
         $null = [IO.Directory]::CreateDirectory("$fixture/tests")
         foreach ($name in 'moi.json', 'icon.ico', 'icon.png', 'assets', $sample) {
             Copy-Item -LiteralPath "$project/$name" -Destination $fixture -Recurse -Force
         }
         Copy-Item -LiteralPath "$project/tests/catalog.sls" -Destination "$fixture/tests" -Force
         Copy-Item -Path "$root/examples/sona/tests/media/*" -Destination "$fixture/assets" -Recurse -Force
-        Set-Content -LiteralPath "$fixture/main.ss" -Value @(
-            "(import (chezscheme) ($sample app) (tests catalog))"
+        $entry = if ($Mona) { 'main.moi' } else { 'main.ss' }
+        $prelude = if ($Mona) { '' } else { '(chezscheme) ' }
+        Set-Content -LiteralPath "$fixture/$entry" -Value @(
+            "(import $prelude($sample app) (tests catalog))"
             "(run-$sample (demo-deck))"
         )
         $project = $fixture

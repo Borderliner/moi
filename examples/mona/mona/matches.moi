@@ -1,6 +1,6 @@
 (library (mona matches)
   (export movie-title matches search-path valid-key? subtitle-link? trim-key)
-  (import (chezscheme) (moi syntax) (prefix (moi json) j:))
+  (import (prefix (moi json) j/))
   (defn valid-key? [key]
     (and (string? key) (<= 16 (string-length key) 128)
          (for-all (fn [c] (or (char<=? #\A c #\Z) (char<=? #\a c #\z)
@@ -50,21 +50,21 @@
   (defn matches [json lang exact-only?]
     (defn result [item]
       (guard (e [else #f])
-        (let* ([attrs (j:ref item "attributes")] [files (j:ref attrs "files")]
-               [id (j:ref (vector-ref files 0) "file_id")]
-               [exact (eq? #t (j:ref attrs "moviehash_match"))]
-               [name (j:ref attrs "release")])
-          (and (fixnum? id) (> id 0) (equal? lang (j:ref attrs "language"))
+        (let* ([attrs (j/ref item "attributes")] [files (j/ref attrs "files")]
+               [id (j/ref (vector-ref files 0) "file_id")]
+               [exact (eq? #t (j/ref attrs "moviehash_match"))]
+               [name (j/ref attrs "release")])
+          (and (fixnum? id) (> id 0) (equal? lang (j/ref attrs "language"))
                (or exact (not exact-only?)) (= 1 (vector-length files))
                (list id (if (and (string? name) (> (string-length name) 0)) name (format "Subtitle ~a" id))
-                     exact (j:ref attrs "download_count" 0))))))
+                     exact (j/ref attrs "download_count" 0))))))
     (defn earlier? [(list _ _ exact-a? count-a) (list _ _ exact-b? count-b)]
       (if (eq? exact-a? exact-b?) (> count-a count-b) exact-a?))
     (let ([seen (make-eqv-hashtable)])
       (defn first-hit? [(list id _ _ _)]
         (and (not (hashtable-contains? seen id))
              (begin (hashtable-set! seen id #t) #t)))
-      (->> (j:ref json "data" '#())
+      (->> (j/ref json "data" '#())
            vector->list
            (map result)
            (filter values)

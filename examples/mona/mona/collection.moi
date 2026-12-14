@@ -1,6 +1,6 @@
 (library (mona collection)
   (export shelf add-files)
-  (import (chezscheme) (moi syntax) (prefix (moi canvas) c:) (prefix (moi layout) l:) (prefix (moi ui) ui:)
+  (import (prefix (moi canvas) c/) (prefix (moi layout) l/) (prefix (moi ui) ui/)
           (mona art) (mona model) (mona icons))
 
   (defview add-files []
@@ -16,22 +16,22 @@
       (defn slide [tree] (max 0 (min 3 (track tree 'tab))))
       (defn tab [n kind name]
         (at (+ 4 (* n span)) 0 span 42
-          (ui:selected (eq? kind (deck-filter d))
+          (ui/selected (eq? kind d.filter)
             (button kind name (list 'filter kind)
               (fn [tree node w h]
-                (let* ([b (ui:node-bounds node)] [delta (* span (- (slide tree) n))]
+                (let* ([b (ui/node-bounds node)] [delta (* span (- (slide tree) n))]
                        [size (if (< w 76) 13 14)]
-                       [active (or (focus? tree node) (eq? node (ui:hovered tree)))]
-                       [down (eq? node (ui:pressed tree))])
+                       [active (or (focus? tree node) (eq? node (ui/hovered tree)))]
+                       [down (eq? node (ui/pressed tree))])
                   ;; The labels never move. Reveal dark ink only where the
                   ;; shared pill is currently passing under each label.
                   (center (* .5 w) (* .5 h) name size medium
                           (cond [down white] [active accent-color] [else #xd6d2d7]))
                   (when (< (abs delta) span)
-                    (c:with ([clip (bounds (+ (l:x b) delta) (l:y b) span h)])
+                    (c/with ([clip (bounds (+ (l/x b) delta) (l/y b) span h)])
                       (center (* .5 w) (* .5 h) name size medium
                               (if (or down active) #x000000 #x22202b))))))))))
-      (ui:stack 'filter-tabs 'start 'center
+      (ui/stack 'filter-tabs 'start 'center
         (layer 'rail
           (fn [tree node width height]
             (veil .35 0 0 width height (* height .5) #x07091a)
@@ -39,12 +39,12 @@
         (tab 0 'all "All") (tab 1 'music "Music") (tab 2 'video "Videos") (tab 3 'liked "Liked"))))
 
   (defview row [d item h]
-    (bind ([(fields Track source title artist [seconds duration] [video? video]) item]
-           [selected (equal? (deck-id d) source)]
+    (bind ([(fields Track source title artist [seconds as duration] [video? as video]) item]
+           [selected (equal? d.id source)]
            [playing (and selected (playing? d))]
            [col (accent (current d))])
-      (ui:selected selected
-        (ui:size #f h
+      (ui/selected selected
+        (ui/size #f h
           (button source (format "~a, ~a, ~a" title artist (if video "video" "music"))
             (list 'select item)
             (fn [tree node w h]
@@ -56,7 +56,7 @@
                   (veil .53 12 (- cy (* .5 size)) size size (* size .17) #x10131c)
                   (if playing
                       (playing-bars (+ 12 (* size .5)) cy
-                        (if (ui:reduced-motion? tree) 0 (deck-position d)) white)
+                        (if (ui/reduced-motion? tree) 0 d.position) white)
                       (glyph 'play (+ 13 (* size .5)) cy .68 white)))
                 (label tx (- cy 10) (fit title 17 medium avail) 17 medium (if selected col white))
                 (label tx (+ cy 11) (fit artist 14 regular avail) 14 regular muted)
@@ -69,14 +69,14 @@
     (let* ([pad (if (< w 355) 12 20)] [width (- w (* pad 2))]
            [y 123] [space (max 1 (- h y 16))] [items (collection d)]
            [row-h (min 84 (max 64 (/ space 6)))])
-      (ui:stack 'shelf 'start 'start
+      (ui/stack 'shelf 'start 'start
         (layer 'frost
           (fn [tree node w h]
             (glass w h 28 (if sheet? .72 .49))
             (label (+ pad 5) 36 "Library" 26 strong white)
             (let ([x (+ pad 102)])
               (veil .12 x 24 31 24 12 white)
-              (center (+ x 15) 36 (number->string (length (deck-items d))) 13 medium white))))
+              (center (+ x 15) 36 (number->string (length d.items)) 13 medium white))))
         (if sheet?
             (at (- w pad 40) 14 44 44 (icon-button 'close "Close library" '(back) 'close 1 white #f))
             (at (- w pad 119) 16 117 40 (add-files)))
@@ -88,5 +88,5 @@
                   (glyph 'heart (* .5 w) (- (* .44 h) 32) 1.6 muted)
                   (center (* .5 w) (* .44 h) "No favorites yet" 19 medium white)
                   (center (* .5 w) (+ (* .44 h) 27) "Tap the heart on a track to save it." 14 regular muted)))
-              (ui:lazy-column (deck-filter d) items Track-source
+              (ui/lazy-column d.filter items Track-source
                 (fn [item] (row d item row-h)) row-h)))))))

@@ -9,7 +9,7 @@
           make-deck deck-update deck-items deck-id deck-likes deck-filter deck-shuffle
           deck-loop deck-rate deck-gain deck-muted deck-sheet deck-full deck-status
           deck-position deck-duration deck-auto deck-notice deck-history deck-playing-video)
-  (import (chezscheme) (moi syntax))
+  (import)
 
   (defstruct Track [source title artist art video? seconds bundled?])
   (defmodel deck
@@ -32,13 +32,13 @@
   (defn double-tap? [previous side now]
     (and previous (eq? side (car previous)) (<= 0 (- now (cdr previous)) .32)))
   (defn seek-offset [d side]
-    (max 0 (min (deck-duration d) (+ (deck-position d) (if (eq? side 'left) -10 10)))))
+    (max 0 (min d.duration (+ d.position (if (eq? side 'left) -10 10)))))
   ;; Drag messages contain total displacement. Hold the original level and
   ;; the original half of the video even when the finger crosses the center.
   (defn adjust-video [d side change kind]
     (let* ([left? (eq? side 'left)]
-           [initial (if left? (deck-light d) (if (deck-muted d) 0 (deck-gain d)))]
-           [start (if (eq? kind 'wheel) initial (or (deck-drag d) initial))]
+           [initial (if left? d.light (if d.muted 0 d.gain))]
+           [start (if (eq? kind 'wheel) initial (or d.drag initial))]
            [value (min 1 (max 0 (+ start change)))]
            [state (deck-update d [tap #f] [drag (and (eq? kind 'drag) start)]
                     [hud (format "~a  ~a%" (if left? "Brightness" "Volume") (exact (round (* 100 value))))])])
@@ -59,7 +59,7 @@
     (filter (fn [(fields Track bundled? video?)] (not (or bundled? video?))) items))
 
   (defn collection [d]
-    (bind ([(fields deck items [filter tab]) d])
+    (bind ([(fields deck items [filter as tab]) d])
       (case tab
         [(music) (remp Track-video? items)]
         [(video) (filter Track-video? items)]
@@ -70,17 +70,17 @@
       (deck-update d [likes (if (member id likes) (remove id likes) (cons id likes))])))
   (defn show-item [d (fields Track source video? seconds) auto?]
     (deck-update d [id source] [position 0] [duration seconds]
-      [sleeve (and (equal? (deck-id d) source) (deck-sleeve d))]
+      [sleeve (and (equal? d.id source) d.sleeve)]
       [playing-video video?] [auto auto?] [status 'loading]
       [panel #f] [message #f] [results '()] [attached #f]
       [tap #f] [drag #f] [chrome #t] [hud #f]
-      [sheet #f] [notice #f] [full (and (deck-full d) video?)]))
+      [sheet #f] [notice #f] [full (and d.full video?)]))
   (defn learn-format [d seconds video?]
     (bind ([old (current d)]
            [(fields Track source title artist art bundled?) old]
            [item (Track source title artist art video? seconds bundled?)])
       (deck-update d [duration seconds] [playing-video video?]
-        [items (substq item old (deck-items d))])))
+        [items (substq item old d.items)])))
   (defn cycle-loop [loop]
     (case loop [(off) 'all] [(all) 'one] [else 'off]))
   (defn next-speed [speed]
@@ -91,28 +91,28 @@
   ;; the library view alone never interrupts the playing track.
   (defn adjacent [d offset]
     (let* ([visible (collection d)] [item (current d)]
-           [items (if (memq item visible) visible (deck-items d))]
+           [items (if (memq item visible) visible d.items)]
            [index (- (length items) (length (memq item items)))])
       (list-ref items (mod (+ index offset) (length items)))))
   (defn sequence-step "Choose the next track, respecting repeat at natural end of playback." case
     [(d direction) (sequence-step d direction #f)]
     [(d direction automatic?)
      (let* ([item (current d)] [visible (collection d)]
-            [items (if (memq item visible) visible (deck-items d))]
-            [others (remq item items)] [history (deck-history d)]
-            [previous? (and (< direction 0) (deck-shuffle d) (pair? history))]
+            [items (if (memq item visible) visible d.items)]
+            [others (remq item items)] [history d.history]
+            [previous? (and (< direction 0) d.shuffle (pair? history))]
             [next (cond
-                    [(and automatic? (eq? (deck-loop d) 'one)) item]
-                    [previous? (find (fn [t] (equal? (Track-source t) (car history))) (deck-items d))]
-                    [(and (deck-shuffle d) (pair? others)) (list-ref others (random (length others)))]
-                    [(and automatic? (eq? (deck-loop d) 'off) (eq? item (car (last-pair items)))) #f]
+                    [(and automatic? (eq? d.loop 'one)) item]
+                    [previous? (find (fn [t] (equal? t.source (car history))) d.items)]
+                    [(and d.shuffle (pair? others)) (list-ref others (random (length others)))]
+                    [(and automatic? (eq? d.loop 'off) (eq? item (car (last-pair items)))) #f]
                     [else (adjacent d direction)])])
        (and next
             (show-item
               (deck-update d [history
                 (cond [previous? (cdr history)]
-                      [(and (deck-shuffle d) (not (eq? item next)))
-                       (cons (Track-source item) (list-head history (min 63 (length history))))]
+                      [(and d.shuffle (not (eq? item next)))
+                       (cons item.source (list-head history (min 63 (length history))))]
                       [else history])])
               next #t)))])
 
@@ -150,32 +150,32 @@
   ;; Keep playback, focus and metadata intact when a document provider replies.
   (defn apply-names [d names]
     (defn rename [item]
-      (let ([entry (assoc (Track-source item) names)])
+      (let ([entry (assoc item.source names)])
         (if (and entry (cdr entry))
-            (let ([new (import-item (Track-source item) (cdr entry))])
-              (Track (Track-source item) (Track-title new) (Track-artist new) (Track-art item)
-                    (if (positive? (Track-seconds item)) (Track-video? item) (Track-video? new))
-                    (Track-seconds item) #f))
+            (let ([new (import-item item.source (cdr entry))])
+              (Track item.source new.title new.artist item.art
+                    (if (positive? item.seconds) item.video? new.video?)
+                    item.seconds #f))
             item)))
-    (deck-update d [items (map rename (deck-items d))]))
+    (deck-update d [items (map rename d.items)]))
   (defn apply-covers [d covers]
     (defn with-cover [item]
       (bind ([(fields Track source title artist video? seconds bundled?) item])
         (if-let [entry (and (not bundled?) (assoc source covers))]
           (Track source title artist (cdr entry) video? seconds #f)
           item)))
-    (deck-update d [items (map with-cover (deck-items d))]))
+    (deck-update d [items (map with-cover d.items)]))
   (defn apply-sleeve [d path images]
-    (if (equal? path (deck-id d)) (deck-update d [sleeve images]) d))
+    (if (equal? path d.id) (deck-update d [sleeve images]) d))
 
   (defn add-sources [d paths]
     (if (null? paths) d
         (let* ([unique (fold-right (fn [p out] (cons p (remove p out))) '() paths)]
-               [existing (deck-items d)]
+               [existing d.items]
                [added (map (fn [p]
-                             (or (find (fn [s] (equal? p (Track-source s))) existing) (import-item p #f)))
+                             (or (find (fn [s] (equal? p s.source)) existing) (import-item p #f)))
                            unique)]
-               [rest (remp (fn [s] (member (Track-source s) unique)) existing)])
+               [rest (remp (fn [s] (member s.source unique)) existing)])
           (-> d
               (deck-update [items (append added rest)] [filter 'all] [history '()])
               (show-item (car added) #t))))))
