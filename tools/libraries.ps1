@@ -1,5 +1,6 @@
 . "$PSScriptRoot/native-packages.ps1"
 . "$PSScriptRoot/package-author.ps1"
+. "$PSScriptRoot/package-assets.ps1"
 . "$PSScriptRoot/registry.ps1"
 . "$PSScriptRoot/resolve.ps1"
 # The project pins every dependency, including those required by another one.
@@ -12,7 +13,7 @@ function Test-MoiLibraryName($name) {
 function Read-MoiLibraryManifest([string]$json) {
     $spec = $json | ConvertFrom-Json -AsHashtable -NoEnumerate
     if ($spec -isnot [Collections.IDictionary] -or
-        ($spec.Keys | Where-Object { $_ -cnotin 'name','version','requires','native' })) { throw 'Invalid moi-package.json' }
+        ($spec.Keys | Where-Object { $_ -cnotin 'name','version','requires','native','assets' })) { throw 'Invalid moi-package.json' }
     Test-MoiLibraryName $spec.name
     Test-MoiVersion $spec.version
     if ($spec.Contains('requires')) {
@@ -22,6 +23,7 @@ function Read-MoiLibraryManifest([string]$json) {
             Test-MoiVersion $spec.requires[$dep]
         }
     }
+    Test-MoiAssetList $spec
     if ($spec.Contains('native')) { Test-MoiNativeSpec $spec }
     return $spec
 }
@@ -39,7 +41,7 @@ function New-MoiLibrary($directory,[switch]$AsBytes,[switch]$Publish,[string]$De
     $spec = Read-MoiLibraryManifest ([IO.File]::ReadAllText($manifest))
     $source = Get-Item -LiteralPath "$directory/src" -Force
     if ($source.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Linked source directory' }
-    $files = @('moi-package.json')
+    $files = @('moi-package.json') + @(Get-MoiAssetSources $directory $spec)
     if ($Publish) {
         Test-MoiPublishFiles $directory $spec
         $files += 'README.md'
@@ -215,10 +217,17 @@ function Expand-MoiLibraries($project, $pins, $directory, $platform = $null) {
             if ($zip.Entries.Count -gt 512) { throw 'Too many package entries' }
             $total = 0
             $count = 0
+            $declared = @{}
             foreach ($entry in $zip.Entries) {
                 $total += $entry.Length
                 if ($total -gt 8MB) { throw 'Package too large' }
-                if ($entry.FullName.StartsWith('native/')) {
+                if ($entry.FullName.StartsWith('assets/')) {
+                    $asset = $entry.FullName.Substring(7)
+                    Test-MoiAssetPath $asset
+                    $declared[$asset] = $true
+                    $dest = "$directory/.assets/$name/$asset"
+                    $null = [IO.Directory]::CreateDirectory((Split-Path $dest))
+                } elseif ($entry.FullName.StartsWith('native/')) {
                     Test-MoiNativePath $entry.FullName
                     $dest = "$directory/.native/$name/$($entry.FullName.Substring(7))"
                     $null = [IO.Directory]::CreateDirectory((Split-Path $dest))
@@ -239,6 +248,9 @@ function Expand-MoiLibraries($project, $pins, $directory, $platform = $null) {
         } finally { $zip.Dispose() }
         $spec = Read-MoiLibraryManifest ([IO.File]::ReadAllText("$directory/$name.moi-package.json"))
         if ($spec.name -cne $name -or $spec.version -cne $pin.version) { throw "Wrong package version or identity for $name" }
+        if ($declared.Count -ne $spec.assets.Count -or ($spec.assets -and ($spec.assets | Where-Object { !$declared.Contains($_) }))) {
+            throw "Missing or undeclared assets for $name"
+        }
         $nativeDir = "$directory/.native/$name"
         if ($spec.native) {
             if (![IO.File]::Exists("$directory/$name.LICENSE") -or ![IO.Directory]::Exists($nativeDir)) {

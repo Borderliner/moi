@@ -51,6 +51,18 @@ Only use trusted packages. The hash verifies the archive against the pin you sup
 - Include at most 512 entries and 8 MiB uncompressed per archive. Application builds copy each package’s `LICENSE` into `NOTICES.txt`. Packages cannot provide build scripts. Native plugins may contain the declarative inputs described below.
 - `check`, `test`, `build`, `run`, `dev` and project releases use the same pins. Restart live development after changing dependencies. The [integration test](../tests/libraries.ps1) shows a project with two packages.
 
+## Package assets
+
+Declare individual public files relative to the package's `assets/` directory in `moi-package.json`. Both `moi publish` and `moi package --format library` include only listed files. Use the same names at every display scale.
+
+```json
+{ "name": "symbols", "version": "0.1.0", "assets": ["ui/dot.svg", "body.ttf"] }
+```
+
+In a library importing `(prefix (moi canvas) c:)`, call `(c:svg "packages/symbols/ui/dot.svg" bounds tint)`. Use `c:asset-bytes` for raw data. The namespace is `packages/<package>/<declared path>`. Keep this path free in the app. Importing any library in that namespace activates its declared files and the required SVG or GIF decoder. An unimported dependency contributes no assets. Restart live development after changing asset imports. Project Android exclusions apply only to app assets.
+
+Paths use lowercase ASCII letters, numbers, dashes and underscores with forward slashes. Begin each segment with a letter or digit. The [allowlist](../tools/package-assets.ps1) includes fonts, pictures, audio and data. Packaging a font or a data format does not add a renderer for it. Linked files, duplicate declarations, unsafe names, missing files and extra archive assets fail verification. The existing per-package size and entry limits apply. Include any required notices in LICENSE.
+
 ## Native plugins
 
 A package can expose a Scheme interface backed by C. Keep bindings under `src/` and add `LICENSE`, `native/plugin.c` and a `native` object to `moi-package.json`. A minimal manifest looks like this.

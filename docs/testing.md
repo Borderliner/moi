@@ -6,6 +6,8 @@ For the framework, follow [Building from source](projects.md#building-from-sourc
 
 For [release performance checks](performance.md#release-workloads), use the dedicated Daybreak, Folio and Sona workloads. The regular test suite checks the analysis against synthetic traces.
 
+Run `pwsh -File tests/package-assets.ps1 -Target windows` and repeat with `arm64-v8a` or `x86_64` to check namespaced assets, binary fidelity, decoder inclusion, rejected paths and unused pins in release artifacts.
+
 ## Host tests
 
 ```powershell

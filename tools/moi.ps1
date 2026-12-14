@@ -274,9 +274,10 @@ function Build-MoiScheme {
             }
         }
         # Select optional decoders from packaged assets, including live projects.
-        if ($project -and (Test-Path -LiteralPath "$project/assets" -PathType Container) -and
+        if (((Get-MoiActiveAssets $work $libraryDir) -match '\.(svg|gif)$') -or
+            ($project -and (Test-Path -LiteralPath "$project/assets" -PathType Container) -and
             (Get-ChildItem -LiteralPath "$project/assets" -Recurse -File |
-                Where-Object Extension -In '.svg','.gif' | Select-Object -First 1)) {
+                Where-Object Extension -In '.svg','.gif' | Select-Object -First 1))) {
             $img = "$sdk/SDL3_image-3.4.10"
             if (!(Test-Path -LiteralPath "$img/LICENSE.txt")) { throw 'Run moi setup for SVG and GIF support.' }
             Add-Content -LiteralPath "$work/modules.txt" -Value 'images'
@@ -377,6 +378,7 @@ function Copy-MoiContent($output) {
         [IO.File]::Copy("$root/assets/moi.png", "$directory/moi.png")
         'content/moi.png'
     }
+    Copy-MoiPackageAssets $directory $work $libraryDir
     Build-MoiShaders $directory
 }
 
@@ -690,6 +692,7 @@ if ($buildTarget -eq 'windows' -and !$IsWindows) { throw 'Windows desktop builds
 $machine = @{host=$hostMachine; windows='ta6nt'; 'arm64-v8a'='tarm64le'; x86_64='ta6le'}[$buildTarget]
 $boot = if ($buildTarget -in 'windows','host') { "$chez/$hostMachine/boot/$hostMachine" } else { "$chez/boot/$machine" }
 $patch = if ($machine -eq $hostMachine) { 'host' } else { "$chez/xc-$machine/s/xpatch" }
+$env:MOI_ASSET_NAMES = $null
 $env:MOI_NATIVE_NAMES = $null
 $env:MOI_LIBRARY_ROOT = $null
 $libraryDir = $null
@@ -699,6 +702,9 @@ try {
         $platform = if ($buildTarget -ne 'host') { Get-MoiPluginTarget $buildTarget }
         Expand-MoiLibraries $project $config.dependencies $libraryDir $platform
         $env:MOI_LIBRARY_ROOT = $libraryDir
+        if ([IO.Directory]::Exists("$libraryDir/.assets")) {
+            $env:MOI_ASSET_NAMES = (Get-ChildItem -LiteralPath "$libraryDir/.assets" -Directory | Sort-Object Name).Name -join ' '
+        }
         if ([IO.Directory]::Exists("$libraryDir/.native")) {
             $env:MOI_NATIVE_NAMES = (Get-ChildItem -LiteralPath "$libraryDir/.native" -Directory | Sort-Object Name).Name -join ' '
         }

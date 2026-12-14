@@ -58,9 +58,9 @@ function Build-MoiUpdate($file) {
         if ($file -eq 'initial.so') {
             [IO.File]::AppendAllLines("$stage/modules.txt",[string[]]$imports)
         } else {
-            $active = @(Get-Content "$work/modules.txt" | Where-Object { $_ -like 'plugin:*' })
+            $active = @(Get-Content "$work/modules.txt" | Where-Object { $_ -match '^(plugin|assets):' })
             if (($active -join ',') -cne ($imports -join ',')) {
-                throw 'Rerun moi dev after changing native package imports.'
+                throw 'Rerun moi dev after changing native or asset package imports.'
             }
         }
         # Permissions depend on Android imports. Optional media backends depend on
