@@ -305,10 +305,14 @@ Follow-up measurements
 
 ### 0.33.0 · SDK installation and build speed
 
-- [ ] Measure clean installation, first build, rebuild after a single edit, hot reload and disk usage on each supported build host.
-- [ ] Cache compiled libraries by source, dependencies, compiler, flags and target. Compile independent work in parallel. Verify that changes to macros and native packages invalidate all affected outputs.
-- [ ] Offer verified prebuilt toolchains and framework artifacts, retain source builds and download platform tools only when needed. Support pinning the moi SDK version per project.
-- [ ] Continue moving development and verification commands off Python. Evaluate moving shared CLI logic into Chez Scheme while keeping the one-line shell and PowerShell installers.
+- [x] Add [host measurements](docs/build-speed.md) for clean installation, first build, single edits, live update compilation and disk use. Exercise the benchmark on Windows and in the Linux and macOS host matrix.
+- [x] Cache compiled libraries by source, dependencies, compiler, flags and target. Compile independent work in parallel. Verify that changes to macros and native packages invalidate all affected outputs.
+- [x] Offer a verified Windows x64 toolchain with release library objects for Windows and both Android ABIs. Retain source builds, download platform tools on demand and support [per-project SDK pins](docs/projects.md#pin-a-project-to-an-sdk).
+- [x] Move the Windows bundle test and emulator helper to PowerShell. Use [Chez Scheme for dependency planning](tools/plan.ss) and keep the one-line shell and PowerShell installers.
+
+Follow-up measurements
+
+- [ ] Record the Intel and Apple silicon macOS results in the build report. Investigate Windows whole-program compilation and Android packaging costs, then repeat the release and save-to-paint measurements.
 
 ### 0.34.0 · Optional packages and discovery
 
