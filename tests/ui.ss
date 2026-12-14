@@ -381,3 +381,27 @@
 (title-frame 63 #f 'b -1 #f)
 (title-frame 64 #f 'b 43 0)
 (display "PASS marquee requests frames only for overflow and respects reduction and resizing\n")
+
+(let* ([base (t:derive t:day '(radius panel 31) '(type title 28) '(space control 58))]
+       [row (u:row 'line 'sm 'center
+              (u:checkmark 'done "Mark complete" #t '(toggle 9))
+              (u:typography 'title 'medium 'primary (u:label 'title "Read"))
+              (u:selected #t (u:icon-button 'star 'star #f '(favorite 9))))]
+       [panel (u:surface 'card 'solid 16 row)])
+  (arrange (u:themed base panel))
+  (assert (= 31 (u:node-radius (find-key 'card))))
+  (assert (= 28 (u:node-font-size (find-key 'title))))
+  (assert (= (t:color base 'accent) (u:node-text-color (find-key 'title))))
+  (assert (eq? 'medium (u:node-font-weight (find-key 'title))))
+  (assert (= 58 (l:width (u:node-bounds (find-key 'done)))))
+  (assert (equal? '("Mark complete" "Read" "Favorite") (map u:node-accessible-name (u:semantics tree))))
+  (assert (u:node-selected? (find-key 'star)))
+  (assert (eq? 'star (u:node-icon (find-key 'star))))
+  (arrange (u:themed t:night (u:corner-radius 12 panel)))
+  (assert (= 12 (u:node-radius (find-key 'card))))
+  (assert (= 26 (u:node-font-size (find-key 'title))))
+  (assert (equal? '(favorite 9) (send (list 'activate (u:node-id (find-key 'star)))))))
+(assert (guard (e [else #t]) (u:icon-button 'x "custom.svg" #f '(x)) #f))
+(assert (guard (e [else #t]) (u:typography 14 'invalid #f a) #f))
+(assert (guard (e [else #t]) (u:corner-radius -1 a) #f))
+(display "PASS local typography, theme inheritance and accessible icon actions\n")

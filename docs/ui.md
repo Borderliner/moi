@@ -161,6 +161,22 @@ The [design system](themes.md) provides Night, Day and High Contrast. Wrap an el
 
 `(ui:paint painter element)` replaces the element's drawing while keeping layout, interaction and semantics. The procedure takes the tree and arranged node. Call `(ui:default-paint tree node)` to retain the built-in appearance. `(ui:canvas key painter)` adds a decorative drawing with no control role. Use a button with custom paint for an interactive illustration. Painters draw with absolute [canvas coordinates](canvas.md), clipped to the node bounds. Children paint after their parent. Disabled controls draw at half opacity. Provide a visible focus indicator and pressed state in custom control painters.
 
+## Compact controls and local styling
+
+`(ui:checkmark key name checked? message)` draws just the check mark and
+keeps the checkbox role, name and state. `(ui:icon-button key icon name message)`
+uses the standard button hit area, focus and activation behavior. The built-in
+icons `star`, `plus` and `close` have default names Favorite, Add and Close
+when `name` is `#f`. Supply a localized name or pair an SVG asset path with
+a required name. Wrap a toggle in `ui:selected` to expose its state.
+
+`(ui:typography size weight color label)` accepts a numeric size or type token,
+a [font weight](canvas.md), and an RGB value or color token. `primary` resolves
+to the theme accent. Pass `#f` for any unchanged value. Use
+`(ui:corner-radius radius element)` on surfaces or controls with a number
+or radius token. Tokens follow the closest theme at layout and paint time.
+`(ui:keyed id element)` changes the root key without adding a node.
+
 ## Accessibility
 
 On Windows the SDL window exposes simple [Microsoft Active Accessibility children](https://learn.microsoft.com/en-us/windows/win32/winauto/how-to-handle-wm-getobject). On Android the surface exposes virtual children through [AccessibilityNodeProvider](https://developer.android.com/reference/android/view/accessibility/AccessibilityNodeProvider). Labels, buttons, checkboxes and fields supply names, roles, positions and states. The OS can request focus or activation. Both operations resolve a stable node ID on the SDL thread. Disabled or removed nodes ignore queued actions. The bridges expose a flat reading order. Group navigation, accessibility text ranges, dictation and direct replacement of field contents by assistive services are outside this version.

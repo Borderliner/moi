@@ -10,6 +10,8 @@
           scroll-to! scroll-by! node-visible-bounds
           tree-revision
           themed type-style surface node-theme node-type node-finish
+          keyed typography corner-radius checkmark icon-button
+          node-font-size node-font-weight node-text-color node-radius node-icon
           disabled inert selected paint gestures focus-visible?
           make-tree reconcile! nodes semantics focused hovered pressed composition cursor
           node-id node-key node-role node-name node-value node-bounds
@@ -115,6 +117,10 @@
     (make-element (element-key el) (element-kind el)
       (cons (cons key value) (element-options el)) (element-children el)))
   (define (size w h el) (with (with el 'width w) 'height h))
+  (define (keyed key el)
+    (unless (or (string? key) (symbol? key) (and (integer? key) (exact? key)))
+      (error 'keyed "expected a string, symbol or exact integer" key))
+    (make-element key (element-kind el) (element-options el) (element-children el)))
   (define (disabled flag el) (with el 'disabled flag))
   (define (inert flag el) (with el 'inert (and flag #t)))
   (define (selected flag el) (with el 'selected flag))
@@ -139,6 +145,26 @@
   (define (type-style name el)
     (t:type-size t:night name)
     (with el 'type name))
+  ;; Keep overrides on the element. Resolve tokens against the inherited
+  ;; theme during layout and painting, including after a theme switch.
+  (define (typography size weight color el)
+    (when size
+      (if (symbol? size) (t:type-size t:night size)
+          (unless (and (finite-real? size) (<= 1 size 1024))
+            (error 'typography "invalid font size" size))))
+    (unless (memq weight '(#f normal medium semibold bold))
+      (error 'typography "unknown font weight" weight))
+    (when color
+      (unless (or (eq? color 'primary) (and (fixnum? color) (<= 0 color #xffffff)))
+        (t:color t:night color)))
+    (let* ([el (if size (with el 'font-size size) el)]
+           [el (if weight (with el 'font-weight weight) el)])
+      (if color (with el 'text-color color) el)))
+  (define (corner-radius radius el)
+    (if (symbol? radius) (t:radius t:night radius)
+        (unless (and (finite-real? radius) (>= radius 0))
+          (error 'corner-radius "invalid radius" radius)))
+    (with el 'radius radius))
   (define (surface key finish padding child)
     (unless (memq finish '(solid glass)) (error 'surface "expected solid or glass" finish))
     (with (group key 'surface (list padding) (list child)) 'finish finish))
@@ -203,6 +229,15 @@
   (define (checkbox key name checked? message)
     (unless (boolean? checked?) (error 'checkbox "expected a boolean" checked?))
     (leaf key 'checkbox name checked? message))
+  (define (checkmark key name checked? message)
+    (with (checkbox key name checked? message) 'icon 'check))
+  (define (icon-button key icon name message)
+    (unless (or (memq icon '(star plus close)) (and (string? icon) (positive? (string-length icon))))
+      (error 'icon-button "expected star, plus, close or an SVG asset" icon))
+    (let ([label (or name (case icon
+                            [(star) "Favorite"] [(plus) "Add"] [(close) "Close"]
+                            [else (error 'icon-button "supply an accessible name for an asset" icon)]))])
+      (with (button key label message) 'icon icon)))
   (define (switch key name checked? message)
     (unless (boolean? checked?) (error 'switch "expected a boolean" checked?))
     (animate 'toggle (if checked? 1 0) (m:tween .16 'ease-out)
@@ -337,6 +372,18 @@
   (define (element-type el)
     (option el 'type (if (eq? (element-kind el) 'label) 'body 'control)))
   (define (node-type n) (element-type (node-el n)))
+  (define (element-font-size el theme)
+    (let ([v (option el 'font-size (element-type el))])
+      (if (symbol? v) (t:type-size theme v) v)))
+  (define (node-font-size n) (element-font-size (node-el n) (node-theme n)))
+  (define (node-font-weight n) (option (node-el n) 'font-weight 'normal))
+  (define (node-text-color n)
+    (let ([v (option (node-el n) 'text-color (if (eq? (node-type n) 'caption) 'muted 'text))])
+      (if (symbol? v) (t:color (node-theme n) (if (eq? v 'primary) 'accent v)) v)))
+  (define (node-radius n)
+    (let ([v (option (node-el n) 'radius (if (eq? (node-role n) 'surface) 'panel 'control))])
+      (if (symbol? v) (t:radius (node-theme n) v) v)))
+  (define (node-icon n) (option (node-el n) 'icon #f))
   (define (node-finish n) (option (node-el n) 'finish #f))
   (define (node-key n) (element-key (node-el n)))
   (define (node-role n) (element-kind (node-el n)))
@@ -416,7 +463,7 @@
 
   (define (spacing theme n) (if (symbol? n) (t:space theme n) n))
   (define (default-height el theme)
-    (define (line-height) (ceiling (* 1.5 (t:type-size theme (element-type el)))))
+    (define (line-height) (ceiling (* 1.5 (element-font-size el theme))))
     (case (element-kind el)
       [(label) (max 32 (line-height))]
       [(slider) (max 64 (+ 40 (t:type-size theme 'body)))]
@@ -494,7 +541,7 @@
 
   (define (constraint el inherited)
     (let ([theme (option el 'theme inherited)] [height (assq 'height (element-options el))])
-      (l:item (element-key el) (option el 'width #f)
+      (l:item (element-key el) (option el 'width (and (option el 'icon #f) (t:space theme 'control)))
               (if height (cdr height) (default-height el theme)))))
   (define (arrange el bounds theme parents dir)
     (define (aligned value)

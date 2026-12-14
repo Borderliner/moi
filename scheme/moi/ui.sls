@@ -11,6 +11,8 @@
           transition enter-from slide shared offset animate animated animation-time marquee advance! animating? reduced-motion? set-reduced-motion!
           reduce-motion? transparency?
           themed type-style surface node-theme node-type node-finish
+          keyed typography corner-radius checkmark icon-button
+          node-font-size node-font-weight node-text-color node-radius node-icon
           make-tree reconcile! nodes semantics focused hovered pressed composition cursor input!
           node-id node-key node-role node-name node-value node-bounds
           node-enabled? node-selected? node-painter)
@@ -94,13 +96,13 @@
         [(cancel blur) (list tag)]
         [else (list 'key tag)])))
 
-  (define (text-size n) (t:type-size (node-theme n) (node-type n)))
-  (define (measure n text) (c:measure-text (text-size n) text (t:font (node-theme n))))
+  (define (text-size n) (node-font-size n))
+  (define (measure n text) (c:measure-text (text-size n) text (t:font (node-theme n)) (node-font-weight n)))
   (define (line n box left color text)
     (let ([metrics (measure n text)])
       (c:label (or left (+ (l:x box) (/ (- (l:width box) (l:width metrics)) 2)))
                (+ (l:y box) (/ (- (l:height box) (l:height metrics)) 2))
-               (text-size n) color text (t:font (node-theme n)))))
+               (text-size n) color text (t:font (node-theme n)) (node-font-weight n))))
 
   (define (sync-keyboard tree)
     (let ([n (focused tree)])
@@ -118,7 +120,7 @@
         (t:glass-opacity (node-theme n) (c:accelerated?) (transparency?)) 1))
 
   (define (paint-surface n)
-    (let* ([theme (node-theme n)] [b (node-bounds n)] [r (t:radius theme 'panel)]
+    (let* ([theme (node-theme n)] [b (node-bounds n)] [r (node-radius n)]
            [alpha (glass-alpha n)])
       (when (< alpha 1)
         (c:backdrop-blur b r 7)
@@ -130,7 +132,7 @@
   (define (paint-check n b)
     (define theme (node-theme n))
     (define side (max 18 (+ 3 (text-size n))))
-    (define x (+ (l:x b) (t:space theme 'lg)))
+    (define x (+ (l:x b) (if (node-icon n) (/ (- (l:width b) side) 2) (t:space theme 'lg))))
     (define y (+ (l:y b) (/ (- (l:height b) side) 2)))
     (define mark (l:bounds x y side side))
     (define r (t:radius theme 'mark))
@@ -142,7 +144,27 @@
             (c:fill-path '((.17 .50) (.27 .40) (.43 .56) (.73 .24) (.83 .34) (.43 .77))
                          (t:color theme 'on-accent))))))
         (c:rounded-rect (l:inset mark 2) (max 0 (- r 2)) (t:color theme 'control)))
-    (line n b (+ x side (t:space theme 'sm)) (t:color theme 'text) (node-name n)))
+    (unless (node-icon n)
+      (line n b (+ x side (t:space theme 'sm)) (t:color theme 'text) (node-name n))))
+
+  (define (paint-icon icon b tint)
+    (let* ([side (min 24 (* .54 (min (l:width b) (l:height b))))]
+           [x (+ (l:x b) (/ (- (l:width b) side) 2))]
+           [y (+ (l:y b) (/ (- (l:height b) side) 2))])
+      (if (string? icon)
+          (c:svg icon (l:bounds x y side side) tint)
+          (c:translate x y (lambda ()
+            (c:scale side side (lambda ()
+              (case icon
+                [(star)
+                 (c:fill-path '((.5 0) (.65 .32) (1 .38) (.75 .63) (.81 .98)
+                                (.5 .81) (.19 .98) (.25 .63) (0 .38) (.35 .32)) tint)]
+                [(plus)
+                 (c:rectangle (l:bounds 0 .44 1 .12) tint)
+                 (c:rectangle (l:bounds .44 0 .12 1) tint)]
+                [(close)
+                 (c:fill-path '((.09 .18) (.18 .09) (.91 .82) (.82 .91)) tint)
+                 (c:fill-path '((.09 .82) (.82 .09) (.91 .18) (.18 .91)) tint)]))))))))
 
   (define (paint-toggle n b)
     (define theme (node-theme n))
@@ -210,10 +232,10 @@
          (if (node-value n)
              (c:opacity .42 (lambda () (c:rectangle b #x080d18)))
              (c:rectangle b (color 'background)))]
-        [(label) (line n b #f (color (if (eq? (node-type n) 'caption) 'muted 'text)) name)]
+        [(label) (line n b #f (node-text-color n) name)]
         [(progress) (paint-range n b)]
         [(button checkbox field switch radio slider choice)
-         (let* ([ring (t:space theme 'ring)] [r (t:radius theme 'control)]
+         (let* ([ring (t:space theme 'ring)] [r (node-radius n)]
                 [face (l:inset b ring)] [plain? (node-text-button? n)]
                 [border (if (or plain? primary?) 0 1)]
                 [fill (if primary?
@@ -225,7 +247,9 @@
            (when (or (not plain?) primary? focus? active? over?)
              (c:rounded-rect (l:inset face border) (max 0 (- r border)) (color fill))))
          (case role
-           [(button) (line n b #f (color (if primary? 'on-accent 'text)) name)]
+           [(button)
+            (let ([tint (color (if primary? 'on-accent 'text))])
+              (if (node-icon n) (paint-icon (node-icon n) b tint) (line n b #f tint name)))]
            [(checkbox) (paint-check n b)]
            [(switch radio) (paint-toggle n b)]
            [(slider) (paint-range n b)]
