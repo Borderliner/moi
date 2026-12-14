@@ -290,11 +290,11 @@ Follow-up measurements
 
 ### 0.31.0 · Editor support and diagnostics
 
-- [ ] Build a language server using the moi frontend. Provide completion, go-to-definition, hover documentation and signature help across `.moi` files, imported Scheme libraries and installed packages. Resolve renamed and prefixed imports.
-- [ ] Offer field completion after `task.` when its record or model is known. Navigate from `task.completed?` to its declaration and distinguish missing fields from unresolved receiver types.
-- [ ] Report compiler diagnostics as developers edit, suggest canonical forms and expose macro expansions. Share these rules with the CLI.
-- [ ] Add `moi fmt` and `moi lint` with check modes for CI. Preserve comments, grouping and quoted data. Test that formatting twice produces the same file.
-- [ ] Ship a VS Code extension using the same server. Verify navigation from an application to a Scheme dependency and back.
+- [x] Build a [language server](docs/language.md#language-server) using the moi frontend. Provide completion, go-to-definition, references, hover documentation and signature help across `.moi` files, imported Scheme libraries and installed packages. Resolve renamed and prefixed imports.
+- [x] Offer field completion after `task.` when its record or model is known. Navigate from `task.completed?` to its declaration and distinguish missing fields from unresolved receiver types.
+- [x] Report frontend diagnostics as developers edit, suggest canonical forms and expose SDK macro expansions. Share rules with the CLI and reserve application macro evaluation for `moi check`.
+- [x] Add `moi fmt` and `moi lint` with check modes for CI. Preserve comments, grouping and quoted data. Test formatting idempotence across the examples.
+- [x] Ship [VS Code and Zed extensions](docs/editors.md) using the same server. Verify navigation from an application to a Scheme dependency and back in VS Code and live diagnostics in Zed.
 
 ### 0.32.0 · Visual development tools
 

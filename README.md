@@ -2,7 +2,7 @@
 
 **moi is a reactive UI framework for Android and Windows built with Chez Scheme and SDL3.** Write your model, event handlers and views once in Scheme. moi manages the window, input, rendering and packaging for both platforms.
 
-[Install](#installation) · [Create a project](#create-a-project) · [Live development](docs/development.md) · [Guides](#guides) · [Downloads](https://github.com/Borderliner/moi/releases/latest) · [Release notes for 0.30.0](CHANGELOG.md)
+[Install](#installation) · [Create a project](#create-a-project) · [VS Code and Zed](docs/editors.md) · [Live development](docs/development.md) · [Guides](#guides) · [Downloads](https://github.com/Borderliner/moi/releases/latest) · [Release notes for 0.31.0](CHANGELOG.md)
 
 <p align="center">
   <img src="docs/daybreak.png" width="240" alt="Daybreak task list at sunrise with a hot air balloon above the mountains">
@@ -49,6 +49,8 @@ moi new Counter -Name "Tap Counter" -Id com.example.counter
 moi test Counter
 moi build Counter
 ```
+
+Open `Counter/main.moi` with the [VS Code or Zed extension](docs/editors.md) for completion, navigation and diagnostics. Run `moi fmt Counter --check` and `moi lint Counter` before committing.
 
 The starter includes a view, a model and a test that runs without opening a window. The default build prints the path to an ARM64 Android APK. Android apps require Android 8.0 or later.
 
@@ -121,6 +123,7 @@ Save it as `Count.moi` and run `moi check Count.moi`. Use `moi run Count.moi -Ta
 | Topic | What you can do |
 | --- | --- |
 | [Projects and CLI](docs/projects.md) | Configure a project, package assets and choose a build target. |
+| [Editors and language server](docs/editors.md) | Navigate from a moi view into Scheme, inspect macro expansions and format files in VS Code or Zed. |
 | [Hot reload, REPL and inspector](docs/development.md) | Change a running app, evaluate Scheme and inspect focus and layout bounds. |
 | [Opt-in Scheme syntax](docs/syntax.md) | Compare a reducer in both styles and try destructuring, pipelines and multi-arity functions. |
 | [State, events and effects](docs/runtime.md) | Update the model, schedule timers and handle lifecycle events and failures. |

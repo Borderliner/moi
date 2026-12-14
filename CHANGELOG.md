@@ -1,5 +1,13 @@
 # Release notes
 
+## 0.31.0 · Editor support and diagnostics
+
+- Install the [VS Code extension](https://github.com/Borderliner/moi/releases/download/v0.31.0/moi-language-0.31.0.vsix) or extract the [Zed development extension](https://github.com/Borderliner/moi/releases/download/v0.31.0/moi-zed-0.31.0.zip). The [editor guide](docs/editors.md) walks through installation and a round trip from a moi view to its Scheme implementation.
+- Both clients use [`moi lsp`](docs/language.md#language-server) for completion, go-to-definition, references, docstrings, signature help, live diagnostics, SDK macro previews and document formatting. The Chez server follows import prefixes, renames, re-exports and installed packages.
+- Type `task.` to complete a known record or model. The server distinguishes a missing field from a receiver whose type is unknown. It also checks field names in imported destructuring patterns.
+- Run [`moi fmt` and `moi lint`](docs/language.md#format-and-lint) with `--check` in CI. Editor checks keep project code unevaluated. Run `moi check` for full compilation with application macros.
+- Android version code advances to 35. Choose the standard APK for new installs. Use the matching legacy APK for upgrades from the older signing key.
+
 ## 0.30.0 · Release performance on real devices
 
 - The [release workloads](docs/performance.md#release-workloads) measure Daybreak, Folio and Sona on Windows and native ARM64 Android. On the Galaxy A34, Daybreak reached its first frame in 1.16 s with SDL GPU and 1.64 s with OpenGL ES. GPU used 78.5 MiB more peak memory. Direct3D 11 started sooner on Windows. SDL GPU remains opt-in.
