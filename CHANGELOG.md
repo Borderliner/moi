@@ -1,5 +1,11 @@
 # Release notes
 
+## 0.26.0 · Record fields and explicit aliases
+
+- Bind `(fields Point [x as start-x] y)` in parameters and local patterns. Nested and rest patterns keep single evaluation. Existing Scheme aliases remain supported.
+- Import [`(moi fields)`](docs/syntax.md#patterns-and-branching) to read fields from a record whose type is only known at run time. Reads respect opaque records and track the actual type across library boundaries and reloads.
+- Android version code advances to 30. Use the standard mascot demo for a new installation or the matching `moi-legacy-*.apk` for a legacy upgrade.
+
 ## 0.25.0 · Package discovery and registries
 
 - Browse the [package directory](https://github.com/Borderliner/moi/tree/v0.25.0/packages), run `moi search color` or inspect `moi info swatches --json`. Search and installation support a target filter and an [independent registry](https://github.com/Borderliner/moi/blob/v0.25.0/packages/CONTRIBUTING.md).

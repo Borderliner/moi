@@ -181,8 +181,8 @@ Exercise each feature in an application and in focused tests. Keep Scheme in con
 
 ### 0.26.0 · Record access and field patterns
 
-- [ ] Prepare shared record reads for the application frontend. Read nested fields across library boundaries, evaluate each receiver once and report missing fields without exposing opaque records.
-- [ ] Extend the existing pattern macros with explicit field aliases and test nested patterns, rest bindings, collisions and compatibility with published Scheme code.
+- [x] Prepare shared record reads for the application frontend. Read nested fields across library boundaries, evaluate each receiver once and report missing fields without exposing opaque records.
+- [x] Extend the existing pattern macros with explicit field aliases and test nested patterns, rest bindings, collisions and compatibility with published Scheme code.
 
 ### 0.27.0 · Unified moi language specification
 
