@@ -2,6 +2,7 @@
   (export shelf)
   (import
     (prefix (moi canvas) c/)
+    (prefix (moi layout) l/)
     (prefix (moi ui) ui/)
     (prefix (moi theme) t/)
     (sona art)
@@ -69,13 +70,31 @@
               (tile -1 2 2 9 1 col)))))))
 
   (defn key-of [item] (if (Group? item) (Group-key item) item.source))
-  (defview row [d entry w h queue?]
+  ;; A row lives only as long as its lazy window. Fit text once per
+  ;; width and display scale, including when moving between monitors.
+  (defn row-label [text size font]
+    (def width #f)
+    (def scale #f)
+    (def value #f)
+    (def half 0)
+    (fn [x y available color]
+      (let ([dpi (c/display-scale)])
+        (unless (and (eqv? width available) (eqv? scale dpi))
+          (set! value (fit text size font available))
+          (set! half (* .5 (l/height (c/measure-text size value font))))
+          (set! width available)
+          (set! scale dpi))
+        (c/label x (- y half) size color value font))))
+  (defview row [d entry w h queue? members]
     (let* ([group? (Group? entry)] [tracks (if group? (Group-items entry) (list entry))]
         [item (car tracks)] [title (if group? (Group-name entry) item.title)]
         [subtitle (cond [group? (format "~a track~a" (length tracks) (if (null? (cdr tracks)) "" "s"))]
             [item.video? "Video"] [else item.artist])]
         [selected (and (not group?) (equal? d.id item.source))]
-        [queued (and (not group?) (in-queue d item))]
+        [queued (and (not group?) (or queue? (hashtable-contains? members item.source)))]
+        [draw-title (row-label title 16 medium)]
+        [draw-subtitle (row-label subtitle 13 regular)]
+        [time (and (not group?) (positive? item.seconds) (timecode (round item.seconds)))]
         [label-text (if group? (format "~a, ~a" title subtitle)
             (format "~a, ~a, ~a" title item.artist (if item.video? "video" "music")))]
         [more? (and (not group?) (or queue? queued d.id))]
@@ -91,7 +110,7 @@
               (button 'track label-text (if group? (list 'group title) (list 'select item))
                 (fn [tree node w h]
                   (let* ([cy (* .5 h)] [size (min 48 (- h 16))] [tx (+ size 18)]
-                      [duration? (and (not group?) (positive? item.seconds) (> w 207))]
+                      [duration? (and time (> w 207))]
                       [avail (- w tx (cond [group? 28] [duration? (if (>= item.seconds 3600) 69 48)] [else 4]))])
                     (veil (active? tree node) 0 2 w (- h 4) 15 (ink d))
                     (artwork item 6 (- cy (* .5 size)) size #t #f)
@@ -99,13 +118,13 @@
                       (veil .58 6 (- cy (* .5 size)) size size (* size .17) #x10131c)
                       (if (playing? d)
                         (playing-bars (+ 6 (* size .5)) cy
-                          (if (ui/reduced-motion? tree) 0 d.position) white)
+                          (if (ui/reduced-motion? tree) 0 (track tree 'playhead)) white)
                         (glyph 'play (+ 7 (* size .5)) cy .66 white)))
-                    (label tx (- cy 10) (fit title 16 medium avail) 16 medium (if selected (tint d) (ink d)))
-                    (label tx (+ cy 11) (fit subtitle 13 regular avail) 13 regular (soft d))
+                    (draw-title tx (- cy 10) avail (if selected (tint d) (ink d)))
+                    (draw-subtitle tx (+ cy 11) avail (soft d))
                     (when duration?
                       (center (- w (if (>= item.seconds 3600) 34 24)) cy
-                        (timecode (round item.seconds)) 12 regular (soft d)))
+                        time 12 regular (soft d)))
                     (when group? (glyph 'forward (- w 14) cy .61 (soft d))))))))
           (if (or queue? queued) (ui/spacer 'no-add)
             (at main (- (* .5 h) 22) 44 44
@@ -196,10 +215,20 @@
           (ui/spacer 'no-order)))))
 
   (defview shelf [d w h]
+    ;; Reuse the lazy source across playback ticks. The selected row reads
+    ;; the current playhead directly from the stage when painting its bars.
+    (ui/memo 'shelf
+      (list w h d.browser d.day d.pinned d.id (playing? d) d.items d.browse d.group
+        d.query d.favorites d.filter d.summary d.scanning d.folder (null? d.catalog))
+      (fn [] (shelf-content d w h))))
+  (defview shelf-content [d w h]
     (let* ([pad (if (< w 355) 12 18)] [width (- w (* pad 2))]
         [queue? (eq? d.browser 'queue)] [items (if queue? d.items d.browse)]
+        [members (and (not queue?) (make-hashtable string-hash string=?))]
         [y (if queue? 165 211)] [space (max 1 (- h y 12))]
         [row-h (if (< h 520) 58 68)])
+      (when members
+        (for-each (fn [t] (hashtable-set! members t.source #t)) d.items))
       (ui/stack 'shelf 'start 'start
         (ui/gestures (fn [event] #f)
           (layer 'frost (fn [tree node w h] (glass d w h 28 .89))))
@@ -214,4 +243,4 @@
             (at 0 (- y 72) width space
               (if (null? items) (empty d queue? width space)
                 (ui/lazy-column (if queue? 'queue (format "~s" (list d.filter d.group d.query d.favorites))) items key-of
-                  (fn [item] (row d item width row-h queue?)) row-h)))))))))
+                  (fn [item] (row d item width row-h queue? members)) row-h)))))))))

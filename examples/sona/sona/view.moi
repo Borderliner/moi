@@ -179,6 +179,7 @@
                     (* .05 dy) 'wheel))))]
           [ui/animate 'dialog (if panel 1 0) (m/tween .18 'ease-out)]
           [ui/animate 'sheet (if (and d.sheet (not d.pinned)) 1 0) sheet-motion]
+          [ui/animate 'playhead d.position #f]
           [ui/animate 'start (if (playing? d) 1 0) (m/spring 2.4 .79)]
           [ui/animate 'favorite (if (and item (liked? d item)) 1 0) (m/spring 3.8 .48)]
           [ui/animate 'browser (if (eq? d.browser 'queue) 1 0) (m/tween .17 'ease-out)]

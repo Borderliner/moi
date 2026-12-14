@@ -23,9 +23,10 @@
 (define (check-shelf wide?)
   (define t (ui:make-tree))
   (define width (if wide? 420 320))
+  (define playhead 0)
   (define area (l:bounds 0 0 (if wide? 1040 360) 720))
   (define (mount open? tab)
-    (let* ([d (deck-update (demo-deck) [browser tab] [sheet open?]
+    (let* ([d (deck-update (demo-deck) [browser tab] [sheet open?] [position playhead]
                 [catalog tracks] [browse tracks] [items tracks])]
            [panel (shelf d width 680)])
       (ui:reconcile! t
@@ -56,7 +57,18 @@
     (check (or (< i 4) (>= i 9))))
   (ui:advance! t 1)
   (mount #t 'library)
-  (check #f))
+  (check #f)
+  ;; Jump to the far end, then advance playback without rebuilding the
+  ;; window. A newly created row painter would discard its fitted labels.
+  (let ([lane (find (lambda (n) (eq? (ui:node-role n) 'lazy-column)) (ui:nodes t))])
+    (ui:scroll-to! t lane (ui:scroll-limit lane)))
+  (let* ([last-key (Track-source (car (last-pair tracks)))]
+         [row (lambda () (find (lambda (n) (eq? (ui:node-key n) 'track)) (ui:nodes t)))]
+         [painter (ui:node-painter (row))])
+    (set! playhead .5)
+    (mount #t 'library)
+    (assert (find (lambda (n) (equal? (ui:node-key n) last-key)) (ui:nodes t)))
+    (assert (eq? painter (ui:node-painter (row))))))
 (define (list-step d)
   (let* ([nodes (ui:nodes mounted)]
          [lane (find (lambda (n) (eq? (ui:node-role n) 'lazy-column)) nodes)]
