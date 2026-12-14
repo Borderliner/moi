@@ -41,6 +41,24 @@
           (find (lambda (d) (memq (decl-token d) path))
                 (map cdr xs))))))
 (include "tools/editor/help.ss")
+(define (source-target b pos)
+  (let ([d (target b pos)]) (and d (decl-source d) d)))
+(define (help-binding b form forms fallback)
+  (let ([tag (head form)] [header (imports b)])
+    (cond
+      [(and (memq tag header-words) (memq tag (header-options b form)))
+       (header-binding b form tag)]
+      ;; Library names and namespace fragments may look like procedures.
+      [(and (eq? (head header) 'import) (memq header forms))
+       (let* ([token (nth forms 0)] [parent (nth forms 1)] [outer (nth forms 2)]
+              [selector (cond [(memq (head parent) '(only except)) parent]
+                              [(eq? (head outer) 'rename) outer]
+                              [else #f])])
+         (and (id token) selector (memq (head selector) (header-options b selector))
+              (lookup (import-set (project-root b) (raw (nth (children selector) 1)))
+                      (if (eq? selector outer) (id (nth (children parent) 0)) (id token)))))]
+      [(and (library-form b) (memq (nth (children (library-form b)) 1) forms)) #f]
+      [else (fallback)])))
 (define (docstring d)
   (let* ([f (decl-form d)] [xs (children f)] [s (raw (nth xs 2))]
          [v (decl-value d)] [inner (raw (nth (children v) 1))])
@@ -98,8 +116,12 @@
         (if (null? options) ""
             (string-append "\n\n**Optional" (if (memq tag '(row column)) " in `options`" " properties") "**  "
               (join (map (lambda (key) (format "`~a`" key)) options) ", ")))
-        (if (memq (decl-original d) '(def defn defevent defmodel defview defstruct define-component define-model))
-            "\n\n**Defines**  " "\n\n**Returns**  ")
+        (case (decl-original d)
+          [(def defn defevent defmodel defview defstruct define-component define-model
+            define define-record-type define-syntax) "\n\n**Defines**  "]
+          [(import export library import-library export-rename only except prefix rename for)
+           (if (decl-source d) "\n\n**Returns**  " "\n\n**Effect**  ")]
+          [else "\n\n**Returns**  "])
         (guide-result g)
         "\n\n**Example**\n\n```scheme\n" (example-text name (guide-example g)) "\n```")))
 (define (markdown text) (obj "kind" "markdown" "value" text))
@@ -111,7 +133,8 @@
   (let* ([forms (ancestors b pos)]
          [call (find (lambda (a) (and (symbol? (head a)) (< (start a) pos (end a)))) forms)]
          [name (and call (symbol->string (head call)))]
-         [d (and name (lookup (at-bindings b pos) name))]
+         [d (and name (not (exists literal? forms))
+                 (help-binding b call forms (lambda () (lookup (at-bindings b pos) name))))]
          [args (if d (parameters d) '())])
     (if (null? args) 'null
         (let* ([n (length (filter (lambda (a) (< (end a) pos)) (cdr (children call))))]
@@ -141,21 +164,30 @@
 (define (hover b pos)
   (define name (word b pos))
   (define forms (ancestors b pos))
+  (define form (nth forms 1))
+  (define operator? (and form (eq? (car forms) (nth (children form) 0))))
   (define (show signature body)
     (obj "contents" (markdown (string-append "```scheme\n" signature "\n```\n\n" body))))
   (cond
-    [(or (not (id (nth forms 0))) (exists literal? forms)) 'null]
+    [(or (not (id (nth forms 0)))
+         (exists literal? (if operator? (cddr forms) forms))) 'null]
     [(property-at b forms)
      => (lambda (info)
           (show (label name (list (car info)))
             (string-append (cadr info) "\n\n**Example**\n\n```scheme\n" (caddr info) "\n```")))]
-    [(target b pos) => (lambda (d) (show (detail name d) (documentation name d)))]
+    [(help-binding b (and operator? form) forms (lambda () (target b pos)))
+     => (lambda (d) (show (detail name d) (documentation name d)))]
     [else 'null]))
 (define (completions b pos)
   (define bounds (token-bounds b pos))
   (define fragment (substring (buffer-text b) (car bounds) pos))
   (define parts (reverse (split-dots fragment)))
   (define prefix (car parts))
+  (define forms (ancestors b pos))
+  (define form (nth forms 1))
+  (define headers
+    (if (and form (eq? (car forms) (nth (children form) 0)))
+        (header-options b form) '()))
   (define xs (at-bindings b pos))
   (define type (and (pair? (cdr parts)) (receiver xs (reverse (cdr parts)) #t)))
   (define seen (make-hashtable string-hash string=?))
@@ -167,7 +199,7 @@
            (obj "label" name "kind" kind "detail" info "documentation" doc
                 "textEdit" (obj "range" range "newText" name)))))
   (cond
-    [(exists literal? (ancestors b pos)) '#()]
+    [(exists literal? forms) '#()]
     [type
      (list->vector
        (filter-map (lambda (f) (and (id f) (item (id f) 5 (id (decl-token type)) ""))) (decl-fields type)))]
@@ -180,13 +212,14 @@
              (and (starts? name prefix)
                   (item name (cond [(type? d) 22] [(pair? (parameters d)) 3] [else 6])
                         (detail name d) (markdown (documentation name d))))))
-         xs))]))
+         (append (map (lambda (k) (cons (symbol->string k) (header-binding b form k))) headers)
+                 xs)))]))
 
 (define (same-decl? d other)
-  (and d other (equal? (buffer-path (decl-source d)) (buffer-path (decl-source other)))
+  (and d other (decl-source d) (decl-source other) (equal? (origin d) (origin other))
        (= (start (decl-token d)) (start (decl-token other)))))
 (define (references b pos include?)
-  (define d (target b pos))
+  (define d (source-target b pos))
   (define hits (if (and d include?) (list (decl-location d)) '()))
   (define (search buf)
     (define xs (bindings buf))

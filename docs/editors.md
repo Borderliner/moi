@@ -49,6 +49,15 @@ Hover over a view, UI control or language form to see its public arguments, purp
 
 Hover over `on-change` inside a checkbox or field to see what the control expects. A checkbox takes an event. A field takes a function that converts new text into an event.
 
+Common Chez Scheme procedures and forms have the same help. Try `list`, `map`, `filter`, `let` or `format`. In an import clause, hover over `import`, `prefix`, `only`, `except` or `rename` to see which names become available.
+
+```scheme
+(import (prefix (only (moi views) text) ui/))
+(ui/text (format "~a open" (length (list 'read 'walk))))
+```
+
+In `.moi` files the server uses the application prelude. In `.sls` libraries it follows explicit Scheme imports, including prefixes and renames. Local bindings take precedence. The built-in reference covers common operations and works offline. Built-ins have no project file for **Go to Definition**.
+
 For your own code and other libraries, the server shows the signature and any available docstring. Include a result and example in the docstring to make them visible at the call site.
 
 ```scheme

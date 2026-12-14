@@ -1,6 +1,14 @@
 ;; Author help against the defining file and binding. A prefix, rename or
 ;; re-export changes the spelling at the cursor but keeps this identity.
 (define-record-type guide (fields shapes summary result example))
+(define core-guides (make-eq-hashtable))
+(define (document-core! rows)
+  (for-each
+    (lambda (row)
+      (when (hashtable-contains? core-guides (car row))
+        (error 'document-core! "duplicate entry" (car row)))
+      (hashtable-set! core-guides (car row) (apply make-guide (cdr row))))
+    rows))
 (define guides (make-hashtable string-hash string=?))
 (define (document! file rows)
   (let* ([path (path+ scheme-root (if file (string-append "moi/" file ".sls") "moi.sls"))]
@@ -14,10 +22,12 @@
       rows)
     (hashtable-set! guides path entries)))
 (define (origin d)
-  (and d (buffer-path (decl-source d))))
+  (and d (decl-source d) (buffer-path (decl-source d))))
 (define (guide-for d)
-  (and d (let ([entry (assq (decl-original d) (hashtable-ref guides (origin d) '()))])
-           (and entry (cdr entry)))))
+  (and d (if (decl-source d)
+             (let ([entry (assq (decl-original d) (hashtable-ref guides (origin d) '()))])
+               (and entry (cdr entry)))
+             (hashtable-ref core-guides (decl-original d) #f))))
 
 ;; @ stands for the spelling at the call site. % qualifies sibling calls
 ;; in an example with the same import prefix.
@@ -105,3 +115,47 @@
 (include "tools/editor/ui-help.ss")
 (include "tools/editor/sdk-help.ss")
 (include "tools/editor/canvas-help.ss")
+(include "tools/editor/chez-help.ss")
+
+;; Only inspect libraries already present in the host. Never load a
+;; library named by a buffer to look up documentation.
+(define import-operators '(only except prefix rename for library))
+(define header-words (append '(import export) import-operators))
+(for-each
+  (lambda (lib)
+    (when (memq (car lib) '(chezscheme scheme rnrs))
+      (hashtable-set! chez-libraries lib
+        (filter-map
+          (lambda (name)
+            (and (not (memq name header-words)) (hashtable-contains? core-guides name)
+                 (cons (symbol->string name) (core-decl name))))
+          (library-exports lib)))))
+  (library-list))
+
+;; Import operators are contextual. For instance, the "prefix" in
+;; (rename (shop) (prefix tag)) is a selected identifier, not an operator.
+(define (header-options b form)
+  (define lib (library-form b))
+  (define header (imports b))
+  (define exports (and lib (nth (children lib) 2)))
+  (define (import-position? spec)
+    (or (eq? spec form)
+        (and (memq (head spec) '(prefix only except rename for))
+             (import-position? (nth (children spec) 1)))))
+  (cond
+    [(not form) '()]
+    [(eq? form lib) '(library)]
+    [(eq? form exports) '(export)]
+    [(memq form (children exports)) '(rename)]
+    [(eq? form header) (if lib '(import) '(import library))]
+    [(and (eq? (head header) 'import) (exists import-position? (cdr (children header))))
+     (if (equal? (path-extension (buffer-path b)) "moi")
+         '(prefix only except rename) import-operators)]
+    [else '()]))
+(define (header-binding b form name)
+  (define lib (library-form b))
+  (core-decl
+    (cond
+      [(and (eq? name 'library) (not (eq? form lib))) 'import-library]
+      [(and (eq? name 'rename) lib (memq form (children (nth (children lib) 2)))) 'export-rename]
+      [else name])))

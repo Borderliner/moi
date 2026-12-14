@@ -135,6 +135,42 @@ try {
     Set-EditorBuffer '(import (prefix (moi views) v/)) (v/tex'
     $choice = Test-EditorRequest textDocument/completion 'v/tex' | Where-Object label -eq 'v/text'
     if ($choice.documentation.value -notmatch 'v/text "Today"') { throw 'Missing documentation during completion' }
+    Set-EditorBuffer '(import (prefix (only (moi views) text) ui/)) (list 1 2 3)'
+    $core = (Test-EditorRequest textDocument/hover 'list').contents.value
+    $listSig = Test-EditorRequest textDocument/signatureHelp 'list 1 2 '
+    if ($core -notmatch 'list value' -or $core -notmatch 'proper list' -or $core -notmatch 'Example' -or
+        $listSig.activeParameter -ne 0 -or $listSig.signatures[0].documentation.value -notmatch 'proper list') {
+        throw "Missing built-in reference. $core"
+    }
+    if ((Test-EditorRequest textDocument/definition 'list') -or (Test-EditorRequest textDocument/references 'list')) {
+        throw 'A built-in should not point at a fabricated file'
+    }
+    foreach ($word in 'import','prefix','only') {
+        $help = (Test-EditorRequest textDocument/hover $word -1).contents.value
+        if ($help -notmatch "\($word import-set" -or $help -notmatch 'Effect' -or $help -notmatch 'Example') {
+            throw "Missing header documentation for $word. $help"
+        }
+    }
+    Set-EditorBuffer '(import (prefix (moi views) ui/'
+    if ((Test-EditorRequest textDocument/signatureHelp 'prefix ').signatures[0].label -ne '(prefix import-set prefix)') {
+        throw 'Missing signature in incomplete import'
+    }
+    Set-EditorBuffer '(import (pref'
+    $prefix = Test-EditorRequest textDocument/completion 'pref' | Where-Object label -eq 'prefix'
+    if ($prefix.documentation.value -notmatch 'ui/text') { throw 'Missing import completion reference' }
+    Set-EditorBuffer '(import (list tools) (prefix (only (moi views) text) ui/))'
+    if ((Test-EditorRequest textDocument/hover 'list') -or
+        (Test-EditorRequest textDocument/hover 'text').contents.value -notmatch 'font-weight') {
+        throw 'Confused a library name with a procedure or lost an import selector'
+    }
+    Set-EditorBuffer '(import) (let ([list (fn "Local constructor." [x] x)]) (list 1)) (prefix x) (quote (map x))'
+    if ((Test-EditorRequest textDocument/hover 'list').contents.value -notmatch 'Local constructor' -or
+        (Test-EditorRequest textDocument/hover 'prefix') -or (Test-EditorRequest textDocument/hover 'map')) {
+        throw 'Unexpected Chez help for local binding, contextual keyword or quoted data'
+    }
+    Set-EditorBuffer '(import) (fil'
+    $filter = Test-EditorRequest textDocument/completion 'fil' | Where-Object label -eq 'filter'
+    if ($filter.documentation.value -notmatch 'filter even') { throw 'Missing built-in completion help' }
     Send-EditorMessage textDocument/didClose @{textDocument=@{uri=$uri}} -Notify
     $null = Send-EditorMessage shutdown @{}
     Send-EditorMessage exit @{} -Notify

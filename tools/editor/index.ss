@@ -60,6 +60,14 @@
 ;; Keep the binding name separate from the source token. A generated
 ;; accessor such as node-direction points to the field named direction.
 (define-record-type decl (fields source token form fields value original))
+;; Core bindings have no file or source span. The reference registers
+;; only documented exports of libraries already built into Chez.
+(define chez-libraries (make-hashtable equal-hash equal?))
+(define (core-decl name) (make-decl #f name #f #f #f name))
+(define (chez-imports spec)
+  (let ([key (if (and (list? spec) (pair? spec) (list? (car (last-pair spec))))
+                 (list-head spec (- (length spec) 1)) spec)])
+    (hashtable-ref chez-libraries key '())))
 (define (type? d) (and d (decl-fields d)))
 (define (type-fields f)
   (let ([xs (children f)])
@@ -119,6 +127,7 @@
   (guard (e [else '()])
     (case (car spec)
       [(for library) (inner)]
+      [(chezscheme scheme rnrs) (chez-imports spec)]
       [(prefix)
        (map (lambda (p) (cons (string-append (symbol->string (caddr spec)) (car p)) (cdr p)))
             (inner))]
@@ -169,7 +178,8 @@
       (let* ([root (project-root b)]
              [xs (append (own-bindings b) (import-bindings b root)
                          (if (equal? "moi" (path-extension (buffer-path b)))
-                             (import-set root '(moi syntax)) '()))])
+                             (append (import-set root '(moi syntax))
+                                     (import-set root (car application-prelude))) '()))])
         (hashtable-set! namespaces b xs)
         xs)))
 (define (lookup xs name) (let ([p (and name (assoc name xs))]) (and p (cdr p))))
@@ -198,15 +208,27 @@
                [(memq tag '(define define-component define-control))
                 (let ([args (children second)]) (if (pair? args) (params (cdr args)) '()))]
                [(memq tag '(let let* letrec letrec* bind))
-                (let ([pairs (if (id second) third second)])
-                  (filter-map
+                (let* ([named? (and (eq? tag 'let) (id second))]
+                       [pairs (if named? third second)])
+                  (append
+                   (if (and named? (or (inside? second pos) (and pairs (> pos (end pairs)))))
+                       (params (list second)) '())
+                   (filter-map
                     (lambda (pair)
                       (let ([items (children pair)])
-                        (and (or (> pos (end pairs)) (= pos (end pair))
+                        (and (or (memq tag '(letrec letrec*)) (> pos (end pairs)) (= pos (end pair))
                                  (and (eq? tag 'let*) (> pos (end pair)))
                                  (inside? (nth items 0) pos))
                              (local (nth items 0) (nth items 1)))))
-                    (reverse (children pairs))))]
+                    (reverse (children pairs)))))]
+               [(memq tag '(let-values let*-values))
+                (apply append
+                  (map (lambda (pair)
+                         (let ([names (nth (children pair) 0)])
+                           (if (or (> pos (end second)) (inside? names pos)
+                                   (and (eq? tag 'let*-values) (> pos (end pair))))
+                               (params (children names)) '())))
+                       (reverse (children second))))]
                [(and (symbol? tag) (let* ([s (symbol->string tag)] [n (string-length s)])
                                      (and (>= n 4) (equal? "each" (substring s (- n 4) n)))))
                 (params (list (nth (children second) 0)))]
@@ -238,7 +260,7 @@
                       (inferred (append xs (bindings (decl-source d))) (decl-value d) 0))]
          ;; A matching parameter name is a hint for completion and navigation
          ;; only. It never makes a missing field a compile-time error.
-         [hint (and suggest? d (not (decl-value d))
+         [hint (and suggest? d (decl-source d) (not (decl-value d))
                     (find (lambda (p) (and (type? (cdr p)) (string-ci=? name (car p)))) xs))])
     (let loop ([known (or direct (and hint (cons (cdr hint) #f)))] [more (cdr path)])
       (and known

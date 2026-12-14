@@ -33,6 +33,9 @@ exports.run = async function () {
     assert.doesNotMatch(contents, /expansion|define-syntax|gensym/i);
     assert.match(await hover("font-size", 3), /font-size :title/);
     assert.match(await hover("host/run", 6), /host\/run initial update view[\s\S]*Example/);
+    assert.match(await hover("list", 2), /list value[\s\S]*proper list[\s\S]*Example/);
+    assert.match(await hover("import", 3), /import import-set[\s\S]*prelude/);
+    assert.match(await hover("prefix", 3), /prefix import-set prefix[\s\S]*ui\/text/);
     const pos = at(doc, "ui/text", 5);
     vscode.window.activeTextEditor.selection = new vscode.Selection(pos, pos);
     await run("moi.expand");

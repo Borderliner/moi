@@ -92,4 +92,46 @@
   (assert (equal? (detail "make-tree" tree) "(make-tree)"))
   (assert (equal? (detail "node-direction" direction) "(node-direction node)"))
   (assert (not (eq? (guide-for direction) (guide-for (lookup ui "direction"))))))
-(display "PASS public editor help, diagnostics and idempotent, datum-preserving formatting\n")
+;; Chez exposes a bit per accepted argument count. Check our public call
+;; shapes against the runtime without invoking any of the procedures.
+(define (signature-mask args)
+  (if (exists (lambda (s) (variadic? (list s))) args)
+      (ash -1 (sub1 (length args))) (ash 1 (length args))))
+(let ([exports (library-exports '(chezscheme))])
+  (for-each
+    (lambda (name)
+      (let* ([guide (hashtable-ref core-guides name #f)]
+             [example (parse (example-text (symbol->string name) (guide-example guide)))])
+        (unless (and (pair? (guide-shapes guide)) (positive? (string-length (guide-summary guide)))
+                     (positive? (string-length (guide-result guide)))
+                     (null? (buffer-errors example)) (pair? (buffer-forms example)))
+          (error 'help "invalid Chez reference" name))
+        (unless (or (memq name exports) (memq name '(import-library export-rename for)))
+          (error 'help "unknown Chez binding" name))
+        (when (and (memq name exports) (top-level-bound? name) (procedure? (top-level-value name)))
+          (unless (= (procedure-arity-mask (top-level-value name))
+                     (apply bitwise-ior (map signature-mask (guide-shapes guide))))
+            (error 'help "Chez signature mismatch" name)))))
+    (vector->list (hashtable-keys core-guides))))
+(let* ([app (bindings (read-buffer (path+ sdk-root "test.moi") "(import)"))]
+       [lib (read-buffer (path+ sdk-root "test.sls")
+              "(library (test) (export) (import (prefix (rename (only (rnrs base (6)) list) (list items)) s:) (except (chezscheme) list)))")]
+       [names (bindings lib)])
+  (assert (lookup app "list"))
+  (for-each (lambda (s) (assert (not (lookup app s))))
+            '("define" "lambda" "define-syntax" "define-record-type" "prefix"))
+  (assert (not (lookup names "list")))
+  (assert (lookup names "lambda"))
+  (assert (not (lookup names "s:map")))
+  (assert (eq? (guide-for (lookup names "s:items")) (guide-for (lookup app "list"))))
+  (assert (equal? (detail "s:items" (lookup names "s:items")) "(s:items value ...)")))
+(for-each
+  (lambda (text)
+    (let* ([b (read-buffer (path+ sdk-root "scope.moi") text)]
+           [token (car (last-pair (children (cadr (buffer-forms b)))))]
+           [d (target b (start token))])
+      (assert (and d (eq? (decl-source d) b) (not (guide-for d))))))
+  '("(import) (let list ([x 0]) list)"
+    "(import) (let-values ([(list) (values 1)]) list)"
+    "(import) (fn [list] list)"))
+(display "PASS public SDK and Chez editor help, diagnostics and idempotent, datum-preserving formatting\n")
