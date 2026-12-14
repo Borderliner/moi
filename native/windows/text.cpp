@@ -39,7 +39,7 @@ struct Wide {
 
 #define CHECK(expr) do { HRESULT hr_ = (expr); if (FAILED(hr_)) return hr_; } while (0)
 
-HRESULT shape(const char *utf8, const char *file, int size, SDL_Surface **result,
+HRESULT shape(const char *utf8, const char *file, int size, int weight, SDL_Surface **result,
               int units, double *stops) {
     if (!context) {
         std::unique_ptr<TextContext> next(new (std::nothrow) TextContext());
@@ -76,7 +76,7 @@ HRESULT shape(const char *utf8, const char *file, int size, SDL_Surface **result
 
     ComPtr<IDWriteTextFormat> format;
     ComPtr<IDWriteTextLayout> layout;
-    CHECK(write->CreateTextFormat(family, fonts.Get(), DWRITE_FONT_WEIGHT_NORMAL,
+    CHECK(write->CreateTextFormat(family, fonts.Get(), static_cast<DWRITE_FONT_WEIGHT>(weight),
           DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, (float)size, L"", &format));
     CHECK(format->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP));
     // Resolve the paragraph's base direction from its first strong character.
@@ -150,12 +150,12 @@ HRESULT shape(const char *utf8, const char *file, int size, SDL_Surface **result
 void moi_text_clear(void) { context.reset(); }
 
 bool moi_text_stops(const char *utf8, const char *file, int pixels, int units, double *out) {
-    return SUCCEEDED(shape(utf8, file, pixels, nullptr, units, out));
+    return SUCCEEDED(shape(utf8, file, pixels, DWRITE_FONT_WEIGHT_NORMAL, nullptr, units, out));
 }
 
-SDL_Surface *moi_render_text(const char *utf8, const char *file, int pixels) {
+SDL_Surface *moi_render_text(const char *utf8, const char *file, int pixels, int weight) {
     SDL_Surface *surface = nullptr;
-    HRESULT hr = shape(utf8, file, pixels, &surface, 0, nullptr);
+    HRESULT hr = shape(utf8, file, pixels, weight, &surface, 0, nullptr);
     if (FAILED(hr)) {
         SDL_DestroySurface(surface);
         SDL_SetError("DirectWrite text rendering failed (0x%08lx)", (unsigned long)hr);

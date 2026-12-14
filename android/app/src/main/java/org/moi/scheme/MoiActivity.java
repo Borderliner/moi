@@ -170,18 +170,24 @@ public final class MoiActivity extends SDLActivity {
     }
 
     // Only private offscreen resources are touched by the SDL thread.
-    private StaticLayout shapeLine(String text, String font, int pixels) {
+    private StaticLayout shapeLine(String text, String font, int pixels, int weight) {
         TextPaint paint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG | TextPaint.SUBPIXEL_TEXT_FLAG);
         paint.setColor(0xffffffff);
         paint.setTextSize(pixels);
-        if (!font.isEmpty()) paint.setTypeface(Typeface.createFromAsset(getAssets(), font));
+        Typeface face = font.isEmpty() ? Typeface.DEFAULT : Typeface.createFromAsset(getAssets(), font);
+        if (weight != 400) {
+            if (Build.VERSION.SDK_INT >= 28) face = Typeface.create(face, weight, false);
+            else if (weight == 500 && font.isEmpty()) face = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+            else if (weight >= 600) face = Typeface.create(face, Typeface.BOLD);
+        }
+        paint.setTypeface(face);
         int line = Math.max(1, (int)Math.ceil(Layout.getDesiredWidth(text, paint)));
         return StaticLayout.Builder.obtain(text, 0, text.length(), paint, line)
                 .setIncludePad(true).build();
     }
 
     public double[] textStops(String text, String font, int pixels) {
-        StaticLayout layout = shapeLine(text, font, pixels);
+        StaticLayout layout = shapeLine(text, font, pixels, 400);
         int pad = 1 + pixels / 8;
         double[] out = new double[2 * text.length() + 2];
         out[0] = layout.getWidth() + 2*pad;
@@ -199,8 +205,8 @@ public final class MoiActivity extends SDLActivity {
         return out;
     }
 
-    public int[] renderText(String text, String font, int pixels) {
-        StaticLayout layout = shapeLine(text, font, pixels);
+    public int[] renderText(String text, String font, int pixels, int weight) {
+        StaticLayout layout = shapeLine(text, font, pixels, weight);
         int line = layout.getWidth();
         int pad = 1 + pixels / 8;
         if (line > 8192 || layout.getHeight() > 4096) return null;

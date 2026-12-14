@@ -8,7 +8,7 @@ extern "C" {
 #ifdef _WIN32
 void moi_text_clear(void);
 #endif
-SDL_Surface *moi_render_text(const char *utf8, const char *font_file, int pixels);
+SDL_Surface *moi_render_text(const char *utf8, const char *font_file, int pixels, int weight);
 // Pixel width and height followed by the leading and trailing x of each
 // UTF-16 code unit. The caller maps grapheme breaks onto this shaped line.
 bool moi_text_stops(const char *utf8, const char *font_file, int pixels, int units, double *out);

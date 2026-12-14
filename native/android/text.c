@@ -13,7 +13,7 @@ static jstring string(JNIEnv *env, const char *utf8) {
     return result;
 }
 
-SDL_Surface *moi_render_text(const char *text, const char *font, int pixels) {
+SDL_Surface *moi_render_text(const char *text, const char *font, int pixels, int weight) {
     SDL_Surface *surface = NULL;
     JNIEnv *env = (JNIEnv *)SDL_GetAndroidJNIEnv();
     if (!env || (*env)->PushLocalFrame(env, 10) < 0) {
@@ -24,10 +24,10 @@ SDL_Surface *moi_render_text(const char *text, const char *font, int pixels) {
     jobject app = SDL_GetAndroidActivity();
     jclass cls = app ? (*env)->GetObjectClass(env, app) : NULL;
     jmethodID render = cls ? (*env)->GetMethodID(env, cls, "renderText",
-        "(Ljava/lang/String;Ljava/lang/String;I)[I") : NULL;
+        "(Ljava/lang/String;Ljava/lang/String;II)[I") : NULL;
     jstring label = render ? string(env, text) : NULL;
     jstring path = label ? string(env, font) : NULL;
-    jintArray data = path ? (*env)->CallObjectMethod(env, app, render, label, path, pixels) : NULL;
+    jintArray data = path ? (*env)->CallObjectMethod(env, app, render, label, path, pixels, weight) : NULL;
     if (!(*env)->ExceptionCheck(env) && data && (*env)->GetArrayLength(env, data) >= 2) {
         jint dims[2];
         (*env)->GetIntArrayRegion(env, data, 0, 2, dims);

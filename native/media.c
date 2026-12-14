@@ -443,15 +443,15 @@ static int moi_carets(const char *text, const char *font, double size, int units
 
 // Cache a white coverage mask independent of tint and position. A leading
 // colon cannot occur in image keys. The font path cannot contain one either.
-static SDL_Texture *label(const char *text, const char *font, double size, double *scale) {
+static SDL_Texture *label(const char *text, const char *font, double size, int weight, double *scale) {
     int px = font_pixels(size, scale);
     if (!px) return NULL;
     char *key = NULL;
-    if (SDL_asprintf(&key, ":%d:%s:%s", px, font, text) < 0) return NULL;
+    if (SDL_asprintf(&key, ":%d:%d:%s:%s", px, weight, font, text) < 0) return NULL;
     SDL_Texture *texture = moi_texture_find(key);
     if (!texture) {
         char *path = *font ? moi_asset_path(font) : SDL_strdup("");
-        SDL_Surface *surface = path ? moi_render_text(text, path, px) : NULL;
+        SDL_Surface *surface = path ? moi_render_text(text, path, px, weight) : NULL;
         SDL_free(path);
         if (surface) {
             for (int y = 0; y < surface->h; ++y) {
@@ -465,9 +465,9 @@ static SDL_Texture *label(const char *text, const char *font, double size, doubl
     return texture;
 }
 
-static int moi_measure(const char *text, const char *font, double size, double *out) {
+static int moi_measure(const char *text, const char *font, double size, int weight, double *out) {
     double scale;
-    SDL_Texture *t = label(text, font, size, &scale);
+    SDL_Texture *t = label(text, font, size, weight, &scale);
     if (!t) return 0;
     out[0] = t->w / scale;
     out[1] = t->h / scale;
@@ -475,9 +475,9 @@ static int moi_measure(const char *text, const char *font, double size, double *
 }
 
 static int moi_label(const MoiPaint *p, const char *text, const char *font,
-                     double size, double x, double y, int tint) {
+                     double size, double x, double y, int tint, int weight) {
     double scale;
-    SDL_Texture *t = label(text, font, size, &scale);
+    SDL_Texture *t = label(text, font, size, weight, &scale);
     if (!t) return 0;
 #ifdef _WIN32
     // Snap only unscaled, axis-aligned labels, after canvas translation.

@@ -324,9 +324,13 @@
       (check 'image-effect result)
       (if (= result 2) 'gpu 'cpu)))
 
-  (define text-size (foreign-procedure "moi_measure" (string string double u8*) int))
+  (define text-size (foreign-procedure "moi_measure" (string string double int u8*) int))
   (define draw-label
-    (foreign-procedure "moi_label" (u8* string string double double double int) int))
+    (foreign-procedure "moi_label" (u8* string string double double double int int) int))
+  (define (font-weight weight)
+    (case weight
+      [(normal) 400] [(medium) 500] [(semibold) 600] [(bold) 700]
+      [else (error 'canvas "expected normal, medium, semibold or bold" weight)]))
   (define (font-name font) (if font (asset-name font) ""))
   (define (label-size size text)
     (unless (and (real? size) (< 0 size 1025)
@@ -337,12 +341,14 @@
   (define measure-text
     (case-lambda
       [(size text) (measure-text size text #f)]
-      [(size text font)
+      [(size text font) (measure-text size text font 'normal)]
+      [(size text font weight)
        (measure 'measure-text
-         (lambda (out) (text-size text (font-name font) (label-size size text) out)))]))
+         (lambda (out) (text-size text (font-name font) (label-size size text) (font-weight weight) out)))]))
   (define label
     (case-lambda
       [(x y size color text) (label x y size color text #f)]
-      [(x y size color text font)
+      [(x y size color text font) (label x y size color text font 'normal)]
+      [(x y size color text font weight)
        (check 'label (draw-label (pack-state) text (font-name font) (label-size size text)
-                                 (coordinate x) (coordinate y) (rgb color)))])))
+                                 (coordinate x) (coordinate y) (rgb color) (font-weight weight)))])))

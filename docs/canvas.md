@@ -147,9 +147,17 @@ Both formats accept up to 8 MiB per file. An SVG raster fits the two-megapixel t
 (define box (c:measure-text 24 hello))
 (c:label (- 180 (/ (l:width box) 2)) 48 24 #x9bf1c9 hello)
 (c:label 16 104 18 #xffffff "Custom type" "fonts/regular.ttf")
+(c:measure-text 18 "Favorite" #f 'medium)
+(c:label 16 136 18 #xffffff "Favorite" #f 'medium)
 ```
 
 `label` takes the top-left position, size in logical units, RGB tint, text and optional font asset path. `measure-text` takes the size, text and the same optional font. It returns a layout rectangle at zero including the rasterizer's padding. Center with these dimensions and remeasure on display changes.
+
+Both calls accept a final weight after the font path. Use `#f` for the system font.
+Weights are `normal` (the default), `medium`, `semibold` and `bold`. The native
+renderer selects an available face. On Android 8, semibold falls back to bold
+and medium uses the system medium family or the supplied font file. Measure
+and draw with the same size, font and weight.
 
 On Windows the renderer places unscaled, axis-aligned labels on physical pixel boundaries after translation. DirectWrite supplies grayscale coverage without additional screen contrast enhancement. This keeps small labels consistent at fractional display scales. Text metrics can shift slightly with display scaling, so measure labels with the same size and font used for drawing.
 
