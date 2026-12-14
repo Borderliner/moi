@@ -1,0 +1,80 @@
+# Editing moi applications
+
+Install the [moi SDK](../README.md#installation) 0.31.0 or later. Open a new terminal and run `moi help` to check that `lsp`, `lint` and `fmt` are available. The [release](https://github.com/Borderliner/moi/releases/tag/v0.31.0) includes a VS Code extension and a Zed development extension. Both run the same Chez Scheme server on your computer. An Android device is optional.
+
+## VS Code
+
+Download [moi-language-0.31.0.vsix](https://github.com/Borderliner/moi/releases/download/v0.31.0/moi-language-0.31.0.vsix). Choose **Extensions → … → Install from VSIX…**, or run the following command.
+
+```sh
+code --install-extension moi-language-0.31.0.vsix
+```
+
+Open a trusted folder containing a `.moi` file. Hover over a macro to preview its expansion. Run **moi: Show Macro Expansion** for the full text in a second editor. To change the launcher, set the user setting `moi.server.path` to an absolute path to the executable or `tools/moi.ps1`. Restart VS Code after changing PATH or the setting.
+
+## Zed
+
+Download and extract [moi-zed-0.31.0.zip](https://github.com/Borderliner/moi/releases/download/v0.31.0/moi-zed-0.31.0.zip) into a directory you can keep. Install [Rust via rustup](https://rustup.rs/). In the command palette, run **zed: install dev extension** and select the inner directory containing `extension.toml`. In a checkout, select [editors/zed](../editors/zed) directly.
+
+Zed builds a WebAssembly adapter and the pinned Tree-sitter Scheme grammar. The first build needs internet access. See [Zed's extension setup](https://zed.dev/docs/extensions/developing-extensions) for the Rust target and WASI SDK. Open a trusted project and choose a `.moi` file. The status bar should show **moi**. The extension also recognizes `.sls` dependencies. Use hover for a macro preview.
+
+If a checkout provides your CLI, use an absolute PowerShell executable path in Zed's settings. Adjust the paths to your system.
+
+```json
+{
+  "lsp": {
+    "moi": {
+      "binary": {
+        "path": "C:/Program Files/PowerShell/7/pwsh.exe",
+        "arguments": ["-NoProfile", "-File", "C:/src/moi/tools/moi.ps1", "lsp"],
+        "env": { "MOI_SDK": "C:/SDK" }
+      }
+    }
+  }
+}
+```
+
+## Try the editor
+
+1. Open [Tasks](../examples/tasks/main.moi). Use **Go to Definition** on `task-card` to open the view in [card.moi](../examples/tasks/tasks/card.moi).
+2. In the view, type `task.` to see the fields. Navigate from `task.completed?` to its declaration. Undo the edit.
+3. Return to `main.moi`. Go to the definition of `host/run` in the imported Scheme library. Use **Find All References** there to locate the application call.
+4. Hover on `ui/text` to see the SDK expansion. Try **Format Document** to preview two-space indentation.
+
+For external dependencies, run `moi deps MyApp` once to populate the local source cache. The server follows import sets, re-exports, aliases and local bindings. Field inference works best with directly constructed records and simple aliases. A parameter named `task` can receive hints from a visible `Task` type. Only a known receiver produces a missing-field diagnostic. A custom macro or an arbitrary function can return a value whose type the editor cannot infer.
+
+## Terminal and CI
+
+```sh
+moi fmt MyApp --check
+moi lint MyApp --check
+moi check MyApp
+```
+
+The first command checks formatting without writing. Omit `--check` to format files. Lint is read-only. The full compiler check also resolves user-defined macros and dependencies in a trusted project. Other editors can start [`moi lsp`](language.md#language-server) over stdio.
+
+## Building the clients
+
+From the repository root, use Node.js with npm and [vsce](https://github.com/microsoft/vscode-vsce) on PATH. The release was packaged with Node 24 and vsce 4.1.1.
+
+```powershell
+pwsh -NoProfile -File tools/package-editors.ps1
+```
+
+This stages a clean VSIX and Zed source ZIP under `build/editors`. Use `-Checkout` to make a local VSIX tied to this checkout and `MOI_SDK`. Keep that file private. The Zed adapter also accepts `MOI_EDITOR_CLI` and `MOI_EDITOR_SDK` at build time for local testing. Leave them unset for portable builds.
+
+```sh
+rustup target add wasm32-wasip2
+cargo build --manifest-path editors/zed/Cargo.toml --locked --release --target wasm32-wasip2
+```
+
+`moi test` exercises the shared reader, formatter, import index and stdio protocol. To run the VS Code test, install the extension dependencies with `npm ci --prefix editors/vscode` and run the [extension test host](https://code.visualstudio.com/api/working-with-extensions/testing-extension) with `editors/vscode` as its development path and `editors/vscode/test/extension.js` as its test path. Use a fresh profile with the SDK on PATH. To check Zed's diagnostic updates, open a scratch file and enter the following.
+
+```scheme
+(import)
+(defstruct Task [id title])
+(def task (Task 2 "Test"))
+task.missing
+```
+
+The diagnostic should underline `missing`. Change it to `title` and confirm that the diagnostic clears.
