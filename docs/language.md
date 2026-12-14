@@ -8,6 +8,30 @@ ending in `.moi` and `.ss` under `tests/`. Give each library one source file.
 If you keep both entry files during migration, pass `main.moi` or `main.ss`
 explicitly to select one.
 
+## Migrate a Scheme app
+
+```sh
+moi migrate Counter
+moi migrate Counter --output CounterMoi
+moi check CounterMoi
+moi test CounterMoi
+```
+
+The first command previews changes with file locations. The second writes
+to a new directory. You can also migrate one file with
+`moi migrate model.sls --output model.moi`. Nothing overwrites the original.
+
+The converter uses Chez source spans to change straightforward declarations,
+namespace prefixes, field aliases and simple reducers. It leaves strings,
+comments and quoted data intact. Review custom records, macros, complex imports
+and standalone event matches by hand. A `REVIEW` item prevents writing the copy.
+For a mixed project, migrate files individually and keep low-level libraries
+in Scheme. Check bindings and rerun tests before adopting a migration.
+
+Directory mode copies regular project files and assets and converts `.ss` and
+`.sls` sources outside `assets/`. It skips hidden paths, links, `dist/` and
+`build/`. Check any external dependencies relative to the new location.
+
 ## A complete program
 
 `app/model.moi` defines a library. The path follows the library name.

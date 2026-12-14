@@ -1,0 +1,58 @@
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot
+$base = Join-Path $root 'build/checks'
+$work = Join-Path $base ("migration " + [guid]::NewGuid().ToString('N'))
+$source = "$work/before"
+$dest = "$work/after"
+function Invoke-MigrationCli {
+    & "$root/moi.ps1" @args
+    if ($LASTEXITCODE) { throw "Failed command $args" }
+}
+try {
+    $null = [IO.Directory]::CreateDirectory("$source/tests")
+    $null = [IO.Directory]::CreateDirectory("$source/assets")
+    '{"id":"org.example.migration","name":"Migration"}' | Set-Content "$source/moi.json"
+    @'
+(import (chezscheme) (prefix (moi ui) ui:) (counter))
+;; Keep this comment, including (define) and ui:label.
+(ui:define-component (view c)
+  (ui:label 'value (format "é ui:label ~a" (counter-count c))))
+(ui:run (make-counter) update view)
+'@ | Set-Content "$source/main.ss"
+    Copy-Item -LiteralPath "$root/tests/live/counter.sls" -Destination "$source/counter.sls"
+    @'
+(import (chezscheme) (counter))
+(define n 3)
+(define (value) (counter-count (update (make-counter) '(increment))))
+(assert (= (value) 1))
+(assert (equal? '(define lambda) (list 'define 'lambda)))
+(assert (= 4 ((case-lambda [() 0] [(x) (+ x 1)]) ((lambda (v) v) n))))
+'@ | Set-Content "$source/tests/model.ss"
+    'not Scheme' | Set-Content "$source/assets/payload.ss"
+    $digest = (Get-FileHash "$source/main.ss").Hash
+    $preview = Invoke-MigrationCli migrate $source | Out-String
+    if ($preview -notmatch 'defview' -or $preview -notmatch 'defevent' -or (Test-Path "$source/main.moi")) {
+        throw "Unexpected preview $preview"
+    }
+    Invoke-MigrationCli migrate $source --output $dest
+    $out = [IO.File]::ReadAllText("$dest/main.moi")
+    if ((Get-FileHash "$source/main.ss").Hash -ne $digest -or
+        !(Test-Path "$dest/assets/payload.ss") -or $out -cnotmatch 'é ui:label' -or
+        $out -cnotmatch 'including \(define\) and ui:label') {
+        throw 'Migration changed the original, an asset, a string or a comment'
+    }
+    Invoke-MigrationCli test $dest
+    Invoke-MigrationCli check $dest
+    & "$root/moi.ps1" migrate $source --output $dest *> $null
+    if (!$LASTEXITCODE) { throw 'Overwrote previous output' }
+    '(import (chezscheme)) (define-record-type item (fields (mutable name)))' | Set-Content "$source/unsafe.ss"
+    $review = & "$root/moi.ps1" migrate "$source/unsafe.ss" --output "$work/unsafe.moi" 2>&1 | Out-String
+    if (!$LASTEXITCODE -or $review -notmatch 'REVIEW' -or (Test-Path "$work/unsafe.moi")) {
+        throw "Ambiguous conversion $review"
+    }
+    'PASS migration preview, conversion, comments, Unicode, assets, safety and review'
+} finally {
+    if ((Split-Path (Resolve-Path -LiteralPath $work).Path) -eq $base) {
+        Remove-Item -LiteralPath $work -Recurse -Force
+    }
+}

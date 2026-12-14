@@ -3,7 +3,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Position=0)]
-    [ValidateSet('help','setup','doctor','prepare','new','publish','search','info','check','build','package','deps','add','update','remove','run','test','dev','profile','restart','stop','inspect','repl')]
+    [ValidateSet('help','setup','doctor','prepare','new','migrate','publish','search','info','check','build','package','deps','add','update','remove','run','test','dev','profile','restart','stop','inspect','repl')]
     [string]$Action = 'help',
     [Parameter(Position=1)][string]$Path,
     [Alias('-registry')][string]$Registry,
@@ -32,6 +32,7 @@ moi • Chez Scheme and SDL3
   ./moi.ps1 doctor
   ./moi.ps1 new Counter [-Name "Tap Counter"] [-Id com.example.counter]
   ./moi.ps1 new counter.ss
+  ./moi.ps1 migrate project-or-file [--output new-path]
   ./moi.ps1 new package-name --kind scheme|ui|native
   ./moi.ps1 publish package-name [--output directory]
   ./moi.ps1 search [query] [--target ...] [--registry file-or-https] [--json]
@@ -485,6 +486,11 @@ if ($Action -eq 'publish') {
     return
 }
 Set-Location -LiteralPath $root
+if ($Action -eq 'migrate') {
+    . "$PSScriptRoot/migrate.ps1"
+    Invoke-MoiMigration $Path $Output
+    return
+}
 if ($Action -eq 'setup') { Invoke-MoiTool pwsh -NoProfile -File "$PSScriptRoot/setup.ps1"; return }
 if ($Action -eq 'doctor') { Test-MoiSetup; return }
 if ($Action -eq 'new') {
