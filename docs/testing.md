@@ -54,13 +54,13 @@ The `python` commands in this guide use Python 3.11 or later. Installation, the 
 
 ## Android emulators
 
-The [emulator helper](../tools/emulator.py) runs on Windows x64 with hardware virtualization. It prepares a dedicated 720 × 1280 Android Virtual Device (AVD) on first use. Choose one profile, start it in a separate terminal and wait for Android to finish booting. Keep it unlocked. Add `--headless` to hide the emulator window.
+The [emulator helper](../tools/emulator.ps1) runs on Windows x64 with hardware virtualization. It prepares a dedicated 720 × 1280 Android Virtual Device (AVD) on first use. Choose one profile, start it in a separate terminal and wait for Android to finish booting. Keep it unlocked. Add `--headless` to hide the emulator window.
 
 | Profile | Start command | ADB serial | Execution |
 | --- | --- | --- | --- |
-| Android 11 · `moi30` | `python tools/emulator.py x86_64` | `emulator-5580` | x86-64 |
-| Android 11 · `moiarm` | `python tools/emulator.py arm64-v8a` | `emulator-5582` | ARM64 through translation |
-| Android 15 · `moi16k` | `python tools/emulator.py 16k` | `emulator-5584` | x86-64 or translated ARM64, 16 KiB pages |
+| Android 11 · `moi30` | `pwsh -File tools/emulator.ps1 x86_64` | `emulator-5580` | x86-64 |
+| Android 11 · `moiarm` | `pwsh -File tools/emulator.ps1 arm64-v8a` | `emulator-5582` | ARM64 through translation |
+| Android 15 · `moi16k` | `pwsh -File tools/emulator.ps1 16k` | `emulator-5584` | x86-64 or translated ARM64, 16 KiB pages |
 
 Use disposable emulators for these checks. Tests install apps, send input, stop processes and exercise system dialogs. The clipboard test writes and clears text. A translated ARM64 run provides compatibility coverage. Measure phone performance on physical hardware.
 
