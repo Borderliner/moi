@@ -312,7 +312,7 @@ Follow-up measurements
 
 Follow-up measurements
 
-- [ ] Record the Intel and Apple silicon macOS results in the build report. Investigate Windows whole-program compilation and Android packaging costs, then repeat the release and save-to-paint measurements.
+- [ ] Record the Intel macOS results when a runner is available. Investigate Windows whole-program compilation and Android packaging costs, then repeat the release and save-to-paint measurements.
 
 ### 0.34.0 · Optional packages and discovery
 
