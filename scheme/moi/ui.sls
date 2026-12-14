@@ -55,7 +55,7 @@
   (define item! (foreign-procedure "moi_ui_item"
                   (int int int string string double double double double double double double) void))
   (define publish! (foreign-procedure "moi_ui_publish" () void))
-  (define (snapshot tree)
+  (define (snapshot tree focus)
     (map (lambda (n)
            (let* ([b (node-visible-bounds n)] [value (node-value n)]
                   [range (node-range n)]
@@ -64,7 +64,7 @@
                           [(switch) 5] [(radio) 6] [(slider) 7] [(progress) 8]
                           [(choice) 9] [else 4])])
              (list (node-id n) role
-                   (+ (if (node-enabled? n) 1 0) (if (eq? n (focused tree)) 2 0)
+                   (+ (if (node-enabled? n) 1 0) (if (eq? n focus) 2 0)
                       (if (node-selected? n) 4 0) (if (eq? value #t) 8 0)
                       (if (and (= role 4) (> (scroll-position n) 0)) 16 0)
                       (if (and (= role 4) (< (scroll-position n) (scroll-limit n))) 32 0)
@@ -314,6 +314,9 @@
     (define revision -1)
     (define area #f)
     (define previous #f)
+    (define published-nodes #f)
+    (define published-revision -1)
+    (define published-focus #f)
     (define last-frame #f)
     (define paint-frame (make-frame-painter))
     (define menu-owner #f)
@@ -359,11 +362,20 @@
           (handle-back! (if (back-message tree) 1 0))
           (set! area dimensions))
         (trace:measure 'semantics
-          (let ([next (cons (c:display-scale) (snapshot tree))])
-            (unless (equal? previous next)
-              (for-each (lambda (entry) (apply item! entry)) (cdr next))
-              (publish!)
-              (set! previous next)))
+          ;; Reconciliation replaces the node list. In between, only
+          ;; scrolling, animated bounds, focus and scale affect semantics.
+          (let ([scale (c:display-scale)] [focus (focused tree)])
+            (unless (and (eq? published-nodes (nodes tree))
+                         (= published-revision (tree-revision tree))
+                         (eq? published-focus focus) (= scale (car previous)))
+              (let ([next (cons scale (snapshot tree focus))])
+                (unless (equal? previous next)
+                  (for-each (lambda (entry) (apply item! entry)) (cdr next))
+                  (publish!)
+                  (set! previous next)))
+              (set! published-nodes (nodes tree))
+              (set! published-revision (tree-revision tree))
+              (set! published-focus focus)))
           (sync-keyboard tree))
         (let ([continuous?
                 (paint-frame now (reduced-motion? tree)

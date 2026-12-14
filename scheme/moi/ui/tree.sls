@@ -439,8 +439,9 @@
   (define (selection tree) (e:selection (tree-editor tree)))
   (define (selected-text tree) (e:selected-text (tree-editor tree)))
   (define (semantics tree)
-    (filter (lambda (n) (and (not (node-inert? n)) (visible? n)
-                             (or (control? n) (scrollable? n) (memq (node-role n) '(label progress))))) (nodes tree)))
+    (filter (lambda (n) (and (not (node-inert? n))
+                             (or (control? n) (scrollable? n) (memq (node-role n) '(label progress)))
+                             (visible? n))) (nodes tree)))
   (define (find-id tree id)
     (and id (find (lambda (n) (= (node-id n) id)) (nodes tree))))
   (define (focused tree) (find-id tree (tree-focus tree)))
@@ -650,8 +651,10 @@
                 (tree-scrolls tree))
       (refresh-scroll! tree)))
   (define (sample! tree step)
+    (define moved? #f)
     (define (sample-node! n)
       (when (node-geometry n)
+        (set! moved? #t)
         (let* ([next (map step (node-geometry n))]
                [moving (and (exists m:moving? next) next)])
           (node-geometry-set! n moving)
@@ -663,6 +666,9 @@
       (node-channels-set! n
         (map (lambda (entry) (cons (car entry) (step (cdr entry)))) (node-channels n))))
     (for-each sample-node! (tree-moving tree))
+    ;; Include the last, settled sample. Painter-only channels do not
+    ;; change bounds and can reuse the last accessibility snapshot.
+    (when moved? (tree-revision-set! tree (+ 1 (tree-revision tree))))
     (tree-moving-set! tree (filter in-flight? (tree-moving tree)))
     (refresh-hover! tree)
     (animating? tree))
