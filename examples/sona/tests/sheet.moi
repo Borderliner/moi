@@ -53,3 +53,26 @@
 (panel #f)
 (assert (> (top) 720))
 (display "PASS dialog and fullscreen controls animate both ways and hide from input\n")
+
+(defn side [visible]
+  (ui/reconcile! tree
+    (ui/stack 'desktop 'start 'start
+      (side-sheet visible 600 16 1040 424 730
+        (ui/button 'pin "Pin panel" '(pin))))
+    (l/bounds 0 0 1040 762)))
+(defn left [] (l/x (ui/node-bounds (cadr (ui/nodes tree)))))
+(ui/set-reduced-motion! tree #f)
+(side #f)
+(side #t)
+(assert (> (left) 1040))
+(ui/advance! tree .1)
+(assert (< 600 (left) 1040))
+(def middle (left))
+(side #f)
+(assert (and (= middle (left)) (null? (ui/semantics tree))))
+(ui/advance! tree .25)
+(assert (> (left) 1040))
+(ui/set-reduced-motion! tree #t)
+(side #t)
+(assert (= 600 (left)))
+(display "PASS wide drawer enters from the right and drops input immediately on close\n")

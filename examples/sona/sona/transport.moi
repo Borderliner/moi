@@ -1,5 +1,5 @@
 (library (sona transport)
-  (export transport cinema-controls)
+  (export transport cinema-controls film-controls mini)
   (import
     (prefix (moi canvas) c/)
     (prefix (moi ui) ui/)
@@ -156,6 +156,37 @@
         (at (- pad 16) (- y 21) (+ inner 32) 42 (seek d inner #t))
         (at (- pad 5) (- mid (* .5 size)) (+ inner 10) size (controls d (+ inner 10) size))
         (at (- pad 3) (- h 51) (+ inner 6) 44 (volume-row d (+ inner 6))))))
+
+  (defview mini [d w]
+    (let ([item (current d)])
+      (ui/stack 'mini 'start 'center
+        (layer 'song
+          (fn [tree node w h]
+            (glass w h 24 .6)
+            (artwork item 10 9 44 #t #f)
+            (label 65 21 (fit item.title 16 medium (- w 179)) 16 medium white)
+            (label 65 42 (fit item.artist 13 regular (- w 179)) 13 regular muted)))
+        (at (- w 103) 0 46 46 (play d))
+        (at (- w 54) 0 44 44 (skip 'next)))))
+
+  (defview film-controls [d w]
+    (let* ([item (current d)] [mid (* .5 w)] [right (min 292 (- mid 124))]
+        [left (- mid 140)] [liked (liked? d item)])
+      (ui/stack 'film-controls 'start 'start
+        (paint
+          (fn [tree node w h]
+            (glass w h 26 .55)
+            (paint-title node item 22 33 (- left 28) 19)
+            (label 22 57 (or d.notice (format "~a  /  ~a" (timecode d.position)
+                  (timecode (round d.duration)))) 13 regular muted))
+          (ui/label 'glass (format "~a, ~a" item.title item.artist)))
+        (at (- mid 93) 18 44 54 (skip 'previous))
+        (at (- mid 29) 16 58 58 (play d))
+        (at (+ mid 49) 18 44 54 (skip 'next))
+        (at left 22 44 44 (icon-button 'like (if liked "Unlike" "Like") '(like)
+            (if liked 'filled 'heart) .86 (if liked #xff806b white) liked))
+        (at (- w right 16) 23 right 44 (volume-row d right))
+        (at 7 70 (- w 14) 42 (seek d w #f)))))
 
   (defview cinema-controls [d w]
     (let* ([multi (not (Track-bundled? (current d)))] [shift (if multi 46 0)]

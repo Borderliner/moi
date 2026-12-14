@@ -5,6 +5,7 @@
     (prefix (moi canvas) c/)
     (prefix (moi layout) l/)
     (sona model)
+    (sona catalog)
     (sona sheet)
     (sona art)
     (sona icons))
@@ -21,6 +22,27 @@
         (if (zero? count) '()
           (list (option (format "Save ~a song~a as M3U" count (if (= count 1) "" "s")) '(pick save) #f)))
         (folder-option))))
+  (defn item-options [d]
+    (let* ([t d.target] [queued (in-queue d t)]
+        [indexed (find (fn [item] (equal? item.source t.source)) d.catalog)])
+      (append
+        (if (or (not d.id) (equal? d.id t.source)) '()
+          (list (option (if d.shuffle "Play next · turn off shuffle" "Play next") '(move next) #f)))
+        (if (and queued (not (eq? queued (car d.items))))
+          (list (option "Move up" '(move up) #f)) '())
+        (if (and queued (not (eq? queued (car (last-pair d.items)))))
+          (list (option "Move down" '(move down) #f)) '())
+        (if (and indexed (not indexed.video?))
+          (list (option "Show artist" '(reveal artists) #f)
+            (option "Show album" '(reveal albums) #f)) '())
+        (if queued (list (option "Remove from queue" '(remove-item) #f)) '()))))
+  (defn folder-options [d]
+    (if d.scanning (list (option "Cancel scan" '(cancel-scan) #f))
+      (if d.folder
+        (list (option "Refresh library" '(refresh) #f)
+          (option "Choose another folder" '(scan) #f)
+          (option "Forget this folder" '(forget-folder) #f))
+        (list (option "Choose folder" '(scan) #f)))))
   (defn track-options [d]
     (defn entries [kind choices id]
       (map (fn [item i]
@@ -69,15 +91,24 @@
   (defview menu [d screen safe]
     (let* ([section (or d.panel d.outgoing)]
         [items (case section [(tracks) (track-options d)] [(online) (online-options d)]
+            [(item) (item-options d)] [(folders) (folder-options d)]
+            [(order) (list (option "Sort by title" '(sort title) #f)
+                (option "Sort by artist" '(sort artists) #f)
+                (option "Sort by album" '(sort albums) #f)
+                (option "Keep only current track" '(keep-current) #f))]
             [(results) (search-options d)] [else (playlist-options d)])]
         [title (case section [(tracks) "Audio & subtitles"] [(online) "OpenSubtitles"]
+            [(item) (Track-title d.target)] [(order) "Edit queue"] [(folders) "Library folder"]
             [(results) "Choose a subtitle"] [else "Playlists"])]
         [note (or d.message
             (case section
+              [(folders) (or d.summary d.folder "Include subfolders")]
+              [(order) "Sorting turns shuffle off"]
+              [(item) (Track-artist d.target)]
               [(tracks) "Choose a track or add a file"]
               [(online) (if d.configured "Search shares the title and fingerprint" "Key stays on this device")]
               [(results) "Tap to download and use"]
-              [else "Music only  ·  M3U and M3U8"]))]
+              [else "M3U · Opening replaces the queue"]))]
         [margin (max 0 (- 16 (min (l/x safe) (- (l/width screen) (l/x safe) (l/width safe)))))]
         [width (min 428 (- (l/width safe) (* 2 margin)))]
         [height (min (- (l/height safe) 22) (+ 122 (* 52 (length items))))]

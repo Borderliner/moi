@@ -2,7 +2,8 @@
   (export
     scan tagged browse group-name order-by
     queue-add queue-move queue-remove play-now in-queue
-    Group? Group-name Group-items Group-key)
+    Group? Group-name Group-items Group-key merge-tags
+    append-unique)
   (import
     (sona model)
     (sona playlist))
@@ -28,6 +29,18 @@
         (useful artist who) art item.video? seconds #f
         (useful album (if (pair? parents) (car parents) "Unknown album")))))
 
+  ;; The same selection can arrive through the picker, an M3U file or a
+  ;; folder scan. Preserve decoder facts and artwork when matching by path.
+  (defn merge-tags [d tracks]
+    (def index (make-hashtable string-hash string=?))
+    (defn merge [t]
+      (if-let [entry (hashtable-ref index t.source #f)]
+        (Track t.source entry.title entry.artist (or t.art entry.art)
+          (if (positive? t.seconds) t.video? entry.video?)
+          (if (positive? t.seconds) t.seconds entry.seconds) t.bundled? entry.album) t))
+    (for-each (fn [item] (hashtable-set! index item.source item)) tracks)
+    (deck-update d [items (map merge d.items)]
+      [catalog (if d.folder d.catalog (map merge d.catalog))]))
   (defn scan [root entries metadata thumbnail report cancelled?]
     (def seen (make-hashtable string-hash string=?))
     (def count 0)
@@ -112,16 +125,18 @@
 
   (defn in-queue [d item]
     (find (fn [t] (equal? t.source item.source)) d.items))
-  (defn queue-add [d tracks]
+  (defn append-unique [items tracks]
     (let ([seen (make-hashtable string-hash string=?)])
       (defn new? [t]
         (and (not (hashtable-contains? seen t.source))
           (begin (hashtable-set! seen t.source #t) #t)))
-      (for-each new? d.items)
-      (let* ([added (filter new? tracks)]
-          [next (deck-update d [items (append d.items added)])])
-        (if (or d.id (null? added)) next
-          (deck-update (show-item next (car added) #f) [sheet d.sheet])))))
+      (for-each new? items)
+      (append items (filter new? tracks))))
+  (defn queue-add [d tracks]
+    (let* ([items (append-unique d.items tracks)]
+        [next (deck-update d [items items])])
+      (if (or d.id (null? items)) next
+        (deck-update (show-item next (car items) #f) [sheet d.sheet]))))
   (defn play-now [d item]
     (if (in-queue d item) (show-item d item #t)
       (let* ([prefix (if d.id (+ 1 (- (length d.items) (length (memq (current d) d.items)))) 0)]

@@ -1,5 +1,5 @@
 (library (sona sheet)
-  (export sheet-motion library-sheet sliding-panel panel-duration)
+  (export sheet-motion library-sheet sliding-panel panel-duration side-sheet)
   (import
     (prefix (moi ui tree) ui/)
     (prefix (moi motion) m/))
@@ -11,6 +11,10 @@
     (ui/slide open?
       [x y (m/tween panel-duration 'ease-out)]
       [x (+ bottom 12) (m/tween .17 'ease-in)]
+      (ui/size w h content)))
+
+  (defview side-sheet [open? x y right w h content]
+    (ui/slide open? [x y sheet-motion] [(+ right 12) y sheet-motion]
       (ui/size w h content)))
 
   (defview library-sheet [open? x y bottom w h content]

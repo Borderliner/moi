@@ -1,6 +1,6 @@
 # Sona
 
-A local music and video player for Windows and Android, built with moi, Chez Scheme and SDL3. Sona opens with an empty library on both platforms. Choose **Open files** for a song or video, or **Playlists** for an existing music queue. The screenshots use the [test media](tests/media), which stays out of app builds.
+A local music and video player for Windows and Android, built with moi, Chez Scheme and SDL3. Use **Choose folder** to index a collection or **Open files** for immediate playback. The screenshots use the [test media](tests/media), which stays out of app builds.
 
 ![Sona on Windows with Afterglow ready to play and six tracks in the library](../../docs/sona-windows.png)
 
@@ -22,9 +22,15 @@ Extract the entire Windows ZIP and run `Sona.exe`. Android release builds need [
   <img src="../../docs/sona-video.png" width="235" alt="Orbit paused six seconds into the video on Android">
 </p>
 
-- **Playlists** opens an M3U or M3U8 file as a new music queue. Save exports the imported songs in library order. It excludes videos. On Windows, songs next to the playlist use relative paths. On Android, exported document URIs belong to the same device and depend on provider access. Grant the containing folder before loading a playlist with relative entries.
-- Select **Open files** or the **+** button to play local media. On narrow screens the queue button slides the library up from below the player. Close or Back reverses the motion. A paused video keeps its frame behind the moving sheet. Reopen an item there to pause or resume it.
-- Filter by **Music**, **Videos** or **Liked**. A single sliding pill marks the selection. Hover and keyboard focus change the label color. Next follows the queue even when the library is filtered. Previous restarts a playing track after three seconds. Shuffle remembers the last 64 selections. Repeat cycles through off, all and one.
+## Library and queue
+
+- **Library** opens from the folder button. Pick a folder once. Sona remembers it and scans its subfolders on launch. Use the folder button inside Library to refresh, change or forget it. Android uses the system document picker. Forgetting a folder clears the index preference and leaves the OS document grant in place. Before choosing a folder, Library shows files opened during this session.
+- Search titles, artists and albums. Select an artist or album to explore its tracks, use the heart for favorites, or switch to Videos. Sona uses system metadata with filename and artist/album folder fallbacks. Scans skip unreadable subfolders, stop at 10,000 media files and limit thumbnails to the first 48. Playback requests full artwork independently.
+- Tap a track to play it now. A new track goes immediately after the current one. **+** appends a song, artist or album without interrupting playback. **Queue all** adds the visible results. An empty queue cues the first addition paused. Each path appears once. A checkmark means the item is already queued. Tap it or the three dots for more actions.
+- **Queue** shows playback order. Add files, move or remove individual tracks, sort, keep only the current track, or jump back to an indexed artist or album. Play next and sorting turn shuffle off. Removing a playing track advances to the following one. Removing the last track stops playback. Queue edits never delete files or remove them from Library.
+- **Queue → Playlists** opens an M3U or M3U8 file as a replacement music queue. Save exports local songs in queue order, excluding videos. Windows uses relative paths for songs beside the playlist. Android document URIs depend on provider access. Grant the containing folder before loading relative entries.
+- Both tabs share a panel that slides in from the right on desktop and up from the bottom on phones. Pin it to browse alongside the player, or close it for the full player area. A paused video keeps its frame behind the moving sheet. Fullscreen hides even a pinned panel.
+- Next follows the queue even when the library is filtered. Previous restarts a playing track after three seconds. Shuffle remembers the last 64 selections. Repeat cycles through off, all and one.
 - Drag the waveform or seek bar to scrub. Tap the speed to cycle between 1×, 1.25×, 1.5×, 2× and 0.75×. Double-tap either half of a video to skip back or forward ten seconds. The expand button enters fullscreen. Tap once there to toggle controls. Swipe vertically or scroll on the left to change brightness, or on the right to adjust volume. Escape or Android Back returns to the player.
 - The player remembers volume and favorite IDs in local app storage. An ID can be a path or a document URI. Selected files stay in place and the imported queue lasts for the session. Reopen a file to see its favorite again. Playback pauses when the app is suspended.
 

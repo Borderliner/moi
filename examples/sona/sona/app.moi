@@ -9,6 +9,7 @@
     (prefix (moi playback) p/)
     (prefix (moi async) a/)
     (prefix (mpv) v/)
+    (sona catalog)
     (sona documents)
     (sona playlist)
     (sona tracks)
@@ -22,14 +23,19 @@
     (guard (e [else initial])
       (set! root (fs/open-root (or (getenv "SONA_STORE") "Sona")))
       (let ([prefs (read (open-input-string (fs/read-text root "settings.scm")))])
-        (if (and (list? prefs) (= 2 (length prefs)) (list? (car prefs))
+        (if (and (list? prefs) (memv (length prefs) '(2 5)) (list? (car prefs))
             (for-all string? (car prefs)) (real? (cadr prefs)) (<= 0 (cadr prefs) 1))
-          (deck-update initial [likes (car prefs)] [gain (cadr prefs)])
+          (let* ([data (if (= (length prefs) 5) (cddr prefs) '(#f #f #f))]
+              [pinned (eq? #t (cadr data))] [folder (caddr data)])
+            (deck-update initial [likes (car prefs)] [gain (cadr prefs)]
+              [day (eq? #t (car data))] [pinned pinned] [sheet pinned]
+              [folder (and (string? folder) folder)]))
           initial))))
-  (defn save [(fields deck likes gain)]
+  (defn save [(fields deck likes gain day pinned folder)]
     (guard (e [else #f])
       (when root
-        (fs/write-text! root "settings.scm" (format "~s" (list likes gain))))))
+        (fs/write-text! root "settings.scm" (format "~s" (list likes gain day pinned folder))))))
+  (defn remember [d] (save d) d)
   (defn volume [d]
     (p/volume! d.gain)
     (when d.muted (v/set-player-muted! #t))
@@ -70,7 +76,7 @@
         [(eq? st 'ended)
           (if (eq? d.status 'ended) d
             (if-let [next (sequence-step d 1 #t)]
-              (open-item next)
+              (open-item (deck-update next [sheet d.sheet] [panel d.panel]))
               (deck-update d [status 'ended] [position d.duration])))]
         [(or (eq? st 'playing) (not (eq? st d.status)))
           (deck-update d [position (min d.duration (p/position))] [status st])]
@@ -82,25 +88,72 @@
       [(playing) (p/pause!) (deck-update d [status 'paused])]
       [else (p/play!) (deck-update d [status 'playing])]))
   (defn full [d active]
-    (if (p/fullscreen! active) (deck-update d [full active] [sheet #f] [chrome #t] [light .5] [drag #f] [tap #f] [hud #f]) d))
+    (if (p/fullscreen! active) (deck-update d [full active] [sheet (and (not active) d.pinned)] [chrome #t] [light .5] [drag #f] [tap #f] [hud #f]) d))
+  (defn enqueue [d tracks]
+    (let ([state (queue-add d tracks)])
+      (if (or d.id (not state.id)) state (open-item state))))
+  (defn scan-action [folder]
+    (a/perform 'catalog
+      (fn [report cancelled?]
+        (scan folder p/directory-entries p/media-tags
+          (fn [file] (p/cover-art file 120)) report cancelled?))))
+  (defn begin-scan [d folder]
+    (m/with-effects
+      (deck-update d [scanning #t] [summary "Scanning…"] [picker #f]
+        [panel #f] [browser 'library] [sheet #t])
+      (m/cancel 'picker) (scan-action folder)))
+  (defn scan-result [d status result]
+    (cond [(not d.scanning) d]
+      [(eq? status 'progress) (deck-update d [summary (format "Scanning · ~a files" result)])]
+      [(eq? status 'done)
+        (bind ([(list folder files note) result]
+            [fresh? (not (equal? folder d.folder))]
+            [state (merge-tags (deck-update d [catalog files] [folder folder] [scanning #f] [summary note]) files)])
+          (remember (browse (if fresh?
+                (deck-update state [query ""] [group #f] [filter 'all] [favorites #f]) state))))]
+      [else (deck-update d [scanning #f] [summary "Can’t read folder · Choose again"])]))
   (defevent act [d event]
     [(select item)
       (if (equal? item.source d.id)
-        (toggle (deck-update d [sheet #f]))
-        (-> d (show-item item #t) open-item))]
+        (toggle (deck-update d [sheet d.pinned]))
+        (open-item (play-now d item)))]
+    [(append tracks) (enqueue d tracks)]
+    [(inspect item) (deck-update d [target item] [panel 'item] [message #f])]
+    [(move direction) (queue-move (deck-update d [panel #f]) d.target direction)]
+    [(remove-item)
+      (let ([next (queue-remove (deck-update d [panel #f]) d.target)])
+        (cond [(not next.id) (p/close!) next]
+          [(equal? next.id d.id) next] [else (open-item next)]))]
+    [(sort mode)
+      (deck-update d [panel #f] [items (order-by mode d.items)] [history '()] [shuffle #f])]
+    [(keep-current) (deck-update d [panel #f] [items (list (current d))] [history '()])]
+    [(group name) (browse (deck-update d [group name]))]
+    [(reveal mode)
+      (browse (deck-update d [filter mode] [group (group-name mode
+              (or (find (fn [item] (equal? item.source (Track-source d.target))) d.catalog) d.target))]
+          [favorites #f] [query ""] [panel #f] [browser 'library]))]
+    [(query text) (browse (deck-update d [query text]))]
+    [(reset) (browse (deck-update d [favorites #f] [filter 'all] [group #f] [query ""]))]
+    [(favorites) (browse (deck-update d [favorites (not d.favorites)] [group #f]))]
+    [(theme) (remember (deck-update d [day (not d.day)]))]
+    [(pin) (remember (deck-update d [pinned (not d.pinned)]))]
+    [(queue) (deck-update d [sheet #t] [browser 'queue])]
+    [(forget-folder)
+      (remember (browse (deck-update d [folder #f] [catalog '()] [summary #f] [group #f]
+            [favorites #f] [filter 'all] [query ""] [panel #f])))]
     [(play) (toggle d)]
     [(previous)
       (if (and (> d.position 3) (eq? d.status 'playing))
         (act d '(seek 0))
         (-> d (sequence-step -1) open-item))]
     [(next) (-> d (sequence-step 1) open-item)]
-    [(filter tab) (deck-update d [filter tab])]
+    [(filter tab) (browse (deck-update d [filter tab] [group #f]))]
     [(menu panel) (deck-update d [panel panel] [message #f])]
     [(dismiss) (deck-update d [panel #f] [message #f])]
-    [(library) (deck-update d [sheet #t])]
-    [(back) (if d.full (full d #f) (deck-update d [sheet #f]))]
+    [(library) (deck-update d [sheet #t] [browser 'library])]
+    [(back) (if d.full (full d #f) (remember (deck-update d [sheet #f] [pinned #f])))]
     [(expand) (full d (not d.full))]
-    [(like) (let ([s (toggle-like d)]) (save s) s)]
+    [(like) (remember (browse (toggle-like d)))]
     [(shuffle) (deck-update d [shuffle (not d.shuffle)] [history '()])]
     [(repeat) (deck-update d [loop (cycle-loop d.loop)])]
     [(speed)
@@ -131,13 +184,17 @@
   (defn import-files [d paths replace?]
     (let* ([state (deck-update d [items (if replace? '() d.items)]
             [panel #f] [picker #f] [message #f])]
-        [next (open-item (add-sources state paths))])
+        [loaded (if (eq? d.picker 'append)
+            (enqueue state (map (fn [p] (import-item p #f)) paths))
+            (open-item (add-sources state paths)))]
+        [next (if d.folder (merge-tags loaded d.catalog)
+            (browse (deck-update loaded [catalog (append-unique d.catalog loaded.items)])))])
       (m/with-effects next
         (m/cancel 'picker)
         (if (active? next) (m/every 'clock (/ 1.0 30)) (m/cancel 'clock))
         (a/perform (cons 'covers paths)
           (fn [report cancelled?]
-            (let loop ([ps paths] [out '()])
+            (let loop ([ps (list-head paths (min 48 (length paths)))] [out '()])
               (if (or (null? ps) (cancelled?)) out
                 (let* ([file (car ps)] [thumb (p/cover-art file 120)]
                     [next (cons (cons file thumb) out)])
@@ -145,16 +202,20 @@
                     ;; already decoded for this selection in each update.
                     (when (zero? (mod (length out) 8)) (report next))
                   (loop (cdr ps) next))))))
-        (a/perform (cons 'names paths)
+        (a/perform (cons 'tags paths)
           (fn [report cancelled?]
-            (map (fn [path] (cons path (and (not (cancelled?)) (p/display-name path))))
-              paths)) 8))))
+            (let loop ([ps paths] [out '()])
+              (if (or (cancelled?) (null? ps)) out
+                (let* ([file (car ps)] [name (p/display-name file)])
+                  (loop (cdr ps) (if name
+                      (cons (tagged file name '() (p/media-tags file) #f) out) out))))))))))
 
   (defn picked [d paths]
     (let* ([mode d.picker] [next (deck-update d [picker #f])])
       (cond
         [(not paths) d]
         [(null? paths) (m/with-effects next (m/cancel 'picker))]
+        [(eq? mode 'directory) (begin-scan next (car paths))]
         [(eq? mode 'subtitle)
           (m/with-effects (deck-update next [message "Loading subtitle…"]) (m/cancel 'picker)
             (a/perform 'captions
@@ -170,7 +231,7 @@
           (m/with-effects (deck-update next [panel 'playlists] [message "Opening playlist…"])
             (m/cancel 'picker)
             (a/perform 'load-music (fn [report cancelled?] (load-music (car paths) cancelled?)) 45))]
-        [else (import-files next paths #f)])))
+        [else (import-files d paths #f)])))
 
   (defn using-keys? [d]
     (and d.full (not d.panel) (not d.picker)
@@ -187,7 +248,7 @@
       [(leave) (full d #f)]
       [(controls) (deck-update d [chrome (not d.chrome)])]
       [(ontop) (v/toggle-on-top!) d]
-      [(queue) (deck-update (full d #f) [sheet #t])]
+      [(queue) (act (full d #f) '(queue))]
       [(open) (step d '(open))]
       [(quit) (v/quit!) d]
       [(remember)
@@ -202,12 +263,21 @@
 
   (defevent step [d event]
     [(start)
-      (ui/system-bars! #f #f)
       (c/window-size! 1040 762)
-      (let ([s (restore d)])
-        (if-let [item (current s)]
-          (as-> s state (show-item state item #f) (open-item state) (watch d state))
-          s))]
+      (let ([s (browse (restore d))])
+        (m/extend-effects
+          [next (if-let [item (current s)]
+              (as-> s state (show-item state item #f) (open-item state) (watch d state))
+              s)]
+          (if next.folder
+            (m/with-effects (deck-update next [scanning #t] [summary "Scanning…"])
+              (scan-action next.folder))
+            next)))]
+    [(scan) (if (p/choose-directory!)
+        (m/with-effects (deck-update d [picker 'directory] [panel #f]) (m/every 'picker .15)) d)]
+    [(refresh) (begin-scan d d.folder)]
+    [(cancel-scan)
+      (m/with-effects (deck-update d [scanning #f] [summary #f] [panel #f]) (a/cancel 'catalog))]
     [(video-tap side)
       (let ([now (m/seconds)])
         (if (double-tap? d.tap side now)
@@ -221,6 +291,8 @@
       (let ([next (adjust-video d side delta kind)])
         (if (eq? side 'left) (p/brightness! next.light) (volume next))
         (m/with-effects next (m/cancel 'tap) (m/after 'hud .75)))]
+    [(add-files)
+      (if (p/choose!) (m/with-effects (deck-update d [picker 'append]) (m/every 'picker .15)) d)]
     [(open)
       (if (p/choose!) (m/with-effects (deck-update d [picker 'media]) (m/every 'picker .15)) d)]
     [(pick kind)
@@ -241,7 +313,7 @@
         [(hide)
           (if (and d.full (playing? d) (not d.panel))
             (deck-update d [chrome #f]) d)]
-        [(picker) (picked d (p/selection))]
+        [(picker) (picked d (if (eq? 'directory d.picker) (p/directory-selection) (p/selection)))]
         [(folder)
           (let ([result (v/folder-result)])
             (if (not result) d
@@ -258,6 +330,7 @@
         [else (watch d (clock d))])]
     [(worker key status value)
       (cond
+        [(eq? key 'catalog) (scan-result d status value)]
         [(eq? key 'captions) (track-result d status value)]
         [(eq? key 'load-music)
           (cond [(not (eq? d.panel 'playlists)) d]
@@ -268,8 +341,11 @@
         [(and (eq? key 'sleeve) (eq? status 'done) value)
           (apply-sleeve d (car value) (cdr value))]
         [(and (pair? key) (eq? (car key) 'covers) (memq status '(progress done)))
-          (apply-covers d value)]
-        [(and (pair? key) (eq? (car key) 'names) (eq? status 'done)) (apply-names d value)]
+          (let ([state (apply-covers d value)])
+            (if d.folder state (browse state)))]
+        [(and (pair? key) (eq? (car key) 'tags) (eq? status 'done))
+          (if d.folder (merge-tags (merge-tags d value) d.catalog)
+            (browse (merge-tags d value)))]
         [else d])]
     [(pause)
       (save d)

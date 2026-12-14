@@ -150,19 +150,39 @@ try {
     }
     if ($player) {
         function Open-PlayerLibrary {
-            $tree = Wait-MoiForm 'Seek in seconds/'
-            if ($tree -match '\|Library/') { Invoke-MoiControl 'Library/' }
-            $null = Wait-MoiForm 'All/.*Music/.*Videos/.*Liked/'
+            Invoke-MoiControl 'Library/'
+            $null = Wait-MoiForm 'Pin panel/.*Search library/.*Titles/.*Artists/.*Albums/.*Videos/'
         }
-        $null = Wait-MoiForm 'Seek in seconds/.*Play/.*Mute/'
+        $tree = Wait-MoiForm 'Seek in seconds/.*Play/.*Mute/'
+        if ($tree -match 'Pin panel/') { throw 'Player started with the drawer open' }
         Invoke-MoiControl 'Mute/'
         $null = Wait-MoiForm 'Unmute/'
         Invoke-MoiControl 'Like/'
         $null = Wait-MoiForm 'Unlike/'
         Open-PlayerLibrary
         Invoke-MoiControl 'Liked/'
-        $liked = Wait-MoiForm 'Afterglow, Arden Vale, music/[^|]+$'
+        $liked = Wait-MoiForm 'Afterglow, Arden Vale, music/.*Queued, Afterglow/'
         if ($liked -match 'Night Drive,') { throw 'Liked list contains an unliked track' }
+        Invoke-MoiControl 'Liked/'
+        Invoke-MoiControl 'Albums/'
+        Invoke-MoiControl 'Salt Air, 2 tracks/'
+        $null = Wait-MoiForm 'Back to groups/.*Low Tide, Arden Vale, music/'
+        Invoke-MoiControl 'Queue/'
+        Invoke-MoiControl 'Options, Low Tide/'
+        Invoke-MoiControl 'Remove from queue/'
+        $queue = Wait-MoiForm 'Options, Afterglow/.*Options, Night Drive/'
+        if ($queue -match 'Options, Low Tide/') { throw 'Track remained in queue' }
+        Invoke-MoiControl 'Library/'
+        Invoke-MoiControl 'Add to queue, Low Tide/'
+        $null = Wait-MoiForm 'Queued, Low Tide/'
+        Invoke-MoiControl 'Queued, Low Tide/'
+        Invoke-MoiControl 'Play next/'
+        Invoke-MoiControl 'Queue/'
+        $null = Wait-MoiForm 'Options, Afterglow/.*Options, Low Tide/.*Options, Night Drive/'
+        Invoke-MoiControl 'Pin panel/'
+        $null = Wait-MoiForm 'Seek in seconds/.*Unpin panel/'
+        Invoke-MoiControl 'Unpin panel/'
+        Invoke-MoiControl 'Library/'
         Invoke-MoiControl 'Videos/'
         Invoke-MoiControl 'Orbit, Neon Atlas, video/'
         $null = Wait-MoiForm 'Pause/.*Unmute/.*Fullscreen/'
@@ -171,11 +191,11 @@ try {
         Invoke-MoiControl 'Next/'
         $null = Wait-MoiForm 'Pause/.*Fullscreen/'
         Open-PlayerLibrary
-        Invoke-MoiControl 'Music/'
+        Invoke-MoiControl 'Titles/'
         Invoke-MoiControl 'Night Drive, Neon Atlas, music/'
         $music = Wait-MoiForm 'Night Drive, Neon Atlas/41/.*Pause/.*Unmute/'
         if ($music -match 'Fullscreen/') { throw 'Fullscreen remained after switching to audio' }
-        "PASS $player playback, volume, favorites, media filters and video to music transition"
+        "PASS $player playback, album browsing, queue edits, pinning and video to music transition"
         return
     }
     if ($Studio) {

@@ -172,7 +172,8 @@
         (if-let [entry (and (not bundled?) (assoc source covers))]
           (Track source title artist (cdr entry) video? seconds #f item.album)
           item)))
-    (deck-update d [items (map with-cover d.items)]))
+    (deck-update d [items (map with-cover d.items)]
+      [catalog (if d.folder d.catalog (map with-cover d.catalog))]))
   (defn apply-sleeve [d path images]
     (if (equal? path d.id) (deck-update d [sleeve images]) d))
 

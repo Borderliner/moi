@@ -88,48 +88,57 @@
           (let ([x (* .5 w)] [y (* (if d.full .42 .26) h)])
             (veil .82 (- x 89) (- y 23) 178 46 23 #x0a1018)
             (center x y message 16 strong white))))))
-  (defview heading [d w compact?]
+  (defview heading [d w]
     (ui/stack 'heading 'start 'center
       (layer 'mark
         (fn [tree node w h]
-          (glyph 'logo 17 (* .5 h) 1.10 (accent (current d)))
-          (label 40 (- (* h .5) 1) "Sona" 28 strong white)))
-      (at (- w (if compact? 149 46)) 0 46 46
-        (icon-button 'playlists "Playlists" '(menu playlists) 'playlist .96 white #f))
-      (if compact?
-        (at (- w 100) 0 46 46 (icon-button 'open "Open files" '(open) 'add 1 white #f))
+          (when d.id (glyph 'logo 17 (* .5 h) 1.05 (accent (current d))))
+          (when (and d.id (> w 291)) (label 38 (- (* h .5) 1) "Sona" 26 strong white))))
+      (if d.id (at (- w 137) 0 44 44 (icon-button 'open "Open files" '(open) 'add .91 white #f))
         (ui/spacer 'no-open))
-      (if compact?
-        (at (- w 46) 0 46 46
-          (button 'library "Library" '(library)
-            (fn [t n w h]
-              (veil (+ .14 (active? t n)) 1 1 44 44 22 white)
-              (glyph 'queue 23 23 .96 white))))
-        (ui/spacer 'no-library))))
+      (at (- w 92) 0 44 44 (icon-button 'library "Library" '(library) 'folder .89 white #f))
+      (at (- w 46) 0 46 46
+        (button 'queue "Queue" '(queue)
+          (fn [t n w h]
+            (veil (+ .11 (active? t n)) 1 1 44 44 22 white)
+            (glyph 'queue 23 23 .89 white)
+            (when (pair? d.items)
+              (disk 36 10 9 #x8cecd8)
+              (center 36 10 (if (> (length d.items) 99) "99+" (number->string (length d.items)))
+                10 strong #x10202b)))))))
 
-  (defview player [d w h compact? mid]
-    (let* ([controls (min 302 (max 220 (* .43 h)))]
+  (defview player [d w h mid]
+    (let* ([wide? (and d.playing-video (>= w 690))]
+        [controls (cond [wide? 112] [else (min 288 (max 215 (* .40 h)))])]
         [head (if (< h 585) 46 56)]
         [space (max 1 (- h controls head 14))]
-        [vid? d.playing-video]
-        [vh (if vid? (min space (* w 9/16)) space)])
+        [tw (if wide? w (min 572 w))] [sx (* .5 (- w tw))])
       (ui/stack 'player 'start 'start
-        (at 4 0 (- w 8) head (heading d (- w 8) compact?))
-        (at 0 (+ head (* .5 (- space vh))) w vh
-          (if vid? (video d mid vh) (hero d)))
-        (at 0 (- h controls) w controls (transport d w controls)))))
+        (at 4 0 (- w 8) head (heading d (- w 8)))
+        (cond [(not d.id) (at 0 head w (- h head) (welcome d w (- h head)))]
+          [(and (< h 380) (not wide?))
+            (at 0 head w (- h head)
+              (ui/stack 'compact 'start 'start
+                (at 0 0 w (- h head 68)
+                  (if d.playing-video (video d mid (- h head 68)) (hero d)))
+                (at 0 (- h head 62) w 62 (mini d w))))]
+          [else
+            (ui/stack 'deck 'start 'start
+              (at 0 (+ head 6) w space (if d.playing-video (video d mid space) (hero d)))
+              (at sx (- h controls) tw controls
+                (if wide? (film-controls d tw) (transport d tw controls))))]))))
 
   (defview view [d screen safe]
-    ;; The document picker can return before the window insets have settled.
     (cond [(or (< (l/width safe) 210) (< (l/height safe) 160))
         (layer 'pending-size (fn [tree node w h] (tile 0 0 w h 0 #x060e18)))]
       [else (stage d screen safe)]))
   (defview stage [d screen safe]
-    (let* ([panel d.panel]
-        [item (current d)]
-        [tab (case d.filter [(all) 0] [(music) 1] [(video) 2] [else 3])]
+    (let* ([panel d.panel] [item (current d)]
+        [tab (case d.filter [(all) 0] [(artists) 1] [(albums) 2] [else 3])]
         [back (case panel [(online) '(tracks)] [(results) '(online)]
-            [else (if panel '(dismiss) (and (or d.full d.sheet) '(back)))])])
+            [else (cond [panel '(dismiss)] [d.full '(back)]
+                [(and d.sheet (eq? d.browser 'library) d.group) '(group #f)]
+                [d.sheet '(back)] [else #f])])])
       (ui/with ([ui/on-back back]
           [ui/on-wheel (and d.full (not panel)
               (fn [dy px py]
@@ -137,27 +146,32 @@
                   (list 'adjust (if (< px (* .5 (l/width screen))) 'left 'right)
                     (* .05 dy) 'wheel))))]
           [ui/animate 'dialog (if panel 1 0) (m/tween .18 'ease-out)]
-          [ui/animate 'sheet (if d.sheet 1 0) sheet-motion]
+          [ui/animate 'sheet (if (and d.sheet (not d.pinned)) 1 0) sheet-motion]
           [ui/animate 'start (if (playing? d) 1 0) (m/spring 2.4 .79)]
           [ui/animate 'favorite (if (and item (liked? d item)) 1 0) (m/spring 3.8 .48)]
+          [ui/animate 'browser (if (eq? d.browser 'queue) 1 0) (m/tween .17 'ease-out)]
           [ui/animate 'tab tab (m/spring 3.9 .96)])
         (ui/stack 'stage 'start 'start
-          (ui/inert panel (if item (player-view d screen safe) (welcome screen safe)))
+          (ui/inert panel (player-view d screen safe))
           (if (or panel d.outgoing) (menu d screen safe) (ui/spacer 'no-menu))))))
   (defview player-view [d screen safe]
     (let* ([sw (l/width screen)] [sh (l/height screen)]
-           ;; Interior padding already clears the Android edge gestures.
-           [left (max 0 (- (l/x safe) 20))]
-        [edge (max 0 (- sw (l/x safe) (l/width safe) 20))]
+        [left (max 0 (- (l/x safe) 12))]
+        [edge (max 0 (- sw (l/x safe) (l/width safe) 12))]
         [w (- sw left edge)] [h (l/height safe)] [top (l/y safe)]
-        [two (and (>= w 764) (> h 458))]
-        [pad (if two (min 42 (* .04 w)) (max 0 (- (min 20 (* sw .047)) (min left edge))))]
-        [body (min (if two 1120 530) (- w (* 2 pad)))]
-        [gap (if two (min 54 (* w .044)) 0)]
-        [right (if two (min 465 (* .44 body)) 0)]
-        [deck (- body gap right)] [x (+ left (* .5 (- w body)))]
-        [ah (min 840 (max 330 (- h (if two 54 24))))]
-        [y (+ top (max 0 (* .5 (- h ah))))])
+        [side? (>= w 764)] [pad (if side? (min 32 (* .024 w)) 12)]
+        [pw (if side? (min 468 (max 371 (* .41 w))) (min 548 (- w 16)))]
+        [pinned? (and d.pinned d.sheet)] [split? (and pinned? (not side?) d.id (> h 438))]
+        [inset (if side? 16 8)]
+        [bar (if split? (if (and d.playing-video (> h 600)) (min 236 (* .32 h)) 70) 0)]
+        [ph (max 1 (- h (* 2 inset) bar))]
+        [px (+ left (if side? (- w pw 14) (* .5 (- w pw))))]
+        [py (+ top inset bar)]
+        [available (- w (if (and side? pinned?) (+ pw 12) 0))]
+        [deck (min (if d.playing-video 1600 1150) (- available (* 2 pad)))]
+        [x (+ left (* .5 (- available deck)))]
+        [ah (- h (if side? 32 20))] [y (+ top (* .5 (- h ah)))]
+        [overlay? (and d.sheet (not pinned?))])
       (if d.full
         (ui/stack 'cinema 'start 'start
           (layer 'black (fn [tree node w h] (tile 0 0 w h 0 0)))
@@ -166,12 +180,26 @@
             (cinema-controls d (- w 28)))
           (feedback d sw sh))
         (ui/stack 'main 'start 'start
-          (landscape (current d) d.sleeve)
-          (ui/inert d.sheet (at x y deck ah (player d deck ah (not two) (+ x (* .5 deck)))))
+          (if d.id (landscape (current d) d.sleeve)
+            (layer 'sky
+              (fn [t n w h]
+                (tile 0 0 w h 0 (c/linear-gradient 'vertical #x352333 #x060e18))
+                (tile 0 0 w h 0 (c/radial-gradient .46 .32 .68
+                    '((0 #xff9e69 .48) (.6 #x91334f .13) (1 #x060a10 0)))))))
+          (cond [split?
+              (if (> bar 70)
+                (ui/stack 'preview 'start 'start
+                  (at px (+ top inset) pw (- bar 8) (video d (+ px (* .5 pw)) bar))
+                  (at (+ px 6) (+ top bar -52) (- pw 12) 48 (cinema-controls d (- pw 12))))
+                (at px (+ top inset) pw 62 (mini d pw)))]
+            [else
+              (ui/inert (or overlay? (and pinned? (not side?)))
+                (at x y deck ah (player d deck ah (+ x (* .5 deck)))))])
           (feedback d sw sh)
-          (layer 'dimmer
-            (fn [tree node w h]
-              (veil (* .55 (track tree 'sheet)) 0 0 w h 0 #x060911)))
-          (if (and two (not d.sheet))
-            (at (+ x deck gap) y right ah (shelf d right ah #f))
-            (library-sheet d.sheet x y sh body ah (shelf d body ah #t))))))))
+          (if overlay?
+            (button 'scrim "Dismiss panel" '(back)
+              (fn [tree node w h] (veil (* .45 (track tree 'sheet)) 0 0 w h 0 #x060911)))
+            (layer 'dimmer (fn [tree node w h] (veil (* .45 (track tree 'sheet)) 0 0 w h 0 #x060911))))
+          (if side?
+            (side-sheet d.sheet px py sw pw ph (shelf d pw ph))
+            (library-sheet d.sheet px py sh pw ph (shelf d pw ph))))))))
