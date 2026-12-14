@@ -23,6 +23,26 @@
 (define (expand-source a env)
   (expand (list 'moi-form a) env))
 
+;; Each isolated expansion starts without the compile-time field properties
+;; normally registered by an earlier form or imported model. Reconstruct only
+;; the shapes used in a fields pattern. Never expand its default expressions.
+(define (expand-with-shapes b a env)
+  (define shapes '())
+  (define (walk form)
+    (unless (literal? form)
+      (let* ([parts (children form)]
+             [type (and (eq? (head form) 'fields) (nth parts 1))]
+             [key (id type)])
+        (when (and key (not (assoc key shapes)))
+          (let ([d (lookup (bindings b) key)])
+            (when (and (type? d) (for-all id (decl-fields d)))
+              (set! shapes
+                (cons (cons key (list 'defstruct (raw type) (map raw (decl-fields d)))) shapes)))))
+        (for-each walk parts))))
+  (walk a)
+  (unless (null? shapes)
+    (expand (append (list 'begin) (map cdr shapes) (list (list 'moi-form a))) env)))
+
 (define (frontend-issues b)
   (define header (imports b))
   (define lib (library-form b))
@@ -55,11 +75,11 @@
        (let ([env (editor-environment b)])
          (append (filter-map
                    (lambda (a)
-                     ;; Record metadata supplied by another expansion is not in this
-                     ;; isolated environment. The index checks known receivers.
                      (guard (e [(equal? (message e) "expected a defmodel or defstruct type") #f]
                                [else (diagnostic e a)])
-                       (expand-source a env)
+                       (guard (missing [(equal? (message missing) "expected a defmodel or defstruct type")
+                                        (expand-with-shapes b a env)])
+                         (expand-source a env))
                        #f))
                    (body b))
                  (buffer-errors b))))]))

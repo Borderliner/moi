@@ -14,7 +14,7 @@ Run `moi fmt MyApp` or `moi fmt file.moi` to normalize spacing and two-space ind
 
 `moi lint MyApp --check` reports source locations and fails on diagnostic errors. Lint is always read-only. It uses the same annotated reader, import checks, application syntax and view macros as the compiler. Editor checks expand SDK forms in isolation. Use `moi check` for full binding checks and custom macro expansion in a trusted project.
 
-Lint also checks fields on known record and model values, including imported constructors. A parameter with an unknown type can receive a completion hint without a missing-field error. The index follows library exports, prefixes, renames, `only` and `except`. Run `moi deps MyApp` after cloning a project with external packages. The CLI keeps verified Scheme sources under `build/editor-packages/<sha256>` for offline navigation. The editor never downloads or executes project packages.
+Lint also checks fields on known record and model values, including imported constructors. For a `(fields Task ...)` pattern it reconstructs the visible record shape without evaluating the model defaults. A parameter with an unknown type can receive a completion hint without a missing-field error. The index follows library exports, prefixes, renames, `only` and `except`. Run `moi deps MyApp` after cloning a project with external packages. The CLI keeps verified Scheme sources under `build/editor-packages/<sha256>` for offline navigation. The editor never downloads or executes project packages.
 
 ## Language server
 

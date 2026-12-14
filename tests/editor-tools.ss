@@ -41,4 +41,11 @@
 (assert (null? (check "(import) (defstruct Task [id]) (defn view [task] task.unknown)")))
 (assert (equal? "Task has no field missing"
          (issue-message (car (check "(import) (defmodel Task [id 1]) (def t (make-Task)) t.missing")))))
+(let* ([path (path+ sdk-root "examples/tasks/probe.moi")]
+       [probe (lambda (field)
+                (diagnostics
+                  (read-buffer path
+                    (format "(import (prefix (tasks card) t/)) (defn view [(fields t/Task ~a)] #t)" field))))])
+  (assert (null? (probe "title")))
+  (assert (equal? "unknown field" (issue-message (car (probe "titl"))))))
 (display "PASS editor diagnostics and idempotent, datum-preserving formatting\n")
