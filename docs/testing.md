@@ -23,7 +23,7 @@ The [Stability workflow](../.github/workflows/stability.yml) runs the Windows pa
 | Command | Coverage |
 | --- | --- |
 | `pwsh -File tests/migrate.ps1` | Preview a legacy app, create and check a new copy, retain comments and assets, and flag ambiguous conversions. |
-| `pwsh -File tests/live.ps1 -Application` | Migrate the live fixture, exercise dotted reads and separate REPLs, reject an invalid edit and preserve keyed focus, selection and motion through a list reorder and deletion. Add `-Target x86_64 -Serial emulator-5584` for Android. |
+| `pwsh -File tests/live.ps1 -Application` | Verify picking and source locations, preview isolation, slow motion, model and signal changes and HTML export. Check reload, REPL isolation, keyed focus, selection and motion through list edits. Add `-Target x86_64 -Serial emulator-5584` for Android. |
 | `./tests/access.ps1 -Sona -Background` | Playback, volume, favorites, filtering and media transitions in Sona. |
 | `pwsh -File tests/projects.ps1` | Generate a project in a path with spaces. Verify overwrite protection, app metadata and assets on Windows and Android. |
 | `pwsh -File tests/canvas.ps1` | Check clipping, paths, gradients, PNGs, multilingual labels and a local Arial font. |
@@ -118,17 +118,17 @@ pwsh -File tools/package-demo.ps1
 pwsh -File tests/apks.ps1 -ApkDir build/distribution
 ```
 
-For the older signing key, use `pwsh -File tests/apks.ps1 -ApkDir dist/v0.31.0 -Legacy` with the two downloaded legacy APKs. Packaging and APK verification require no Python.
+For the older signing key, use `pwsh -File tests/apks.ps1 -ApkDir dist/v0.32.0 -Legacy` with the two downloaded legacy APKs. Packaging and APK verification require no Python.
 
 The Windows ZIP is in `build/`. The APKs are in `build/distribution/`. Pass `--apk-dir build/distribution` to `tests/android.py` or `tests/stability.py` to run the exact distribution builds. Android may reject a downgrade or an upgrade signed with another key. Use a fresh test AVD for incompatible installations.
 
-To verify a downloaded release, place `moi-windows-x64.zip`, `moi-arm64-v8a.apk` and `moi-x86_64.apk` together in a directory such as `dist/v0.31.0`. Run this from the matching checkout after preparing the two Android targets.
+To verify a downloaded release, place `moi-windows-x64.zip`, `moi-arm64-v8a.apk` and `moi-x86_64.apk` together in a directory such as `dist/v0.32.0`. Run this from the matching checkout after preparing the two Android targets.
 
 ```powershell
-pwsh -File tests/release-isolation.ps1 -Directory dist/v0.31.0
+pwsh -File tests/release-isolation.ps1 -Directory dist/v0.32.0
 ```
 
-This check compares the packaged boot images with fresh development builds. It checks that the mascot excludes the reload service, REPL compiler, inspector, native test fixtures, optional SQLite and media backends, and Android camera permission. Use the [release notes](../CHANGELOG.md) to choose between the two Android signing keys for demo upgrades. The demo keys are for testing. Use your own signing configuration for store distribution.
+This check compares the packaged boot images with fresh development builds. It checks that the mascot excludes the reload service, REPL compiler, picker, preview controls, frame tracing, native test fixtures, optional SQLite and media backends, and Android camera permission. Use the [release notes](../CHANGELOG.md) to choose between the two Android signing keys for demo upgrades. The demo keys are for testing. Use your own signing configuration for store distribution.
 
 For performance work, see [Android startup and memory](performance.md) and [Daybreak renderer measurements](renderer.md).
 

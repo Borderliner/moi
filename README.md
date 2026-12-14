@@ -2,7 +2,7 @@
 
 **moi is a reactive UI framework for Android and Windows built with Chez Scheme and SDL3.** Write your model, event handlers and views once in Scheme. moi manages the window, input, rendering and packaging for both platforms.
 
-[Install](#installation) · [Create a project](#create-a-project) · [VS Code and Zed](docs/editors.md) · [Live development](docs/development.md) · [Guides](#guides) · [Downloads](https://github.com/Borderliner/moi/releases/latest) · [Release notes for 0.31.0](CHANGELOG.md)
+[Install](#installation) · [Create a project](#create-a-project) · [VS Code and Zed](docs/editors.md) · [Live development](docs/development.md) · [Guides](#guides) · [Downloads](https://github.com/Borderliner/moi/releases/latest) · [Release notes for 0.32.0](CHANGELOG.md)
 
 <p align="center">
   <img src="docs/daybreak.png" width="240" alt="Daybreak task list at sunrise with a hot air balloon above the mountains">
@@ -93,6 +93,18 @@ Start `moi dev Counter -Target windows` on Windows or `moi dev Counter -Serial D
 3. The button changes and the count stays at **2**. Tap **Add ten** to reach **12**.
 
 Hot reload keeps the current model. If you keep the edit, [update the test](docs/development.md#try-a-live-edit) too. In a second terminal, you can [inspect the UI or open the application REPL](docs/development.md#start-a-session) in the running app.
+
+### Find the code behind a control
+
+Run the first command, then click **Add ten** to open its definition in Zed. Use `--editor code` for VS Code. Omit `--target windows` when inspecting an ARM64 phone.
+
+```sh
+moi inspect --target windows --pick --editor zed
+moi inspect --target windows --output frames.html
+moi inspect --target windows --reset
+```
+
+Open `frames.html` to [trace a rebuild](docs/development.md#trace-a-rebuild) from a model update or signal change, follow its readers and inspect layout constraints. You can also [preview a component](docs/development.md#preview-a-component) with sample data and [slow down animations](docs/development.md#slow-down-motion). These tools run in the development host and stay out of packaged applications.
 
 ## A counter in moi
 

@@ -298,10 +298,10 @@ Follow-up measurements
 
 ### 0.32.0 · Visual development tools
 
-- [ ] Extend the [live inspector](docs/development.md#repl-and-inspector) with on-screen element selection, layout bounds and constraints. Select a control on Android or Windows and jump to its original source in the editor.
-- [ ] Preview individual components with sample models, screen sizes and themes. Try temporary property edits and reset them without changing application data.
-- [ ] Visualize reactive dependencies and show which state change triggered a rebuild. Connect the graph to a frame timeline showing update, layout, drawing and GC costs.
-- [ ] Add slow-motion playback for animations. Keep previews, editing hooks and inspection services out of release builds.
+- [x] Extend the [live inspector](docs/development.md#pick-a-control) with on-screen element selection, layout bounds and constraints. Select a control on Android or Windows and jump to its original source in the editor.
+- [x] [Preview individual components](docs/development.md#preview-a-component) with sample models, screen sizes and themes. Try temporary property edits and reset them without changing application data.
+- [x] [Visualize reactive dependencies](docs/development.md#trace-a-rebuild) and show which state change triggered a rebuild. Connect the graph to a frame timeline showing update, layout, drawing and GC costs.
+- [x] Add [slow-motion playback](docs/development.md#slow-down-motion) for animations. Keep previews, editing hooks and inspection services out of release builds.
 
 ### 0.33.0 · SDK installation and build speed
 

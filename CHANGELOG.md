@@ -1,5 +1,13 @@
 # Release notes
 
+## 0.32.0 · Visual development tools
+
+- [Pick a control](docs/development.md#pick-a-control) in a running Windows or Android app with `moi inspect --pick --editor zed` or `--editor code`. The selection gesture outlines the element and opens its definition without activating it. The 0.31.0 editor extensions remain compatible.
+- Export a [local frame report](docs/development.md#trace-a-rebuild) with `moi inspect --output frames.html`. Follow reactive inputs and readers, see which model fields changed and compare frame costs. Search the element tree for bounds, constraints and source locations. Snapshots can include labels and local paths. The numeric [profile](docs/profile.md) adds update time and keeps names out.
+- [Preview a view](docs/development.md#preview-a-component) in a separate tree with sample data, dimensions, themes and temporary property edits. Use `moi preview --reset` to return to the app. Preview expressions run with application privileges.
+- [Slow down UI motion](docs/development.md#slow-down-motion) with `moi inspect --speed 0.25`. Timers and media keep their normal speed. The inspector, previews and development compiler stay out of ordinary builds.
+- Android version code advances to 36. Choose the standard APK for new installs. Use the matching legacy APK for upgrades from the older signing key.
+
 ## 0.31.0 · Editor support and diagnostics
 
 - Install the [VS Code extension](https://github.com/Borderliner/moi/releases/download/v0.31.0/moi-language-0.31.0.vsix) or extract the [Zed development extension](https://github.com/Borderliner/moi/releases/download/v0.31.0/moi-zed-0.31.0.zip). The [editor guide](docs/editors.md) walks through installation and a round trip from a moi view to its Scheme implementation.
