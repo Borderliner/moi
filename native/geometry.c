@@ -34,10 +34,19 @@ static void map_uv(SDL_Vertex *v, int n) {
 static bool submit(const MoiPaint *p, SDL_Texture *texture, SDL_Vertex *v, int n,
                    const int *indices, int count) {
     if (p->alpha <= 0 && p->blend != 3) return true;
+    bool clipped = p->right >= 0;
+    bool had_clip = clipped && SDL_RenderClipEnabled(renderer);
+    // Preserve other renderers' clip state. For interior geometry, avoid
+    // a pair of state changes that can split SDL's existing draw batches.
+    bool interior = clipped && !had_clip;
     for (int i = 0; i < n; ++i) {
         float x = v[i].position.x, y = v[i].position.y;
         v[i].position.x = (float)(p->a * x + p->c * y + p->tx);
         v[i].position.y = (float)(p->b * x + p->d * y + p->ty);
+        if (interior) {
+            interior = v[i].position.x >= p->left + 1 && v[i].position.x <= p->right - 1 &&
+                       v[i].position.y >= p->top + 1 && v[i].position.y <= p->bottom - 1;
+        }
         v[i].color.a *= (float)p->alpha;
     }
     // The software renderer can bypass the draw blend mode on opaque
@@ -47,9 +56,8 @@ static bool submit(const MoiPaint *p, SDL_Texture *texture, SDL_Vertex *v, int n
         if (!texture) return false;
         map_uv(v, n);
     }
-    bool clipped = p->right >= 0;
+    if (interior) clipped = false;
     SDL_Rect old;
-    bool had_clip = SDL_RenderClipEnabled(renderer);
     if (clipped) {
         if (p->left >= p->right || p->top >= p->bottom) return true;
         SDL_Rect r = {(int)SDL_floor(p->left), (int)SDL_floor(p->top), 0, 0};
@@ -174,6 +182,26 @@ static int moi_path(const MoiPaint *p, const double *points, int n, int a, int b
     return submit(p, texture, v, n, indices, count);
 }
 
+// A rounded box has at most 24 segments per corner. Its unit normals
+// depend only on tessellation, never on the renderer, size or DPI.
+// The SDL render thread owns this fixed table (under 20 KiB).
+static const SDL_FPoint *corner_normals(int steps) {
+    static SDL_FPoint table[25][100];
+    static bool ready[25];
+    if (!ready[steps]) {
+        int n = 0;
+        for (int corner = 0; corner < 4; ++corner) {
+            for (int j = 0; j <= steps; ++j) {
+                float angle = SDL_PI_F + (corner + j/(float)SDL_max(steps,1))*(SDL_PI_F/2);
+                table[steps][n].x = SDL_cosf(angle);
+                table[steps][n++].y = SDL_sinf(angle);
+            }
+        }
+        ready[steps] = true;
+    }
+    return table[steps];
+}
+
 static int moi_round(const MoiPaint *p, const double *box, int a, int b, int axis, const double *stops) {
     float x = (float)box[0], y = (float)box[1], w = (float)box[2], h = (float)box[3];
     float r = SDL_min((float)box[4], SDL_min(w,h)*0.5f);
@@ -181,13 +209,14 @@ static int moi_round(const MoiPaint *p, const double *box, int a, int b, int axi
     SDL_Vertex v[2*4*25] = {0};
     int indices[9*4*25], n = 0, count = 0;
     int steps = r > 0 ? (int)SDL_clamp(SDL_ceilf(SDL_sqrtf(r)*2), 3, 24) : 0;
+    const SDL_FPoint *normals = corner_normals(steps);
     for (int corner = 0; corner < 4; ++corner) {
         float cx = (corner == 0 || corner == 3) ? x+r : x+w-r;
         float cy = corner < 2 ? y+r : y+h-r;
         for (int j = 0; j <= steps; ++j) {
-            float angle = SDL_PI_F + (corner + j/(float)SDL_max(steps,1))*(SDL_PI_F/2);
-            v[n].position.x = cx + r*SDL_cosf(angle);
-            v[n++].position.y = cy + r*SDL_sinf(angle);
+            v[n].position.x = cx + r*normals[n].x;
+            v[n].position.y = cy + r*normals[n].y;
+            ++n;
         }
     }
     SDL_Texture *texture;
@@ -202,10 +231,9 @@ static int moi_round(const MoiPaint *p, const double *box, int a, int b, int axi
         float fringe = 0.8f / SDL_max(sx, 0.1f);
         for (int i = 0; i < n; ++i) {
             int j = (i+1)%n;
-            float angle = SDL_PI_F + (i/(steps+1) + (i%(steps+1))/(float)steps)*(SDL_PI_F/2);
             v[i+n] = v[i];
-            v[i+n].position.x += fringe*SDL_cosf(angle);
-            v[i+n].position.y += fringe*SDL_sinf(angle);
+            v[i+n].position.x += fringe*normals[i].x;
+            v[i+n].position.y += fringe*normals[i].y;
             v[i+n].color.a = 0;
             indices[count++] = i; indices[count++] = j; indices[count++] = j+n;
             indices[count++] = i; indices[count++] = j+n; indices[count++] = i+n;
