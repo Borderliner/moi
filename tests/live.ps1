@@ -160,6 +160,19 @@ try {
         $client = Invoke-LiveCommand repl --scheme -Expression '(import (prefix (moi websocket) ws:)) (procedure? ws:perform)'
         if ($client.Trim() -ne '#t') { throw "Missing live WebSocket client. $client" }
     }
+    if ($Application) {
+        Invoke-LiveCommand inspect --pick
+        Send-TestTap
+        $snapshot = Invoke-LiveCommand inspect --json | ConvertFrom-Json
+        $hit = $snapshot.nodes | Where-Object id -eq $snapshot.selection
+        if (!$hit -or $hit.role -ne 'button' -or $snapshot.picking -or
+            $hit.bounds[2] -le 0 -or $hit.width.weight -le 0 -or
+            [IO.Path]::GetFullPath($hit.source.file) -ne [IO.Path]::GetFullPath($file) -or $hit.source.line -lt 1 -or
+            !(Get-Content $file)[$hit.source.line-1].Substring($hit.source.column-1).StartsWith('ui/button') -or
+            (Get-LiveReport) -notmatch '^First 0 ') { throw "Invalid pick. $($snapshot | ConvertTo-Json -Depth 6)" }
+        Invoke-LiveCommand inspect --reset
+        'PASS on-screen selection, constraints and original source without dispatch'
+    }
     Send-TestTap
     Wait-LiveTest 'first update' { (Get-LiveReport) -match '^First 1 \d+ #t' }
     $key = (Get-LiveReport).Split(' ')[2]
@@ -282,6 +295,12 @@ try {
             }
         }
         $fieldId = $sample.id
+        $controls = (Invoke-LiveCommand inspect --json | ConvertFrom-Json).nodes
+        $site = ($controls | Where-Object id -eq $fieldId).source
+        if (!$site -or !(Get-Content $view)[$site.line-1].Substring($site.column-1).StartsWith('ui/field')) {
+            throw "Lost shorthand field location. $($site | ConvertTo-Json)"
+        }
+        'PASS shorthand view source after reload'
         [IO.File]::WriteAllText($view,$editor.Replace('def revision 0','def revision 1'))
         Wait-LiveTest 'reload inserts and reorders while retaining selection' {
             if ((Get-LiveReport) -match "^Editor 1 $fieldId #t t (\d+)$") {

@@ -1,15 +1,17 @@
 ;; Loaded only by the development host. All expressions run on the SDL
 ;; thread between frames, against the same objects the application is using.
 (library (moi private console)
-  (export observe! inspect-tree evaluate reset-console!)
-  (import (chezscheme) (prefix (moi reactive) r:) (prefix (moi ui tree) ui:) (prefix (moi layout) l:))
+  (export observe! inspect-tree evaluate reset-console! pick! reset-picker! capture? pick-event! overlay! visual-snapshot selected-source)
+  (import (chezscheme) (moi private instrument) (prefix (moi canvas) c:) (prefix (moi json) json:)
+          (prefix (moi reactive) r:) (prefix (moi ui tree) ui:) (prefix (moi layout) l:))
   (define tree #f)
   (include "scheme/moi/private/vocabulary.ss")
   (define raw-bindings #f)
   (define app-bindings #f)
   (define view #f)
   (define (observe! current view-cell) (set! tree current) (set! view view-cell))
-  (define (reset-console!) (set! raw-bindings #f) (set! app-bindings #f) (observe! #f #f))
+  (include "tools/live/picker.ss")
+  (define (reset-console!) (reset-picker!) (set! raw-bindings #f) (set! app-bindings #f) (observe! #f #f))
 
   ;; Follow only mounted readers. Inspection must not evaluate user code
   ;; or include stored values in the report.

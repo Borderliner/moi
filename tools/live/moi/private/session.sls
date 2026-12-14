@@ -1,6 +1,6 @@
 ;; Only tools/live/compile.ss puts this library ahead of the empty hooks.
 (library (moi private session)
-  (export attach poll! refreshed? serve observe!)
+  (export attach poll! refreshed? serve observe! capture? pick-event! overlay!)
   (import (chezscheme) (prefix (moi private trace) trace:) (prefix (moi private reactive) r:) (moi private migrate) (moi private console)
           (only (moi private native) seconds log-line))
 
@@ -66,6 +66,12 @@
                   [(equal? command "reload") (reply (reload model accept))]
                   [(equal? command "profile") (reply (trace:snapshot))]
                   [(equal? command "inspect") (reply (inspect-tree))]
+                  [(equal? command "visual") (reply (visual-snapshot))]
+                  [(equal? command "selection") (reply (selected-source))]
+                  [(equal? command "pick")
+                   (pick!) (accept model) (reply "Pick a control in the running app.")]
+                  [(equal? command "reset-inspector")
+                   (reset-picker!) (accept model) (reply "Inspector reset.")]
                   [(equal? command "eval") (reply (evaluate input model send! #f))]
                   [(equal? command "application") (reply (evaluate input model send! #t))]
                   [(equal? command "restart")

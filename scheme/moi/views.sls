@@ -1,6 +1,6 @@
 (library (moi views)
   (export card row column each component text spacer checkbox button icon-button field)
-  (import (chezscheme) (prefix (moi ui tree) u:))
+  (import (chezscheme) (moi private instrument) (prefix (moi ui tree) u:))
 
   ;; Keep property names contextual. Only the values enter the user's
   ;; expression environment. No dictionary or property parser at run time.
@@ -126,9 +126,10 @@
       (let ([el (wrap 'disabled #'u:disabled
                   (wrap 'selected #'u:selected
                     (wrap 'corner-radius #'u:corner-radius base)))])
-        (if (assq 'animate props)
-            #`(u:transition #,(motion-value (get 'animate)) #,el)
-            el))))
+        (mark-control (car (syntax->list form))
+          (if (assq 'animate props)
+              #`(u:transition #,(motion-value (get 'animate)) #,el)
+              el)))))
 
   (define-syntax card (lambda (form) (build 'card form)))
   (define-syntax row (lambda (form) (build 'row form)))

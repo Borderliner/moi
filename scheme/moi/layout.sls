@@ -1,7 +1,7 @@
 (library (moi layout)
   (export bounds bounds? x y width height inset contains?
           item flex row column stack grid bounds-of hit-test interpolate)
-  (import (chezscheme))
+  (import (chezscheme) (moi private instrument))
 
   (define-record-type (region make-bounds bounds?)
     (fields (immutable left x) (immutable top y)
@@ -158,4 +158,9 @@
                    (cons key (bounds (mix (x a) (x b)) (mix (y a) (y b))
                                      (mix (width a) (width b)) (mix (height a) (height b))))
                    entry)))
-           (layout-entries to)))))
+           (layout-entries to))))
+
+  (bind-layout!
+    (lambda (item)
+      (define (axis share) (list (share-weight share) (share-low share) (share-high share)))
+      (list (axis (child-width item)) (axis (child-height item))))))

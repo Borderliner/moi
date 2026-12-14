@@ -20,6 +20,9 @@ param(
     [Alias('-output')][string]$Output,
     [Alias('-serial')][string]$Serial,
     [string]$Name,
+    [Alias('-pick')][switch]$Pick,
+    [Alias('-editor')][ValidateSet('code','zed')][string]$Editor,
+    [Alias('-reset')][switch]$Reset,
     [string]$Expression,
     [Alias('-scheme','Scheme')][switch]$RawScheme,
     [string]$Id
@@ -55,7 +58,8 @@ moi • Chez Scheme and SDL3
   ./moi.ps1 run [project|entry.moi|entry.ss] [-Target ...] [-Renderer ...] [-Serial DEVICE_ID]
   ./moi.ps1 dev [project|entry.moi|entry.ss] [-Target ...] [-Renderer ...] [-Serial DEVICE_ID]
   ./moi.ps1 profile [project|entry.moi|entry.ss] [--target ...] [--seconds 5] [--output trace.json]
-  ./moi.ps1 restart|stop|inspect [-Target ...]
+  ./moi.ps1 restart|stop [-Target ...]
+  ./moi.ps1 inspect [-Target ...] [--pick [--editor code|zed] | --json | --reset]
   ./moi.ps1 repl [-Target ...] [-Expression '(+ 1 2)'] [--scheme]
 
 The default target is arm64-v8a. Omit the entry file for the mascot demo.
@@ -475,7 +479,7 @@ if ($Action -in 'search','info') {
     Show-MoiRegistry $Action $Path $Registry $platform $Json.IsPresent
     return
 }
-if ($Json) { throw 'Use --json with search or info.' }
+if ($Json -and $Action -ne 'inspect') { throw 'Use --json with inspect, search or info.' }
 if ($Kind -and $Action -ne 'new') { throw 'Use --kind with new.' }
 if ($Action -in 'add','update','remove') {
     if (!$ProjectPath) { $ProjectPath = $PWD.Path }
@@ -551,6 +555,7 @@ if ($development -or $Action -in 'restart','stop','inspect','repl','profile') {
         . "$PSScriptRoot/profile.ps1"
         if (!$Path) { Write-MoiProfile (Send-MoiControl 'profile'); return }
     }
+    if ($Action -eq 'inspect') { . "$PSScriptRoot/inspect.ps1"; return }
     if ($Action -eq 'repl') { Start-MoiRepl; return }
     if (!$development) { Send-MoiControl $Action.ToLowerInvariant(); return }
 }

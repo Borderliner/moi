@@ -18,7 +18,7 @@
           node-enabled? node-selected? node-painter node-children
           transition enter-from slide shared offset animate animated animation-time marquee make-frame-painter advance! animating? reduced-motion? set-reduced-motion!
           autofocus on-submit on-back on-wheel back-message input!)
-  (import (chezscheme) (prefix (moi private trace) trace:) (prefix (moi private reactive) r:) (prefix (moi private editor) e:) (prefix (moi text) txt:)
+  (import (chezscheme) (moi private instrument) (prefix (moi private trace) trace:) (prefix (moi private reactive) r:) (prefix (moi private editor) e:) (prefix (moi text) txt:)
           (prefix (moi layout) l:) (prefix (moi motion) m:)
           (prefix (moi theme) t:) (prefix (moi private scroll) s:))
 
@@ -165,7 +165,7 @@
         (unless (and (finite-real? radius) (>= radius 0))
           (error 'corner-radius "invalid radius" radius)))
     (with el 'radius radius))
-  (define (surface key finish padding child)
+  (define-control (surface key finish padding child)
     (unless (memq finish '(solid glass)) (error 'surface "expected solid or glass" finish))
     (with (group key 'surface (list padding) (list child)) 'finish finish))
   (define (check-curve who curve)
@@ -208,57 +208,57 @@
       (with el 'channels (cons (list name goal curve) channels))))
   (define (group key role args children)
     (make-element key role (list (cons 'args args)) children))
-  (define (row key gap align . children) (group key 'row (list gap align) children))
-  (define (column key gap align . children) (group key 'column (list gap align) children))
-  (define (matrix key columns gap children)
+  (define-control (row key gap align . children) (group key 'row (list gap align) children))
+  (define-control (column key gap align . children) (group key 'column (list gap align) children))
+  (define-control (matrix key columns gap children)
     (group key 'matrix (list columns gap) children))
-  (define (stack key horizontal vertical . children)
+  (define-control (stack key horizontal vertical . children)
     (group key 'stack (list horizontal vertical) children))
-  (define (inset key padding child) (group key 'inset (list padding) (list child)))
+  (define-control (inset key padding child) (group key 'inset (list padding) (list child)))
   (define (leaf key role name value action)
     (unless (and (string? name) (or (memq role '(canvas spacer backdrop skeleton)) (> (string-length name) 0)))
       (error role "expected a nonempty accessible name" name))
     (make-element key role
       (list (cons 'name name) (cons 'value value) (cons 'action action)) '()))
-  (define (backdrop key dim?) (leaf key 'backdrop "" dim? #f))
-  (define (label key name) (leaf key 'label name #f #f))
-  (define (button key name message) (leaf key 'button name #f message))
-  (define (text-button key name message)
+  (define-control (backdrop key dim?) (leaf key 'backdrop "" dim? #f))
+  (define-control (label key name) (leaf key 'label name #f #f))
+  (define-control (button key name message) (leaf key 'button name #f message))
+  (define-control (text-button key name message)
     (with (button key name message) 'text-button #t))
   (define (node-text-button? n) (option (node-el n) 'text-button #f))
-  (define (checkbox key name checked? message)
+  (define-control (checkbox key name checked? message)
     (unless (boolean? checked?) (error 'checkbox "expected a boolean" checked?))
     (leaf key 'checkbox name checked? message))
-  (define (checkmark key name checked? message)
+  (define-control (checkmark key name checked? message)
     (with (checkbox key name checked? message) 'icon 'check))
-  (define (icon-button key icon name message)
+  (define-control (icon-button key icon name message)
     (unless (or (memq icon '(star plus close)) (and (string? icon) (positive? (string-length icon))))
       (error 'icon-button "expected star, plus, close or an SVG asset" icon))
     (let ([label (or name (case icon
                             [(star) "Favorite"] [(plus) "Add"] [(close) "Close"]
                             [else (error 'icon-button "supply an accessible name for an asset" icon)]))])
       (with (button key label message) 'icon icon)))
-  (define (switch key name checked? message)
+  (define-control (switch key name checked? message)
     (unless (boolean? checked?) (error 'switch "expected a boolean" checked?))
     (animate 'toggle (if checked? 1 0) (m:tween .16 'ease-out)
       (leaf key 'switch name checked? message)))
-  (define radio
+  (define-control radio
     (case-lambda
       [(key name checked? message) (radio key name checked? message #f)]
       [(key name checked? message group)
        (unless (boolean? checked?) (error 'radio "expected a boolean" checked?))
        (with (leaf key 'radio name checked? message) 'radio-group group)]))
-  (define (choice key name text expanded? message)
+  (define-control (choice key name text expanded? message)
     (unless (and (string? text) (boolean? expanded?))
       (error 'choice "expected a value label and expanded flag"))
     (selected expanded? (leaf key 'choice name text message)))
   (define (finite-real? x) (and (real? x) (finite? (inexact x))))
-  (define (slider key name value low high step change)
+  (define-control (slider key name value low high step change)
     (unless (and (for-all finite-real? (list value low high step))
                  (< low high) (<= low value high) (positive? step) (procedure? change))
       (error 'slider "expected a finite value within the range, positive step and change procedure"))
     (with (leaf key 'slider name value change) 'range (list low high step)))
-  (define (progress-bar key name fraction)
+  (define-control (progress-bar key name fraction)
     (unless (and (finite-real? fraction) (<= 0 fraction 1))
       (error 'progress-bar "expected a fraction between zero and one" fraction))
     (with (leaf key 'progress name fraction #f) 'range '(0 1 0)))
@@ -274,17 +274,17 @@
   (define (node-accessible-name n)
     (let ([name (option (node-el n) 'accessible-name (node-name n))])
       (if (node-hint n) (string-append name ". " (node-hint n)) name)))
-  (define (placeholder key) (leaf key 'skeleton "" #f #f))
+  (define-control (placeholder key) (leaf key 'skeleton "" #f #f))
   (define (node-range n) (option (node-el n) 'range #f))
   (define (slider-track n)
     (let* ([b (node-bounds n)] [inset (min 16 (/ (l:width b) 2))])
       (l:bounds (+ (l:x b) inset) (+ (l:y b) (* (l:height b) .7) -2)
                 (- (l:width b) (* 2 inset)) 4)))
-  (define (field key name text on-change)
+  (define-control (field key name text on-change)
     (unless (and (string? text) (procedure? on-change))
       (error 'field "expected text and a message constructor"))
     (leaf key 'field name text on-change))
-  (define (text-area key name text on-change)
+  (define-control (text-area key name text on-change)
     (with (field key name text on-change) 'multiline #t))
   (define (input-mode mode el)
     (unless (and (eq? (element-kind el) 'field) (memq mode '(text password number email))
@@ -302,11 +302,11 @@
   (define (node-input-mode n) (option (node-el n) 'input-mode 'text))
   (define (node-error n) (option (node-el n) 'error #f))
   (define (node-multiline? n) (option (node-el n) 'multiline #f))
-  (define (canvas key painter) (paint painter (leaf key 'canvas "" #f #f)))
-  (define (spacer key) (leaf key 'spacer "" #f #f))
+  (define-control (canvas key painter) (paint painter (leaf key 'canvas "" #f #f)))
+  (define-control (spacer key) (leaf key 'spacer "" #f #f))
 
   (define (length-value? v) (and (real? v) (finite? (inexact v)) (>= v 0)))
-  (define scroll-view
+  (define-control scroll-view
     (case-lambda
       [(key content) (scroll-view key 'vertical content)]
       [(key axis content)
@@ -317,7 +317,7 @@
   ;; Fixed extents give constant-time jumps. Building a new description
   ;; indexes a list once. A vector is already indexed, even for large data.
   (define-record-type source (fields items key render extent))
-  (define lazy-column
+  (define-control lazy-column
     (case-lambda
       [(key items key-of render) (lazy-column key items key-of render 56)]
       [(key items key-of render extent)
@@ -1126,4 +1126,8 @@
        (and n (eq? (node-role n) 'field)
             (edit! tree n kind (if (eq? kind 'select) (cdr event) (cadr event))
                    (memq 'shift (cddr event))))]
-      [else (error 'input! "unknown UI event" event)])))
+      [else (error 'input! "unknown UI event" event)]))
+
+  (bind-tree! (lambda (el site) (with el 'origin site))
+              (lambda (n) (option (node-el n) 'origin #f))
+              (lambda (n) (constraint (node-el n) (node-theme n)))))

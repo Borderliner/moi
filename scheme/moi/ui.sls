@@ -379,7 +379,7 @@
           (sync-keyboard tree))
         (let ([continuous?
                 (paint-frame now (reduced-motion? tree)
-                  (lambda () (trace:measure 'draw (draw tree screen))))])
+                  (lambda () (trace:measure 'draw (session:overlay! draw tree screen))))])
           (when menu-owner
             (if (eqv? menu-owner (field-id))
                 (f:paint-menu tree menu-press)
@@ -426,6 +426,10 @@
         [(move hover) (and (not menu-press) (dispatch event))]
         [else (close-menu!) (dispatch event)]))
     (define (route code now)
+      (if (and (= code 6) (session:capture?))
+          (begin (session:pick-event! (read-event now)) (values #t #f))
+          (route-input code now)))
+    (define (route-input code now)
       (let* ([before (interaction)]
              [message
               (parameterize ([field-hit f:hit] [field-move f:move])

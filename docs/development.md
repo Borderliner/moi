@@ -84,6 +84,22 @@ The dependency report follows mounted readers and excludes stored signal values.
 
 The development host used by `dev` and `profile` includes the Chez compiler and all public moi libraries. On Android, the project’s imports still determine whether the build includes the camera and network permissions. Regular `build` and `run` use Petite Chez with the standalone application. The [release isolation test](testing.md#release-packages) checks the packaged Windows and Android demos for development code.
 
+## Pick a control
+
+Start `moi dev` and use a second terminal. Omit `--target windows` for an ARM64 phone. The editor always opens on the development computer.
+
+```powershell
+moi inspect --target windows --pick --editor zed
+moi inspect --target windows --json
+moi inspect --target windows --reset
+```
+
+Click or tap once to outline the frontmost visible element and open its definition. The picker consumes that gesture. Choose `--editor code` for VS Code. With an editor the CLI waits up to one minute. Use `--pick` alone to arm the picker and return immediately, then `--editor zed` to open the last selection. Escape cancels a pick. Reset clears the outline. Successful reloads clear the selection.
+
+The JSON snapshot lists nodes in tree order with depth, identity, label, flags, full and clipped bounds, requested width and height constraints and a source location when available. Each axis gives a flex weight, minimum and maximum. Zero weight means fixed size and a null maximum means unbounded. The actual rectangle also depends on the parent and available space. Coordinates use logical units.
+
+Direct constructor calls and shorthand views carry their original file and one-based line and column. A shared definition can produce many instances. Generated forms, calls through procedure values and REPL expressions may have no source. The picker needs a mounted UI tree. Treat snapshots as private because they can include local paths and visible labels.
+
 ## Transport and tests
 
 Use one session per SDK checkout and target. The CLI uses a local, current-user pipe to reach the watcher. Keep the application in the foreground. Windows loads code from a session directory. Android installs a debug variant with `.moi_dev` appended to the app ID, then uses ADB `run-as` to transfer code into its private files. No device network connection is needed. Use a trusted project and device. Closing the watcher leaves the development package installed for the next session.
