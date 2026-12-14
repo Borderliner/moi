@@ -70,12 +70,18 @@
       [else #f])))
 (define (definition b a)
   (and (memq (head a) '(def defn defstruct defmodel defview defevent define
-                       define-component define-syntax define-model define-record-type))
+                       define-component define-control define-syntax define-model define-record-type))
        (let* ([xs (children a)] [target (nth xs 1)]
-              [name (if (id target) target (nth (children target) 0))])
+              ;; A dotted rest parameter makes the signature an improper
+              ;; list. Preserve the annotated head for navigation.
+              [name (cond [(id target) target]
+                          [(and (annotation? target) (pair? (annotation-expression target)))
+                           (car (annotation-expression target))]
+                          [else #f])])
          (and (id name)
               (make-decl b name a (type-fields a)
-                (and (memq (head a) '(def define)) (id target) (pair? (cddr xs)) (car (last-pair xs))))))))
+                (and (memq (head a) '(def define define-control)) (id target)
+                     (pair? (cddr xs)) (car (last-pair xs))))))))
 (define (own-bindings b)
   (apply append
     (map (lambda (d)
@@ -179,7 +185,7 @@
                       (let ([clause (find (lambda (a) (inside? a pos)) xs)])
                         (params (children (nth (children clause) 0))))
                       (params (children p))))]
-               [(memq tag '(define define-component))
+               [(memq tag '(define define-component define-control))
                 (let ([args (children second)]) (if (pair? args) (params (cdr args)) '()))]
                [(memq tag '(let let* letrec letrec* bind))
                 (let ([pairs (if (id second) third second)])

@@ -57,7 +57,7 @@
   (cond
     [(memq (head f) '(defn defevent defview)) (params (cddr xs))]
     [(type? d) (list (map raw (decl-fields d)))]
-    [(and (pair? (raw name)) (eq? (head f) 'define))
+    [(and (pair? (raw name)) (memq (head f) '(define define-control define-component)))
      (let ([args (cdr (raw name))])
        (list (let loop ([args args])
                (cond [(null? args) '()] [(pair? args) (cons (car args) (loop (cdr args)))]

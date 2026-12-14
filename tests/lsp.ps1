@@ -78,6 +78,14 @@ try {
     $null = Test-EditorRequest textDocument/hover 'x.oops'
     if ($reports[$uri][0].message -notmatch 'no field oops' -or
         $reports[$uri][0].range.start.character -ne $text.IndexOf('oops')) { throw 'Wrong field diagnostic' }
+    Set-EditorBuffer '(import (prefix (moi ui) host/)) (host/row :r 8 :center (host/button :b "Save" (quote (save)))) (host/scroll-view :s body)'
+    $button = Test-EditorRequest textDocument/signatureHelp 'host/button '
+    $row = Test-EditorRequest textDocument/signatureHelp 'host/row '
+    $scroll = Test-EditorRequest textDocument/signatureHelp 'host/scroll-view '
+    if ($button.signatures[0].label -notmatch 'key name message' -or
+        $row.signatures[0].label -notmatch 'key gap align .*children' -or $scroll.signatures.Count -ne 2) {
+        throw 'Missing fixed, variadic or overloaded UI constructor signature'
+    }
     Set-EditorBuffer '(import (prefix (moi views) ui/)) (ui/text  "Title")'
     $expanded = Test-EditorRequest moi/expand 'ui/text'
     if ($expanded -notmatch 'label' -or $reports[$uri].Count) { throw 'Missing expansion or stale diagnostics' }
