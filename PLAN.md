@@ -244,10 +244,10 @@ Use `/` for imported names, `.` for fields and a leading `:` for a literal symbo
 
 Build on [`defview`](docs/syntax.md), [`ui:with`](docs/ui.md), [controls](docs/controls.md), [theme tokens](docs/themes.md) and [spring motion](docs/motion.md). Keep the existing constructors, event dispatch and component identity rules.
 
-- [ ] Implement the same task card with today's API and with proposed shorthand. Use a checkbox, title, flexible space, favorite button, padding, rounded corners and a spring transition. Compare the source and macro expansions before choosing the syntax.
-- [ ] Use `task.title` and `task.completed?` in named properties for control values and pass `task.id` to event handlers. Support concise padding, corner radius, font size and weight overrides that compose with themes. Diagnose duplicate or unsupported properties at expansion time.
-- [ ] Infer keys for unambiguous static children. Keep explicit stable identities for dynamic collections and reordering. Test focus, text selection and animation continuity across insertion, deletion and hot reload.
-- [ ] Provide accessible icon buttons and simplify reusable components and conditional transitions. Test keyboard activation, interrupted motion and reduced motion. Verify that both task-card implementations produce the same events and accessibility semantics.
+- [x] Implement the same task card with today's API and with proposed shorthand. Use a checkbox, title, flexible space, favorite button, padding, rounded corners and a spring transition. Compare the source and macro expansions before choosing the syntax.
+- [x] Use `task.title` and `task.completed?` in named properties for control values and pass `task.id` to event handlers. Support concise padding, corner radius, font size and weight overrides that compose with themes. Diagnose duplicate or unsupported properties at expansion time.
+- [x] Infer keys for unambiguous static children. Keep explicit stable identities for dynamic collections and reordering. Test focus, text selection and animation continuity across insertion, deletion and hot reload.
+- [x] Provide accessible icon buttons and simplify reusable components and conditional transitions. Test keyboard activation, interrupted motion and reduced motion. Verify that both task-card implementations produce the same events and accessibility semantics.
 
 Import `(prefix (moi views) ui/)` for the shorthand below. [Tasks](examples/tasks) implements the card with both APIs and includes each task title in the accessible names. The checkbox and star send the same ID to different handlers.
 

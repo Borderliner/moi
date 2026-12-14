@@ -1,5 +1,12 @@
 # Release notes
 
+## 0.29.0 · Declarative UI ergonomics
+
+- Import [`(moi views)`](docs/views.md) to compose cards, layouts and controls with named properties. The expander checks properties and infers keys for unambiguous static children. Use `ui/each` with an item ID for lists that move.
+- Use [compact checkboxes, accessible icon buttons, local typography and corner radii](docs/ui.md#compact-controls-and-local-styling). Native text measurement and drawing share the same font weight on Windows and Android.
+- Try [Tasks](examples/tasks) to compare shorthand with explicit constructors. The tests compare the expanded expressions, layout, messages and accessibility states, and exercise selection and motion through live edits.
+- Android version code advances to 33. Use the standard mascot demo for a new installation or the matching `moi-legacy-*.apk` for a legacy upgrade.
+
 ## 0.28.0 · Application workflow and migration
 
 - `moi new Counter` now generates [application modules and a headless test](docs/projects.md). **Generator change** for scripts that edit starter files. Use `main.moi`, `app/model.moi` and `tests/model.moi`. Existing projects keep their Scheme entry points.
