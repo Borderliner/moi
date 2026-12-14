@@ -133,6 +133,7 @@ Save it as `Count.ss` and run `moi check Count.ss`. Use `moi run Count.ss -Targe
 | [Themes](docs/themes.md) and [motion](docs/motion.md) | Customize colors, typography and spacing. Animate transitions with interruptible springs. |
 | [Profiling](docs/profile.md) | Capture a timed run or inspect recent frames, builds, layout, drawing, memory and GC in a live session. |
 | [Write a plugin](docs/plugins.md) | Create a Scheme, UI or native package, then publish a reproducible ZIP with a checksum. |
+| [Application language](docs/language.md) | Write `.moi` applications with named views, event handlers, dotted field reads and imported Scheme libraries. |
 | [Libraries](docs/libraries.md) and [distribution](docs/distribution.md) | Share Scheme and native plugins, pin dependencies, sign Android releases and diagnose callback failures. |
 | [Canvas](docs/canvas.md) and [renderers](docs/renderer.md) | Draw gradients, SVG, animated GIFs, paths and Unicode text. Try glass, shadows and custom shaders. Compare the default renderer with SDL GPU. |
 | [Background work and networking](docs/async.md) | Run cancellable jobs, move SQLite off the UI thread, parse JSON and use HTTP or WebSockets. |

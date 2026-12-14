@@ -1,24 +1,12 @@
 (import (chezscheme))
 (include "tools/package-imports.ss")
+(include "tools/language.ss")
 (define args (command-line-arguments))
 (define source (cadr args))
 (define work (path-parent (caddr args)))
 (define (output file) (string-append work "/" file))
 
-;; A 0.1 script can still use the original unqualified procedures. Keep the
-;; source filename for diagnostics and never splice framework code into it.
-(define entry
-  (let ([first (call-with-input-file source read)])
-    (if (and (pair? first) (eq? (car first) 'import))
-        source
-        (let ([path (output "legacy.ss")])
-          (call-with-output-file path
-            (lambda (port)
-              (write '(import (chezscheme) (moi) (moi android)) port)
-              (newline port)
-              (write `(let () (include ,source)) port))
-            'replace)
-          path))))
+(define entry (application-entry source work))
 
 (define release? (and (= (length args) 11) (string=? (list-ref args 6) "production")))
 (define sources (list (cons "scheme" (output "framework"))
@@ -45,7 +33,8 @@
                [compile-file-message #f] [compile-imported-libraries #t] [generate-wpo-files #t]
                [generate-inspector-information (and (not release?) (generate-inspector-information))]
                [library-directories sources])
-  (compile-program entry (output "main.so"))
+  (with-application-libraries work
+    (lambda () (compile-program entry (output "main.so"))))
   ;; Let the native build include optional dependencies based on imports.
   (call-with-output-file (output "modules.txt")
     (lambda (p)

@@ -37,7 +37,7 @@ moi • Chez Scheme and SDL3
   ./moi.ps1 search [query] [--target ...] [--registry file-or-https] [--json]
   ./moi.ps1 info package[@version] [--target ...] [--registry file-or-https] [--json]
   ./moi.ps1 add github:owner/package-name@1.2.3 --sha256 HEX
-  ./moi.ps1 check [project|entry.ss] [-Target ...]
+  ./moi.ps1 check [project|entry.moi|entry.ss] [-Target ...]
   ./moi.ps1 test [project]
   ./moi.ps1 add|update package[@version]|path/to/library.zip|https://... [--project MyApp] [--sha256 HEX] [--registry file-or-https] [--target ...]
   ./moi.ps1 remove library [--project MyApp]
@@ -158,6 +158,19 @@ function Initialize-MoiChez {
         }
         if (!$IsWindows) { $env:SCHEMEHEAPDIRS = "$chez/$hostMachine/boot/$hostMachine" }
     } finally { Pop-Location }
+}
+
+function Invoke-MoiSuite($suite, [string[]]$directories) {
+    $base = Join-Path $root 'build/suites'
+    $temp = Join-Path $base ([guid]::NewGuid().ToString('N'))
+    $null = [IO.Directory]::CreateDirectory($temp)
+    try {
+        Invoke-MoiTool $scheme --script tools/test.ss $temp $suite @directories
+    } finally {
+        if ((Split-Path (Resolve-Path -LiteralPath $temp).Path) -eq $base) {
+            Remove-Item -LiteralPath $temp -Recurse -Force
+        }
+    }
 }
 
 function Build-MoiScheme {
@@ -508,13 +521,19 @@ if ($development -or $Action -in 'restart','stop','inspect','repl','profile') {
 $project = $null
 if ($Path -and (Test-Path -LiteralPath $Path -PathType Container)) {
     $project = $Path
-} elseif ($Path -and (Split-Path $Path -Leaf) -eq 'main.ss' -and
+} elseif ($Path -and (Split-Path $Path -Leaf) -in 'main.moi','main.ss' -and
           (Test-Path -LiteralPath (Join-Path (Split-Path $Path) 'moi.json'))) {
     $project = Split-Path $Path
 }
 if ($project) {
     $config = Read-MoiProject $project
-    $Path = Join-Path $project 'main.ss'
+    if ($Path -eq $project) {
+        $Path = Join-Path $project 'main.moi'
+        if (!(Test-Path -LiteralPath $Path -PathType Leaf)) { $Path = Join-Path $project 'main.ss' }
+        elseif (Test-Path -LiteralPath "$project/main.ss" -PathType Leaf) {
+            throw 'Both main.moi and main.ss exist. Pass the intended entry file explicitly.'
+        }
+    }
 } else {
     $config = @{name='moi'; id='org.moi.scheme'}
 }
@@ -567,12 +586,13 @@ try {
     if ($Action -eq 'test') {
         if ($Path) {
             if (!$project) { throw 'Pass a project directory to test.' }
-            $suites = @(Get-ChildItem -LiteralPath "$project/tests" -File -Filter '*.ss' | Sort-Object Name)
-            if (!$suites) { throw "No Scheme tests in $project/tests" }
+            $suites = @(Get-ChildItem -LiteralPath "$project/tests" -File |
+                Where-Object Extension -in '.ss','.moi' | Sort-Object Name)
+            if (!$suites) { throw "No .moi or .ss tests in $project/tests" }
             foreach ($suite in $suites) {
-                $libdirs = "scheme$sep$project"
-                if ($env:MOI_LIBRARY_ROOT) { $libdirs += "$sep$env:MOI_LIBRARY_ROOT" }
-                Invoke-MoiTool $scheme --libdirs $libdirs --script $suite.FullName
+                $dirs = @('scheme',$project)
+                if ($env:MOI_LIBRARY_ROOT) { $dirs += $env:MOI_LIBRARY_ROOT }
+                Invoke-MoiSuite $suite.FullName $dirs
             }
             return
         }
@@ -580,7 +600,9 @@ try {
             Invoke-MoiTool $scheme --libdirs "tests/mocks${sep}scheme" --script "tests/$suite.ss"
         }
         Invoke-MoiTool $scheme --libdirs "tests/mocks${sep}scheme${sep}examples" --script tests/demo.ss
-        Invoke-MoiTool $scheme --libdirs "scheme${sep}examples/sona${sep}examples/mona" --script tests/players.ss
+        Invoke-MoiSuite tests/language/main.moi @('scheme','tests/language')
+        Invoke-MoiSuite tests/players.ss @('scheme','examples/sona','examples/mona')
+        Invoke-MoiTool pwsh -NoProfile -File tests/language.ps1
         Invoke-MoiTool pwsh -NoProfile -File tests/performance-regression.ps1
         Invoke-MoiTool pwsh -NoProfile -File tests/profile-regression.ps1
         return

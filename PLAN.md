@@ -186,7 +186,7 @@ Exercise each feature in an application and in focused tests. Keep Scheme in con
 
 ### 0.27.0 · Unified moi language specification
 
-Give application authors one language, one set of examples and one toolchain. Build on the [existing macros](docs/syntax.md) and keep Chez Scheme as the native compiler and runtime. The following forms describe the proposed language for `.moi` files.
+The [language specification](docs/language.md) builds on the [existing macros](docs/syntax.md) and keeps Chez Scheme as the native compiler and runtime. The [executable examples](tests/language) cover the program and library boundary.
 
 **Readability is a design criterion for every new form.** Compare equivalent examples side by side. A reader new to Lisp should be able to identify where a value comes from, what appears on screen and which event an interaction sends. Prefer the simpler spelling when extra syntax obscures those answers.
 
@@ -206,7 +206,7 @@ Give application authors one language, one set of examples and one toolchain. Bu
 - [ ] Choose one separator for imported names in `.moi` files. Compare `ui/button`, the existing `ui:button` convention and `ui::button` in the same view. Try `(ui/button task.id task.title (list 'open task.id))` to judge how easily readers can distinguish a library binding from a field read.
 - [ ] Resolve qualified names through declared imports. Check division `(/ width 2)`, existing identifiers such as `call/cc` and `call/1cc`, renamed imports, alias collisions and possible keyword literals such as `:name`. Preserve existing Scheme library prefixes during migration.
 
-This design sketch uses `/` for imported names, `.` for fields and `:` for keyword literals. The namespace separator and keyword syntax remain open. Keep the familiar `?` suffix for predicates and `!` for effectful operations such as `save!`.
+Use `/` for imported names, `.` for fields and a leading `:` for a literal symbol. Keep the familiar `?` suffix for predicates and `!` for effectful operations such as `save!`. This greeting illustrates the UI shorthand planned for 0.29.0.
 
 ```scheme
 (defview greeting [user]

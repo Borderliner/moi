@@ -1,0 +1,10 @@
+(library (shop)
+  (export Product Owner current total display-name)
+  (import (rename (only (sample) value.with.dots) (value.with.dots price)))
+  (defstruct Owner [name])
+  (defstruct Product [owner price active?])
+  (def current (Product (Owner "Mona") price #t))
+  (defn total "Sum unit prices." case
+    [() 0]
+    [(item & rest) (+ item.price (apply total rest))])
+  (defn display-name [(fields Product [owner as (fields Owner name)])] name))
