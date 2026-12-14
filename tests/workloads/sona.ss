@@ -1,5 +1,5 @@
 (import (chezscheme) (prefix (moi) m:) (prefix (moi ui) ui:)
-        (prefix (moi layout) l:) (sona sheet) (sona collection)
+        (prefix (moi layout) l:) (sona sheet) (sona collection) (sona transport)
         (moi private trace) (sona model) (sona view) (sona app) (tests fixtures catalog))
 
 ;; Start with the same local video on every run. Do not time a placeholder.
@@ -72,6 +72,25 @@
     (mount #t 'library)
     (assert (find (lambda (n) (equal? (ui:node-key n) last-key)) (ui:nodes t)))
     (assert (eq? painter (ui:node-painter (row))))))
+;; A drag through the actual music, windowed film and fullscreen controls
+;; must never issue an intermediate decoder command.
+(define (check-scrub panel w h)
+  (define t (ui:make-tree))
+  (define d (deck-update (demo-deck) [duration 100] [position 10] [status 'playing]))
+  (define (mount)
+    (ui:reconcile! t (panel d w) (l:bounds 0 0 w h)))
+  (mount)
+  (let* ([node (find (lambda (n) (eq? (ui:node-key n) 'seek)) (ui:nodes t))]
+         [b (ui:node-bounds node)] [y (+ (l:y b) (/ (l:height b) 2))]
+         [x (l:x b)] [end (+ x (l:width b))])
+    (ui:input! t (list 'down (+ x 16) y 0))
+    (do ([i 1 (+ i 1)]) ((> i 40))
+      (let ([reply (ui:input! t (list 'move (if (odd? i) (+ x 36) end) y (/ i 120)))])
+        (assert (eq? (car reply) 'preview-seek))
+        (set! d (deck-update d [scrub (cadr reply)]))
+        (mount)))
+    (let ([reply (ui:input! t (list 'up end y .4))])
+      (assert (and (eq? (car reply) 'seek) (= 100 (cadr reply)))))))
 (define (list-step d)
   (let* ([nodes (ui:nodes mounted)]
          [lane (find (lambda (n) (eq? (ui:node-role n) 'lazy-column)) nodes)]
@@ -129,7 +148,11 @@
         (let ([travel (ui:scroll-position (list-lane))])
           (note! (format "SWIPE ~a" (exact (round travel))))
           (assert (if (ui:reduced-motion? mounted) (< (abs (- travel 120)) 1) (> travel 400))))
-        (check-shelf #f) (check-shelf #t) (finish!) d]
+        (check-shelf #f) (check-shelf #t)
+        (check-scrub (lambda (d w) (transport d w 280)) 370 280)
+        (check-scrub film-controls 920 112)
+        (check-scrub cinema-controls 370 54)
+        (finish!) d]
        [else (update d event)])]
     [else (update d event)]))
 (ui:run-viewport (deck-update (demo-deck) [id "4.mp4"]) exercise observe)

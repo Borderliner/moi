@@ -103,7 +103,8 @@
   (defview feedback [d w h]
     (layer 'feedback
       (fn [t n _w _h]
-        (when-let [message d.hud]
+        (when-let [message (if (and d.scrub (or d.full (and d.playing-video d.pinned)))
+              (timecode d.scrub) d.hud)]
           (let ([x (* .5 w)] [y (* (if d.full .42 .26) h)])
             (veil .82 (- x 89) (- y 23) 178 46 23 #x0a1018)
             (center x y message 16 strong white))))))

@@ -16,7 +16,8 @@
     deck-update deck-items deck-id deck-likes deck-filter
     deck-shuffle deck-loop deck-rate deck-gain deck-muted
     deck-sheet deck-full deck-status deck-position deck-duration
-    deck-auto deck-notice deck-history deck-playing-video deck-folder-label)
+    deck-auto deck-notice deck-history deck-playing-video deck-folder-label
+    deck-scrub deck-seek-until display-position)
   (import)
 
   (defstruct Track [source title artist art video? seconds bundled? album])
@@ -31,7 +32,9 @@
     [audio-list '()] [sub-list '()] [audio -1] [sub -1] [results '()]
     [language "en"] [configured #f] [request "en"] [attached #f]
     [picker #f] [panel #f] [outgoing #f] [message #f]
-    [history '()] [playing-video #f] [sleeve #f])
+    [history '()] [playing-video #f] [sleeve #f] [scrub #f] [seek-until 0])
+
+  (defn display-position [d] (or d.scrub d.position))
 
   ;; The rectangular decoder output stays entirely inside a 16-unit
   ;; rounded frame. Six units clear the diagonal even at fractional DPI.
@@ -89,7 +92,7 @@
     (bind ([(fields deck id likes) d])
       (deck-update d [likes (if (member id likes) (remove id likes) (cons id likes))])))
   (defn show-item [d (fields Track source video? seconds) auto?]
-    (deck-update d [id source] [position 0] [duration seconds]
+    (deck-update d [id source] [position 0] [duration seconds] [scrub #f] [seek-until 0]
       [sleeve (and (equal? d.id source) d.sleeve)]
       [playing-video video?] [auto auto?] [status 'loading]
       [panel #f] [message #f] [results '()] [attached #f]

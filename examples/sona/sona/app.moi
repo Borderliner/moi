@@ -74,6 +74,8 @@
         [(eq? st 'failed) (failed d)]
         [(eq? d.status 'loading)
           (if (memq st '(paused playing)) (ready d) d)]
+        ;; mpv may still report the old time just after a committed seek.
+        [(< (m/seconds) d.seek-until) d]
         [(eq? st 'ended)
           (if (eq? d.status 'ended) d
             (if-let [next (sequence-step d 1 #t)]
@@ -159,10 +161,12 @@
           (deck-update d [muted #f] [gain .72])
           (deck-update d [muted (not d.muted)])))]
     [(gain value) (-> d (deck-update [gain value] [muted #f]) volume)]
+    [(preview-seek target) (deck-update d [scrub target])]
     [(seek target)
       (let ([n (min (max target 0) d.duration)])
         (p/seek! n)
-        (deck-update d [position n] [status (if (eq? 'ended d.status) 'paused d.status)]))]
+        (deck-update d [position n] [scrub #f] [seek-until (+ (m/seconds) .2)]
+          [status (if (eq? 'ended d.status) 'paused d.status)]))]
     [else d])
 
   ;; Poll the decoder only while preparing or playing. A paused seek gets a
@@ -312,7 +316,7 @@
             (deck-update d [tap #f]))]
         [(hud) (deck-update d [hud #f])]
         [(hide)
-          (if (and d.full (playing? d) (not d.panel))
+          (if (and d.full (playing? d) (not d.panel) (not d.scrub))
             (deck-update d [chrome #f]) d)]
         [(picker) (picked d (if (eq? 'directory d.picker) (p/directory-selection) (p/selection)))]
         [(folder)
@@ -383,7 +387,8 @@
           [(and (not ready?) (or changed? (eq? next.status 'loading)))
             (a/cancel 'captions)]
           [(and next.full next.chrome
-              (or (not d.full) leaving (memq (car event) '(play seek speed expand))))
+              (or (not d.full) leaving (memq (car event) '(play seek speed expand))
+                (and d.scrub (not next.scrub))))
             (m/after 'hide 3.2)]
           ;; Only a newly selected local track needs a large texture.
           [changed?

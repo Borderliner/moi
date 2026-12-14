@@ -57,7 +57,8 @@
     (paint
       (fn [tree node w h]
         (let* ([span (- w 32)] [y (* h .5)] [ratio (/ value high)] [x (+ 16 (* span ratio))]
-            [down (eq? node (ui/pressed tree))] [bg (if (daylight? d) #x7f989a #xd2d4d7)])
+            [down (or (eq? node (ui/pressed tree)) (and (eq? event 'seek) d.scrub))]
+            [bg (if (daylight? d) #x7f989a #xd2d4d7)])
           (when (focus? tree node) (veil .13 3 2 (- w 6) (- h 4) 12 (ink d)))
           (if wave
             (let* ([total (min (vector-length wave) (max 10 (exact (floor (/ span 4.6)))))]
@@ -75,10 +76,13 @@
               (veil .28 16 (- y 2) span 4 2 (ink d))
               (tile 16 (- y 2) (* ratio span) 4 2 color)
               (disk x y (if down 7 5) color)))))
-      (ui/slider key name value 0 high step (fn [v] (list event v)))))
+      (let ([control (ui/slider key name value 0 high step (fn [v] (list event v)))])
+        (if (eq? event 'seek)
+          (ui/slider-preview (fn [v] (list 'preview-seek v)) control)
+          control))))
 
   (defview seek [d width show-wave]
-    (let* ([item (current d)] [v d.position] [end (max .01 d.duration)]
+    (let* ([item (current d)] [v (display-position d)] [end (max .01 d.duration)]
         [wave (and show-wave item.bundled? (not item.video?)
             (vector-ref waves item.art))])
       (ui/disabled (or (zero? d.duration) (memq d.status '(loading failed)))
@@ -146,7 +150,7 @@
               (fit (or d.notice s.artist) 15 regular (- inner 34)) 15 regular
               (if d.notice col (soft d)))
             (let* ([t (+ y 27)] [end (timecode (round d.duration))])
-              (label pad t (timecode d.position) 12 medium (soft d))
+              (label pad t (timecode (display-position d)) 12 medium (soft d))
               (label (- w pad (text-width end 12 medium)) t end 12 medium (soft d))))
           (ui/size w h
             (ui/label 'glass (format "~a, ~a" s.title (or d.notice s.artist)))))
@@ -177,7 +181,7 @@
           (fn [tree node w h]
             (glass d w h 26 .55)
             (paint-title d node item 22 33 (- left 28) 19)
-            (label 22 57 (fit (or d.notice (format "~a  /  ~a" (timecode d.position)
+            (label 22 57 (fit (or d.notice (format "~a  /  ~a" (timecode (display-position d))
                     (timecode (round d.duration)))) 13 regular (- left 28)) 13 regular (soft d)))
           (ui/size w 112 (ui/label 'glass (format "~a, ~a" item.title item.artist))))
         (at (- mid 93) 18 44 54 (skip d 'previous))
@@ -200,7 +204,7 @@
             (layer 'time
               (fn [tree node w h]
                 (center (* w .5) (* .5 h)
-                  (format "~a / ~a" (timecode d.position) (timecode (round d.duration)))
+                  (format "~a / ~a" (timecode (display-position d)) (timecode (round d.duration)))
                   13 medium (ink d)))))
           (ui/spacer 'no-time))
         (if multi (at (- w 96) 0 44 44 (tracks d)) (ui/spacer 'no-tracks))
