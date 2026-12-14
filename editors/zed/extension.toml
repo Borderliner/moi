@@ -1,0 +1,18 @@
+id = "moi"
+name = "moi"
+version = "0.31.0"
+schema_version = 1
+authors = ["Mohammadreza Hajianpour"]
+description = "moi syntax, navigation and diagnostics using the moi SDK."
+repository = "https://github.com/Borderliner/moi"
+languages = ["languages/moi"]
+
+[grammars.scheme]
+repository = "https://github.com/6cdh/tree-sitter-scheme"
+rev = "af0fd1fa452cb2562dc7b5c8a8c55551c39273b9"
+
+[language_servers.moi]
+languages = ["moi"]
+
+[language_servers.moi.language_ids]
+moi = "moi"
