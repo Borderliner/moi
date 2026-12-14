@@ -18,8 +18,10 @@
   ;; A plain button gets the theme's control height. Give the backdrop
   ;; the entire viewport on both sides of the transition.
   (defview scrim [enabled? w h draw]
-    (ui/inert (not enabled?)
-      (ui/size w h (ui/paint draw (ui/button 'scrim "Dismiss panel" '(back))))))
+    ;; Inert buttons still occlude touch targets below them. Only a
+    ;; noninteractive spacer may remain while the scrim fades out.
+    (ui/size w h (ui/paint draw
+        (if enabled? (ui/button 'scrim "Dismiss panel" '(back)) (ui/spacer 'dimmer)))))
 
   (defview side-sheet [open? x y right w h content]
     (ui/slide open? [x y sheet-motion] [(+ right 12) y sheet-motion]

@@ -80,15 +80,21 @@
 (defn check-scrim [w h]
   (defn mount-scrim [active?]
     (ui/reconcile! tree
-      (ui/stack 'main 'start 'start (scrim active? w h (fn [t n] (void))))
+      (ui/stack 'main 'start 'start
+        (ui/inert active? (ui/size w h (ui/button 'player "Play" '(play))))
+        (scrim active? w h (fn [t n] (void))))
       (l/bounds 0 0 w h)))
+  (defn tap []
+    (ui/input! tree (list 'down 15 (- h 5) 0))
+    (ui/input! tree (list 'up 15 (- h 5) .1)))
   (mount-scrim #t)
-  (let ([box (ui/node-bounds (cadr (ui/nodes tree)))])
+  (assert (equal? (tap) '(back)))
+  (let ([box (ui/node-bounds (caddr (ui/nodes tree)))])
     (assert (= w (l/width box)))
     (assert (= h (l/height box))))
   (assert (= 1 (length (ui/semantics tree))))
   (mount-scrim #f)
-  (assert (null? (ui/semantics tree))))
+  (assert (equal? (tap) '(play))))
 (check-scrim 1040 762)
 (check-scrim 360 720)
 (display "PASS drawer scrim covers the full viewport and releases input on close\n")

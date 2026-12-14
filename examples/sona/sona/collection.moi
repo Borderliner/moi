@@ -198,7 +198,8 @@
         [y (if queue? 165 211)] [space (max 1 (- h y 12))]
         [row-h (if (< h 520) 58 68)])
       (ui/stack 'shelf 'start 'start
-        (layer 'frost (fn [tree node w h] (glass d w h 28 .89)))
+        (ui/gestures (fn [event] #f)
+          (layer 'frost (fn [tree node w h] (glass d w h 28 .89))))
         (at pad 13 (- width 94) 46 (tabs d (- width 94)))
         (at (- w pad 88) 14 44 44 (pin d))
         (at (- w pad 42) 14 44 44 (icon-button 'close "Close panel" '(back) 'close .85 (ink d) #f))
