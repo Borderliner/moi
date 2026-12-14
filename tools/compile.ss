@@ -1,40 +1,24 @@
 (import (chezscheme))
 (include "tools/package-imports.ss")
-(include "tools/language.ss")
-(define args (command-line-arguments))
-(define source (cadr args))
-(define work (path-parent (caddr args)))
-(define (output file) (string-append work "/" file))
-
-(define entry (application-entry source work))
-
-(define release? (and (= (length args) 11) (string=? (list-ref args 6) "production")))
-(define sources (list (cons "scheme" (output "framework"))
-                      (cons (path-parent source) (output "app"))))
-(let ([libraries (getenv "MOI_LIBRARY_ROOT")])
-  (when (and libraries (not (string=? libraries "")))
-    (set! sources (append sources (list (cons libraries (output "app")))))))
-(when release?
-  ;; Keep user data out of generated Scheme source by writing a datum.
-  (for-each (lambda (path) (mkdir (output path)))
-            '("build" "build/moi" "build/moi/private"))
-  (call-with-output-file (output "build/moi/private/build.sls")
-    (lambda (port)
-      (write `(library (moi private build)
-                (export release-info namespace)
-                (import (chezscheme))
-                (define release-info
-                  '((target . ,(list-ref args 7)) (id . ,(list-ref args 8)) (version . ,(list-ref args 9))))
-                (define namespace ,(list-ref args 10))) port)))
-  (set! sources (append (list (cons (output "build") (output "framework"))
-                              (cons "tools/production" (output "framework"))) sources)))
+(include "tools/compile-settings.ss")
+(define unit (getenv "MOI_COMPILE_UNIT"))
+(define scratch (if unit (path-parent unit) work))
+(define entry (or unit (application-entry source work)))
 (unless (string=? (car args) "host") (load (car args)))
 (parameterize ([fasl-compressed #t] [compress-format 'gzip] [compress-level 'maximum]
                [compile-file-message #f] [compile-imported-libraries #t] [generate-wpo-files #t]
                [generate-inspector-information (and (not release?) (generate-inspector-information))]
-               [library-directories sources])
-  (with-application-libraries work
-    (lambda () (compile-program entry (output "main.so"))))
+               [library-directories sources]
+               ;; The only objects in these fresh directories were validated by
+               ;; digest or compiled in this build. Staged .moi headers have
+               ;; ephemeral filenames and cannot be compared by timestamp.
+               [library-search-handler
+                 (lambda (who name dirs exts)
+                   (let-values ([(src obj found?) (default-library-search-handler who name dirs exts)])
+                     (values (and (not found?) src) obj found?)))])
+  (with-application-libraries scratch
+    (lambda () (compile-program entry (string-append scratch "/main.so"))))
+  (when unit (exit 0))
   ;; Let the native build include optional dependencies based on imports.
   (call-with-output-file (output "modules.txt")
     (lambda (p)

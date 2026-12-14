@@ -197,13 +197,13 @@ function Invoke-MoiSuite($suite, [string[]]$directories) {
 }
 
 function Build-MoiScheme {
-    # Never reuse library objects across two different applications or ABIs.
+    . "$PSScriptRoot/cache.ps1"
     $stage = Join-Path $work ([guid]::NewGuid().ToString('N'))
     $null = [IO.Directory]::CreateDirectory($stage)
     try {
         $compile = @('--script', "$PSScriptRoot/compile.ss", $patch, $source, "$stage/program.so")
         if ($Action -eq 'check') {
-            Invoke-MoiTool $scheme @compile "$stage/app.boot"
+            Invoke-MoiCompile ($compile + "$stage/app.boot")
             "Checked $source ($buildTarget)"
             return
         }
@@ -216,7 +216,7 @@ function Build-MoiScheme {
                 $idHash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($config.id)))
                 $mode = @('production', $buildTarget, $config.id, $appVersion, "reports-$idHash")
             }
-            Invoke-MoiTool $scheme @compile "$assets/app.boot" "$boot/petite.boot" "$assets/petite.boot" @mode
+            Invoke-MoiCompile ($compile + @("$assets/app.boot","$boot/petite.boot","$assets/petite.boot") + $mode)
         }
         [IO.File]::Copy("$stage/modules.txt", "$work/modules.txt", $true)
         if ($buildTarget -ne 'host') { Write-MoiPlugins $work $libraryDir $buildTarget }
@@ -661,6 +661,7 @@ try {
         Invoke-MoiSuite examples/sona/tests/queue.moi @('scheme','examples/sona')
         Invoke-MoiTool pwsh -NoProfile -File tests/language.ps1
         Invoke-MoiTool pwsh -NoProfile -File tests/lsp.ps1
+        Invoke-MoiTool pwsh -NoProfile -File tests/build-cache.ps1
         Invoke-MoiTool pwsh -NoProfile -File tests/performance-regression.ps1
         Invoke-MoiTool pwsh -NoProfile -File tests/profile-regression.ps1
         Invoke-MoiTool pwsh -NoProfile -File tests/workload-regression.ps1

@@ -124,6 +124,12 @@ For older scripts, `python tools/setup.py` and `python tools/moi.py` forward to 
 
 The [host profiles](../tools/host.ps1) select Windows x64, Linux x64, macOS x64 or macOS arm64 packages. The current toolchain includes Chez Scheme 10.4.1, SDL 3.4.22 and SQLite 3.55.0. Android uses Corretto JDK 17, Gradle 8.11.1, Android Gradle Plugin 8.9.2, SDK 35, NDK r28c and CMake 3.22.1.
 
+## Incremental builds
+
+`moi check`, `build`, `package` and `run` reuse compiled libraries under the framework's `build/cache` directory. Set `MOI_BUILD_TRACE=1` to see library counts and boot file reuse. A change to an imported macro invalidates its consumers, even if file timestamps stay the same. An entry-only edit keeps library objects and runs the whole-program compiler again. Unchanged builds can reuse the linked Scheme application. Native packaging, notices and signing run separately.
+
+The [Scheme planner](../tools/plan.ss) follows import sets and the application prelude. Independent groups can compile in two Chez processes. Set `MOI_JOBS=1` to serialize them. The cache checks the compiler, target, build profile, library sources, dependency identities and package pins. A missing or damaged object triggers a rebuild. Includes and unsupported headers fall back to ordinary compilation. For macros that depend on external files or environment variables, set `MOI_CACHE=off` to bypass the cache. To reclaim space, remove `build/cache` between builds. Live sessions keep their own library identities.
+
 ## How builds work
 
 1. The [CLI](../tools/moi.ps1) prepares Chez on the host. For Android it also generates a cross-compiler and target headers.
