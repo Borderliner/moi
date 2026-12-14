@@ -1,9 +1,10 @@
 (library (sona icons)
-  (export glyph icon-button playing-bars)
+  (export glyph icon-button playing-bars sun-moon)
   (import
     (prefix (moi canvas) c/)
     (prefix (moi-icons) icon/)
     (prefix (moi ui) ui/)
+    (sona model)
     (sona art))
 
   (defn glyph [kind x y scale col]
@@ -19,12 +20,29 @@
         (fn [tree node w h]
           (let* ([x (* w .5)] [y (* h .5)] [r (min x y 23)]
               [pressed (eq? node (ui/pressed tree))])
-            (veil (active? tree node) (- x r) (- y r) (* 2 r) (* 2 r) r white)
+            (veil (active? tree node) (- x r) (- y r) (* 2 r) (* 2 r) r col)
             (let* ([love? (memq kind '(heart filled))]
                 [v (if love? (track tree 'favorite) 0)]
                 [pulse (if love? (* .23 (sin (* 3.14159 v))) 0)])
               (glyph kind x y (* scale (if pressed .86 (+ 1 pulse))) col))
             (when (and selected (memq kind '(repeat one shuffle))) (disk x (+ y 16) 1.75 col)))))))
+  (defview sun-moon [d]
+    (button 'theme (if d.day "Switch to dark mode" "Switch to light mode") '(theme)
+      (fn [tree node w h]
+        (let* ([p (track tree 'daylight)] [x (* .5 w)] [y (* .5 h)]
+            [night #x203043] [sun #xffdb91])
+          (veil (active? tree node) 0 0 w h 22 (ink d))
+          (c/with ([translate x y] [rotate (* p 1.571)])
+            (disk 0 0 16 night)
+            (when (< p 1)
+              (c/with ([opacity (- 1 p)])
+                (do ([i 0 (+ i 1)]) ((= i 8))
+                  (c/with ([rotate (* .785398 i)]) (tile 9 -1 4 2 1 sun)))))
+            (disk 0 0 (+ 6.7 (* p 3)) sun)
+            (when (positive? p)
+              (disk -4 -4 (* 9 p) night)
+              (disk -6 -6 (* 1.4 p) white)
+              (disk -10 -1 (* .85 p) white)))))))
   (defn playing-bars [x y time col]
     (for-each
       (fn [i]

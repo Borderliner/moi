@@ -1,8 +1,8 @@
 # Sona
 
-A local music and video player for Windows and Android, built with moi, Chez Scheme and SDL3. Use **Choose folder** to index a collection or **Open files** for immediate playback. The screenshots use the [test media](tests/media), which stays out of app builds.
+A local music and video player for Windows and Android, built with moi, Chez Scheme and SDL3. Use **Choose folder** to index a collection or **Open files** for immediate playback. The screenshots are wide and compact Windows previews with the [test media](tests/media), which stays out of app builds.
 
-![Sona on Windows with Afterglow ready to play and six tracks in the library](../../docs/sona-windows.png)
+![Sona with the library pinned beside the player and two items queued](../../docs/sona-windows.png)
 
 ## Try it
 
@@ -17,9 +17,9 @@ Use the CLI from the same checkout as Sona. Run these commands from the reposito
 Extract the entire Windows ZIP and run `Sona.exe`. Android release builds need [a signing key](../../docs/distribution.md#signing) for installation. For a development APK, omit `--release`.
 
 <p align="center">
-  <img src="../../docs/sona-music.png" width="235" alt="The spinning record, favorite and track waveform on Android">
-  <img src="../../docs/sona-library.png" width="235" alt="The library sheet with the All filter selected on Android">
-  <img src="../../docs/sona-video.png" width="235" alt="Orbit paused six seconds into the video on Android">
+  <img src="../../docs/sona-music.png" width="235" alt="Light theme with album art and playback controls">
+  <img src="../../docs/sona-library.png" width="235" alt="Pinned Library and mini player in a compact window">
+  <img src="../../docs/sona-queue.png" width="235" alt="Dark theme showing the editable queue">
 </p>
 
 ## Library and queue
@@ -32,7 +32,7 @@ Extract the entire Windows ZIP and run `Sona.exe`. Android release builds need [
 - Both tabs share a panel that slides in from the right on desktop and up from the bottom on phones. Pin it to browse alongside the player, or close it for the full player area. A paused video keeps its frame behind the moving sheet. Fullscreen hides even a pinned panel.
 - Next follows the queue even when the library is filtered. Previous restarts a playing track after three seconds. Shuffle remembers the last 64 selections. Repeat cycles through off, all and one.
 - Drag the waveform or seek bar to scrub. Tap the speed to cycle between 1×, 1.25×, 1.5×, 2× and 0.75×. Double-tap either half of a video to skip back or forward ten seconds. The expand button enters fullscreen. Tap once there to toggle controls. Swipe vertically or scroll on the left to change brightness, or on the right to adjust volume. Escape or Android Back returns to the player.
-- The player remembers volume and favorite IDs in local app storage. An ID can be a path or a document URI. Selected files stay in place and the imported queue lasts for the session. Reopen a file to see its favorite again. Playback pauses when the app is suspended.
+- The sun and moon button switches between dark and light glass. Fullscreen video keeps dark controls in both themes. The player remembers the theme, panel pin, folder, volume and favorite IDs in local app storage. An ID can be a path or a document URI. Selected files stay in place and the imported queue lasts for the session. Reopen a file to see its favorite again. Playback pauses when the app is suspended.
 
 ## Fullscreen keyboard controls
 

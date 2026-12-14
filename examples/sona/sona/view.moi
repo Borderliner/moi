@@ -88,20 +88,31 @@
           (let ([x (* .5 w)] [y (* (if d.full .42 .26) h)])
             (veil .82 (- x 89) (- y 23) 178 46 23 #x0a1018)
             (center x y message 16 strong white))))))
+  (defview dawn []
+    (layer 'dawn
+      (fn [t n w h]
+        (let ([p (track t 'daylight)])
+          (when (> p 0)
+            (c/with ([opacity p])
+              (tile 0 0 w h 0 (c/linear-gradient 'vertical
+                  '((0 #xffe4cd .88) (.46 #xffffed .76) (1 #xd7efeb .93))))
+              (tile 0 0 w h 0 (c/radial-gradient .76 .12 .75
+                  '((0 #xffc494 .42) (.64 #xffefe1 .27) (1 #xedffeb 0))))))))))
   (defview heading [d w]
     (ui/stack 'heading 'start 'center
       (layer 'mark
         (fn [tree node w h]
-          (when d.id (glyph 'logo 17 (* .5 h) 1.05 (accent (current d))))
-          (when (and d.id (> w 291)) (label 38 (- (* h .5) 1) "Sona" 26 strong white))))
-      (if d.id (at (- w 137) 0 44 44 (icon-button 'open "Open files" '(open) 'add .91 white #f))
+          (when (and d.id (>= w 221)) (glyph 'logo 17 (* .5 h) 1.05 (highlight d)))
+          (when (and d.id (> w 291)) (label 38 (- (* h .5) 1) "Sona" 26 strong (ink d)))))
+      (at (if d.id (- w 182) 0) 0 44 44 (sun-moon d))
+      (if d.id (at (- w 137) 0 44 44 (icon-button 'open "Open files" '(open) 'add .91 (ink d) #f))
         (ui/spacer 'no-open))
-      (at (- w 92) 0 44 44 (icon-button 'library "Library" '(library) 'folder .89 white #f))
+      (at (- w 92) 0 44 44 (icon-button 'library "Library" '(library) 'folder .89 (ink d) #f))
       (at (- w 46) 0 46 46
         (button 'queue "Queue" '(queue)
           (fn [t n w h]
-            (veil (+ .11 (active? t n)) 1 1 44 44 22 white)
-            (glyph 'queue 23 23 .89 white)
+            (veil (+ .11 (active? t n)) 1 1 44 44 22 (ink d))
+            (glyph 'queue 23 23 .89 (ink d))
             (when (pair? d.items)
               (disk 36 10 9 #x8cecd8)
               (center 36 10 (if (> (length d.items) 99) "99+" (number->string (length d.items)))
@@ -139,7 +150,9 @@
             [else (cond [panel '(dismiss)] [d.full '(back)]
                 [(and d.sheet (eq? d.browser 'library) d.group) '(group #f)]
                 [d.sheet '(back)] [else #f])])])
+      (ui/system-bars! (daylight? d) (daylight? d))
       (ui/with ([ui/on-back back]
+          [ui/animate 'daylight (if d.day 1 0) (m/tween .39 'ease-out)]
           [ui/on-wheel (and d.full (not panel)
               (fn [dy px py]
                 (and (not (zero? dy))
@@ -186,6 +199,7 @@
                 (tile 0 0 w h 0 (c/linear-gradient 'vertical #x352333 #x060e18))
                 (tile 0 0 w h 0 (c/radial-gradient .46 .32 .68
                     '((0 #xff9e69 .48) (.6 #x91334f .13) (1 #x060a10 0)))))))
+          (dawn)
           (cond [split?
               (if (> bar 70)
                 (ui/stack 'preview 'start 'start

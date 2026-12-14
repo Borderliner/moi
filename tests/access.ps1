@@ -155,6 +155,8 @@ try {
         }
         $tree = Wait-MoiForm 'Seek in seconds/.*Play/.*Mute/'
         if ($tree -match 'Pin panel/') { throw 'Player started with the drawer open' }
+        Invoke-MoiControl 'Switch to light mode/'
+        $null = Wait-MoiForm 'Switch to dark mode/'
         Invoke-MoiControl 'Mute/'
         $null = Wait-MoiForm 'Unmute/'
         Invoke-MoiControl 'Like/'
@@ -195,7 +197,9 @@ try {
         Invoke-MoiControl 'Night Drive, Neon Atlas, music/'
         $music = Wait-MoiForm 'Night Drive, Neon Atlas/41/.*Pause/.*Unmute/'
         if ($music -match 'Fullscreen/') { throw 'Fullscreen remained after switching to audio' }
-        "PASS $player playback, album browsing, queue edits, pinning and video to music transition"
+        Invoke-MoiControl 'Switch to dark mode/'
+        $null = Wait-MoiForm 'Switch to light mode/'
+        "PASS $player themes, playback, album browsing, queue edits, pinning and video to music transition"
         return
     }
     if ($Studio) {

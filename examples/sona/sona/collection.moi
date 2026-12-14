@@ -9,13 +9,13 @@
     (sona catalog)
     (sona icons))
 
-  (defview action [key name message kind primary?]
+  (defview action [d key name message kind primary?]
     (button key name message
       (fn [tree node w h]
-        (let ([col (if primary? #x15202a white)] [y (* .5 h)])
-          (if primary? (tile 0 2 w (- h 4) y #x8cecd8)
-            (veil .085 0 2 w (- h 4) y white))
-          (veil (active? tree node) 0 2 w (- h 4) y white)
+        (let ([col (if primary? (if d.day white #x15202a) (ink d))] [y (* .5 h)])
+          (if primary? (tile 0 2 w (- h 4) y (tint d))
+            (veil .085 0 2 w (- h 4) y (ink d)))
+          (veil (active? tree node) 0 2 w (- h 4) y (ink d))
           (glyph kind 21 y .68 col)
           (center (+ 11 (* .5 w)) y (fit name 14 medium (- w 38)) 14 medium col)))))
 
@@ -26,14 +26,14 @@
           (ui/selected on?
             (button key (if (eq? key 'queue) "Queue" name) (list key)
               (fn [tree node w h]
-                (veil (active? tree node) 0 4 w (- h 8) 19 white)
+                (veil (active? tree node) 0 4 w (- h 8) 19 (ink d))
                 (center (* .5 w) (* .5 h) name (if (< w 106) 14 16) strong
-                  (if on? #x12242a white)))))))
+                  (if on? (if d.day white #x12242a) (ink d))))))))
       (ui/stack 'switcher 'start 'center
         (layer 'rail
           (fn [tree node w h]
-            (veil .32 0 0 w h 24 #x000713)
-            (tile (+ 4 (* span (track tree 'browser))) 4 span (- h 8) 19 #x8cecd8)))
+            (veil (if d.day .08 .32) 0 0 w h 24 #x000713)
+            (tile (+ 4 (* span (track tree 'browser))) 4 span (- h 8) 19 (tint d))))
         (tab 'library "Library" 4 (not q))
         (tab 'queue (format "Queue ~a" (length d.items)) (+ 4 span) q))))
 
@@ -45,21 +45,21 @@
             (ui/selected on?
               (button mode name (list 'filter mode)
                 (fn [tree node w h]
-                  (veil (active? tree node) 1 4 (- w 2) 35 17 white)
+                  (veil (active? tree node) 1 4 (- w 2) 35 17 (ink d))
                   (center (* .5 w) 21 name (if (< span 76) 13 14) medium
-                    (if on? #x8cecd8 muted))))))))
+                    (if on? (tint d) (soft d)))))))))
       (ui/stack 'filters 'start 'start
         (layer 'line
           (fn [tree node w h]
-            (veil .10 0 43 w 1 0 white)
-            (tile (+ (* .16 span) (* span (track tree 'tab))) 41 (* .68 span) 3 2 #x8cecd8)))
+            (veil .10 0 43 w 1 0 (ink d))
+            (tile (+ (* .16 span) (* span (track tree 'tab))) 41 (* .68 span) 3 2 (tint d))))
         (tab 0 'all "Titles") (tab 1 'artists "Artists") (tab 2 'albums "Albums") (tab 3 'video "Videos"))))
 
   (defview pin [d]
     (ui/selected d.pinned
       (button 'pin (if d.pinned "Unpin panel" "Pin panel") '(pin)
         (fn [t n w h]
-          (let ([col (if d.pinned #x8cecd8 white)])
+          (let ([col (if d.pinned (tint d) (ink d))])
             (veil (+ (if d.pinned .12 0) (active? t n)) 2 2 40 40 20 col)
             (c/with ([translate 22 22] [rotate (if d.pinned 0 .62)])
               (tile -7 -10 14 2.2 1 col)
@@ -84,7 +84,7 @@
         (ui/stack (key-of entry) 'start 'start
           (layer 'base
             (fn [tree node w h]
-              (when selected (veil .085 0 2 w (- h 4) 15 #x8cecd8))))
+              (when selected (veil .085 0 2 w (- h 4) 15 (tint d)))))
           (at 0 0 main h
             (ui/selected selected
               (button 'track label-text (if group? (list 'group title) (list 'select item))
@@ -92,7 +92,7 @@
                   (let* ([cy (* .5 h)] [size (min 48 (- h 16))] [tx (+ size 18)]
                       [duration? (and (not group?) (positive? item.seconds) (> w 207))]
                       [avail (- w tx (if duration? (if (>= item.seconds 3600) 69 48) 4))])
-                    (veil (active? tree node) 0 2 w (- h 4) 15 white)
+                    (veil (active? tree node) 0 2 w (- h 4) 15 (ink d))
                     (artwork item 6 (- cy (* .5 size)) size #t #f)
                     (when selected
                       (veil .58 6 (- cy (* .5 size)) size size (* size .17) #x10131c)
@@ -100,23 +100,23 @@
                         (playing-bars (+ 6 (* size .5)) cy
                           (if (ui/reduced-motion? tree) 0 d.position) white)
                         (glyph 'play (+ 7 (* size .5)) cy .66 white)))
-                    (label tx (- cy 10) (fit title 16 medium avail) 16 medium (if selected #x8cecd8 white))
-                    (label tx (+ cy 11) (fit subtitle 13 regular avail) 13 regular muted)
+                    (label tx (- cy 10) (fit title 16 medium avail) 16 medium (if selected (tint d) (ink d)))
+                    (label tx (+ cy 11) (fit subtitle 13 regular avail) 13 regular (soft d))
                     (when duration?
                       (center (- w (if (>= item.seconds 3600) 34 24)) cy
-                        (timecode (round item.seconds)) 12 regular muted))
-                    (when group? (glyph 'forward (- w 14) cy .61 muted)))))))
+                        (timecode (round item.seconds)) 12 regular (soft d)))
+                    (when group? (glyph 'forward (- w 14) cy .61 (soft d))))))))
           (if (or queue? queued) (ui/spacer 'no-add)
             (at main (- (* .5 h) 22) 44 44
-              (icon-button 'add (string-append "Add to queue, " title) (list 'append tracks) 'add .78 #x8cecd8 #f)))
+              (icon-button 'add (string-append "Add to queue, " title) (list 'append tracks) 'add .78 (tint d) #f)))
           (if more?
             (at end (- (* .5 h) 22) 44 44
               (button 'more (string-append (if (and queued (not queue?)) "Queued, " "Options, ") title)
                 (list 'inspect item)
                 (fn [tree node w h]
-                  (veil (active? tree node) 2 2 40 40 20 white)
-                  (if (and queued (not queue?)) (glyph 'check 22 22 .7 #x8cecd8)
-                    (for-each (fn [x] (disk x 22 1.9 muted)) '(15 22 29))))))
+                  (veil (active? tree node) 2 2 40 40 20 (ink d))
+                  (if (and queued (not queue?)) (glyph 'check 22 22 .7 (tint d))
+                    (for-each (fn [x] (disk x 22 1.9 (soft d))) '(15 22 29))))))
             (ui/spacer 'no-options))))))
 
   (defview empty [d queue? w h]
@@ -126,69 +126,70 @@
           (fn [t n w h]
             (let ([x (* .5 w)] [y (max 15 (- (* .5 h) 24))])
               (when (> h 180)
-                (veil .08 (- x 32) (- y 83) 64 64 32 #x8cecd8)
-                (glyph (if queue? 'queue 'folder) x (- y 51) 1.12 #x8cecd8))
+                (veil .08 (- x 32) (- y 83) 64 64 32 (tint d))
+                (glyph (if queue? 'queue 'folder) x (- y 51) 1.12 (tint d)))
               (when (> h 80)
                 (center x y (cond [queue? "Your queue is empty"] [d.scanning "Looking for media…"]
-                    [need? "Start your library"] [else "No matches"]) 19 strong white))
+                    [need? "Start your library"] [else "No matches"]) 19 strong (ink d)))
               (when (> h 130)
                 (center x (+ y 26)
                   (cond [queue? "Use + to add tracks or albums."]
                     [need? "Pick your music or video folder."]
-                    [else "Try another search or folder."]) 14 regular muted)))))
+                    [else "Try another search or folder."]) 14 regular (soft d))))))
         (ui/offset 0 (min 48 (max 0 (- (* .5 h) 24)))
           (ui/size (min 192 w) 48
-            (cond [queue? (action 'browse "Browse library" '(library) 'music #t)]
-              [d.scanning (action 'cancel "Cancel scan" '(cancel-scan) 'close #f)]
-              [(or need? (null? d.catalog)) (action 'scan "Choose folder" '(scan) 'folder #t)]
-              [else (action 'reset "Clear filters" '(reset) 'close #f)]))))))
+            (cond [queue? (action d 'browse "Browse library" '(library) 'music #t)]
+              [d.scanning (action d 'cancel "Cancel scan" '(cancel-scan) 'close #f)]
+              [(or need? (null? d.catalog)) (action d 'scan "Choose folder" '(scan) 'folder #t)]
+              [else (action d 'reset "Clear filters" '(reset) 'close #f)]))))))
 
   (defview library-tools [d w]
     (let ([room (- w 96)])
       (ui/stack 'tools 'start 'start
         (at 0 0 (if (equal? d.query "") room (- room 41)) 44
-          (ui/themed (t/derive t/night (list 'font 'family regular)
-              '(type control 14) '(color control #x243338) '(color focus #x8cecd8))
+          (ui/themed (t/derive (if d.day t/day t/night) (list 'font 'family regular)
+              '(type control 14) (list 'color 'control (if d.day #xfffcf6 #x243338))
+              (list 'color 'outline (if d.day #xc4cec9 #x607579)) (list 'color 'focus (tint d)))
             (ui/field 'query "Search library" d.query (fn [text] (list 'query text)))))
         (if (equal? d.query "") (ui/spacer 'no-clear)
           (at (- room 41) 0 42 44
-            (icon-button 'clear "Clear search" '(query "") 'close .60 white #f)))
+            (icon-button 'clear "Clear search" '(query "") 'close .60 (ink d) #f)))
         (at (- w 90) 0 44 44
           (icon-button 'liked "Liked" '(favorites) (if d.favorites 'filled 'heart) .85
-            (if d.favorites #xff9e89 white) d.favorites))
+            (if d.favorites #xff9e89 (ink d)) d.favorites))
         (at (- w 44) 0 44 44
-          (icon-button 'folder "Library folder" '(menu folders) 'folder .86 white #f))
+          (icon-button 'folder "Library folder" '(menu folders) 'folder .86 (ink d) #f))
         (at 0 46 w 44 (filters d w))
         (if d.group
           (at 0 92 (- w 116) 44
             (button 'return "Back to groups" '(group #f)
               (fn [t n w h]
-                (veil (active? t n) 0 4 w 36 18 white)
-                (glyph 'back 13 22 .7 white)
-                (label 30 22 (fit d.group 15 strong (- w 32)) 15 strong white))))
+                (veil (active? t n) 0 4 w 36 18 (ink d))
+                (glyph 'back 13 22 .7 (ink d))
+                (label 30 22 (fit d.group 15 strong (- w 32)) 15 strong (ink d)))))
           (at 5 92 (- w 123) 44
             (layer 'total
               (fn [tree node w h]
                 (label 0 22 (fit (or d.summary
                       (format "~a ~a" (length d.browse)
                         (case d.filter [(albums) "albums"] [(artists) "artists"] [else "titles"])))
-                    14 medium w) 14 medium muted)))))
+                    14 medium w) 14 medium (soft d))))))
         (at (- w 115) 92 115 44
           (if (and (pair? d.browse) (not (Group? (car d.browse))))
-            (action 'all "Queue all" (list 'append d.browse) 'add #f)
+            (action d 'all "Queue all" (list 'append d.browse) 'add #f)
             (ui/spacer 'no-all))))))
 
   (defview queue-tools [d w]
     (let ([part (* .5 (- w 8))])
       (ui/stack 'tools 'start 'start
-        (at 0 0 part 44 (action 'add-files "Add files" '(add-files) 'add #f))
-        (at (+ part 8) 0 part 44 (action 'playlists "Playlists" '(menu playlists) 'playlist #f))
+        (at 0 0 part 44 (action d 'add-files "Add files" '(add-files) 'add #f))
+        (at (+ part 8) 0 part 44 (action d 'playlists "Playlists" '(menu playlists) 'playlist #f))
         (layer 'total
           (fn [t n w h]
             (let ([n (length d.items)])
-              (label 5 68 (format "~a ~a" n (if (= n 1) "item" "items")) 15 medium muted))))
+              (label 5 68 (format "~a ~a" n (if (= n 1) "item" "items")) 15 medium (soft d)))))
         (if (> (length d.items) 1)
-          (at (- w 83) 46 83 44 (action 'order "Edit" '(menu order) 'tracks #f))
+          (at (- w 83) 46 83 44 (action d 'order "Edit" '(menu order) 'tracks #f))
           (ui/spacer 'no-order)))))
 
   (defview shelf [d w h]
@@ -197,10 +198,10 @@
         [y (if queue? 165 211)] [space (max 1 (- h y 12))]
         [row-h (if (< h 520) 58 68)])
       (ui/stack 'shelf 'start 'start
-        (layer 'frost (fn [tree node w h] (glass w h 28 .89)))
+        (layer 'frost (fn [tree node w h] (glass d w h 28 .89)))
         (at pad 13 (- width 94) 46 (tabs d (- width 94)))
         (at (- w pad 88) 14 44 44 (pin d))
-        (at (- w pad 42) 14 44 44 (icon-button 'close "Close panel" '(back) 'close .85 white #f))
+        (at (- w pad 42) 14 44 44 (icon-button 'close "Close panel" '(back) 'close .85 (ink d) #f))
         (at pad 72 width (- y 72) (if queue? (queue-tools d width) (library-tools d width)))
         (at pad y width space
           (if (null? items) (empty d queue? width space)

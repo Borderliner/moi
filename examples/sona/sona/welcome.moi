@@ -8,14 +8,14 @@
     (sona model)
     (sona icons))
   (def peach #xffac80)
-  (defview welcome-action [key text event primary?]
+  (defview welcome-action [d key text event primary?]
     (button key text event
       (fn [tree node w h]
-        (let ([color (if primary? #x211622 white)])
+        (let ([color (if primary? (if d.day white #x211622) (ink d))])
           (if primary?
-            (tile 0 0 w h (* .5 h) peach)
-            (veil .09 0 0 w h (* .5 h) white))
-          (veil (active? tree node) 0 0 w h (* .5 h) white)
+            (tile 0 0 w h (* .5 h) (if d.day #x17343b peach))
+            (veil .09 0 0 w h (* .5 h) (ink d)))
+          (veil (active? tree node) 0 0 w h (* .5 h) (ink d))
           (center (* .5 w) (* .5 h) text 16 strong color)))))
   (defview welcome [d w h]
     (let* ([mid (* .5 w)] [width (min 314 (- w 24))]
@@ -32,13 +32,13 @@
                 (c/image "art/disc.png" (bounds (- mid 87) (- cy 87) 174 174))
                 (disk mid cy 39 peach)
                 (glyph 'logo mid cy 1.65 #x211622)))
-            (center mid y "Sona" 39 strong white)
+            (center mid y "Sona" 39 strong (ink d))
             (center mid (+ y 39)
               (if d.folder (or d.summary (format "~a titles in your library" (length d.catalog)))
-                "Your music and video player") 16 regular muted)))
+                "Your music and video player") 16 regular (soft d))))
         (at x (+ y 76) width 52
           (if (or d.folder d.scanning)
-            (welcome-action 'browse "Browse library" '(library) #t)
-            (welcome-action 'scan "Choose folder" '(scan) #t)))
-        (at x (+ y 138) width 49 (welcome-action 'open "Open files" '(open) #f))
-        (at x (+ y 193) width 46 (welcome-action 'playlists "Open playlist" '(menu playlists) #f))))))
+            (welcome-action d 'browse "Browse library" '(library) #t)
+            (welcome-action d 'scan "Choose folder" '(scan) #t)))
+        (at x (+ y 138) width 49 (welcome-action d 'open "Open files" '(open) #f))
+        (at x (+ y 193) width 46 (welcome-action d 'playlists "Open playlist" '(menu playlists) #f))))))

@@ -27,12 +27,12 @@
           (cons (cons part (c/measure-text size part strong))
             (if (= end n) '() (loop end)))))))
 
-  (defn paint-title [node item x y width size]
+  (defn paint-title [d node item x y width size]
     (let* ([name item.title] [parts (title-parts name size)]
         [overflow (- (apply + (map (fn [p] (l/width (cdr p))) parts)) width)]
         [offset (ui/marquee (list 'title item.source name width) overflow)])
       (if (not offset)
-        (label x y (if (positive? overflow) (fit name size strong width) name) size strong white)
+        (label x y (if (positive? overflow) (fit name size strong width) name) size strong (ink d))
         (let* ([b (ui/node-bounds node)]
             [left (round (+ x (l/x b)))] [right (+ left (floor width))]
             [fade-left (min 14 (* 2 (floor (max 0 offset))))]
@@ -45,7 +45,7 @@
                 (unless (null? ps)
                   (let* ([rect (cdar ps)] [end (+ dx (l/width rect))])
                     (when (and (< (+ dx (l/x b)) z) (> (+ end (l/x b)) a))
-                      (c/label dx (- y (* .5 (l/height rect))) size white (caar ps) strong))
+                      (c/label dx (- y (* .5 (l/height rect))) size (ink d) (caar ps) strong))
                     (loop (cdr ps) end))))))
           (slice (+ left fade-left) (- right fade-right) 1)
           (do ([i 0 (+ i 2)]) ((>= i fade-left))
@@ -53,12 +53,12 @@
           (do ([i 0 (+ i 2)]) ((>= i fade-right))
             (slice (- right i 2) (- right i) (/ (+ i 1) fade-right)))))))
 
-  (defview range-bar [key name value high step event color wave]
+  (defview range-bar [d key name value high step event color wave]
     (paint
       (fn [tree node w h]
         (let* ([span (- w 32)] [y (* h .5)] [ratio (/ value high)] [x (+ 16 (* span ratio))]
-            [down (eq? node (ui/pressed tree))] [bg #xd2d4d7])
-          (when (focus? tree node) (veil .13 3 2 (- w 6) (- h 4) 12 white))
+            [down (eq? node (ui/pressed tree))] [bg (if (daylight? d) #x7f989a #xd2d4d7)])
+          (when (focus? tree node) (veil .13 3 2 (- w 6) (- h 4) 12 (ink d)))
           (if wave
             (let* ([total (min (vector-length wave) (max 10 (exact (floor (/ span 4.6)))))]
                 [pitch (/ span total)] [width (* pitch .58)])
@@ -72,7 +72,7 @@
               (tile (- x 1.4) (- y 17) 2.8 34 1.4 color)
               (when down (disk x y 6 color)))
             (begin
-              (veil .28 16 (- y 2) span 4 2 white)
+              (veil .28 16 (- y 2) span 4 2 (ink d))
               (tile 16 (- y 2) (* ratio span) 4 2 color)
               (disk x y (if down 7 5) color)))))
       (ui/slider key name value 0 high step (fn [v] (list event v)))))
@@ -82,7 +82,7 @@
         [wave (and show-wave item.bundled? (not item.video?)
             (vector-ref waves item.art))])
       (ui/disabled (or (zero? d.duration) (memq d.status '(loading failed)))
-        (range-bar 'seek "Seek in seconds" (min v end) end 1 'seek (accent item) wave))))
+        (range-bar d 'seek "Seek in seconds" (min v end) end 1 'seek (highlight d) wave))))
 
   (defview play [d]
     (let ([on (playing? d)])
@@ -90,69 +90,69 @@
         (fn [tree node w h]
           (let* ([x (* w .5)] [y (* h .5)] [r (* .46 (min w h))]
               [pad (cond [(eq? node (ui/pressed tree)) -2] [(> (active? tree node) 0) 1.3] [else 0])])
-            (when (focus? tree node) (disk x y (+ r 4) (accent (current d))))
-            (veil .10 0 0 w h (min x y) white)
-            (disk x y (+ r pad) white)
-            (glyph (if on 'pause 'play) (+ x (if on 0 1.1)) y (/ r 25) #x172027))))))
+            (when (focus? tree node) (disk x y (+ r 4) (highlight d)))
+            (veil .10 0 0 w h (min x y) (ink d))
+            (disk x y (+ r pad) (ink d))
+            (glyph (if on 'pause 'play) (+ x (if on 0 1.1)) y (/ r 25) (if (daylight? d) white #x172027)))))))
 
-  (defview skip [direction]
-    (icon-button direction (if (eq? direction 'next) "Next" "Previous") (list direction) direction 1.14 white #f))
+  (defview skip [d direction]
+    (icon-button direction (if (eq? direction 'next) "Next" "Previous") (list direction) direction 1.14 (ink d) #f))
 
   (defview controls [d w h]
-    (let* ([loop d.loop] [shuf d.shuffle] [col (accent (current d))]
+    (let* ([loop d.loop] [shuf d.shuffle] [col (highlight d)]
         [margin (min 39 (* .085 w))] [gap (* .25 (- w (* 2 margin)))] [mid (* .5 w)])
       (ui/stack 'buttons 'start 'center
         (at (- margin 22) 0 44 44 (icon-button 'shuffle "Shuffle" '(shuffle) 'shuffle .96
-            (if shuf col muted) shuf))
-        (at (- mid gap 22) 0 44 46 (skip 'previous))
+            (if shuf col (soft d)) shuf))
+        (at (- mid gap 22) 0 44 46 (skip d 'previous))
         (at (- mid (* h .5)) 0 h h (play d))
-        (at (+ mid gap -22) 0 44 46 (skip 'next))
+        (at (+ mid gap -22) 0 44 46 (skip d 'next))
         (at (- w margin 22) 0 44 44
           (icon-button 'repeat (format "Repeat ~a" loop) '(repeat)
-            (if (eq? loop 'one) 'one 'repeat) .96 (if (eq? loop 'off) muted col)
+            (if (eq? loop 'one) 'one 'repeat) .96 (if (eq? loop 'off) (soft d) col)
             (not (eq? loop 'off)))))))
 
   (defview speed [d]
     (button 'speed "Change playback speed" '(speed)
       (fn [tree node w h]
-        (veil (+ .08 (active? tree node)) 0 (- (* h .5) 14) w 28 14 white)
-        (center (* w .5) (* .5 h) (format "~a×" d.rate) 13 medium white))))
-  (defview tracks []
-    (icon-button 'tracks "Audio and subtitles" '(tracks) 'tracks .96 white #f))
+        (veil (+ .08 (active? tree node)) 0 (- (* h .5) 14) w 28 14 (ink d))
+        (center (* w .5) (* .5 h) (format "~a×" d.rate) 13 medium (ink d)))))
+  (defview tracks [d]
+    (icon-button 'tracks "Audio and subtitles" '(tracks) 'tracks .96 (ink d) #f))
   (defview volume-row [d w]
     (let* ([volume (if d.muted 0 d.gain)] [video d.playing-video]
         [multi (and video (not (Track-bundled? (current d))))]
         [right (- w (if multi 150 (if video 110 58)))])
       (ui/stack 'volume 'start 'center
         (at -6 0 42 42 (icon-button 'mute (if (zero? volume) "Unmute" "Mute") '(mute)
-            (if (zero? volume) 'silent 'sound) .84 muted #f))
-        (at 26 0 (max 1 (- right 30)) 42 (range-bar 'volume-level "Volume" volume 1 .02 'gain white #f))
+            (if (zero? volume) 'silent 'sound) .84 (soft d) #f))
+        (at 26 0 (max 1 (- right 30)) 42 (range-bar d 'volume-level "Volume" volume 1 .02 'gain (ink d) #f))
         (at right 0 56 42 (speed d))
-        (if multi (at (- w 89) 0 44 44 (tracks)) (ui/spacer 'no-tracks))
+        (if multi (at (- w 89) 0 44 44 (tracks d)) (ui/spacer 'no-tracks))
         (if video
-          (at (- w 42) 0 44 44 (icon-button 'expand "Fullscreen" '(expand) 'expand .89 white #f))
+          (at (- w 42) 0 44 44 (icon-button 'expand "Fullscreen" '(expand) 'expand .89 (ink d) #f))
           (ui/spacer 'no-expand)))))
   (defview transport [d w h]
     (let* ([s (current d)] [liked (liked? d s)] [pad (min 28 (* w .071))]
         [inner (- w (* 2 pad))] [compact (< h 253)] [title-size (if (< w 365) 24 28)]
         [y (if compact 78 (* h .35))] [size (if compact 55 (min 70 (* .25 h)))]
-        [mid (+ y (* .5 (- h y 16)))] [col (accent s)])
+        [mid (+ y (* .5 (- h y 16)))] [col (highlight d)])
       (ui/stack 'transport 'start 'start
         (paint
           (fn [tree node w h]
-            (glass w h 28 .42)
-            (paint-title node s (- pad 1) (if compact 25 32) (max 30 (- inner 49)) title-size)
+            (glass d w h 28 .42)
+            (paint-title d node s (- pad 1) (if compact 25 32) (max 30 (- inner 49)) title-size)
             (label pad (if compact 47 59)
               (fit (or d.notice s.artist) 15 regular (- inner 34)) 15 regular
-              (if d.notice col muted))
+              (if d.notice col (soft d)))
             (let* ([t (+ y 27)] [end (timecode (round d.duration))])
-              (label pad t (timecode d.position) 12 medium muted)
-              (label (- w pad (text-width end 12 medium)) t end 12 medium muted)))
+              (label pad t (timecode d.position) 12 medium (soft d))
+              (label (- w pad (text-width end 12 medium)) t end 12 medium (soft d))))
           (ui/size w h
             (ui/label 'glass (format "~a, ~a" s.title (or d.notice s.artist)))))
         (at (- w pad 39) (if compact 12 20) 46 46
           (icon-button 'like (if liked "Unlike" "Like") '(like)
-            (if liked 'filled 'heart) 1.10 (if liked #xff806b white) liked))
+            (if liked 'filled 'heart) 1.10 (if liked #xff806b (ink d)) liked))
         (at (- pad 16) (- y 21) (+ inner 32) 42 (seek d inner #t))
         (at (- pad 5) (- mid (* .5 size)) (+ inner 10) size (controls d (+ inner 10) size))
         (at (- pad 3) (- h 51) (+ inner 6) 44 (volume-row d (+ inner 6))))))
@@ -162,12 +162,12 @@
       (ui/stack 'mini 'start 'center
         (layer 'song
           (fn [tree node w h]
-            (glass w h 24 .6)
+            (glass d w h 24 .6)
             (artwork item 10 9 44 #t #f)
-            (label 65 21 (fit item.title 16 medium (- w 179)) 16 medium white)
-            (label 65 42 (fit item.artist 13 regular (- w 179)) 13 regular muted)))
+            (label 65 21 (fit item.title 16 medium (- w 179)) 16 medium (ink d))
+            (label 65 42 (fit item.artist 13 regular (- w 179)) 13 regular (soft d))))
         (at (- w 103) 0 46 46 (play d))
-        (at (- w 54) 0 44 44 (skip 'next)))))
+        (at (- w 54) 0 44 44 (skip d 'next)))))
 
   (defview film-controls [d w]
     (let* ([item (current d)] [mid (* .5 w)] [right (min 292 (- mid 124))]
@@ -175,16 +175,16 @@
       (ui/stack 'film-controls 'start 'start
         (paint
           (fn [tree node w h]
-            (glass w h 26 .55)
-            (paint-title node item 22 33 (- left 28) 19)
-            (label 22 57 (or d.notice (format "~a  /  ~a" (timecode d.position)
-                  (timecode (round d.duration)))) 13 regular muted))
-          (ui/label 'glass (format "~a, ~a" item.title item.artist)))
-        (at (- mid 93) 18 44 54 (skip 'previous))
+            (glass d w h 26 .55)
+            (paint-title d node item 22 33 (- left 28) 19)
+            (label 22 57 (fit (or d.notice (format "~a  /  ~a" (timecode d.position)
+                    (timecode (round d.duration)))) 13 regular (- left 28)) 13 regular (soft d)))
+          (ui/size w 112 (ui/label 'glass (format "~a, ~a" item.title item.artist))))
+        (at (- mid 93) 18 44 54 (skip d 'previous))
         (at (- mid 29) 16 58 58 (play d))
-        (at (+ mid 49) 18 44 54 (skip 'next))
+        (at (+ mid 49) 18 44 54 (skip d 'next))
         (at left 22 44 44 (icon-button 'like (if liked "Unlike" "Like") '(like)
-            (if liked 'filled 'heart) .86 (if liked #xff806b white) liked))
+            (if liked 'filled 'heart) .86 (if liked #xff806b (ink d)) liked))
         (at (- w right 16) 23 right 44 (volume-row d right))
         (at 7 70 (- w 14) 42 (seek d w #f)))))
 
@@ -192,7 +192,7 @@
     (let* ([multi (not (Track-bundled? (current d)))] [shift (if multi 46 0)]
         [room? (> w 455)])
       (ui/stack 'cinema-controls 'start 'center
-        (layer 'bar (fn [tree node w h] (veil .82 0 0 w h 26 #x10131c)))
+        (layer 'bar (fn [tree node w h] (veil .89 0 0 w h 26 (if (daylight? d) #xfffcf6 #x10131c))))
         (at 0 0 44 44 (play d))
         (at 50 0 (- w shift (if room? 241 111)) 42 (seek d w #f))
         (if room?
@@ -201,7 +201,7 @@
               (fn [tree node w h]
                 (center (* w .5) (* .5 h)
                   (format "~a / ~a" (timecode d.position) (timecode (round d.duration)))
-                  13 medium white))))
+                  13 medium (ink d)))))
           (ui/spacer 'no-time))
-        (if multi (at (- w 96) 0 44 44 (tracks)) (ui/spacer 'no-tracks))
-        (at (- w 48) 0 44 44 (icon-button 'shrink "Exit fullscreen" '(expand) 'shrink 1 white #f))))))
+        (if multi (at (- w 96) 0 44 44 (tracks d)) (ui/spacer 'no-tracks))
+        (at (- w 48) 0 44 44 (icon-button 'shrink (if d.full "Exit fullscreen" "Fullscreen") '(expand) (if d.full 'shrink 'expand) 1 (ink d) #f))))))

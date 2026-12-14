@@ -4,7 +4,8 @@
     active? focus? track regular medium
     strong white muted accent tile
     disk label center fit veil
-    glass artwork art-path)
+    glass artwork art-path ink soft
+    daylight? tint highlight)
   (import
     (prefix (moi canvas) c/)
     (prefix (moi-icons) icon/)
@@ -17,6 +18,13 @@
   (def strong "fonts/Outfit_600SemiBold.ttf")
   (def white #xfffbf6)
   (def muted #xd3d4d7)
+  (defn daylight? [d] (and d.day (not d.full)))
+  (defn ink [d] (if (daylight? d) #x172b32 white))
+  (defn soft [d] (if (daylight? d) #x465861 muted))
+  (defn tint [d] (if (daylight? d) #x006856 #x8cecd8))
+  (defn highlight [d]
+    (if (daylight? d) (if (Track-bundled? (current d)) #xa23f23 (tint d))
+      (accent (current d))))
   (defn accent [item]
     (if item.bundled?
       (vector-ref '#(#xffa276 #x71e9ea #xffbf83 #xffffb3 #x72f4e3 #xffaf82) item.art)
@@ -69,13 +77,14 @@
           (c/with ([opacity .8])
             (c/svg (icon/path (if item.video? 'film 'music))
               (bounds 20 20 60 60) (accent item)))))))
-  (defn glass [w h r darkness]
+  (defn glass [d w h r darkness]
     (let ([b (bounds 1 1 (- w 2) (- h 2))])
-      (c/with ([opacity .34]) (c/shadow (bounds 2 6 (- w 4) (- h 4)) r 22 #x020608))
+      (unless (daylight? d)
+        (c/with ([opacity .34]) (c/shadow (bounds 2 6 (- w 4) (- h 4)) r 22 #x020608)))
       (veil .4 0 0 w h r
         (c/linear-gradient 'vertical '((0 #xffffff .64) (.48 #xffffff .22) (1 #xffffff .36))))
       (if (ui/transparency?)
-        (c/glass b (- r 1) 14 #x10161c darkness)
-        (c/rounded-rect b (- r 1) #x172027))
+        (c/glass b (- r 1) 14 (if (daylight? d) #xfffcf6 #x10161c) (if (daylight? d) (max .85 darkness) darkness))
+        (c/rounded-rect b (- r 1) (if (daylight? d) #xfffcf6 #x172027)))
       (tile 1 1 (- w 2) (- h 2) (- r 1)
         (c/linear-gradient 'vertical '((0 #xffffff .11) (.48 #xffffff .035) (1 #x071423 .06)))))))
