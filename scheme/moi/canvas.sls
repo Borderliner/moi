@@ -5,7 +5,7 @@
           rectangle rounded-rect linear-gradient radial-gradient sweep-gradient fill-path
           asset-bytes make-bitmap bitmap? image image-size image-region fitted-image masked-image shader-image image-effect svg animation-info animated-image camera-preview
           label measure-text)
-  (import (chezscheme) (prefix (moi layout) l:))
+  (import (chezscheme) (only (moi private instrument) project-clip) (prefix (moi layout) l:))
 
   (define enable (foreign-procedure "moi_responsive" () int))
   (define resize-window (foreign-procedure "moi_window_size" (int int) int))
@@ -66,7 +66,8 @@
   (define (opacity value thunk)
     (unless (<= 0 value 1) (error 'opacity "expected a value from 0 to 1" value))
     (parameterize ([alpha (* value (alpha))]) (thunk)))
-  (define (clip box thunk)
+  (define (clip bounds thunk)
+    (define box (project-clip bounds))
     (apply (lambda (left top right bottom)
              (define (limit x bound) (max 0 (if (< bound 0) x (min x bound))))
              (parameterize ([scissor

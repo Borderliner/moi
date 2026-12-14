@@ -225,7 +225,8 @@ function Start-MoiDevelopment {
                     if ($command.StartsWith("scheme`n")) { $command = "eval`n" + $command.Substring(7) }
                     elseif ($command.StartsWith("eval`n")) {
                         if ($source.EndsWith('.moi')) { $command = "application`n" + $command.Substring(5) }
-                    } elseif ($command -notin 'restart','stop','inspect','profile','pick','selection','visual','reset-inspector') { throw 'Unknown command.' }
+                    } elseif ($command -notin 'restart','stop','inspect','profile','pick','selection','visual','reset-inspector','close-preview' -and
+                              $command -cnotmatch '^(speed|preview)\n') { throw 'Unknown command.' }
                     $message = Invoke-MoiRequest $command
                     $writer.WriteLine(($message | ConvertTo-Json -Compress))
                     $writer.Flush()

@@ -3,7 +3,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Position=0)]
-    [ValidateSet('help','setup','doctor','prepare','new','migrate','fmt','lint','lsp','publish','search','info','check','build','package','deps','add','update','remove','run','test','dev','profile','restart','stop','inspect','repl')]
+    [ValidateSet('help','setup','doctor','prepare','new','migrate','fmt','lint','lsp','publish','search','info','check','build','package','deps','add','update','remove','run','test','dev','profile','restart','stop','inspect','preview','repl')]
     [string]$Action = 'help',
     [Parameter(Position=1)][string]$Path,
     [Alias('-registry')][string]$Registry,
@@ -23,7 +23,16 @@ param(
     [Alias('-pick')][switch]$Pick,
     [Alias('-editor')][ValidateSet('code','zed')][string]$Editor,
     [Alias('-reset')][switch]$Reset,
-    [string]$Expression,
+    [Alias('-expression')][string]$Expression,
+    [Alias('-speed')][ValidateRange(0.01,1.0)][double]$Speed,
+    [Alias('-width')][ValidateRange(1,8192)][int]$Width,
+    [Alias('-height')][ValidateRange(1,8192)][int]$Height,
+    [Alias('-theme')][ValidateSet('day','night','high-contrast')][string]$Theme,
+    [Alias('-radius')][ValidateRange(0,8192)][double]$Radius,
+    [Alias('-font-size','font-size','-fontsize')][ValidateRange(1,1024)][double]$FontSize,
+    [Alias('-disabled')][switch]$Disabled,
+    [Alias('-selected')][switch]$Selected,
+    [Alias('-restore')][switch]$Restore,
     [Alias('-scheme','Scheme')][switch]$RawScheme,
     [string]$Id
 )
@@ -59,7 +68,9 @@ moi • Chez Scheme and SDL3
   ./moi.ps1 dev [project|entry.moi|entry.ss] [-Target ...] [-Renderer ...] [-Serial DEVICE_ID]
   ./moi.ps1 profile [project|entry.moi|entry.ss] [--target ...] [--seconds 5] [--output trace.json]
   ./moi.ps1 restart|stop [-Target ...]
-  ./moi.ps1 inspect [-Target ...] [--pick [--editor code|zed] | --json | --reset]
+  ./moi.ps1 inspect [-Target ...] [--pick [--editor code|zed] | --json | --speed 0.25 | --reset]
+  ./moi.ps1 preview [-Target ...] [--expression FORM] [--width N --height N --theme day|night|high-contrast]
+                    [--radius N --font-size N --disabled --selected | --restore | --reset]
   ./moi.ps1 repl [-Target ...] [-Expression '(+ 1 2)'] [--scheme]
 
 The default target is arm64-v8a. Omit the entry file for the mascot demo.
@@ -549,13 +560,16 @@ if ($Action -eq 'new') {
 if ($Action -eq 'package' -and $Format -eq 'library') { New-MoiLibrary $Path; return }
 $profiling = $Action -eq 'profile'
 $development = $Action -eq 'dev' -or ($profiling -and $Path)
-if ($development -or $Action -in 'restart','stop','inspect','repl','profile') {
+if ($development -or $Action -in 'restart','stop','inspect','preview','repl','profile') {
     . "$PSScriptRoot/live.ps1"
     if ($profiling) {
         . "$PSScriptRoot/profile.ps1"
         if (!$Path) { Write-MoiProfile (Send-MoiControl 'profile'); return }
     }
-    if ($Action -eq 'inspect') { . "$PSScriptRoot/inspect.ps1"; return }
+    if ($Action -in 'inspect','preview') {
+        $options = $PSBoundParameters
+        . "$PSScriptRoot/inspect.ps1"; return
+    }
     if ($Action -eq 'repl') { Start-MoiRepl; return }
     if (!$development) { Send-MoiControl $Action.ToLowerInvariant(); return }
 }

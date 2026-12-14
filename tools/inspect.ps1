@@ -1,4 +1,21 @@
 # Use the watcher's private channel for both local and Android sessions.
+if ($Action -eq 'preview') {
+    if ($Reset) { Send-MoiControl 'close-preview'; return }
+    $request = @{}
+    foreach ($key in 'expression','width','height','radius','fontSize') {
+        if ($options.ContainsKey($key)) { $request[$key] = $options[$key] }
+    }
+    if ($Theme) { $request.theme = $Theme.ToLowerInvariant() }
+    if ($Disabled) { $request.disabled = $true }
+    if ($Selected) { $request.selected = $true }
+    if ($Restore) { $request.restore = $true }
+    Send-MoiControl ("preview" + [char]10 + ($request | ConvertTo-Json -Compress))
+    return
+}
+if ($Speed) {
+    Send-MoiControl ("speed" + [char]10 + ($Speed | ConvertTo-Json -Compress))
+    return
+}
 if ($Reset) { Send-MoiControl 'reset-inspector'; return }
 if ($Pick) { Send-MoiControl 'pick' }
 if ($Editor) {

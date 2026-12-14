@@ -172,6 +172,32 @@ try {
             (Get-LiveReport) -notmatch '^First 0 ') { throw "Invalid pick. $($snapshot | ConvertTo-Json -Depth 6)" }
         Invoke-LiveCommand inspect --reset
         'PASS on-screen selection, constraints and original source without dispatch'
+        $example = '(import (prefix (moi ui) ui/) (counter)) (defview sample [s] (ui/button :sample (number->string s.count) (quote (increment)))) (sample (make-counter))'
+        Invoke-LiveCommand preview --expression $example --theme night --width 320 --height 480
+        Invoke-LiveCommand preview --selected --radius 0 --font-size 21
+        Send-TestTap
+        $trial = Invoke-LiveCommand inspect --json | ConvertFrom-Json
+        if (!$trial.preview -or $trial.previewError -or !$trial.preview.selected -or
+            $trial.preview.theme -ne 'night' -or $trial.preview.radius -ne 0 -or
+            $trial.preview.fontSize -ne 21 -or $trial.preview.width -ne 320 -or $trial.preview.height -ne 480) {
+            throw "Unexpected preview. $($trial | ConvertTo-Json -Depth 5)"
+        }
+        $bad = & "$root/moi.ps1" preview -Target $Target --expression '(error (quote sample) "invalid sample")' 2>&1 | Out-String
+        if (!$LASTEXITCODE -or $bad -notmatch 'invalid sample') { throw "Missing preview error. $bad" }
+        Invoke-LiveCommand preview --restore --theme high-contrast
+        $trial = Invoke-LiveCommand inspect --json | ConvertFrom-Json
+        if ($trial.preview.selected -or $trial.preview.theme -ne 'high-contrast') { throw 'Preview edits persisted' }
+        Invoke-LiveCommand preview --reset
+        Invoke-LiveCommand inspect --speed 0.1
+        $startTime = [Diagnostics.Stopwatch]::StartNew()
+        $slow = Invoke-LiveCommand inspect --json | ConvertFrom-Json
+        Start-Sleep -Milliseconds 250
+        Invoke-LiveCommand inspect --speed 0.1
+        $elapsed = (Invoke-LiveCommand inspect --json | ConvertFrom-Json).motionSeconds - $slow.motionSeconds
+        if ($slow.speed -ne 0.1 -or $elapsed -le 0 -or $elapsed -gt $startTime.Elapsed.TotalSeconds * 0.2 -or
+            $slow.preview -or (Get-LiveReport) -notmatch '^First 0 ') { throw "Unexpected preview reset or clock rate. $elapsed" }
+        Invoke-LiveCommand inspect --reset
+        'PASS preview isolation, failed edit recovery, style reset and slow motion'
     }
     Send-TestTap
     Wait-LiveTest 'first update' { (Get-LiveReport) -match '^First 1 \d+ #t' }

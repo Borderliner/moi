@@ -100,6 +100,25 @@ The JSON snapshot lists nodes in tree order with depth, identity, label, flags, 
 
 Direct constructor calls and shorthand views carry their original file and one-based line and column. A shared definition can produce many instances. Generated forms, calls through procedure values and REPL expressions may have no source. The picker needs a mounted UI tree. Treat snapshots as private because they can include local paths and visible labels.
 
+## Preview a component
+
+Use the running UI session as a canvas for a throwaway component. Pass a sample model directly or import an exported view from a project library loaded by the session. These commands create a sample, edit its root properties, restore its original styling and return to the app.
+
+```powershell
+moi preview --target windows --expression '(import (prefix (moi ui) ui/)) (defstruct Sample [title]) (defview tile [s] (ui/button :action s.title (quote (save)))) (tile (Sample "Save draft"))' --width 320 --height 96 --theme day
+moi preview --target windows --theme night --radius 18 --font-size 21 --selected
+moi preview --target windows --restore
+moi preview --target windows --reset
+```
+
+Each edit reevaluates the sample in a fresh application environment. It can read `preview-width`, `preview-height` and `preview-theme`. Defaults are 360 × 640 logical units and `day`. The available themes are `day`, `night` and `high-contrast`. The sample scales down to fit the safe area. Use `--disabled` to test disabled styling. Root overrides persist until `--restore` or a new expression. A failed evaluation or layout keeps the previous preview. A paint failure returns to the app and records `previewError` in `inspect --json`.
+
+The preview uses a separate tree and consumes UI input. Press Escape or use `preview --reset` to close it. The original model and dispatch procedure are absent from the sample environment. The app's own timers and effects continue. As in the REPL, use trusted, side-effect-free sample code. Imported libraries share the process and can perform I/O.
+
+## Slow down motion
+
+Run `moi inspect --target windows --speed 0.25` for quarter speed. Choose a factor from 0.01 to 1. This scales the mounted UI's animation clock, including layout transitions, scrolling and painter animations. Timers, input timestamps and media playback keep real time. Reduced motion still takes precedence. Use `--speed 1` for normal speed or `inspect --reset` to clear all visual overrides.
+
 ## Transport and tests
 
 Use one session per SDK checkout and target. The CLI uses a local, current-user pipe to reach the watcher. Keep the application in the foreground. Windows loads code from a session directory. Android installs a debug variant with `.moi_dev` appended to the app ID, then uses ADB `run-as` to transfer code into its private files. No device network connection is needed. Use a trusted project and device. Closing the watcher leaves the development package installed for the next session.

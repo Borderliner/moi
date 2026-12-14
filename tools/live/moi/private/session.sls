@@ -1,7 +1,7 @@
 ;; Only tools/live/compile.ss puts this library ahead of the empty hooks.
 (library (moi private session)
-  (export attach poll! refreshed? serve observe! capture? pick-event! overlay!)
-  (import (chezscheme) (prefix (moi private trace) trace:) (prefix (moi private reactive) r:) (moi private migrate) (moi private console)
+  (export attach poll! refreshed? serve observe! capture? pick-event! paint! motion-time)
+  (import (chezscheme) (prefix (moi json) json:) (prefix (moi private trace) trace:) (prefix (moi private reactive) r:) (moi private migrate) (moi private console)
           (only (moi private native) seconds log-line))
 
   (define-record-type application (fields start initial update view on-error mode))
@@ -71,7 +71,14 @@
                   [(equal? command "pick")
                    (pick!) (accept model) (reply "Pick a control in the running app.")]
                   [(equal? command "reset-inspector")
-                   (reset-picker!) (accept model) (reply "Inspector reset.")]
+                   (reset-inspector!) (accept model) (reply "Inspector reset.")]
+                  [(equal? command "speed")
+                   (set-speed! (json:parse (get-line input))) (accept model) (reply "Motion speed updated.")]
+                  [(equal? command "preview")
+                   (let ([message (preview! (json:parse (get-line input)))])
+                     (accept model) (reply message))]
+                  [(equal? command "close-preview")
+                   (reset-preview!) (accept model) (reply "Preview closed.")]
                   [(equal? command "eval") (reply (evaluate input model send! #f))]
                   [(equal? command "application") (reply (evaluate input model send! #t))]
                   [(equal? command "restart")

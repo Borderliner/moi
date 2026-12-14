@@ -1,7 +1,9 @@
 (library (moi private instrument)
-  (export define-control mark-control bind-tree! bind-layout! node-site node-limits)
+  (export project-clip map-clip define-control mark-control bind-tree! bind-layout! node-site node-limits)
   (import (chezscheme))
   ;; The tree owns its private records. Keep dev-only access out of its API.
+  (define map-clip (make-parameter values))
+  (define (project-clip b) ((map-clip) b))
   (define stamp #f)
   (define origin #f)
   (define limits #f)

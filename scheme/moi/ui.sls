@@ -329,7 +329,8 @@
       (set! menu-owner #f)
       (set! menu-press #f)
       (set! touch-start #f))
-    (define (display-view model now)
+    (define (display-view model wall)
+      (define now (session:motion-time wall))
       (set-reduced-motion! tree (or (reduce-motion?) (not (zero? (system-reduced)))))
       ;; Advance the previous targets first. A new transition must never
       ;; inherit the time spent idle before its initiating event.
@@ -378,8 +379,8 @@
               (set! published-focus focus)))
           (sync-keyboard tree))
         (let ([continuous?
-                (paint-frame now (reduced-motion? tree)
-                  (lambda () (trace:measure 'draw (session:overlay! draw tree screen))))])
+                (trace:measure 'draw
+                  (session:paint! paint-frame now (reduced-motion? tree) draw tree screen))])
           (when menu-owner
             (if (eqv? menu-owner (field-id))
                 (f:paint-menu tree menu-press)

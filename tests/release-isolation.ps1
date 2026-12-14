@@ -10,7 +10,7 @@ $sdk = if ($env:MOI_SDK) { $env:MOI_SDK } else { "$HOME/.moi/sdk" }
 $chez = "$sdk/csv10.4.1"
 $scheme = "$chez/$hostMachine/bin/$hostMachine/scheme"
 if ($IsWindows) { $scheme += '.exe' }
-$probes = 'MOI_LIVE_DIR','initial.so','moi-live','unable to locate expanded library file','No mounted UI tree.','Pick a control','dispatch!','ui-graph','process_peak_kib','Reactive dependencies (cumulative build time)'
+$probes = 'MOI_LIVE_DIR','initial.so','moi-live','unable to locate expanded library file','No mounted UI tree.','Pick a control','Preview requires a mounted UI tree.','Motion speed updated.','dispatch!','ui-graph','process_peak_kib','Reactive dependencies (cumulative build time)'
 $work = Join-Path $root "build/isolation/$([guid]::NewGuid().ToString('N'))"
 foreach ($target in 'windows','x86_64','arm64-v8a') {
     $dir = Join-Path $work $target

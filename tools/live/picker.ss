@@ -5,12 +5,17 @@
   (set! picking? #f)
   (set! selection #f))
 (define (pick!)
+  (when preview (error 'inspect "Close the preview with preview --reset before picking."))
   (unless (root) (error 'inspect "No mounted UI tree."))
   (reset-picker!)
   (set! picking? #t))
 (define (selected-node)
   (and tree selection (find (lambda (n) (= selection (ui:node-id n))) (ui:nodes tree))))
 (define (pick-event! event)
+  (if preview
+      (when (and (eq? (car event) 'key) (memq (cadr event) '(escape back))) (reset-preview!))
+      (pick-pointer! event)))
+(define (pick-pointer! event)
   (case (car event)
     [(down move hover up)
      (let ([hit (find
@@ -22,7 +27,7 @@
        (when (eq? (car event) 'up) (set! picking? #f)))]
     [(key) (when (memq (cadr event) '(escape back)) (reset-picker!))]
     [(cancel blur) (reset-picker!)]))
-(define (capture?) picking?)
+(define (capture?) (or picking? preview))
 (define (overlay! draw current screen)
   (draw current screen)
   (let ([node (selected-node)])
@@ -77,5 +82,8 @@
   (when (root) (walk (root) 0))
   (json:stringify
     (json:object (cons "schema" 1) (cons "picking" picking?)
+      (cons "speed" speed) (cons "motionSeconds" motion)
+      (cons "preview" (if preview (sample-options preview) 'null))
+      (cons "previewError" (or preview-failure 'null))
       (cons "selection" (if (selected-node) selection 'null))
       (cons "nodes" (list->vector (reverse nodes))))))
