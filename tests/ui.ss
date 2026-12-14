@@ -373,6 +373,71 @@
 (assert (and (= 20 (slide-x)) (not (u:animating? tree))))
 (display "PASS slide hygiene, two-axis reversal, keyboard exclusion and reduced motion\n")
 
+;; Newly mounted children have no old screen geometry. They must still
+;; travel with the panel, even across a lazy viewport change or a reversal.
+(u:set-reduced-motion! tree #f)
+(define (drawer open? second?)
+  (arrange
+    (u:stack 'screen 'start 'start
+      (u:slide open? [10 20 linear] [410 420 linear]
+        (u:size 280 300
+          (u:stack 'drawer 'start 'start
+            (u:spacer 'surface)
+            (u:offset 8 (if second? 60 14)
+              (u:size 100 32 (u:button 'total "Count" '(count))))
+            (u:offset 130 14
+              (u:size 100 32 (if second? b a)))
+            (u:offset 8 100
+              (u:size 260 180
+                (u:lazy-column (if second? 'queue 'library) (iota 432) values
+                  (lambda (k) (u:button k "Track" (list 'play k))) 60)))))))))
+(define (check-relative key x y)
+  (let ([root (u:node-bounds (find-key 'drawer))] [child (u:node-bounds (find-key key))])
+    (assert (< (abs (- (l:x child) (l:x root) x)) 1e-6))
+    (assert (< (abs (- (l:y child) (l:y root) y)) 1e-6))))
+(drawer #f #f)
+(drawer #t #t)
+(check-relative 'b 130 14)
+(check-relative 'total 8 60)
+(u:advance! tree .75)
+(check-relative 0 8 100)
+(u:scroll-to! tree (find-key 'queue) 18000)
+(check-relative 300 8 100)
+(assert (not (find-key 0)))
+(assert (equal? (send '(down 125 225 0)) #f))
+(assert (equal? (send '(up 125 225 .01)) '(play 300)))
+(drawer #f #f)
+(check-relative 'a 130 14)
+(assert (null? (u:semantics tree)))
+(u:advance! tree .08)
+(drawer #t #t)
+(check-relative 'b 130 14)
+(u:advance! tree 1)
+(drawer #t #f)
+(check-relative 'total 8 14)
+(assert (not (u:animating? tree)))
+(display "PASS slide-owned geometry for tab changes, new controls, lazy rows and hit testing\n")
+
+(define (nested visible? off x w)
+  (arrange
+    (u:stack 'nested-screen 'start 'start
+      (u:slide visible? [10 10 linear] [off 10 linear]
+        (u:size w 130
+          (u:stack 'drawer 'start 'start
+            (u:slide visible? [5 5 linear] [5 105 linear]
+              (u:stack 'nested 'start 'start
+                (u:transition linear (u:offset x 0 (u:size 40 40 a)))))))))))
+(nested #f 340 0 200)
+(nested #f 450 0 220)
+(assert (not (u:animating? tree)))
+(nested #t 450 60 260)
+(u:advance! tree .5)
+(assert (= 260 (l:width (u:node-bounds (find-key 'drawer)))))
+(check-relative 'a 35 55)
+(u:set-reduced-motion! tree #t)
+(check-relative 'a 65 5)
+(display "PASS nested slides, independent child motion and resizing while hidden\n")
+
 (define (title-frame now reduced? key width expected)
   (assert
     (eq? (and expected #t)

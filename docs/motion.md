@@ -78,6 +78,8 @@ After, `ui:slide` groups each position with its arrival curve.
 
 Coordinates are offsets from the child’s normal layout position. The macro evaluates the condition, both coordinate pairs, the selected curve and the child once in that order. Use finite coordinates and the same curves or theme tokens as `ui:transition`. Keep the child mounted with a stable key during dismissal so a reversal starts at the current position. A visible first mount enters from the hidden point. A hidden first mount starts there immediately. Dismissal immediately excludes the subtree from pointer input, keyboard focus and accessibility. Reduced motion snaps to the destination.
 
+The slide animates its origin as a unit. Its contents use local coordinates, so a row mounted halfway through the slide appears inside the moving panel. A resize or tab change lays out the new contents immediately. Put an explicit `transition` on a child for a separate animation within the panel. A settled hidden slide stays hidden on resize.
+
 Use [a modal control](controls.md) when you need a scrim and Back handling. A custom slide moves only its own child. Choose an offscreen position and mark background content inert yourself for a custom modal.
 
 ## Continuous motion in a custom painter

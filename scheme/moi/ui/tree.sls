@@ -191,9 +191,10 @@
              (unless (for-all (lambda (n) (and (real? n) (finite? n)))
                               (list left top hidden-x hidden-y))
                (error 'slide "expected finite coordinates"))
-             (if shown
-                 (enter-from (- hidden-x left) (- hidden-y top) curve (offset left top el))
-                 (inert #t (transition curve (offset hidden-x hidden-y el)))))]
+             (with (if shown
+                       (enter-from (- hidden-x left) (- hidden-y top) curve (offset left top el))
+                       (inert #t (transition curve (offset hidden-x hidden-y el))))
+                   'slide (if shown 'open 'closed)))]
         [_ (syntax-violation 'slide "expected visible? [x y enter-curve] [x y exit-curve] element" form)])))
   (define (shared key el)
     (unless (or (string? key) (symbol? key) (fixnum? key))
@@ -337,15 +338,25 @@
   (define-record-type node
     (fields id el destination enabled? inert? (mutable children) curve theme
             (mutable raw) (mutable geometry) (mutable channels)
-            parents lane window direction))
+            parents lane window direction frame))
   (define (horizontal? n) (eq? 'horizontal (option (node-el n) 'axis #f)))
   (define (scroll-position n) (s:position (node-lane n)))
   (define (scroll-limit n) (s:limit (node-lane n)))
   (define (scrollable? n) (and (node-lane n) (positive? (scroll-limit n))))
   (define (span b horizontal?) ((if horizontal? l:width l:height) b))
   (define (origin b horizontal?) ((if horizontal? l:x l:y) b))
+  ;; A slide owns a local coordinate system. Resolve its current origin
+  ;; at sample time, including nested slides. Scroll offsets are applied
+  ;; separately, once per viewport, even if a slide is inside a list.
+  (define (frame-shift box frame sign)
+    (if (not frame) box
+        (let loop ([p frame] [x (l:x box)] [y (l:y box)])
+          (if p
+              (let ([b (node-raw p)])
+                (loop (node-frame p) (+ x (* sign (l:x b))) (+ y (* sign (l:y b)))))
+              (l:bounds x y (l:width box) (l:height box))))))
   (define (node-bounds n)
-    (let ([box (node-raw n)])
+    (let ([box (frame-shift (node-raw n) (node-frame n) 1)])
       (if (null? (node-parents n)) box
           (let loop ([parents (node-parents n)] [x (l:x box)] [y (l:y box)])
             (if (null? parents) (l:bounds x y (l:width box) (l:height box))
@@ -609,10 +620,14 @@
           (set! previous active)
           (pair? active)))))
 
-  (define (geometry same from box curve)
+  (define (geometry same from box curve slide?)
     (and from curve
          (let* ([tracks (or (and same (node-geometry same)) (map m:at (components from)))]
-                [next (map (lambda (t goal) (m:retarget t goal curve)) tracks (components box))])
+                [next (if slide?
+                          (list (m:retarget (car tracks) (l:x box) curve)
+                                (m:retarget (cadr tracks) (l:y box) curve)
+                                (m:at (l:width box)) (m:at (l:height box)))
+                          (map (lambda (t goal) (m:retarget t goal curve)) tracks (components box)))])
            (and (exists m:moving? next) next))))
   (define (channels same el reduced? theme)
     (map (lambda (spec)
@@ -725,41 +740,55 @@
               (let ([p (scroll-position parent)])
                 (shift box (if (horizontal? parent) (cons p 0) (cons 0 p)))))
             world parents))))
-    (define (build el box old enabled? inert? inherited parent-theme parents inherited-dir entry)
+    (define (build el box old enabled? inert? inherited parent-theme parents inherited-dir entry frame)
       (let* ([same (and old (equal? (node-key old) (element-key el))
                          (eq? (node-role old) (element-kind el)) old)]
              [theme (option el 'theme parent-theme)]
              [dir (option el 'direction inherited-dir)]
              [tag (option el 'shared #f)]
+             [slide (option el 'slide #f)]
              [curve (option el 'transition (or inherited (and tag 'move)))]
              [entry (and (not same) (option el 'entry entry))]
              [box (shift box (option el 'offset #f))]
              [enabled? (and enabled? (not (option el 'disabled #f)))]
              [inert? (or inert? (option el 'inert #f))])
         (if (and same (not scrolling?) (eq? el (node-el same)) (eq? enabled? (node-enabled? same))
+                 (eq? frame (node-frame same))
                  (eq? parents (node-parents same)) (eq? dir (node-direction same)) (eq? inert? (node-inert? same))
                  (eq? theme (node-theme same)) (eq? curve (node-curve same))
                  (same-box? (node-destination same) box))
             same
             (let* ([id (if same (node-id same) (begin (set! serial (+ 1 serial)) serial))]
-                   [from (and curve (not (reduced-motion? tree))
-                              (or (and tag (not inert?) (or (not same) (node-inert? same))
-                                       (donor-box tag parents))
-                                  (and same (node-raw same))
-                                  (and entry (shift box entry))))]
-                   [tracks (geometry (and same (eq? from (node-raw same)) same)
-                                     from box (resolve-curve theme curve))]
+                   [animate? (and curve (not (reduced-motion? tree))
+                                  ;; A settled, hidden panel stays offscreen on resize.
+                                  (not (and (eq? slide 'closed) same (not (node-geometry same))
+                                            (eq? (option (node-el same) 'slide #f) 'closed))))]
+                   [donor (and animate? tag (not inert?) (or (not same) (node-inert? same))
+                               (donor-box tag parents))]
+                   [from (and animate?
+                              (cond [donor (frame-shift donor frame -1)]
+                                    [same (node-raw same)]
+                                    [entry (shift box entry)]
+                                    [else #f]))]
+                   [tracks (geometry (and (not donor) same) from box (resolve-curve theme curve) slide)]
                    [lane (make-scroll-lane el same box theme (and enabled? (not inert?)))]
                    [src (option el 'source #f)]
                    [window (and src (source-window src lane (l:height box)))]
                    [n (make-node id el box enabled? inert? '() curve theme
-                        (if tracks from box) tracks
-                        (channels same el (reduced-motion? tree) theme) parents lane window dir)]
+                        (cond [(not tracks) box]
+                              [slide (l:bounds (l:x from) (l:y from) (l:width box) (l:height box))]
+                              [else from]) tracks
+                        (channels same el (reduced-motion? tree) theme) parents lane window dir frame)]
                    [chain (if lane (cons n parents) parents)]
                    [previous (make-hashtable equal-hash equal?)])
               (define (place child area)
-                (build child area (hashtable-ref previous (element-key child) #f)
-                       enabled? inert? curve theme chain dir entry))
+                ;; A slide moves as one surface. Explicit child transitions
+                ;; can still animate within it, independent of its position.
+                (build child (if slide (l:bounds (- (l:x area) (l:x box)) (- (l:y area) (l:y box))
+                                                (l:width area) (l:height area)) area)
+                       (hashtable-ref previous (element-key child) #f)
+                       enabled? inert? (and (not slide) curve) theme chain dir
+                       (and (not slide) entry) (if slide n frame)))
               (when same
                 (for-each (lambda (n) (hashtable-set! previous (node-key n) n))
                           (node-children same)))
@@ -779,7 +808,7 @@
               n))))
     (define (flatten n rest) (cons n (fold-right flatten rest (node-children n))))
     (constraint el t:night)
-    (let ([root (build el area (tree-root tree) #t #f #f t:night '() 'auto #f)])
+    (let ([root (build el area (tree-root tree) #t #f #f t:night '() 'auto #f #f)])
       (tree-root-set! tree root)
       (tree-flat-set! tree (flatten root '()))
       (tree-area-set! tree area)
