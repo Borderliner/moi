@@ -60,6 +60,7 @@ moi • Chez Scheme and SDL3
   ./moi.ps1 add github:owner/package-name@1.2.3 --sha256 HEX
   ./moi.ps1 check [project|entry.moi|entry.ss] [-Target ...]
   ./moi.ps1 test [project]
+  ./moi.ps1 update [--project MyApp] [--registry file-or-https]
   ./moi.ps1 add package[@version] --dev   Pin for tests only
   ./moi.ps1 add|update package[@version]|path/to/library.zip|https://... [--project MyApp] [--sha256 HEX] [--registry file-or-https] [--target ...]
   ./moi.ps1 remove library [--project MyApp]

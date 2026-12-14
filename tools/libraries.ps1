@@ -323,7 +323,27 @@ function Set-MoiDependency($project, $operation, $source, $digest, $location, $p
         selected=@{}; visiting=@{}; visited=@{}
         resolve=($operation -ne 'remove' -and ($named -or $location))
     }
-    if ($operation -eq 'remove') {
+    if ($operation -eq 'update' -and !$source) {
+        if ($digest) { throw 'Specify a single package when using --sha256.' }
+        $state.resolve = $true
+        $state.index = Read-MoiRegistry $location
+        $changed = $false
+        foreach ($name in @($pins.psbase.Keys | Sort-Object)) {
+            $old = $pins[$name]
+            if ($old.indirect -or !$old.constraints -or $old.version.Split('+')[0].Contains('-')) { continue }
+            # Require the old digest in this same index. Never switch publishers
+            # just because a custom catalog happens to use a matching name.
+            $found = $state.index.packages | Where-Object { $_.name -ceq $name -and $_.version -ceq $old.version }
+            if (!$found) { continue }
+            if ($found.sha256 -ne $old.sha256) { throw "Immutable release hash changed for $name $($old.version)" }
+            $new = (Get-MoiRegistryPin $state $name $null).pin
+            if ([semver]$new.version -le [semver]$old.version) { $state.selected.Remove($name); continue }
+            if ($old.dev) { $new.dev = $true }
+            $pins[$name] = $new
+            $changed = $true
+        }
+        if (!$changed) { 'No eligible package updates'; return }
+    } elseif ($operation -eq 'remove') {
         Test-MoiLibraryName $source
         if (!$pins.Contains($source)) { throw "No dependency named $source" }
         $pins.Remove($source)

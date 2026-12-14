@@ -127,14 +127,24 @@ $entries[2].sha256 = $hash
 $entries[3].requires.words = '1.0.0'
 Write-Index $entries
 Assert-RegistryFailure 'Registry dependencies differ' update story @flags
+Assert-RegistryFailure 'Registry dependencies differ' update @flags
 $entries[3].requires.words = '1.1.0'
 Write-Index $entries
-Invoke-RegistryCli update story @flags
+Invoke-RegistryCli update @flags
 $state = Read-State
 if ($state.words.version -ne '1.1.0' -or $state.story.version -ne '1.1.0') { throw 'Incomplete upgrade' }
 Build-Offline
 Invoke-RegistryCli remove story --project $project
 if (Read-State) { throw 'Orphaned dependencies' }
+Invoke-RegistryCli add words@1.0.0 --dev @flags
+Invoke-RegistryCli add story@1.0.0 @flags
+Invoke-RegistryCli update @flags
+$all = Read-State
+if ($all.story.version -ne '1.1.0' -or $all.words.version -ne '1.1.0' -or !$all.words.dev -or $all.words.testOnly) {
+    throw 'Batch update lost the shared test pin'
+}
+Invoke-RegistryCli remove story --project $project
+Invoke-RegistryCli remove words --project $project
 Invoke-RegistryCli add words@1.0.0 @flags
 Assert-RegistryFailure 'requires words' add story @flags
 Invoke-RegistryCli remove words --project $project
