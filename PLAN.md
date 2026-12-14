@@ -175,9 +175,9 @@ Exercise each feature in an application and in focused tests. Keep Scheme in con
 
 ### 0.25.0 · Package discovery and registry
 
-- [ ] Publish a versioned, searchable package index with SDK compatibility, supported targets, documentation, sources, licenses and immutable release pins. Allow independent registries.
-- [ ] Add CLI search, package details and installation by name or exact version. Resolve dependencies, check for conflicts and support explicit upgrades while keeping builds reproducible offline.
-- [ ] Publish browsable package documentation and a contribution guide. Test a new project from discovery through installation, build, update and removal on Windows and Android.
+- [x] Publish a versioned, searchable package index with SDK compatibility, supported targets, documentation, sources, licenses and immutable release pins. Allow independent registries.
+- [x] Add CLI search, package details and installation by name or exact version. Resolve dependencies, check for conflicts and support explicit upgrades while keeping builds reproducible offline.
+- [x] Publish browsable package documentation and a contribution guide. Test a new project from discovery through installation, build, update and removal on Windows and Android.
 
 Exercise the milestones in Daybreak and an offline-first notes example covering typography, folders, search, SQLite, transitions and later synchronization. Continue moving development and verification commands off Python.
 

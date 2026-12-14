@@ -1,5 +1,13 @@
 # Release notes
 
+## 0.25.0 · Package discovery and registries
+
+- Browse the [package directory](https://github.com/Borderliner/moi/tree/v0.25.0/packages), run `moi search color` or inspect `moi info swatches --json`. Search and installation support a target filter and an [independent registry](https://github.com/Borderliner/moi/blob/v0.25.0/packages/CONTRIBUTING.md).
+- `moi add swatches` resolves Spectrum automatically. Add an exact version with `moi add swatches@1.0.0`. Commit `moi.json` to preserve the entire graph and digests. Normal builds use the locked versions without querying a registry.
+- `moi update name` checks compatibility and updates indirect requirements. Conflicts, cycles or changed release hashes leave the project file untouched. `moi remove name` drops unused indirect pins.
+- The release includes the schema 1 index as `registry-v1.json`. The [authoring guide](docs/plugins.md) covers independent package publishing.
+- Android version code advances to 29. Use the standard mascot demo for a new installation or the matching `moi-legacy-*.apk` for a legacy upgrade.
+
 ## 0.24.0 · Plugin authoring and publication
 
 - Create Scheme, UI or native packages with `moi new name --kind scheme|ui|native`. The [authoring guide](docs/plugins.md) covers the SDL plugin lifecycle, packaging and independent distribution.
