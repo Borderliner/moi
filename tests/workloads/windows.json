@@ -1,0 +1,10 @@
+{
+    "daybreak/direct3d11/calendar": {"hz": 60, "launch_ms": 700, "peak_mib": 115, "idle_mib": 110, "polls_s": 13, "wake_ms": 5, "p95_ms": 24, "event_ms": 20},
+    "daybreak/direct3d11/dismiss": {"hz": 60, "p95_ms": 24},
+    "daybreak/gpu/calendar": {"hz": 60, "launch_ms": 1250, "peak_mib": 145, "idle_mib": 140, "polls_s": 13, "wake_ms": 5, "p95_ms": 60, "event_ms": 20},
+    "daybreak/gpu/dismiss": {"hz": 60, "p95_ms": 24},
+    "folio/direct3d11/scroll": {"hz": 60, "p95_ms": 24, "kib_frame": 290},
+    "folio/direct3d11/search": {"hz": 60, "p95_ms": 24, "kib_frame": 165},
+    "sona/gpu/library": {"hz": 60, "p95_ms": 28, "peak_mib": 200},
+    "sona/gpu/dismiss": {"hz": 60, "p95_ms": 25}
+}

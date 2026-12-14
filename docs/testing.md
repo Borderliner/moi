@@ -4,6 +4,8 @@ For an app you created, run `moi test Counter` from the directory containing `Co
 
 For the framework, follow [Building from source](projects.md#building-from-source). Run the commands below from the repository root in PowerShell 7.4 or newer. Run builds and integration suites one at a time. Several tests replace the generated files for their target.
 
+For [release performance checks](performance.md#release-workloads), use the dedicated Daybreak, Folio and Sona workloads. The regular test suite checks the analysis against synthetic traces.
+
 ## Host tests
 
 ```powershell

@@ -2,6 +2,8 @@
 
 The SDL GPU renderer is opt-in. Set `"renderer": "gpu"` in `moi.json` or use `moi run Counter -Target windows -Renderer gpu`. The usual driver selection remains the default. GPU adds [image filters](canvas.md#image-filters), project shaders, glass and soft shadows, but the measurements below do not show consistent frame-time improvements that justify the startup and memory costs.
 
+For current release measurements, use the [release workload runner](performance.md#release-workloads). The older script below also exercises the editor and captures stills for visual checks.
+
 ## Reproduce
 
 Run from the repository root in PowerShell 7.4 or newer with the [build prerequisites](../README.md#installation). Use an unlocked test device. Replace SERIAL with the device ID from `moi doctor`. The test installs and removes only `org.moi.bench.render` and refuses to replace an existing copy.
@@ -15,6 +17,10 @@ pwsh -File tests/renderer-summary.ps1 -Directory PATH_PRINTED_BY_RUN
 For an x86-64 emulator substitute `-Target x86_64`. Each run writes a CSV, logs and paired PNGs under `build/renderer`. The summary computes medians and, on Windows, compares pixels. Inspect `SNAP` in the logs for equal safe areas before comparing captures. Each run uses the Daybreak model, assets and view with a fixed date and automated transitions. It exercises opening and closing the calendar and the editor for “Evening run”. Only the final screenshots suppress motion and wait for keyboard insets to settle.
 
 ## Measurements
+
+### 0.30.0
+
+The [Galaxy A34 and Windows comparison](performance.md#0300-results) uses release builds. Across five pairs of Daybreak calendar stills, the mean absolute RGB error on a 0–255 scale was 0.0056 on the A34 (1080 × 2340) and 0.0000 on Windows (450 × 800). The earlier renderer script also captured three pairs of A34 editor stills with mean error 0.0197. In each comparison the percentage of pixels differing by more than eight levels rounded to 0.000%. Only the release runner supplied the performance figures.
 
 ### 0.18.0
 

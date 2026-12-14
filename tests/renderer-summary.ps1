@@ -1,15 +1,17 @@
-param([Parameter(Mandatory)][string]$Directory)
+param([Parameter(Mandatory)][string]$Directory, [switch]$Workloads)
 $ErrorActionPreference = 'Stop'
-$rows = Import-Csv "$Directory/frames.csv"
-foreach ($kind in 'default','gpu') {
-    $trials = @($rows | Where-Object requested -eq $kind)
-    if (!$trials -or @($trials.backend | Select-Object -Unique).Count -ne 1) { throw "Missing or inconsistent results for $kind" }
-    $summary = [ordered]@{backend=$trials[0].backend; runs=$trials.Count}
-    foreach ($key in $trials[0].PSObject.Properties.Name | Select-Object -Skip 3) {
-        $sorted = @($trials | ForEach-Object { [double]$_.$key } | Sort-Object)
-        $summary[$key] = ($sorted[[math]::Floor(($sorted.Count-1)/2)] + $sorted[[math]::Floor($sorted.Count/2)]) / 2
+if (!$Workloads) {
+    $rows = Import-Csv "$Directory/frames.csv"
+    foreach ($kind in 'default','gpu') {
+        $trials = @($rows | Where-Object requested -eq $kind)
+        if (!$trials -or @($trials.backend | Select-Object -Unique).Count -ne 1) { throw "Missing or inconsistent results for $kind" }
+        $summary = [ordered]@{backend=$trials[0].backend; runs=$trials.Count}
+        foreach ($key in $trials[0].PSObject.Properties.Name | Select-Object -Skip 3) {
+            $sorted = @($trials | ForEach-Object { [double]$_.$key } | Sort-Object)
+            $summary[$key] = ($sorted[[math]::Floor(($sorted.Count-1)/2)] + $sorted[[math]::Floor($sorted.Count/2)]) / 2
+        }
+        [pscustomobject]$summary
     }
-    [pscustomobject]$summary
 }
 if (!$IsWindows) { return }
 Add-Type -AssemblyName System.Drawing
@@ -35,6 +37,16 @@ public static class CompareFrames {
     }
 }
 '@
+if ($Workloads) {
+    $files = @(Get-ChildItem -Path "$Directory/daybreak-default-*/calendar.png")
+    if (!$files.Count) { throw 'No paired Daybreak captures' }
+    foreach ($file in $files) {
+        $n = $file.Directory.Name.Split('-')[-1]
+        $result = [CompareFrames]::Measure($file.FullName, "$Directory/daybreak-gpu-$n/calendar.png")
+        Write-Host "$n calendar   $result"
+    }
+    return
+}
 foreach ($run in $rows | Where-Object requested -eq 'default') {
     $n = $run.run
     foreach ($name in 'calendar','editor') {

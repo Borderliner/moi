@@ -1,6 +1,68 @@
-# Android startup and memory checks
+# Release performance
 
-Use PowerShell 7 on Windows from the repository root. These tests measure the mascot demo. For the Daybreak calendar and editor, use the [renderer comparison](renderer.md).
+## Release workloads
+
+On the Galaxy A34, Daybreak reached its first frame 481 ms sooner with SDL GPU and used 78.5 MiB more peak memory. On Windows, Direct3D 11 started sooner and had a lower 95th percentile frame time. **SDL GPU stays opt-in.** Measure the app on its target hardware before changing the default.
+
+### 0.30.0 results
+
+These are medians of five process-cold runs per configuration. The [Android data](performance-030-a34.csv) came from an SM-A346E running Android 16 on native ARM64 at 120 Hz. The [Windows data](performance-030-windows.csv) came from an x64 Xeon E-2176M with a Quadro P3200 at 60 Hz. Filesystem caches could remain warm. See [earlier emulator results](renderer.md#0180) separately.
+
+| Daybreak | Launch to first frame | Inside Chez startup | Peak | Idle | Calendar frame p50 / p95 | Open action to present |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A34 · OpenGL ES | 1,637 ms | 684 ms | 184.5 MiB | 121.3 MiB | 8.27 / 17.03 ms | 6.60 ms |
+| A34 · SDL GPU | 1,156 ms | 486 ms | 263.0 MiB | 187.3 MiB | 7.90 / 14.05 ms | 6.27 ms |
+| Windows · Direct3D 11 | 392 ms | 68 ms | 92.5 MiB | 87.7 MiB | 16.58 / 17.24 ms | 4.12 ms |
+| Windows · SDL GPU | 789 ms | 82 ms | 117.8 MiB | 113.7 MiB | 16.53 / 46.23 ms | 6.74 ms |
+
+The tentative first-frame goals of 500 ms on ARM64 and 200 ms on Windows remain open. Renderer selection also changed time spent in Chez initialization across these runs. The comparison measures the combined effect, so it cannot attribute the entire difference to rendering. Storing precompressed boot images directly in the APK cost about 32 KiB. On the A34 the median interval between the OpenGL ES log entry and starting Chez fell from 6 to 2 ms. Launch variability is much larger.
+
+| Workload | A34 p50 / p95 | Windows p50 / p95 | A34 KiB allocated per frame |
+| --- | ---: | ---: | ---: |
+| Folio scroll | 8.15 / 9.75 ms | 16.62 / 17.08 ms | 276.3 |
+| Folio search | 8.26 / 10.15 ms | 16.60 / 16.95 ms | 140.6 |
+| Sona open library | 16.69 / 34.71 ms | 16.10 / 17.99 ms | 128.7 |
+| Sona dismiss library | 20.05 / 26.91 ms | 16.53 / 17.08 ms | 113.1 |
+
+- **Folio** uses the default renderer. Compared with three earlier A34 runs before the optimizations, search allocations fell from 214.1 to 140.6 KiB per frame (34%) and from 25.0 to 16.9 MiB/s. Search now compares case-folded text without allocating a substring at each position.
+- **Sona** uses SDL GPU. Over 90% of measured library frames on the A34 exceeded 12.5 ms. At p95, drawing took 30.6 ms while opening and presentation took 24.4 ms while closing. The median collection count was zero in both phases. Rendering the sheet over paused video remains the main animation issue.
+- **Idle Daybreak** went from about 81 loop iterations per second in the three earlier runs to 10.5 on the phone and 9.7 on Windows. The new runs include a synthetic SDL event during a four-second rest. With the default renderer, the loop picked it up in 0.39 ms on Android and 0.19 ms on Windows. The first redraw took 11.53 ms and 1.59 ms from injection, respectively.
+- **Power** remains unquantified. The short CPU samples were noisy. The USB-powered phone's two whole-device charge readings 1.75 seconds apart were equal within each trial. Measuring energy savings needs longer controlled runs on battery or an external power meter.
+
+### Reproduce the comparison
+
+Use PowerShell 7.4 or newer on Windows in a Git checkout with the [build prerequisites](../README.md#installation) for the target. Close competing workloads and keep the display mode fixed. For Android, unlock the phone, enable USB debugging and replace SERIAL with the device ID. The script refuses existing test packages and removes the copies it installs under `org.moi.bench.daybreak`, `org.moi.bench.folio` and `org.moi.bench.sona`.
+
+```powershell
+pwsh -NoProfile -File tests/workloads.ps1 -Target arm64-v8a -Serial SERIAL -CompareRenderers
+pwsh -NoProfile -File tests/workloads.ps1 -Target windows -CompareRenderers
+```
+
+Each command prints a directory under `build/workloads`. Substitute the corresponding paths below. Android reports its refresh period through SurfaceFlinger. Set `-Hertz` to the actual desktop refresh rate on Windows.
+
+```powershell
+./tests/workload-summary.ps1 -Directory PHONE_PATH -Budget tests/workloads/a34.json -OutFile build/phone.csv
+./tests/workload-summary.ps1 -Directory WINDOWS_PATH -Hertz 60 -Budget tests/workloads/windows.json -OutFile build/windows.csv
+pwsh -NoProfile -File tests/renderer-summary.ps1 -Directory PHONE_PATH -Workloads
+pwsh -NoProfile -File tests/renderer-summary.ps1 -Directory WINDOWS_PATH -Workloads
+```
+
+The [A34](../tests/workloads/a34.json) and [Windows](../tests/workloads/windows.json) limits allow headroom above the measured medians, especially for variable launch and frame timings. They flag regressions on these machines. For other hardware omit `-Budget` first, then set limits from repeated measurements. Each budget entry needs at least three matching runs at the specified refresh rate. Use five or more for comparisons. `moi test` exercises the analysis on synthetic data without installing apps.
+
+### What the scripts measure
+
+The runner builds all variants with `-Release` in a temporary SDK copy. A small recorder replaces the empty production trace hooks there. Formatting and logging follow the measured frames. Timing and allocation figures include the cost of recording samples. The [distribution check](../tests/release-isolation.ps1) rejects recorder symbols in the downloadable mascot binaries.
+
+- Daybreak opens the calendar after 350 ms on a fixed date, dismisses it, idles and captures the settled calendar with reduced motion. The renderer order alternates each pair. Android reinstalls each variant with the same test ID and stops the process before launch. The runner checks for a cold launch and verifies the selected renderer.
+- Folio scrolls through 500 in-memory notes in 60 steps and runs ten search edits. This isolates UI and search work from database I/O. Sona waits for a test video to reach paused state before opening the compact library and dismissing it. Only the test package includes the video.
+- `launch_ms` runs from an on-device marker just before `am start -W` to the first successful SDL present on Android, and from process creation through showing the first rendered window on Windows. `native_ms` begins in native main. `chez_ms` spans Scheme initialization and heap construction. Actual panel scanout is outside the measurement.
+- `event_ms` measures the first scripted change of a phase through its frame's completion. The intentional delay before that change is excluded. `wake_ms` and `wake_present_ms` time a queued SDL event through dispatch and presentation. Touch hardware and OS input routing are outside these probes.
+- `frame_ms` and `p95_ms` cover active frame work including presentation waits. `slow_pct` counts frames taking over 1.5 refresh periods as a proxy for missed refreshes. Exact compositor drops require a system trace. Layout, semantics, draw and present columns are separate p95 values in microseconds. The raw `frames.log` also includes view times, rebuild counts and gaps. The summary takes nearest-rank percentiles per phase per run, then the median across runs.
+- Android reports peak resident memory and a single idle PSS sample. Windows reports peak and sampled working sets. `kib_frame` and `mib_s` use Chez allocation deltas per frame and over elapsed time. `gc_max_ms` is the maximum cumulative GC time in any one frame of a run. Idle fields apply only to Daybreak. `polls_s` counts loop iterations and `cpu_pct` uses process CPU time over the rest interval.
+
+## Mascot startup and memory checks
+
+Use PowerShell 7 on Windows from the repository root. The following tests measure the mascot demo. For the Daybreak calendar and editor, use the [renderer comparison](renderer.md).
 
 Start a [dedicated emulator](testing.md#android-emulators) and let it finish booting. Use the same device, ABI, Android build and system load for both runs. The example uses the Android 11 `moiarm` profile. Place two successive non-debuggable demo builds signed with the same key in `build/before/` and `build/after/`. Each directory should contain `moi-arm64-v8a.apk`. For example, use the standard ARM64 demos from [0.11.0](https://github.com/Borderliner/moi/releases/tag/v0.11.0) and [0.11.1](https://github.com/Borderliner/moi/releases/tag/v0.11.1).
 

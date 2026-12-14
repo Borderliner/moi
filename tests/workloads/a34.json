@@ -1,0 +1,10 @@
+{
+    "daybreak/opengles2/calendar": {"hz": 120, "launch_ms": 2200, "peak_mib": 220, "idle_mib": 155, "polls_s": 13, "wake_ms": 5, "p95_ms": 24, "event_ms": 15},
+    "daybreak/opengles2/dismiss": {"hz": 120, "p95_ms": 15},
+    "daybreak/gpu/calendar": {"hz": 120, "launch_ms": 1800, "peak_mib": 310, "idle_mib": 225, "polls_s": 13, "wake_ms": 5, "p95_ms": 21, "event_ms": 15},
+    "daybreak/gpu/dismiss": {"hz": 120, "p95_ms": 15},
+    "folio/opengles2/scroll": {"hz": 120, "p95_ms": 15, "kib_frame": 330},
+    "folio/opengles2/search": {"hz": 120, "p95_ms": 16, "kib_frame": 180},
+    "sona/gpu/library": {"hz": 120, "p95_ms": 50, "peak_mib": 365},
+    "sona/gpu/dismiss": {"hz": 120, "p95_ms": 38}
+}

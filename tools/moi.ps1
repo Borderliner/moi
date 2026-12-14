@@ -615,6 +615,7 @@ try {
         Invoke-MoiTool pwsh -NoProfile -File tests/language.ps1
         Invoke-MoiTool pwsh -NoProfile -File tests/performance-regression.ps1
         Invoke-MoiTool pwsh -NoProfile -File tests/profile-regression.ps1
+        Invoke-MoiTool pwsh -NoProfile -File tests/workload-regression.ps1
         return
     }
     $source = if ($Path) { $Path } else { "$root/examples/hello.moi" }
