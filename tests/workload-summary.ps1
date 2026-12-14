@@ -45,6 +45,10 @@ $trials = foreach ($dir in Get-ChildItem -LiteralPath $Directory -Directory) {
         'present','views','components','bytes','gc','pause'))
     if ($rows[-1] -ne "DONE $($frames.Count)" -or !$frames.Count) { throw "Incomplete samples in $dir" }
     $expected = switch ($app) { daybreak { 'calendar','dismiss' } folio { 'scroll','tab','search' } sona { 'library','dismiss' } }
+    # Older Sona traces stop after the paused video exercise.
+    if ($app -eq 'sona' -and ($frames.phase -match '-scroll$')) {
+        $expected += 'titles-scroll','queue-scroll'
+    }
     foreach ($phase in $expected) {
         $part = @($frames | Where-Object phase -eq $phase)
         $events = @($part | Where-Object { [double]$_.event -gt 0 })
