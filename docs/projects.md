@@ -107,13 +107,13 @@ The [installer](../install.ps1) reads the latest stable GitHub release, checks t
 
 Rerun the [installation command](../README.md#installation) to upgrade the launcher. Each launcher uses the SDK location selected during installation. Set `MOI_NO_PATH=1` before installing to manage PATH yourself. On Unix, omit the final `&& . …` or `&& source …` in that case.
 
-Set `MOI_VERSION` to a stable version such as `0.33.0` before running the installer to select an exact release. Fresh Windows x64 installs use `moi-sdk-windows-x64.zip` when listed in the release checksums. The installer checks the SHA-256 digest before extraction. It includes the pinned Chez source, Windows compiler, Android cross-compilers and common release libraries for all three targets. Existing Chez installations stay in place. To compile from source, choose an empty `MOI_SDK` directory and set `MOI_FROM_SOURCE=1`. Linux and macOS build Chez from source.
+Set `MOI_VERSION` to a stable version such as `0.34.0` before running the installer to select an exact release. Fresh Windows x64 installs use `moi-sdk-windows-x64.zip` when listed in the release checksums. The installer checks the SHA-256 digest before extraction. It includes the pinned Chez source, Windows compiler, Android cross-compilers and common release libraries for all three targets. Existing Chez installations stay in place. To compile from source, choose an empty `MOI_SDK` directory and set `MOI_FROM_SOURCE=1`. Linux and macOS build Chez from source.
 
 To warm common libraries from a checkout, run `moi prepare --release --target arm64-v8a`. The [Windows SDK packer](../tools/package-sdk.ps1) runs this step against a clean source release for each target, using a prepared SDK and its verified Chez source archive.
 
 ### Pin a project to an SDK
 
-Commit a file named `.moi-version` alongside `moi.json` containing one stable version, for example `0.33.0`. This is separate from the application version. When you pass the project to the installed CLI, it selects that version from the local SDK directory. If it is missing, set `MOI_VERSION` and run the installer once. A source checkout checks the pin and reports a mismatch. Projects without a pin use the active SDK. The editor language server uses the SDK that started it.
+Commit a file named `.moi-version` alongside `moi.json` containing one stable version, for example `0.34.0`. This is separate from the application version. When you pass the project to the installed CLI, it selects that version from the local SDK directory. If it is missing, set `MOI_VERSION` and run the installer once. A source checkout checks the pin and reports a mismatch. Projects without a pin use the active SDK. The editor language server uses the SDK that started it.
 
 ## Building from source
 

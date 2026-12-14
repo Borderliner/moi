@@ -2,7 +2,7 @@
 
 **moi is a reactive UI framework for Android and Windows built with Chez Scheme and SDL3.** Write your model, event handlers and views once in Scheme. moi manages the window, input, rendering and packaging for both platforms.
 
-[Install](#installation) · [Create a project](#create-a-project) · [VS Code and Zed](docs/editors.md) · [Live development](docs/development.md) · [Guides](#guides) · [Downloads](https://github.com/Borderliner/moi/releases/latest) · [Release notes for 0.33.0](CHANGELOG.md)
+[Install](#installation) · [Create a project](#create-a-project) · [VS Code and Zed](docs/editors.md) · [Live development](docs/development.md) · [Guides](#guides) · [Downloads](https://github.com/Borderliner/moi/releases/latest) · [Release notes for 0.34.0](CHANGELOG.md)
 
 <p align="center">
   <img src="docs/daybreak.png" width="240" alt="Daybreak task list at sunrise with a hot air balloon above the mountains">
@@ -64,13 +64,15 @@ For Android, enable USB debugging on the phone or start an emulator. Replace the
 
 ## Packages
 
+Start with the included catalog or browse the [live package explorer](https://borderliner.github.io/moi-registry/). Packages download when explicitly added or when restoring a project that uses them. A default app needs no package service.
+
 ```sh
 moi search color
 moi info swatches
 moi add swatches --project Counter
 ```
 
-Import `(swatches)` to use the controls. The CLI pins the UI library and its Spectrum dependency in `moi.json`. Commit this file to keep builds reproducible. Use `moi update swatches` inside the project to request an upgrade.
+Import `(swatches)` to use the controls. The CLI pins the UI library and its Spectrum dependency in `moi.json`. Commit this file to keep builds reproducible. Use `moi update swatches` inside the project to request an upgrade, or `moi update` to upgrade stable registry dependencies together. Install test libraries with `moi add moi-test --dev`.
 
 [Browse packages](https://borderliner.github.io/moi-registry/) · [SDK snapshot](packages/README.md) · [Publish your own](docs/plugins.md) · [Run an independent registry](packages/CONTRIBUTING.md)
 

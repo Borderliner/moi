@@ -316,11 +316,16 @@ Follow-up measurements
 
 ### 0.34.0 · Optional packages and discovery
 
-- [ ] Build and evaluate first-party packages through the [public plugin interface](docs/plugins.md). Prioritize gaps demonstrated by real applications and compare each proposal with existing SDK functionality.
-- [ ] Explore `moi-icons`, `moi-forms`, `moi-i18n` and `moi-test` for vector icons, validation, localization, plural rules, right-to-left layouts, component tests and screenshot comparisons.
-- [ ] Explore `moi-charts`, `moi-markdown`, `moi-image` and `moi-audio` for animated charts, rich text, image loading and caching, and audio processing.
-- [ ] Prototype optional `moi-material` and `moi-glass` styles using existing controls and rendering fallbacks. Verify that apps using the default theme incur no additional downloads or runtime dependencies.
-- [ ] Publish a searchable package and documentation website backed by the [versioned registry](packages/registry-v1.json). Show supported targets, dependencies, license terms, examples and exact installation commands.
+- [x] Deliver [moi-icons, moi-forms, moi-i18n and moi-test](packages/README.md) through the public package interface. Use them in Sona, Daybreak and Folio. Exercise all six independent packages in the [release fixture](tests/ecosystem.ps1).
+- [x] Distribute [declared package assets](docs/libraries.md#package-assets) under package namespaces. Exclude unused assets and test-only dependencies from applications. Validate batch updates and offline builds.
+- [x] Publish charts and Markdown as explicit previews. Use existing canvas drawing and UI tree primitives. Keep the existing image decoder, texture cache, mpv playback and glass rendering available through their current interfaces.
+- [x] Publish a searchable [package explorer](https://borderliner.github.io/moi-registry/) and [independent static registry](https://github.com/Borderliner/moi-registry) on GitHub Pages. Publish versioned, checksummed ZIPs on GitHub Releases. Support contributions from independent authors.
+
+Future packages, scheduled separately from the platform roadmap
+
+- [ ] Prototype optional `moi-material`, `moi-glass`, `moi-cupertino` and `moi-fluent` styles with existing controls and accessibility fallbacks. Keep the default theme independent.
+- [ ] Review remote image loading and disk caching for `moi-image`, recording and signal processing for `moi-audio`, and richer chart and Markdown rendering. Keep media downloads opt-in.
+- [ ] Evaluate `moi-routing`, `moi-notifications`, `moi-pdf`, `moi-maps`, `moi-qr`, `moi-calendar`, `moi-editor` and `moi-crypto` against real applications, existing APIs and platform support. Prefer separate versioned packages.
 
 ### 0.35.0 and beyond · Platform expansion
 

@@ -1,5 +1,13 @@
 # Release notes
 
+## 0.34.0 · Optional packages and discovery
+
+- Search the [package explorer](https://borderliner.github.io/moi-registry/) for nine releases. GitHub Pages serves a static index and package authors publish their own ZIPs on GitHub Releases. The SDK includes a snapshot. Choose the [live registry](https://borderliner.github.io/moi-registry/registry-v1.json) with `--registry` or `MOI_REGISTRY`.
+- Install `moi-icons`, `moi-forms`, `moi-i18n` and `moi-test` at 0.1.0. Sona uses reusable SVG masks, Daybreak validates titles and tests taps, and Folio can switch between English and Persian. The [package guide](packages/README.md) covers the experimental charts and Markdown packages at 0.1.0-preview.1. Request previews by exact version.
+- [Package assets](docs/libraries.md#package-assets) include fonts, images, audio and data. Only imported package namespaces contribute assets to app bundles. Use `moi add moi-test --dev` for test-only dependencies. Run `moi update` to upgrade eligible registry pins together. Cached builds need no running registry.
+- [Publish from a signed tag](docs/plugins.md#signed-github-releases) with the GitHub release helper. It checks the remote tag and the uploaded files before publishing. The registry checks archive digests, identities and compatibility.
+- Android version code advances to 38. Use the standard APK for new installs or the matching legacy APK for upgrades from the older demo certificate. Both are release builds with demo keys. The VS Code and Zed clients remain at 0.31.0.
+
 ## 0.33.0 · SDK installation and build speed
 
 - The [one-line installers](README.md#installation) prepare host tools first. Fresh Windows x64 installations verify a prebuilt Chez compiler, both Android cross-compilers and common release libraries. Linux and macOS compile Chez from source. Platform tools download on first use. Run `moi setup` to provision everything ahead of time.
