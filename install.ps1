@@ -62,12 +62,16 @@
             [IO.Directory]::Move($source, $dest)
         }
         $env:MOI_SDK = $sdk
-        foreach ($action in 'setup','doctor','prepare') {
-            & pwsh -NoLogo -NoProfile -File "$dest/tools/moi.ps1" $action
+        $selection = @()
+        if ([version]$version -ge [version]'0.33.0') { $selection = @('--host-only') }
+        foreach ($action in 'setup','prepare','doctor') {
+            & pwsh -NoLogo -NoProfile -File "$dest/tools/moi.ps1" $action @selection
             if ($LASTEXITCODE) { throw "moi $action failed." }
         }
-        & pwsh -NoLogo -NoProfile -File "$dest/tools/moi.ps1" prepare -Target x86_64
-        if ($LASTEXITCODE) { throw 'Could not prepare x86_64.' }
+        if (!$selection.Count) {
+            & pwsh -NoLogo -NoProfile -File "$dest/tools/moi.ps1" prepare -Target x86_64
+            if ($LASTEXITCODE) { throw 'Could not prepare x86_64.' }
+        }
     } finally {
         $env:MOI_SDK = $oldSdk
         $env:PATH = $oldPath

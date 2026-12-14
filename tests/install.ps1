@@ -16,6 +16,7 @@ if (!$env:MOI_TEST_HOME -or $HOME -ne $env:MOI_TEST_HOME) {
 }
 if ($IsWindows) { $env:MOI_NO_PATH = '1' }
 $repo = Split-Path $PSScriptRoot
+$hadAndroid = [IO.Directory]::Exists("$env:MOI_SDK/android/ndk")
 $installer = Get-Content -Raw -LiteralPath "$repo/install.ps1"
 $version = '4.3.2'
 function Invoke-RestMethod($Uri) {
@@ -44,8 +45,11 @@ if (Test-Path "$env:MOI_SDK/moi/$version") { throw 'Installed a corrupt archive.
 'PASS corrupt archive rejected'
 (Get-FileHash "$fixture/moi-source.zip").Hash + '  moi-source.zip' |
     Set-Content "$fixture/SHA256SUMS.txt" -Encoding ASCII
+$watch = [Diagnostics.Stopwatch]::StartNew()
 Invoke-Expression $installer
+"Host installation $($watch.ElapsedMilliseconds) ms"
 Invoke-Expression $installer
+if (!$hadAndroid -and [IO.Directory]::Exists("$env:MOI_SDK/android/ndk")) { throw 'Unexpected Android download' }
 'PASS repeat install'
 $command = Join-Path $HOME '.moi/bin/moi'
 if ($env:OS -eq 'Windows_NT') { $command += '.cmd' }

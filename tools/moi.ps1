@@ -14,6 +14,7 @@ param(
     [Alias('-sha256')][string]$Sha256,
     [Alias('-format')][ValidateSet('apk','aab','library')][string]$Format,
     [Alias('-release')][switch]$Release,
+    [Alias('-host-only','host-only')][switch]$HostOnly,
     [Alias('-target')][ValidateSet('windows','arm64-v8a','x86_64')][string]$Target = 'arm64-v8a',
     [ValidateSet('default','gpu','software')][string]$Renderer,
     [Alias('-seconds')][ValidateRange(1,3600)][int]$Seconds = 5,
@@ -42,8 +43,9 @@ if ($Action -eq 'help') {
     $usage = @'
 moi • Chez Scheme and SDL3
 
-  ./moi.ps1 setup
-  ./moi.ps1 doctor
+  ./moi.ps1 setup [--host-only | --target windows|arm64-v8a|x86_64]
+  ./moi.ps1 doctor [--host-only | --target windows|arm64-v8a|x86_64]
+  ./moi.ps1 prepare [--host-only | --target windows|arm64-v8a|x86_64]
   ./moi.ps1 new Counter [-Name "Tap Counter"] [-Id com.example.counter]
   ./moi.ps1 new counter.moi
   ./moi.ps1 migrate project-or-file [--output new-path]
@@ -98,6 +100,12 @@ if ($Action -eq 'package') {
 } elseif ($Format) { throw 'Use --format with package.' }
 if ($Action -ne 'new' -and ($Name -or $Id)) { throw 'Edit moi.json to change an existing project.' }
 $buildTarget = $Target.ToLowerInvariant()
+if ($HostOnly -and ($Action -notin 'setup','prepare','doctor' -or $PSBoundParameters.ContainsKey('Target'))) {
+    throw 'Use --host-only with setup, prepare or doctor, without --target.'
+}
+if (!$IsWindows -and $buildTarget -eq 'windows' -and $Action -in 'setup','doctor') {
+    throw 'Windows desktop builds require a Windows x64 host.'
+}
 $benchmark = if ($env:MOI_RENDER_BENCHMARK -eq '1') { 'ON' } else { 'OFF' }
 $sdk = if ($env:MOI_SDK) { [IO.Path]::GetFullPath($env:MOI_SDK, $PWD.Path) } else { "$HOME/.moi/sdk" }
 $android = "$sdk/android"
@@ -141,25 +149,43 @@ function Initialize-MoiVisualStudio {
     } finally { Pop-Location }
 }
 
-function Test-MoiSetup {
+function Initialize-MoiTools($profile) {
+    foreach ($package in Get-MoiPackages $profileInfo.system $null $profile) {
+        if (![IO.Directory]::Exists("$sdk/$($package.path)")) {
+            Invoke-MoiTool pwsh -NoProfile -File "$PSScriptRoot/setup.ps1" -Profile $profile
+            return
+        }
+    }
+}
+
+function Test-MoiSetup($profile) {
     $missing = @()
-    $files = @("$sdk/sqlite-amalgamation-3550000/sqlite3.c","$sdk/SDL3_image-3.4.10/CMakeLists.txt",
-               "$sdl/android/SDL3-3.4.22.aar","$env:JAVA_HOME/bin/javac$exeSuffix",
-               "$android/platforms/android-35/android.jar","$tools/apksigner$batSuffix",
-               "$android/ndk/28.2.13676358/source.properties","$cmake/cmake$exeSuffix",
-               "$cmake/ninja$exeSuffix",$adb)
-    if ($IsWindows) { $files += "$chez/build.bat","$sdl/lib/x64/SDL3.dll" }
+    $files = @()
+    if ($profile -ne 'host') {
+        $files += "$sdk/sqlite-amalgamation-3550000/sqlite3.c","$sdk/SDL3_image-3.4.10/CMakeLists.txt",
+                  "$cmake/cmake$exeSuffix","$cmake/ninja$exeSuffix"
+        if ($IsWindows) { $files += "$sdl/lib/x64/SDL3.dll" }
+    }
+    if ($profile -eq 'all') {
+        $files += "$sdl/android/SDL3-3.4.22.aar","$env:JAVA_HOME/bin/javac$exeSuffix",
+                  "$android/platforms/android-35/android.jar","$tools/apksigner$batSuffix",
+                  "$android/ndk/28.2.13676358/source.properties",$adb
+    }
+    if ($IsWindows) { $files += "$chez/build.bat" }
     else { $files += "$chez/configure" }
     foreach ($file in $files) {
         if (Test-Path -LiteralPath $file -PathType Leaf) { "OK      $file" }
         else { "MISSING $file"; $missing += $file }
     }
     if ($missing) { throw 'Missing build tools. See the setup instructions in README.md.' }
+    if ($profile -eq 'host' -and [IO.File]::Exists($scheme)) { Invoke-MoiTool $scheme --version; return }
     if ($IsWindows) { Initialize-MoiVisualStudio }
     else { Get-Command cc,make -ErrorAction Stop | Select-Object -ExpandProperty Source }
-    Invoke-MoiTool "$env:JAVA_HOME/bin/java$exeSuffix" -version
-    Invoke-MoiTool "$cmake/cmake$exeSuffix" --version
-    Invoke-MoiTool $adb devices -l
+    if ($profile -ne 'host') { Invoke-MoiTool "$cmake/cmake$exeSuffix" --version }
+    if ($profile -eq 'all') {
+        Invoke-MoiTool "$env:JAVA_HOME/bin/java$exeSuffix" -version
+        Invoke-MoiTool $adb devices -l
+    }
 }
 
 function Initialize-MoiChez {
@@ -220,7 +246,8 @@ function Build-MoiScheme {
         }
         [IO.File]::Copy("$stage/modules.txt", "$work/modules.txt", $true)
         if ($buildTarget -ne 'host') { Write-MoiPlugins $work $libraryDir $buildTarget }
-        $licenses = foreach ($file in "$root/LICENSE","$chez/NOTICE","$chez/LICENSE","$sdl/android/LICENSE.txt",
+        $sdlNotice = if ($buildTarget -eq 'windows') { "$sdl/LICENSE.txt" } else { "$sdl/android/LICENSE.txt" }
+        $licenses = foreach ($file in "$root/LICENSE","$chez/NOTICE","$chez/LICENSE",$sdlNotice,
                                      "$chez/lz4/lib/LICENSE","$chez/zlib/LICENSE","$root/UNICODE-LICENSE.txt") {
             [IO.File]::ReadAllText($file)
         }
@@ -291,6 +318,7 @@ function Build-MoiShaders($directory) {
             if (!(Test-Path -LiteralPath $dxc)) { throw 'Install Windows SDK DXC to compile .hlsl shaders.' }
             Invoke-MoiTool $dxc -T ps_6_0 -E main -Qstrip_debug -Qstrip_reflect -Fo $dest $file.FullName | Out-Host
         } else {
+            if ($buildTarget -eq 'windows' -and ![IO.File]::Exists($compiler)) { Initialize-MoiTools shaders | Out-Host }
             Invoke-MoiTool $compiler -fshader-stage=fragment -O -o $dest $file.FullName | Out-Host
         }
         if ((Get-Item -LiteralPath $dest).Length -gt 1MB) { throw "Compiled shader exceeds 1 MiB (file $name)" }
@@ -517,6 +545,12 @@ if ($Action -in 'add','update','remove') {
     Set-MoiDependency $ProjectPath $Action $Path $Sha256 $Registry $platform
     return
 }
+if ($Action -in 'fmt','lint','lsp','migrate' -and ![IO.File]::Exists($scheme)) {
+    if (![IO.Directory]::Exists($chez)) { throw 'Run moi setup --host-only first.' }
+    $patch = 'host'
+    # Keep compiler bootstrap output out of the byte-framed LSP stream.
+    Initialize-MoiChez | Out-Null
+}
 if ($Action -eq 'lsp') {
     # Inherit the editor's byte streams. PowerShell's pipeline would
     # transcode Content-Length frames and buffer partial lines.
@@ -554,8 +588,17 @@ if ($Action -eq 'migrate') {
     Invoke-MoiMigration $Path $Output
     return
 }
-if ($Action -eq 'setup') { Invoke-MoiTool pwsh -NoProfile -File "$PSScriptRoot/setup.ps1"; return }
-if ($Action -eq 'doctor') { Test-MoiSetup; return }
+if ($Action -in 'setup','doctor') {
+    $selection = if ($HostOnly) { 'host' }
+        elseif ($buildTarget -eq 'windows') { 'windows' }
+        elseif ($Action -eq 'doctor' -and !$PSBoundParameters.ContainsKey('Target') -and ![IO.File]::Exists($adb)) {
+            'Android tools deferred. Run moi setup to provision them now.'
+            'host'
+        } else { 'all' }
+    if ($Action -eq 'setup') { Invoke-MoiTool pwsh -NoProfile -File "$PSScriptRoot/setup.ps1" -Profile $selection }
+    else { Test-MoiSetup $selection }
+    return
+}
 if ($Action -eq 'new') {
     if (!$Path) { throw 'Provide a destination, e.g. ./moi.ps1 new Counter' }
     if ($Kind) {
@@ -629,7 +672,7 @@ if ($Release) {
 }
 if (!$Renderer) { $Renderer = if ($config.renderer) { $config.renderer } else { 'default' } }
 $Renderer = $Renderer.ToLowerInvariant()
-if ($Action -eq 'test' -or ($Action -eq 'check' -and !$PSBoundParameters.ContainsKey('Target'))) {
+if ($HostOnly -or $Action -eq 'test' -or ($Action -eq 'check' -and !$PSBoundParameters.ContainsKey('Target'))) {
     $buildTarget = if ($IsWindows) { 'windows' } else { 'host' }
 }
 if ($buildTarget -eq 'windows' -and !$IsWindows) { throw 'Windows desktop builds require a Windows x64 host.' }
@@ -654,6 +697,11 @@ try {
         if (!$libraryDir) { 'No dependencies' }
         else { Test-MoiPluginSet $libraryDir $config.dependencies.psbase.Keys (Get-MoiPluginTarget $buildTarget) }
         return
+    }
+    if ($Action -in 'build','run','package' -or $development) {
+        if ($Path -and ![IO.File]::Exists($Path)) { throw "Missing Scheme entry file $Path" }
+        if ($buildTarget -eq 'windows') { Initialize-MoiTools windows }
+        else { Initialize-MoiTools all }
     }
     Initialize-MoiChez
     if ($Action -eq 'prepare') { "Ready $boot"; return }
@@ -681,6 +729,7 @@ try {
         Invoke-MoiTool pwsh -NoProfile -File tests/language.ps1
         Invoke-MoiTool pwsh -NoProfile -File tests/lsp.ps1
         Invoke-MoiTool pwsh -NoProfile -File tests/build-cache.ps1
+        Invoke-MoiTool pwsh -NoProfile -File tests/sdk-profiles.ps1
         Invoke-MoiTool pwsh -NoProfile -File tests/performance-regression.ps1
         Invoke-MoiTool pwsh -NoProfile -File tests/profile-regression.ps1
         Invoke-MoiTool pwsh -NoProfile -File tests/workload-regression.ps1

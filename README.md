@@ -13,7 +13,7 @@
 
 ## Installation
 
-The installer downloads the latest stable SDK, verifies the archive, builds Chez Scheme and prepares both Android targets. It installs a private copy of PowerShell 7 if needed. Allow several GB of disk space and a few minutes for the first install.
+The installer verifies the latest stable SDK and prepares Chez Scheme for editing, checking and testing. It installs a private copy of PowerShell 7 if needed. The first app build downloads tools for its target. Allow several GB for Android, or run `moi setup` ahead of time to install all platform tools.
 
 | Build host | Prerequisites | App targets |
 | --- | --- | --- |

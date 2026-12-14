@@ -1,5 +1,6 @@
 #Requires -Version 7.0
-param([ValidateSet('moi16k','moi30','moiarm')][string]$Emulator)
+param([ValidateSet('moi16k','moi30','moiarm')][string]$Emulator,
+      [ValidateSet('all','host','windows','shaders')][string]$Profile = 'all')
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/host.ps1"
 $profileInfo = Get-MoiHostProfile
@@ -57,6 +58,6 @@ function Install-MoiDependency($package) {
     }
 }
 
-foreach ($package in Get-MoiPackages $profileInfo.system $Emulator) {
+foreach ($package in Get-MoiPackages $profileInfo.system $Emulator $Profile) {
     Install-MoiDependency $package
 }
