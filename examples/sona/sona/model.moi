@@ -1,23 +1,29 @@
 (library (sona model)
   (export
-    sleeve-layout deck-audio-list deck-audio deck-sub-list deck-sub
-    deck-results deck-language deck-configured deck-request deck-attached
-    deck-light deck-chrome deck-hud deck-tap deck-drag
-    adjust-video seek-offset double-tap? deck-picker deck-panel
-    deck-outgoing deck-message local-music deck Track
-    Track-source Track-title Track-artist Track-art Track-video?
-    Track-seconds Track-bundled? timecode collection current
-    liked? playing? sequence-step adjacent cycle-loop
-    add-sources apply-names apply-covers apply-sleeve deck-sleeve
-    toggle-like show-item learn-format next-speed make-deck
-    deck-update deck-items deck-id deck-likes deck-filter
-    deck-shuffle deck-loop deck-rate deck-gain deck-muted
-    deck-sheet deck-full deck-status deck-position deck-duration
-    deck-auto deck-notice deck-history deck-playing-video)
+    Track-album import-item deck-catalog deck-folder deck-scanning
+    deck-summary deck-browser deck-group deck-query deck-pinned
+    deck-day deck-target deck-browse deck-favorites sleeve-layout
+    deck-audio-list deck-audio deck-sub-list deck-sub deck-results
+    deck-language deck-configured deck-request deck-attached deck-light
+    deck-chrome deck-hud deck-tap deck-drag adjust-video
+    seek-offset double-tap? deck-picker deck-panel deck-outgoing
+    deck-message local-music deck Track Track-source
+    Track-title Track-artist Track-art Track-video? Track-seconds
+    Track-bundled? timecode collection current liked?
+    playing? sequence-step adjacent cycle-loop add-sources
+    apply-names apply-covers apply-sleeve deck-sleeve toggle-like
+    show-item learn-format next-speed make-deck deck-update
+    deck-items deck-id deck-likes deck-filter deck-shuffle
+    deck-loop deck-rate deck-gain deck-muted deck-sheet
+    deck-full deck-status deck-position deck-duration deck-auto
+    deck-notice deck-history deck-playing-video)
   (import)
 
-  (defstruct Track [source title artist art video? seconds bundled?])
+  (defstruct Track [source title artist art video? seconds bundled? album])
   (defmodel deck
+    [catalog '()] [folder #f] [scanning #f] [summary #f]
+    [browser 'library] [group #f] [query ""] [pinned #f] [day #f]
+    [target #f] [browse '()] [favorites #f]
     [items '()] [id #f] [likes '()] [filter 'all] [shuffle #f]
     [loop 'off] [rate 1] [gain .72] [muted #f] [sheet #f] [full #f]
     [status 'empty] [auto #f] [position 0] [duration 0] [notice #f]
@@ -79,11 +85,11 @@
       [playing-video video?] [auto auto?] [status 'loading]
       [panel #f] [message #f] [results '()] [attached #f]
       [tap #f] [drag #f] [chrome #t] [hud #f]
-      [sheet #f] [notice #f] [full (and d.full video?)]))
+      [sheet d.pinned] [notice #f] [full (and d.full video?)]))
   (defn learn-format [d seconds video?]
     (bind ([old (current d)]
         [(fields Track source title artist art bundled?) old]
-        [item (Track source title artist art video? seconds bundled?)])
+        [item (Track source title artist art video? seconds bundled? old.album)])
       (deck-update d [duration seconds] [playing-video video?]
         [items (substq item old d.items)])))
   (defn cycle-loop [loop]
@@ -92,18 +98,15 @@
     (cond [(= speed 1) 1.25] [(= speed 1.25) 1.5] [(= speed 1.5) 2]
       [(= speed 2) .75] [else 1]))
 
-  ;; A filter limits playback while it contains the selected item. Changing
-  ;; the library view alone never interrupts the playing track.
+  ;; Browsing is independent of play order, even during automatic advance.
   (defn adjacent [d offset]
-    (let* ([visible (collection d)] [item (current d)]
-        [items (if (memq item visible) visible d.items)]
+    (let* ([items d.items] [item (current d)]
         [index (- (length items) (length (memq item items)))])
       (list-ref items (mod (+ index offset) (length items)))))
   (defn sequence-step "Choose the next track, respecting repeat at natural end of playback." case
     [(d direction) (sequence-step d direction #f)]
     [(d direction automatic?)
-      (let* ([item (current d)] [visible (collection d)]
-          [items (if (memq item visible) visible d.items)]
+      (let* ([item (current d)] [items d.items]
           [others (remq item items)] [history d.history]
           [previous? (and (< direction 0) d.shuffle (pair? history))]
           [next (cond
@@ -151,7 +154,7 @@
         [movie (and (member ext '("mp4" "mov" "webm" "mkv" "avi" "m4v" "wmv")) #t)])
       (Track path (if (string=? name "") "Untitled" name)
         (if ext (string-append "Local file  ·  " (string-upcase ext)) "Local file")
-        #f movie 0 #f)))
+        #f movie 0 #f "Unknown album")))
   ;; Keep playback, focus and metadata intact when a document provider replies.
   (defn apply-names [d names]
     (defn rename [item]
@@ -160,14 +163,14 @@
           (let ([new (import-item item.source (cdr entry))])
             (Track item.source new.title new.artist item.art
               (if (positive? item.seconds) item.video? new.video?)
-              item.seconds #f))
+              item.seconds #f item.album))
           item)))
     (deck-update d [items (map rename d.items)]))
   (defn apply-covers [d covers]
     (defn with-cover [item]
       (bind ([(fields Track source title artist video? seconds bundled?) item])
         (if-let [entry (and (not bundled?) (assoc source covers))]
-          (Track source title artist (cdr entry) video? seconds #f)
+          (Track source title artist (cdr entry) video? seconds #f item.album)
           item)))
     (deck-update d [items (map with-cover d.items)]))
   (defn apply-sleeve [d path images]
@@ -182,5 +185,5 @@
               unique)]
           [rest (remp (fn [s] (member s.source unique)) existing)])
         (-> d
-          (deck-update [items (append added rest)] [filter 'all] [history '()])
+          (deck-update [items (append added rest)] [history '()])
           (show-item (car added) #t))))))

@@ -1,0 +1,146 @@
+(library (sona catalog)
+  (export
+    scan tagged browse group-name order-by
+    queue-add queue-move queue-remove play-now in-queue
+    Group? Group-name Group-items Group-key)
+  (import
+    (sona model)
+    (sona playlist))
+
+  ;; Keep the document provider's opaque path for playback. Derive fallback
+  ;; tags from display names only, never by parsing a content URI.
+  (defn tagged [path file parents tags art]
+    (defn useful [text fallback]
+      (if (or (string=? text "") (string-ci=? text "<unknown>")) fallback text))
+    (bind ([(list title artist album seconds) (or tags '("" "" "" 0))]
+        [item (import-item path file)]
+        [name item.title]
+        [n (string-length name)]
+        [cut (let loop ([i 1])
+            (cond [(>= (+ i 3) n) #f]
+              [(string=? (substring name i (+ i 3)) " - ") i]
+              [else (loop (+ i 1))]))]
+        [number? (and cut (string->number (substring name 0 cut)))]
+        [who (cond [(and cut (not number?)) (substring name 0 cut)]
+            [(>= (length parents) 2) (cadr parents)]
+            [item.video? "Local video"] [else "Unknown artist"])])
+      (Track path (useful title (if cut (substring name (+ cut 3) n) name))
+        (useful artist who) art item.video? seconds #f
+        (useful album (if (pair? parents) (car parents) "Unknown album")))))
+
+  (defn scan [root entries metadata thumbnail report cancelled?]
+    (def seen (make-hashtable string-hash string=?))
+    (def count 0)
+    (def files '())
+    (def skipped 0)
+    (def limited #f)
+    (defn read-entry [proc key]
+      (guard (e [else #f]) (proc key)))
+    (defn walk [path parents]
+      (cond
+        [(or (cancelled?) limited (hashtable-contains? seen path)) (void)]
+        [(or (>= (length parents) 32) (>= (hashtable-size seen) 20000))
+          (set! skipped (+ 1 skipped))]
+        [else
+          (hashtable-set! seen path #t)
+          (if-let [children (read-entry entries path)]
+            (let loop ([rest children])
+              (unless (or (null? rest) (cancelled?) limited)
+                (bind ([(list dir? id name) (car rest)])
+                  (cond
+                    [dir? (walk id (cons name parents))]
+                    [(and (member (extension name)
+                          '("mp3" "m4a" "aac" "wav" "flac" "ogg" "opus" "wma" "aiff" "ape" "alac" "ac3" "dts"
+                            "mp4" "mov" "webm" "mkv" "avi" "m4v" "wmv"))
+                        (not (hashtable-contains? seen id)))
+                      (if (= count 10000) (set! limited #t)
+                        (let* ([tags (read-entry metadata id)]
+                            [art (and (< count 48) (not (cancelled?)) (read-entry thumbnail id))])
+                          (hashtable-set! seen id #t)
+                          (set! files (cons (tagged id name parents tags art) files))
+                          (set! count (+ 1 count))
+                          (when (or (= count 1) (zero? (mod count 16))) (report count))))]))
+                (loop (cdr rest))))
+            (if (null? parents) (error 'scan "Cannot read this folder")
+              (set! skipped (+ 1 skipped))))]))
+    (walk root '())
+    (list root (reverse files) (cond [limited "Limit reached · 10,000 files"]
+        [(positive? skipped) (format "Skipped ~a folders" skipped)] [else #f])))
+
+  (defstruct Group [key name items])
+  (defn group-name [mode item]
+    (if (eq? mode 'artists) item.artist item.album))
+  (defn order-by [mode items]
+    (defn key [t]
+      (case mode [(artists) t.artist] [(albums) t.album] [else t.title]))
+    (list-sort (fn [a b]
+        (if (string-ci=? (key a) (key b)) (string-ci<? a.title b.title)
+          (string-ci<? (key a) (key b)))) items))
+  (defn grouped [mode items]
+    (let loop ([rest items] [out '()])
+      (if (null? rest) (reverse out)
+        (let ([key (group-name mode (car rest))])
+          (let collect ([xs rest] [group '()])
+            (if (and (pair? xs) (string-ci=? key (group-name mode (car xs))))
+              (collect (cdr xs) (cons (car xs) group))
+              (loop xs (cons (Group (string-foldcase key) key
+                    (if (eq? mode 'albums)
+                      (list-sort (fn [a b] (string-ci<? a.source b.source)) group)
+                      (reverse group))) out))))))))
+  (defn contains-text? [text query]
+    (let* ([s (string-foldcase text)] [n (string-length query)] [end (- (string-length s) n)])
+      (let loop ([i 0])
+        (and (<= i end) (or (string=? query (substring s i (+ i n))) (loop (+ i 1)))))))
+  ;; Rebuild only on a catalog or filter change. The playback clock can
+  ;; otherwise turn a large folder into thirty repeated sorts per second.
+  (defn browse [d]
+    (let* ([mode d.filter] [query (string-foldcase d.query)]
+        [group? (memq mode '(artists albums))]
+        [matches (filter (fn [t]
+              (and (case mode [(all) #t] [(video) t.video?] [else (not t.video?)])
+                (or (not d.favorites) (liked? d t))
+                (or (not d.group) (string-ci=? d.group (group-name mode t)))
+                (or (string=? query "") (contains-text? t.title query)
+                  (contains-text? t.artist query) (contains-text? t.album query))))
+            d.catalog)]
+        [ordered (order-by mode matches)])
+      (deck-update d [browse (cond
+            [(and group? (not d.group)) (grouped mode ordered)]
+            [(and d.group (eq? mode 'albums))
+              (list-sort (fn [a b] (string-ci<? a.source b.source)) ordered)]
+            [else ordered])])))
+
+  (defn in-queue [d item]
+    (find (fn [t] (equal? t.source item.source)) d.items))
+  (defn queue-add [d tracks]
+    (let ([seen (make-hashtable string-hash string=?)])
+      (defn new? [t]
+        (and (not (hashtable-contains? seen t.source))
+          (begin (hashtable-set! seen t.source #t) #t)))
+      (for-each new? d.items)
+      (let* ([added (filter new? tracks)]
+          [next (deck-update d [items (append d.items added)])])
+        (if (or d.id (null? added)) next
+          (deck-update (show-item next (car added) #f) [sheet d.sheet])))))
+  (defn play-now [d item]
+    (if (in-queue d item) (show-item d item #t)
+      (let* ([prefix (if d.id (+ 1 (- (length d.items) (length (memq (current d) d.items)))) 0)]
+          [items (append (list-head d.items prefix) (cons item (list-tail d.items prefix)))])
+        (show-item (deck-update d [items items]) item #t))))
+  (defn queue-move [d item where]
+    (let* ([track (in-queue d item)] [rest (remq track d.items)]
+        [i (- (length d.items) (length (memq track d.items)))]
+        [to (case where
+            [(next) (if d.id (+ 1 (- (length rest) (length (memq (current d) rest)))) 0)]
+            [(up) (max 0 (- i 1))]
+            [else (min (length rest) (+ i 1))])])
+      (if (and (eq? where 'next) (equal? item.source d.id)) d
+        (deck-update d [items (append (list-head rest to) (cons (or track item) (list-tail rest to)))]
+          [shuffle (and (not (eq? where 'next)) d.shuffle)] [history '()]))))
+  (defn queue-remove [d item]
+    (let* ([track (in-queue d item)] [rest (remq track d.items)]
+        [next (deck-update d [items rest] [history (remove item.source d.history)])])
+      (cond [(not (equal? item.source d.id)) next]
+        [(null? rest) (deck-update next [id #f] [status 'empty] [auto #f]
+            [position 0] [duration 0] [sleeve #f] [playing-video #f] [notice #f])]
+        [else (deck-update (show-item next (adjacent d 1) (playing? d)) [sheet d.sheet])]))))
