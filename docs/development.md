@@ -25,7 +25,7 @@ Use `moi profile -Target windows` in a second terminal to capture a running sess
 3. The label changes and the count stays at **2**. Tap **Add ten**. The count becomes **12**.
 4. To keep the edit, change the first assertion in `Counter/tests/model.ss` to `(assert (= 10 (update initial '(increment))))` and run `moi test Counter`.
 
-The watcher recompiles the entry and its imported project libraries when a `.ss`, `.sls`, `.scm` or `.sps` file changes under the entry directory. It ignores build and hidden directories. Stop and rerun `dev` after changing assets, `moi.json`, native code or the framework. On either platform, stop and rerun `dev` after first importing `(moi playback)` or `(mpv)` from the [mpv package](libraries.md#migrating-media-projects). The first import selects platform playback, and the second adds libmpv. The development host caches the Scheme modules, but the project’s imports select the native backends. On Android, adding camera or network imports can also require a new APK to declare permissions.
+The watcher recompiles the entry and its imported project libraries when a `.moi`, `.ss`, `.sls`, `.scm` or `.sps` file changes under the entry directory. It ignores build and hidden directories. Stop and rerun `dev` after changing assets, `moi.json`, native code or the framework. On either platform, stop and rerun `dev` after first importing `(moi playback)` or `(mpv)` from the [mpv package](libraries.md#migrating-media-projects). The first import selects platform playback, and the second adds libmpv. The development host caches the Scheme modules, but the project’s imports select the native backends. On Android, adding camera or network imports can also require a new APK to declare permissions.
 
 ## What survives a save
 
@@ -35,6 +35,18 @@ The watcher recompiles the entry and its imported project libraries when a `.ss`
 - A compile error leaves the previous code running. Fix the file and save again. An incompatible edit also leaves the previous model intact. To use the last successfully compiled program with a fresh model, tree and timers, run `moi restart -Target windows` in another terminal. Restart sends `stop` to the old program and `start` to the new one. It leaves files on disk intact. Use `moi stop -Target windows` to exit. Match the watcher's target for each command.
 
 ## REPL and inspector
+
+The entry file selects the default REPL. A `.moi` application uses the
+[application prelude](language.md), including dotted fields and the same
+checks for handwritten Scheme declarations as a build. A legacy `.ss`
+program uses Scheme. In either session, `moi repl --scheme` opens the
+low-level Scheme environment for framework work. It has separate imports
+and definitions. Both environments see the same running model and event
+queue and reset on successful reload or restart.
+
+Try `(defn twice [n] (+ n n)) (twice 21)` in an application REPL.
+Use `(import (app model))` to bring an application's exported procedures
+into scope. A watcher recompiles changes to both `.moi` and Scheme sources.
 
 Start the REPL for your target in the second terminal. The prompt accepts multiple forms, including multiline expressions. Use `,cancel` to discard incomplete input and `,quit` to leave the app running.
 

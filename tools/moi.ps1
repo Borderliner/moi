@@ -20,6 +20,7 @@ param(
     [Alias('-serial')][string]$Serial,
     [string]$Name,
     [string]$Expression,
+    [Alias('-scheme','Scheme')][switch]$RawScheme,
     [string]$Id
 )
 $ErrorActionPreference = 'Stop'
@@ -51,7 +52,7 @@ moi • Chez Scheme and SDL3
   ./moi.ps1 dev [project|entry.ss] [-Target ...] [-Renderer ...] [-Serial DEVICE_ID]
   ./moi.ps1 profile [project|entry.ss] [--target ...] [--seconds 5] [--output trace.json]
   ./moi.ps1 restart|stop|inspect [-Target ...]
-  ./moi.ps1 repl [-Target ...] [-Expression '(+ 1 2)']
+  ./moi.ps1 repl [-Target ...] [-Expression '(+ 1 2)'] [--scheme]
 
 The default target is arm64-v8a. Omit the entry file for the mascot demo.
 '@
@@ -60,6 +61,7 @@ The default target is arm64-v8a. Omit the entry file for the mascot demo.
 }
 
 $root = Split-Path $PSScriptRoot
+if ($RawScheme -and $Action -ne 'repl') { throw 'Use --scheme with repl.' }
 . "$PSScriptRoot/project.ps1"
 . "$PSScriptRoot/libraries.ps1"
 . "$PSScriptRoot/host.ps1"

@@ -66,7 +66,8 @@
                   [(equal? command "reload") (reply (reload model accept))]
                   [(equal? command "profile") (reply (trace:snapshot))]
                   [(equal? command "inspect") (reply (inspect-tree))]
-                  [(equal? command "eval") (reply (evaluate input model send!))]
+                  [(equal? command "eval") (reply (evaluate input model send! #f))]
+                  [(equal? command "application") (reply (evaluate input model send! #t))]
                   [(equal? command "restart")
                    (let ([app (load-app "update.so")])
                      (finish)

@@ -20,6 +20,8 @@ The [Stability workflow](../.github/workflows/stability.yml) runs the Windows pa
 
 | Command | Coverage |
 | --- | --- |
+| `pwsh -File tests/migrate.ps1` | Preview a legacy app, create and check a new copy, retain comments and assets, and flag ambiguous conversions. |
+| `pwsh -File tests/live.ps1 -Application` | Migrate the live fixture, exercise dotted reads and separate REPLs, reject an invalid edit and preserve keyed focus. Add `-Target x86_64 -Serial emulator-5584` for Android. |
 | `./tests/access.ps1 -Mona -Background` and `./tests/access.ps1 -Sona -Background` | The same playback, volume, favorites, filtering and media transitions in both players. |
 | `pwsh -File tests/projects.ps1` | Generate a project in a path with spaces. Verify overwrite protection, app metadata and assets on Windows and Android. |
 | `pwsh -File tests/canvas.ps1` | Check clipping, paths, gradients, PNGs, multilingual labels and a local Arial font. |

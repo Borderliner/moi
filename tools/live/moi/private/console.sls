@@ -4,10 +4,12 @@
   (export observe! inspect-tree evaluate reset-console!)
   (import (chezscheme) (prefix (moi reactive) r:) (prefix (moi ui tree) ui:) (prefix (moi layout) l:))
   (define tree #f)
-  (define bindings #f)
+  (include "scheme/moi/private/vocabulary.ss")
+  (define raw-bindings #f)
+  (define app-bindings #f)
   (define view #f)
   (define (observe! current view-cell) (set! tree current) (set! view view-cell))
-  (define (reset-console!) (set! bindings #f) (observe! #f #f))
+  (define (reset-console!) (set! raw-bindings #f) (set! app-bindings #f) (observe! #f #f))
 
   ;; Follow only mounted readers. Inspection must not evaluate user code
   ;; or include stored values in the report.
@@ -64,7 +66,7 @@
       (let loop ([i 0])
         (and (<= (+ i n) (string-length text))
              (or (string=? (substring text i (+ i n)) needle) (loop (+ i 1)))))))
-  (define (evaluate input model send!)
+  (define (evaluate input model send! application?)
     ;; Read all forms before running any. An unfinished multiline submission
     ;; must never re-run a previous dispatch or other side effect.
     (define forms
@@ -74,9 +76,22 @@
             (if (eof-object? form) (reverse acc) (loop (cons form acc)))))))
     (if (not forms)
         "Incomplete"
-        (let ([out (open-output-string)])
-          (unless bindings
-            (set! bindings (copy-environment (environment '(chezscheme)) #t)))
+        (let ([out (open-output-string)]
+              [bindings
+               (if application?
+                   (or app-bindings
+                       (let ([env (copy-environment (apply environment application-prelude) #t)])
+                         (set! app-bindings env) env))
+                   (or raw-bindings
+                       (let ([env (copy-environment (environment '(chezscheme)) #t)])
+                         (set! raw-bindings env) env)))])
+          (define (expression form)
+            (cond
+              [(not application?) form]
+              [(and (pair? form) (eq? (car form) 'import))
+               (application-imports "<repl>" (cdr form))
+               form]
+              [else `(moi-form ,form)]))
           (define-top-level-value 'model model bindings)
           (define-top-level-value 'dispatch! send! bindings)
           (define-top-level-value 'ui-tree ui-tree bindings)
@@ -85,7 +100,7 @@
                          [current-input-port (open-input-string "")] [print-graph #t])
             (for-each
               (lambda (form)
-                (call-with-values (lambda () (eval form bindings))
+                (call-with-values (lambda () (eval (expression form) bindings))
                   (lambda results
                     (for-each
                       (lambda (x) (unless (eq? x (void)) (write x) (newline)))

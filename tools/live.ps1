@@ -22,8 +22,9 @@ function Send-MoiControl([string]$command) {
 }
 
 function Start-MoiRepl {
+    $mode = if ($RawScheme) { 'scheme' } else { 'eval' }
     if ($Expression) {
-        $value = Send-MoiControl "eval`n$Expression"
+        $value = Send-MoiControl "$mode`n$Expression"
         if ($value -eq 'Incomplete') { throw 'Incomplete Scheme expression.' }
         $value.Substring(8)
         return
@@ -40,7 +41,7 @@ function Start-MoiRepl {
         if ($line -eq ',cancel') { $buffer = ''; continue }
         $buffer += $line + "`n"
         try {
-            $answer = Send-MoiControl "eval`n$buffer"
+            $answer = Send-MoiControl "$mode`n$buffer"
             if ($answer -eq 'Incomplete') { continue }
             $answer.Substring(8)
         } catch { Write-Warning $_ }
@@ -102,7 +103,7 @@ function Initialize-MoiLive($stage) {
 function Get-MoiRevision {
     $base = Split-Path $source
     $paths = Get-ChildItem -LiteralPath $base -Recurse -File |
-        Where-Object { $_.Extension -in '.sls','.ss','.sps','.scm' -and
+        Where-Object { $_.Extension -in '.moi','.sls','.ss','.sps','.scm' -and
             [IO.Path]::GetRelativePath($base,$_.FullName) -notmatch '(^|[\\/])(build|\.[^\\/]+)[\\/]' }
     ($paths | Sort-Object FullName | ForEach-Object {
         "$($_.FullName) $($_.Length) $($_.LastWriteTimeUtc.Ticks)"
@@ -221,7 +222,10 @@ function Start-MoiDevelopment {
                     $read = $reader.ReadLineAsync()
                     if (!$read.Wait(2000)) { throw 'Incomplete command.' }
                     $command = $read.Result | ConvertFrom-Json
-                    if ($command -notin 'restart','stop','inspect','profile' -and !$command.StartsWith("eval`n")) { throw 'Unknown command.' }
+                    if ($command.StartsWith("scheme`n")) { $command = "eval`n" + $command.Substring(7) }
+                    elseif ($command.StartsWith("eval`n")) {
+                        if ($source.EndsWith('.moi')) { $command = "application`n" + $command.Substring(5) }
+                    } elseif ($command -notin 'restart','stop','inspect','profile') { throw 'Unknown command.' }
                     $message = Invoke-MoiRequest $command
                     $writer.WriteLine(($message | ConvertTo-Json -Compress))
                     $writer.Flush()

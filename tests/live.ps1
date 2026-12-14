@@ -4,6 +4,7 @@ param(
     [string]$Serial,
     [switch]$Library,
     [switch]$Network,
+    [switch]$Application,
     [switch]$Cinema
 )
 $ErrorActionPreference = 'Stop'
@@ -37,6 +38,14 @@ if ($Library) {
 }
 $metadata | ConvertTo-Json -Depth 4 | Set-Content "$work/project/moi.json"
 if ($Cinema) { & "$root/moi.ps1" add mpv --project "$work/project" }
+$project = "$work/project"
+if ($Application) {
+    & "$root/moi.ps1" migrate $project --output "$work/application"
+    if ($LASTEXITCODE) { throw 'Fixture migration failed' }
+    $project = "$work/application"
+    $file = "$project/main.moi"
+    [IO.File]::WriteAllText($file,[IO.File]::ReadAllText($file).Replace('(counter-count state)','state.count'))
+}
 $id += '.moi_dev'
 $desktop = $Target -eq 'windows'
 $flags = @()
@@ -75,7 +84,15 @@ function Wait-LiveTest($label, $probe, $seconds = 14) {
     throw "Failed $label. See $work"
 }
 function Get-LiveReport {
-    if ($desktop) { return Get-Content "$work/report" -Raw -ErrorAction Ignore }
+    if ($desktop) {
+        # The painter replaces this file. Don't pin the previous file while
+        # polling or race the short window between creation and close.
+        try {
+            $stream = [IO.File]::Open("$work/report", 'Open', 'Read', 'ReadWrite,Delete')
+            try { return [IO.StreamReader]::new($stream).ReadToEnd() }
+            finally { $stream.Dispose() }
+        } catch [IO.IOException] { return }
+    }
     Invoke-TestDevice shell -T "run-as $id sh -c 'cat files/report 2>/dev/null || true'"
 }
 function Send-TestTap {
@@ -99,7 +116,7 @@ function Invoke-LiveCommand {
 $start = [Diagnostics.ProcessStartInfo]::new()
 $start.FileName = 'pwsh'
 $start.UseShellExecute = $false
-foreach ($item in @('-NoLogo','-NoProfile','-File',"$root/moi.ps1",'dev',"$work/project",'-Target',$Target) + $flags) {
+foreach ($item in @('-NoLogo','-NoProfile','-File',"$root/moi.ps1",'dev',$project,'-Target',$Target) + $flags) {
     $start.ArgumentList.Add($item)
 }
 $start.RedirectStandardOutput = $start.RedirectStandardError = $true
@@ -135,12 +152,12 @@ try {
         throw 'Development DLL does not match the cinema import'
     }
     if ($Cinema) {
-        $idle = Invoke-LiveCommand repl -Expression '(import (prefix (mpv) v:)) (not (v:player-action))'
+        $idle = Invoke-LiveCommand repl --scheme -Expression '(import (prefix (mpv) v:)) (not (v:player-action))'
         if ($idle.Trim() -ne '#t') { throw "Missing live cinema API. $idle" }
         'PASS optional cinema bridge in the development REPL'
     }
     if ($Network) {
-        $client = Invoke-LiveCommand repl -Expression '(import (prefix (moi websocket) ws:)) (procedure? ws:perform)'
+        $client = Invoke-LiveCommand repl --scheme -Expression '(import (prefix (moi websocket) ws:)) (procedure? ws:perform)'
         if ($client.Trim() -ne '#t') { throw "Missing live WebSocket client. $client" }
     }
     Send-TestTap
@@ -157,22 +174,32 @@ try {
         throw "Unexpected live tree $tree"
     }
     "PASS inspector key, bounds and focus"
-    $docs = Invoke-LiveCommand repl -Expression '(import (moi syntax)) (defn bump "Increment." [n] (+ n 1)) (list (doc bump) (bump 2))'
+    $prelude = if ($Application) { '' } else { '(import (moi syntax))' }
+    $docs = Invoke-LiveCommand repl -Expression ($prelude + '(defn bump "Increment." [n] (+ n 1)) (list (doc bump) (bump 2))')
     if ($docs.Trim() -ne '("Increment." 3)') { throw "Cannot inspect syntax bindings. $docs" }
-    $invalid = Invoke-LiveCommand repl -Expression '(map (lambda (x) (guard (e [(syntax-violation? e) #t]) (expand x (environment (quote (chezscheme)) (quote (moi syntax)))) #f)) (quote ((fn case [(x) x] [(y) y]) (fn [(vector x x)] x))))'
+    $invalid = Invoke-LiveCommand repl --scheme -Expression '(map (lambda (x) (guard (e [(syntax-violation? e) #t]) (expand x (environment (quote (chezscheme)) (quote (moi syntax)))) #f)) (quote ((fn case [(x) x] [(y) y]) (fn [(vector x x)] x))))'
     if ($invalid.Trim() -ne '(#t #t)') { throw "Invalid syntax accepted. $invalid" }
     'PASS opt-in REPL documentation and expansion diagnostics'
-    $observed = Invoke-LiveCommand repl -Expression "(import (counter)) (define delta 40) (+ (counter-count model) delta)"
+    if ($Application) {
+        $bad = & "$root/moi.ps1" repl -Target $Target -Expression '(let () (define n 0) n)' 2>&1 | Out-String
+        if (!$LASTEXITCODE -or $bad -notmatch 'use def or defn') { throw "Missing application error. $bad" }
+        $null = Invoke-LiveCommand repl --scheme -Expression '(define delta 7)'
+        $observed = Invoke-LiveCommand repl -Expression "(import (counter)) (def delta 40) (+ model.count delta)"
+        if ((Invoke-LiveCommand repl --scheme -Expression 'delta').Trim() -ne '7') { throw 'Console bindings leaked' }
+        'PASS application diagnostics, fields and isolated Scheme console'
+    } else {
+        $observed = Invoke-LiveCommand repl -Expression "(import (counter)) (define delta 40) (+ (counter-count model) delta)"
+    }
     if ($observed.Trim() -ne '41') { throw "Cannot inspect application bindings. $observed" }
     if ($tree -notmatch 'computed increment runs=1 time=\d+us inputs=\((\d+)\)' -or
         $tree -notmatch 'signal badge runs=0') { throw "Missing dependency graph. $tree" }
-    Invoke-LiveCommand repl -Expression '(import (prefix (moi reactive) r:)) (r:set-value! badge "!")' | Out-Null
+    Invoke-LiveCommand repl -Expression '(import (prefix (moi reactive) r/)) (r/set-value! badge "!")' | Out-Null
     Wait-LiveTest 'signal-only update preserves model and focus' { (Get-LiveReport) -eq "First 1! $key #t" }
-    $runs = Invoke-LiveCommand repl -Expression "(map (lambda (c) (list (cdr (assq 'name c)) (cdr (assq 'runs c)))) (ui-graph))"
+    $runs = Invoke-LiveCommand repl --scheme -Expression "(map (lambda (c) (list (cdr (assq 'name c)) (cdr (assq 'runs c)))) (ui-graph))"
     if ($runs -notmatch '\(increment 2\)' -or $runs -notmatch '\(view 1\)') {
         throw "Unexpected component build counts. $runs"
     }
-    Invoke-LiveCommand repl -Expression '(r:set-value! badge "")' | Out-Null
+    Invoke-LiveCommand repl -Expression '(r/set-value! badge "")' | Out-Null
     Wait-LiveTest 'component timing, inputs and selective rebuilds' { (Get-LiveReport) -eq "First 1 $key #t" }
     $answers = @('(error ''live "expected-test-condition")','(+ delta',' 2)',',quit') |
         & pwsh -NoLogo -NoProfile -File "$root/moi.ps1" repl -Target $Target
@@ -190,7 +217,8 @@ try {
         foreach ($share in 'None','Read') {
             $handle = [IO.File]::Open("$session/request",'CreateNew','Write',$share)
             try {
-                $handle.Write([Text.Encoding]::UTF8.GetBytes("eval`n(set! delta (+ delta 1)) delta"))
+                $mode = if ($Application) { 'application' } else { 'eval' }
+                $handle.Write([Text.Encoding]::UTF8.GetBytes("$mode`n(set! delta (+ delta 1)) delta"))
                 $handle.Flush()
                 Start-Sleep -Milliseconds 420
                 if (Test-Path -LiteralPath "$session/reply") { throw "Premature reply with $share lock" }
@@ -210,13 +238,14 @@ try {
         }
         'PASS rapid REPL requests run once in order'
     }
-    $model = "$work/project/counter.sls"
-    $view = "$work/project/main.ss"
+    $model = if ($Application) { "$project/counter.moi" } else { "$project/counter.sls" }
+    $view = if ($Application) { "$project/main.moi" } else { "$project/main.ss" }
     $text = [IO.File]::ReadAllText($model)
-    [IO.File]::WriteAllText($model,$text + '(')
+    if ($Application) { [IO.File]::WriteAllText($model,$text.Replace('(def badge','(define badge')) }
+    else { [IO.File]::WriteAllText($model,$text + '(') }
     Wait-LiveTest 'syntax diagnostic with source' {
         $errors.Flush(); $log.Flush()
-        (Get-Content "$work/error.log" -Raw) -match 'counter.sls' -and
+        (Get-Content "$work/error.log" -Raw) -match 'counter\.(sls|moi)' -and
             (Get-Content "$work/watch.log" -Raw) -match 'Reload failed'
     }
     Send-TestTap

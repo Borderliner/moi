@@ -9,17 +9,7 @@
 (define work (cadddr args))
 (define target (list-ref args 4))
 (define (file leaf) (string-append work "/" leaf))
-(define (entry)
-  (let ([first (call-with-input-file source read)])
-    (if (and (pair? first) (eq? (car first) 'import))
-        source
-        (let ([path (file "legacy.ss")])
-          (call-with-output-file path
-            (lambda (p)
-              (write '(import (chezscheme) (moi) (moi android)) p)
-              (newline p)
-              (write `(let () (include ,source)) p)))
-          path))))
+(include "tools/language.ss")
 (define (objects root entry)
   ;; Load dependencies before their consumers, independent of library-list order.
   (define seen (make-hashtable equal-hash equal?))
@@ -46,7 +36,8 @@
                        (let ([libs (getenv "MOI_LIBRARY_ROOT")])
                          (append (list cache (cons (path-parent source) (file "app")))
                            (if (and libs (not (string=? libs ""))) (list (cons libs (file "app"))) '())))])
-        (compile-program (entry) (file "entry.so"))
+        (with-application-libraries work
+          (lambda () (compile-program (application-entry source work) (file "entry.so"))))
         (call-with-output-file (file "plugins.txt") write-plugin-imports)
         (when (member '(moi private network) (library-list))
           (call-with-output-file (file "network") (lambda (_) (void))))
