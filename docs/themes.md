@@ -65,7 +65,7 @@ Solid surfaces use the surface color and panel radius. A glass surface adds a tr
 
 Download the [Windows and Android demos](https://github.com/Borderliner/moi/releases/latest) or run `./moi.ps1 run -Target windows` from the repository root. Tap the robot twice, open **Motion** and return to **Hello**. The tap count should still be two.
 
-Use the button above the robot to cycle through Night, Day and High Contrast. The active tab, counter and sensor data stay in the model. The switch is local to this run. The [view](../examples/hello.ss) uses the resolved palette for its painters, a glass navigation surface, and named motion curves for the highlight and robot.
+Use the button above the robot to cycle through Night, Day and High Contrast. The active tab, counter and sensor data stay in the model. The switch is local to this run. The [view](../examples/hello.moi) uses the resolved palette for its painters, a glass navigation surface, and named motion curves for the highlight and robot.
 
 The mascot is available as an [SVG](../assets/moi.svg), a [PNG](../assets/moi.png) and a [Windows icon](../assets/moi.ico).
 

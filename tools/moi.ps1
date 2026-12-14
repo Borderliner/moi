@@ -313,7 +313,7 @@ function Copy-MoiContent($output) {
             [IO.File]::Copy($entry.FullName, "$directory/$name")
             "content/$name"
         }
-    } elseif (!$project -and [IO.Path]::GetFullPath($source) -eq [IO.Path]::GetFullPath("$root/examples/hello.ss")) {
+    } elseif (!$project -and [IO.Path]::GetFullPath($source) -eq [IO.Path]::GetFullPath("$root/examples/hello.moi")) {
         $null = [IO.Directory]::CreateDirectory($directory)
         [IO.File]::Copy("$root/assets/moi.png", "$directory/moi.png")
         'content/moi.png'
@@ -608,7 +608,7 @@ try {
         foreach ($suite in 'services','runtime','syntax','bindings','layout','motion','theme','ui','views','scroll','unicode','editor','navigation','async','json','reactive','components','controls') {
             Invoke-MoiTool $scheme --libdirs "tests/mocks${sep}scheme" --script "tests/$suite.ss"
         }
-        Invoke-MoiTool $scheme --libdirs "tests/mocks${sep}scheme${sep}examples" --script tests/demo.ss
+        Invoke-MoiSuite tests/demo.ss @('tests/mocks','scheme','examples')
         Invoke-MoiSuite tests/language/main.moi @('scheme','tests/language')
         Invoke-MoiSuite examples/tasks/tests/parity.moi @('scheme','examples/tasks')
         Invoke-MoiSuite examples/sona/tests/queue.moi @('scheme','examples/sona')
@@ -617,7 +617,7 @@ try {
         Invoke-MoiTool pwsh -NoProfile -File tests/profile-regression.ps1
         return
     }
-    $source = if ($Path) { $Path } else { "$root/examples/hello.ss" }
+    $source = if ($Path) { $Path } else { "$root/examples/hello.moi" }
     if (!(Test-Path -LiteralPath $source -PathType Leaf)) { throw "Missing Scheme entry file $source" }
     $outputName = if ($development) { "dev-$buildTarget" } elseif ($Release) { "release-$buildTarget" } else { $buildTarget }
     $work = Join-Path $root "build/$outputName"

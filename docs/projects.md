@@ -71,7 +71,7 @@ Older projects inherit the framework value for each omitted version setting. Whe
 
 For Android, substitute the serial shown by `moi doctor`. If a phone appears as `unauthorized`, unlock it and accept the USB debugging prompt. With several devices connected, use `-Serial` to select one.
 
-Pass the project directory, `main.moi` or a legacy `main.ss` to `check`, `build`, `run` or `dev`. Omitting the path builds or runs the [mascot demo](../examples/hello.ss). Running `moi test` without a path runs the framework tests.
+Pass the project directory, `main.moi` or a legacy `main.ss` to `check`, `build`, `run` or `dev`. Omitting the path builds or runs the [mascot demo](../examples/hello.moi). Running `moi test` without a path runs the framework tests.
 
 ### Single-file experiments
 

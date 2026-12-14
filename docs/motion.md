@@ -40,7 +40,7 @@ The UI checks [Windows client-area animation](https://learn.microsoft.com/en-us/
 
 ## Try the demo
 
-Run `./moi.ps1 run examples/hello.ss -Target windows`. Tap the mascot to make it hop, drag it sideways or up, then release to let it spring back. Switch tabs before the indicator arrives to reverse the transition. The [view](../examples/hello.ss) gives the indicator a stable key and animates the mascot's two painter values. The [model](../examples/demo/model.sls) stores the drag displacement and destination. It never schedules a per-frame timer.
+Run `./moi.ps1 run examples/hello.moi -Target windows`. Tap the mascot to make it hop, drag it sideways or up, then release to let it spring back. Switch tabs before the indicator arrives to reverse the transition. The [view](../examples/hello.moi) gives the indicator a stable key and animates the mascot's two painter values. The [model](../examples/demo/model.moi) stores the drag displacement and destination. It never schedules a per-frame timer.
 
 ## Screen entry and shared elements
 

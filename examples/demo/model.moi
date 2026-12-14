@@ -1,0 +1,54 @@
+(library (demo model)
+  (export initial update model-taps model-motion? model-raised? model-charge model-reading model-drag model-theme)
+  (import (prefix (moi) moi/))
+
+  (defmodel model
+    [theme 'night] [taps 0] [motion? #f] [raised? #f]
+    [charge #f] [reading #f] [drag #f])
+  (def initial (make-model))
+
+  (defn read-charge [send!]
+    (send! (list 'charge (moi/battery))))
+  (defn read-motion [send!]
+    (send! (list 'sample (moi/accelerometer))))
+
+  (defn release [state]
+    (if state.drag (model-update state [drag #f] [raised? #f]) state))
+
+  (defevent update [state event]
+    [(theme)
+     (model-update state
+       [theme (case state.theme [(night) 'day] [(day) 'contrast] [else 'night])])]
+    [(start) (moi/with-effects state read-charge (moi/every 'battery 15))]
+    [(resume) (moi/effects state [state.motion? read-motion])]
+    [(charge value)
+     (if (eqv? state.charge value) state (model-update state [charge value]))]
+    [(sample value)
+     (if (and state.motion? (not (equal? state.reading value)))
+         (model-update state [reading value]) state)]
+    [(timer key dt)
+     (case key
+       [(battery) (moi/with-effects state read-charge)]
+       [(settle) (model-update state [raised? #f])]
+       [(sample) (moi/with-effects state read-motion
+                   (moi/after 'sample (if state.reading 0.08 1.0)))]
+       [else state])]
+    [(motion)
+     (moi/with-effects (model-update state [motion? #t] [raised? #f] [reading #f] [drag #f])
+       (fn [_] (moi/log-line "motion"))
+       read-motion (moi/after 'sample 0.08))]
+    [(hello)
+     (moi/with-effects (model-update state [motion? #f] [raised? #f] [reading #f] [drag #f])
+       (moi/cancel 'sample)
+       (fn [_] (moi/close-sensor) (moi/log-line "hello")))]
+    [(drag x y dx dy)
+     (if state.motion? state (model-update state [raised? #f] [drag (cons dx dy)]))]
+    [(cancel) (release state)]
+    [(drag-end x y dx dy) (release state)]
+    [(tap)
+     (if state.motion? state
+         (moi/with-effects (model-update state [taps (+ 1 state.taps)] [raised? #t] [drag #f])
+           (moi/after 'settle 0.22)
+           (moi/haptic-effect)
+           (fn [_] (moi/log-line (format "taps: ~a" (+ 1 state.taps))))))]
+    [else state]))
