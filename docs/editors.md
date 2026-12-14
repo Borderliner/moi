@@ -10,13 +10,13 @@ Download [moi-language-0.31.0.vsix](https://github.com/Borderliner/moi/releases/
 code --install-extension moi-language-0.31.0.vsix
 ```
 
-Open a trusted folder containing a `.moi` file. Hover over a macro to preview its expansion. Run **moi: Show Macro Expansion** for the full text in a second editor. To change the launcher, set the user setting `moi.server.path` to an absolute path to the executable or `tools/moi.ps1`. Restart VS Code after changing PATH or the setting.
+Open a trusted folder containing a `.moi` file. To inspect generated code, put the cursor on a macro and run **moi: Show Macro Expansion**. VS Code opens it in a second editor. To change the launcher, set the user setting `moi.server.path` to an absolute path to the executable or `tools/moi.ps1`. Restart VS Code after changing PATH or the setting.
 
 ## Zed
 
 Download and extract [moi-zed-0.31.0.zip](https://github.com/Borderliner/moi/releases/download/v0.31.0/moi-zed-0.31.0.zip) into a directory you can keep. Install [Rust via rustup](https://rustup.rs/). In the command palette, run **zed: install dev extension** and select the inner directory containing `extension.toml`. In a checkout, select [editors/zed](../editors/zed) directly.
 
-Zed builds a WebAssembly adapter and the pinned Tree-sitter Scheme grammar. The first build needs internet access. See [Zed's extension setup](https://zed.dev/docs/extensions/developing-extensions) for the Rust target and WASI SDK. Open a trusted project and choose a `.moi` file. The status bar should show **moi**. The extension also recognizes `.sls` dependencies. Use hover for a macro preview.
+Zed builds a WebAssembly adapter and the pinned Tree-sitter Scheme grammar. The first build needs internet access. See [Zed's extension setup](https://zed.dev/docs/extensions/developing-extensions) for the Rust target and WASI SDK. Open a trusted project and choose a `.moi` file. The status bar should show **moi**. The extension also recognizes `.sls` dependencies.
 
 If a checkout provides your CLI, use an absolute PowerShell executable path in Zed's settings. Adjust the paths to your system.
 
@@ -34,12 +34,33 @@ If a checkout provides your CLI, use an absolute PowerShell executable path in Z
 }
 ```
 
+## Hover and signature help
+
+Both editors get help from the SDK's `moi lsp`. The updated help is in this checkout. If your editor still shows generated code on hover, check which SDK the launcher uses and restart the language server after updating it. The original 0.31.0 extensions work with the updated server.
+
+Hover over a view, UI control or language form to see its public arguments, purpose, result and a short example. Completion and signature help use the same reference. The server follows imports, so these two buttons get different examples.
+
+```scheme
+(import (prefix (moi views) ui/) (prefix (moi ui) host/))
+
+(ui/button "Save" (on-click '(save)))
+(host/button :save "Save" '(save))
+```
+
+Hover over `on-change` inside a checkbox or field to see what the control expects. A checkbox takes an event. A field takes a function that converts new text into an event.
+
+For your own code and other libraries, the server shows the signature and any available docstring. Include a result and example in the docstring to make them visible at the call site.
+
+```scheme
+(defn double "Return twice n. For example, (double 4) returns 8." [n] (* 2 n))
+```
+
 ## Try the editor
 
 1. Open [Tasks](../examples/tasks/main.moi). Use **Go to Definition** on `task-card` to open the view in [card.moi](../examples/tasks/tasks/card.moi).
 2. In the view, type `task.` to see the fields. Navigate from `task.completed?` to its declaration. Undo the edit.
 3. Return to `main.moi`. Go to the definition of `host/run` in the imported Scheme library. Use **Find All References** there to locate the application call.
-4. Hover on `ui/text` to see the SDK expansion. Try **Format Document** to preview two-space indentation.
+4. Hover over `ui/text` and then `font-size` to compare help for a view and one of its properties. Try **Format Document** to preview two-space indentation.
 
 For external dependencies, run `moi deps MyApp` once to populate the local source cache. The server follows import sets, re-exports, aliases and local bindings. Field inference works best with directly constructed records and simple aliases. A parameter named `task` can receive hints from a visible `Task` type. Only a known receiver produces a missing-field diagnostic. A custom macro or an arbitrary function can return a value whose type the editor cannot infer.
 

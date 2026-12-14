@@ -40,9 +40,16 @@
         (let ([path (ancestors b pos)])
           (find (lambda (d) (memq (decl-token d) path))
                 (map cdr xs))))))
+(include "tools/editor/help.ss")
 (define (docstring d)
-  (let* ([f (decl-form d)] [xs (children f)] [s (raw (nth xs 2))])
-    (if (and (string? s) (memq (head f) '(def defn define)) (>= (length xs) 4)) s "")))
+  (let* ([f (decl-form d)] [xs (children f)] [s (raw (nth xs 2))]
+         [v (decl-value d)] [inner (raw (nth (children v) 1))])
+    (cond
+      [(and (string? s) (memq (head f) '(def defn define)) (>= (length xs) 4)) s]
+      [(and (eq? (head v) 'fn) (string? inner)) inner]
+      [(eq? (head f) 'defview) "Returns a UI element."]
+      [(eq? (head f) 'defevent) "Handles a message and returns the next model, optionally with effects."]
+      [else ""])))
 (define (arglists d)
   (define f (decl-form d))
   (define xs (children f))
@@ -69,29 +76,58 @@
          [(case-lambda) (filter-map (lambda (p) (raw (nth (children p) 0))) (cdr ys))]
          [else '()]))]
     [else '()]))
-(define (label name args) (format "~s" (cons (string->symbol name) args)))
+(define (parameters d)
+  (define (names args)
+    (cond [(null? args) '()]
+          [(and (eq? (car args) '&) (pair? (cdr args)))
+           (list (format "~s ..." (cadr args)))]
+          [else (cons (format "~s" (car args)) (names (cdr args)))]))
+  (let ([g (guide-for d)])
+    (or (and g (guide-shapes g)) (map names (arglists d)))))
+(define (label name args) (string-append "(" (join (cons name args) " ") ")"))
 (define (detail name d)
-  (let ([params (arglists d)])
+  (let ([params (parameters d)])
     (if (pair? params) (join (map (lambda (args) (label name args)) params) "\n")
-        (format "~a · ~a" name (or (head (decl-form d)) 'binding)))))
+        name)))
+(define (documentation name d)
+  (define g (guide-for d))
+  (define tag (view-form d))
+  (define options (view-options tag))
+  (if (not g) (docstring d)
+      (string-append (guide-summary g)
+        (if (null? options) ""
+            (string-append "\n\n**Optional" (if (memq tag '(row column)) " in `options`" " properties") "**  "
+              (join (map (lambda (key) (format "`~a`" key)) options) ", ")))
+        (if (memq (decl-original d) '(def defn defevent defmodel defview defstruct define-component define-model))
+            "\n\n**Defines**  " "\n\n**Returns**  ")
+        (guide-result g)
+        "\n\n**Example**\n\n```scheme\n" (example-text name (guide-example g)) "\n```")))
+(define (markdown text) (obj "kind" "markdown" "value" text))
+(define (variadic? params)
+  (and (pair? params)
+       (let* ([last (car (last-pair params))] [n (string-length last)])
+         (and (>= n 3) (equal? (substring last (- n 3) n) "...")))))
 (define (signatures b pos)
   (let* ([forms (ancestors b pos)]
-         [call (find (lambda (a) (and (symbol? (head a)) (< pos (end a)))) forms)]
+         [call (find (lambda (a) (and (symbol? (head a)) (< (start a) pos (end a)))) forms)]
          [name (and call (symbol->string (head call)))]
          [d (and name (lookup (at-bindings b pos) name))]
-         [args (if d (arglists d) '())])
+         [args (if d (parameters d) '())])
     (if (null? args) 'null
         (let* ([n (length (filter (lambda (a) (< (end a) pos)) (cdr (children call))))]
                [active (let loop ([xs args] [i 0])
-                         (cond [(null? xs) 0] [(< n (length (car xs))) i] [else (loop (cdr xs) (+ i 1))]))])
+                         (cond [(or (null? (cdr xs)) (< n (length (car xs))) (variadic? (car xs))) i]
+                               [else (loop (cdr xs) (+ i 1))]))]
+               [doc (markdown (documentation name d))])
           (obj "signatures"
                (list->vector
                  (map (lambda (params)
-                        (obj "label" (label name params) "documentation" (docstring d)
+                        (obj "label" (label name params) "documentation" doc
                              "parameters" (list->vector
-                                            (map (lambda (x) (obj "label" (format "~s" x))) params))))
+                                            (map (lambda (x) (obj "label" x)) params))))
                       args))
-               "activeSignature" active "activeParameter" n)))))
+               "activeSignature" active
+               "activeParameter" (max 0 (min n (- (length (list-ref args active)) 1))))))))
 (define (expansion b pos)
   (guard (e [else #f])
     (let* ([a (find (lambda (a) (and (inside? a pos) (symbol? (head a)))) (ancestors b pos))]
@@ -103,17 +139,18 @@
                (pretty-print (expand-source a (editor-environment b)) out))
              (get-output-string out))))))
 (define (hover b pos)
-  (let* ([name (word b pos)] [d (target b pos)])
-    (if (not d) 'null
-        (let* ([text (detail name d)] [doc (docstring d)]
-               [more (and (eq? 'define-syntax (head (decl-form d))) (expansion b pos))])
-          (obj "contents"
-            (obj "kind" "markdown" "value"
-              (string-append "~~~scheme\n" text "\n~~~\n\n" doc
-                (if more
-                    (string-append "\n\n**Chez expansion**\n\n~~~scheme\n"
-                      (if (> (string-length more) 3000) (string-append (substring more 0 3000) "\n…") more)
-                      "\n~~~") ""))))))))
+  (define name (word b pos))
+  (define forms (ancestors b pos))
+  (define (show signature body)
+    (obj "contents" (markdown (string-append "```scheme\n" signature "\n```\n\n" body))))
+  (cond
+    [(or (not (id (nth forms 0))) (exists literal? forms)) 'null]
+    [(property-at b forms)
+     => (lambda (info)
+          (show (label name (list (car info)))
+            (string-append (cadr info) "\n\n**Example**\n\n```scheme\n" (caddr info) "\n```")))]
+    [(target b pos) => (lambda (d) (show (detail name d) (documentation name d)))]
+    [else 'null]))
 (define (completions b pos)
   (define bounds (token-bounds b pos))
   (define fragment (substring (buffer-text b) (car bounds) pos))
@@ -141,8 +178,8 @@
          (lambda (p)
            (let ([name (car p)] [d (cdr p)])
              (and (starts? name prefix)
-                  (item name (cond [(type? d) 22] [(pair? (arglists d)) 3] [else 6])
-                        (detail name d) (docstring d)))))
+                  (item name (cond [(type? d) 22] [(pair? (parameters d)) 3] [else 6])
+                        (detail name d) (markdown (documentation name d))))))
          xs))]))
 
 (define (same-decl? d other)

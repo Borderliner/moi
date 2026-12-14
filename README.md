@@ -135,7 +135,7 @@ Save it as `Count.moi` and run `moi check Count.moi`. Use `moi run Count.moi -Ta
 | Topic | What you can do |
 | --- | --- |
 | [Projects and CLI](docs/projects.md) | Configure a project, package assets and choose a build target. |
-| [Editors and language server](docs/editors.md) | Navigate from a moi view into Scheme, inspect macro expansions and format files in VS Code or Zed. |
+| [Editors and language server](docs/editors.md) | Read signatures and examples on hover, jump from a view into Scheme and format files in VS Code or Zed. |
 | [Hot reload, REPL and inspector](docs/development.md) | Change a running app, evaluate Scheme and inspect focus and layout bounds. |
 | [Opt-in Scheme syntax](docs/syntax.md) | Compare a reducer in both styles and try destructuring, pipelines and multi-arity functions. |
 | [State, events and effects](docs/runtime.md) | Update the model, schedule timers and handle lifecycle events and failures. |

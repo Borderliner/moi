@@ -24,9 +24,21 @@ exports.run = async function () {
     assert.ok(list.items.some(x => x.label === "completed?"), "Task fields");
     const hints = await run("vscode.executeSignatureHelpProvider", doc.uri, at(doc, "host/run initial", 9));
     assert.ok(hints.signatures[0].label.includes("initial update view"), "signature");
-    const info = await run("vscode.executeHoverProvider", doc.uri, at(doc, "ui/text", 5));
-    const contents = info.flatMap(h => h.contents).map(c => c.value || c).join("\n");
-    assert.ok(contents.includes("Chez expansion"), "view expansion: " + contents);
+    const hover = async (s, n) => {
+        const info = await run("vscode.executeHoverProvider", doc.uri, at(doc, s, n));
+        return info.flatMap(h => h.contents).map(c => c.value || c).join("\n");
+    };
+    const contents = await hover("ui/text", 5);
+    assert.match(contents, /ui\/text string[\s\S]*Returns[\s\S]*Example[\s\S]*ui\/text "Today"/);
+    assert.doesNotMatch(contents, /expansion|define-syntax|gensym/i);
+    assert.match(await hover("font-size", 3), /font-size :title/);
+    assert.match(await hover("host/run", 6), /host\/run initial update view[\s\S]*Example/);
+    const pos = at(doc, "ui/text", 5);
+    vscode.window.activeTextEditor.selection = new vscode.Selection(pos, pos);
+    await run("moi.expand");
+    const expanded = vscode.window.activeTextEditor.document;
+    assert.notEqual(expanded.uri.toString(), doc.uri.toString());
+    assert.match(expanded.getText(), /label/);
     if (process.env.MOI_EDITOR_REPORT) {
         require("node:fs").writeFileSync(process.env.MOI_EDITOR_REPORT, "PASS");
     }

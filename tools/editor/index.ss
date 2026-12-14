@@ -57,7 +57,9 @@
                      (find (lambda (s) (or (hashtable-contains? opened s) (file-regular? s)))
                            (list (string-append file ".moi") (string-append file ".sls")))))))))
 
-(define-record-type decl (fields source token form fields value))
+;; Keep the binding name separate from the source token. A generated
+;; accessor such as node-direction points to the field named direction.
+(define-record-type decl (fields source token form fields value original))
 (define (type? d) (and d (decl-fields d)))
 (define (type-fields f)
   (let ([xs (children f)])
@@ -81,7 +83,8 @@
          (and (id name)
               (make-decl b name a (type-fields a)
                 (and (memq (head a) '(def define define-control)) (id target)
-                     (pair? (cddr xs)) (car (last-pair xs))))))))
+                     (pair? (cddr xs)) (car (last-pair xs)))
+                (raw name))))))
 (define (own-bindings b)
   (apply append
     (map (lambda (d)
@@ -89,13 +92,20 @@
                   [plain (list (cons key d))])
              (if (not (type? d)) plain
                  (append plain
-                   (if (eq? (head (decl-form d)) 'defstruct) '()
-                       (list (cons (string-append "make-" key) d)
-                             (cons (string-append key "-update") d)))
+                   (case (head (decl-form d))
+                     [(defstruct) '()]
+                     [(define-record-type)
+                      (let* ([type (nth (children (decl-form d)) 1)]
+                             [name (if (id type) (string-append "make-" key)
+                                       (id (nth (children type) 1)))])
+                        (if name (list (cons name d)) '()))]
+                     [else (list (cons (string-append "make-" key) d)
+                                 (cons (string-append key "-update") d))])
                    (filter-map
                      (lambda (field)
-                       (and (id field) (cons (string-append key "-" (id field))
-                                         (make-decl b field #f #f #f))))
+                       (and (id field)
+                            (let ([name (string-append key "-" (id field))])
+                              (cons name (make-decl b field #f #f #f (string->symbol name))))))
                      (decl-fields d))))))
          (filter-map (lambda (a) (definition b a)) (body b)))))
 
@@ -138,7 +148,7 @@
                 (let ()
                   (define (expose local visible)
                     (let ([entry (or (assoc (id local) own) (assoc (id local) (force external)))])
-                      (cons (id visible) (if entry (cdr entry) (make-decl b local #f #f #f)))))
+                      (cons (id visible) (if entry (cdr entry) (make-decl b local #f #f #f (raw local))))))
                   (apply append
                     (map (lambda (a)
                            (cond [(id a) (list (expose a a))]
@@ -171,7 +181,7 @@
 
 (define (locals b forms pos)
   (define (local arg value)
-    (and (id arg) (not (eq? (raw arg) '&)) (cons (id arg) (make-decl b arg #f #f value))))
+    (and (id arg) (not (eq? (raw arg) '&)) (cons (id arg) (make-decl b arg #f #f value #f))))
   (define (params xs) (filter-map (lambda (x) (local x #f)) xs))
   (apply append
     (map (lambda (form)
@@ -213,7 +223,7 @@
 (define (field-entry type name)
   (and (type? type)
        (let ([key (find (lambda (a) (equal? (id a) name)) (decl-fields type))])
-         (and key (make-decl (decl-source type) key #f #f #f)))))
+         (and key (make-decl (decl-source type) key #f #f #f #f)))))
 (define (inferred xs expr depth)
   (and (< depth 12) expr
        (let* ([call (children expr)]

@@ -87,10 +87,54 @@ try {
         throw 'Missing fixed, variadic or overloaded UI constructor signature'
     }
     Set-EditorBuffer '(import (prefix (moi views) ui/)) (ui/text  "Title")'
+    $hint = (Test-EditorRequest textDocument/hover 'ui/text' -2).contents.value
+    if ($hint -notmatch 'ui/text string' -or $hint -notmatch 'font-size' -or
+        $hint -notmatch 'Returns' -or $hint -notmatch 'Example' -or
+        $hint -notmatch 'ui/text "Today"' -or $hint -match 'expansion|define-syntax|gensym') {
+        throw "Expected public view documentation. $hint"
+    }
     $expanded = Test-EditorRequest moi/expand 'ui/text'
     if ($expanded -notmatch 'label' -or $reports[$uri].Count) { throw 'Missing expansion or stale diagnostics' }
     $change = Test-EditorRequest textDocument/formatting 'ui/text'
     if ($change.newText -notmatch 'ui/text "Title"') { throw 'No format edit' }
+    Set-EditorBuffer '(import (prefix (rename (moi views) (button save)) v/) (prefix (moi ui) ui/)) (v/save "OK" (on-click (quote (ok)))) (ui/button :save "OK" (quote (ok)))'
+    $named = (Test-EditorRequest textDocument/hover 'v/save').contents.value
+    $positional = (Test-EditorRequest textDocument/hover 'ui/button').contents.value
+    $sig = Test-EditorRequest textDocument/signatureHelp 'v/save "OK" '
+    if ($named -notmatch 'v/save "Save"' -or $named -notmatch 'on-click message' -or
+        $positional -notmatch 'ui/button key name message' -or $positional -match 'on-click' -or
+        $sig.activeParameter -ne 1 -or $sig.signatures[0].documentation.value -notmatch 'Returns') {
+        throw "Wrong help for renamed views or positional controls. $named $positional"
+    }
+    Set-EditorBuffer '(import (prefix (moi views) u/)) (u/field "Note" (value title) (on-change edit))'
+    if ((Test-EditorRequest textDocument/hover 'on-change').contents.value -notmatch 'proposed text') {
+        throw 'Field callback must explain its text argument'
+    }
+    Set-EditorBuffer '(import (prefix (moi views) u/)) (u/checkbox (checked done?) (on-change msg))'
+    if ((Test-EditorRequest textDocument/hover 'on-change').contents.value -notmatch 'toggled') {
+        throw 'Checkbox must explain its event value'
+    }
+    Set-EditorBuffer '(import (prefix (moi views) u/)) (u/column (options (gap 8)) (u/text title))'
+    if ((Test-EditorRequest textDocument/hover 'gap').contents.value -notmatch 'spacing between') {
+        throw 'Missing contextual layout option help'
+    }
+    Set-EditorBuffer '(import (prefix (moi views) u/)) (let ([u/text (fn "Local formatter." [s] s)]) (u/text "hi"))'
+    $local = (Test-EditorRequest textDocument/hover 'u/text').contents.value
+    if ($local -notmatch 'Local formatter' -or $local -match 'font-size') { throw "Shadowed name. $local" }
+    Set-EditorBuffer '(import) (defn scale "Adjust a quantity." case [[x] x] [[x y] (* x y)]) (scale 2 3)'
+    $function = (Test-EditorRequest textDocument/hover 'scale').contents.value
+    if ($function -notmatch 'scale x\)' -or $function -notmatch 'scale x y' -or
+        $function -notmatch 'Adjust a quantity') { throw "Missing user arities. $function" }
+    if ((Test-EditorRequest textDocument/hover 'defn').contents.value -notmatch 'Defines') {
+        throw 'Missing language form reference'
+    }
+    Set-EditorBuffer '(import (prefix (moi views) u/)) (u/text (font-size x)) (quote (u/text x))'
+    if ((Test-EditorRequest textDocument/hover 'font-size') -or (Test-EditorRequest textDocument/hover 'u/text')) {
+        throw 'Unexpected hover on an ordinary call or quoted data'
+    }
+    Set-EditorBuffer '(import (prefix (moi views) v/)) (v/tex'
+    $choice = Test-EditorRequest textDocument/completion 'v/tex' | Where-Object label -eq 'v/text'
+    if ($choice.documentation.value -notmatch 'v/text "Today"') { throw 'Missing documentation during completion' }
     Send-EditorMessage textDocument/didClose @{textDocument=@{uri=$uri}} -Notify
     $null = Send-EditorMessage shutdown @{}
     Send-EditorMessage exit @{} -Notify
