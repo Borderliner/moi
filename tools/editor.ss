@@ -1,6 +1,7 @@
 (import (chezscheme) (prefix (moi json) json:))
 (include "tools/editor/source.ss")
 (include "tools/editor/frontend.ss")
+(include "tools/editor/index.ss")
 
 (define (report b issue)
   (let loop ([i 0] [line 1] [col 1])
@@ -17,7 +18,7 @@
   (for-each
     (lambda (path)
       (let* ([text (source-text path)] [b (read-buffer path text)]
-             [issues (if (equal? action "lint") (frontend-issues b) (buffer-errors b))])
+             [issues (if (equal? action "lint") (diagnostics b) (buffer-errors b))])
         (cond
           [(pair? issues)
            (set! failed #t)

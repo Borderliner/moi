@@ -61,6 +61,11 @@ Save-Project $pins
 (m:run 0 (lambda (s e) (+ 1 s)) (lambda (s) (m:clear total)))
 '@ | Set-Content "$app/main.ss"
 Invoke-LibraryCli deps $app
+foreach ($part in 'amount.sls','tax/total.sls') {
+    $digest = $pins[($part.Split('/')[0] -replace '\.sls$','')].sha256.ToLowerInvariant()
+    $cached = "$root/build/editor-packages/$digest/$part"
+    if (!(Test-Path -LiteralPath $cached)) { throw "Missing package source $part" }
+}
 Invoke-LibraryCli test $app
 Invoke-LibraryCli check $app --target $Target
 Invoke-LibraryCli build $app --release --target $Target

@@ -252,6 +252,23 @@ function Expand-MoiLibraries($project, $pins, $directory, $platform = $null) {
         "Verified $name $($spec.version)"
     }
     Test-MoiPluginSet $directory $pins.psbase.Keys $null
+    # Retain only verified Scheme sources for offline go-to-definition.
+    # Builds always read the pinned archives, never this editor cache.
+    foreach ($name in $pins.psbase.Keys) {
+        $pin = $pins[$name]
+        if ($pin.source.StartsWith('sdk:')) { continue }
+        $dest = "$root/build/editor-packages/$($pin.sha256.ToLowerInvariant())"
+        if ([IO.Directory]::Exists($dest)) { continue }
+        $stage = "$dest.$([guid]::NewGuid().ToString('N'))"
+        $null = [IO.Directory]::CreateDirectory($stage)
+        foreach ($part in "$name.sls",$name) {
+            if (Test-Path -LiteralPath "$directory/$part") {
+                Copy-Item -LiteralPath "$directory/$part" -Destination $stage -Recurse
+            }
+        }
+        try { [IO.Directory]::Move($stage, $dest) }
+        catch [IO.IOException] { if (![IO.Directory]::Exists($dest)) { throw } }
+    }
 }
 
 # A project file doubles as the lock. Read the original JSON separately from

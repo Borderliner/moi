@@ -1,0 +1,269 @@
+;; The index stores declarations, not just spellings. Prefixes and renames
+;; change the visible key, retaining the original buffer and source range.
+(define sdk-root (slashes (current-directory)))
+(define scheme-root (path+ sdk-root "scheme"))
+(define opened (make-hashtable string-hash string=?))
+(define files (make-hashtable string-hash string=?))
+(define namespaces (make-eq-hashtable))
+(define public (make-hashtable string-hash string=?))
+(define (reset-index!)
+  (hashtable-clear! namespaces)
+  (hashtable-clear! public))
+(define (get-buffer path)
+  (or (hashtable-ref opened path #f)
+      (hashtable-ref files path #f)
+      (and (file-regular? path)
+           (let ([b (read-buffer path (source-text path))])
+             (hashtable-set! files path b)
+             b))))
+(define (project-root b)
+  (define path (buffer-path b))
+  (define lib (library-form b))
+  (define dir (path-parent path))
+  (define name (and lib (raw (nth (children lib) 1))))
+  (let loop ([d dir])
+    (let ([parent (path-parent d)])
+      (cond
+        [(file-regular? (path+ d "moi.json")) d]
+        [(or (equal? d parent) (equal? parent ""))
+         (if (and (pair? name) (list? name))
+             (fold-left (lambda (p _) (path-parent p)) dir (cdr name)) dir)]
+        [else (loop parent)]))))
+(define (safe-name? s)
+  (and (string? s) (positive? (string-length s)) (not (member s '("." "..")))
+       (for-all (lambda (c) (or (char-alphabetic? c) (char-numeric? c)
+                                (memv c '(#\- #\_ #\. #\+)))) (string->list s))))
+(define (package-root root key)
+  (guard (e [else #f])
+    (let* ([manifest (path+ root "moi.json")]
+           [pins (and (file-regular? manifest)
+                      (json:ref (json:parse (source-text manifest)) "dependencies"))]
+           [pin (and pins (json:ref pins key))]
+           [v (and pin (json:ref pin "version"))]
+           [sha (and pin (json:ref pin "sha256"))])
+      (and pin (safe-name? v) (safe-name? sha)
+           (if (equal? (json:ref pin "source") (string-append "sdk:" key))
+               (join (list sdk-root "packages" key v "src") "/")
+               (join (list sdk-root "build/editor-packages" (string-downcase sha)) "/"))))))
+(define (module-path root name)
+  (and (pair? name) (for-all symbol? name)
+       (let* ([names (map symbol->string name)] [ns (car names)])
+         (and (for-all safe-name? names)
+              (let* ([base (cond [(equal? ns "moi") scheme-root]
+                                 [(member ns '("rnrs" "chezscheme" "scheme")) #f]
+                                 [else (or (package-root root ns) root)])]
+                     [file (and base (path+ base (join names "/")))])
+                (and file
+                     (find (lambda (s) (or (hashtable-contains? opened s) (file-regular? s)))
+                           (list (string-append file ".moi") (string-append file ".sls")))))))))
+
+(define-record-type decl (fields source token form fields value))
+(define (type? d) (and d (decl-fields d)))
+(define (type-fields f)
+  (let ([xs (children f)])
+    (case (head f)
+      [(defstruct) (children (nth xs 2))]
+      [(defmodel define-model) (filter-map (lambda (a) (nth (children a) 0)) (cddr xs))]
+      [(define-record-type)
+       (let ([fields (find (lambda (a) (eq? (head a) 'fields)) (cddr xs))])
+         (and fields (map (lambda (a) (if (id a) a (nth (children a) 1))) (cdr (children fields)))))]
+      [else #f])))
+(define (definition b a)
+  (and (memq (head a) '(def defn defstruct defmodel defview defevent define
+                       define-component define-syntax define-model define-record-type))
+       (let* ([xs (children a)] [target (nth xs 1)]
+              [name (if (id target) target (nth (children target) 0))])
+         (and (id name)
+              (make-decl b name a (type-fields a)
+                (and (memq (head a) '(def define)) (id target) (pair? (cddr xs)) (car (last-pair xs))))))))
+(define (own-bindings b)
+  (apply append
+    (map (lambda (d)
+           (let* ([key (id (decl-token d))]
+                  [plain (list (cons key d))])
+             (if (not (type? d)) plain
+                 (append plain
+                   (if (eq? (head (decl-form d)) 'defstruct) '()
+                       (list (cons (string-append "make-" key) d)
+                             (cons (string-append key "-update") d)))
+                   (filter-map
+                     (lambda (field)
+                       (and (id field) (cons (string-append key "-" (id field))
+                                         (make-decl b field #f #f #f))))
+                     (decl-fields d))))))
+         (filter-map (lambda (a) (definition b a)) (body b)))))
+
+(define (rename-bindings bindings pairs)
+  (map (lambda (p)
+         (let ([x (assq (string->symbol (car p)) pairs)])
+           (if x (cons (symbol->string (cadr x)) (cdr p)) p)))
+       bindings))
+(define (import-set root spec)
+  (define (inner) (import-set root (cadr spec)))
+  (guard (e [else '()])
+    (case (car spec)
+      [(for library) (inner)]
+      [(prefix)
+       (map (lambda (p) (cons (string-append (symbol->string (caddr spec)) (car p)) (cdr p)))
+            (inner))]
+      [(only except)
+       (let ([names (map symbol->string (cddr spec))])
+         (filter (lambda (p) (if (eq? 'only (car spec))
+                                 (member (car p) names) (not (member (car p) names))))
+                 (inner)))]
+      [(rename) (rename-bindings (inner) (cddr spec))]
+      [else
+       (let ([file (module-path root spec)])
+         (if file (exports-for root file) '()))])))
+(define (import-bindings b root)
+  (let ([specs (raw (imports b))])
+    (if (and (list? specs) (pair? specs) (eq? (car specs) 'import))
+        (apply append (map (lambda (spec) (import-set root spec)) (cdr specs))) '())))
+(define (exports-for root path)
+  (define key (string-append root "|" path))
+  (or (hashtable-ref public key #f)
+      (begin
+        (hashtable-set! public key '()) ; break cycles during incomplete edits
+        (let* ([b (get-buffer path)] [lib (library-form b)]
+               [exports (children (nth (children lib) 2))]
+               [own (own-bindings b)]
+               [external (delay (import-bindings b root))]
+               [result
+                (let ()
+                  (define (expose local visible)
+                    (let ([entry (or (assoc (id local) own) (assoc (id local) (force external)))])
+                      (cons (id visible) (if entry (cdr entry) (make-decl b local #f #f #f)))))
+                  (apply append
+                    (map (lambda (a)
+                           (cond [(id a) (list (expose a a))]
+                                 [(eq? 'rename (head a))
+                                  (filter-map
+                                    (lambda (pair)
+                                      (let ([p (children pair)])
+                                        (and (= 2 (length p)) (id (car p)) (id (cadr p))
+                                             (expose (car p) (cadr p)))))
+                                    (cdr (children a)))]
+                                 [else '()]))
+                         (if (pair? exports) (cdr exports) '()))))])
+          (hashtable-set! public key result)
+          result))))
+
+(define (bindings b)
+  (or (hashtable-ref namespaces b #f)
+      (let* ([root (project-root b)]
+             [xs (append (own-bindings b) (import-bindings b root)
+                         (if (equal? "moi" (path-extension (buffer-path b)))
+                             (import-set root '(moi syntax)) '()))])
+        (hashtable-set! namespaces b xs)
+        xs)))
+(define (lookup xs name) (let ([p (and name (assoc name xs))]) (and p (cdr p))))
+(define (inside? a i) (and (annotation? a) (<= (start a) i (end a))))
+(define (ancestors b i)
+  (let loop ([xs (buffer-forms b)] [acc '()])
+    (let ([a (find (lambda (a) (inside? a i)) xs)])
+      (if a (loop (children a) (cons a acc)) acc))))
+
+(define (locals b forms pos)
+  (define (local arg value)
+    (and (id arg) (not (eq? (raw arg) '&)) (cons (id arg) (make-decl b arg #f #f value))))
+  (define (params xs) (filter-map (lambda (x) (local x #f)) xs))
+  (apply append
+    (map (lambda (form)
+           (let* ([xs (children form)] [tag (head form)]
+                  [second (nth xs 1)] [third (nth xs 2)])
+             (cond
+               [(memq tag '(defn defevent defview fn lambda))
+                (let* ([i (if (memq tag '(lambda fn)) 1 2)]
+                       [p (if (string? (raw (nth xs i))) (nth xs (+ 1 i)) (nth xs i))])
+                  (if (eq? 'case (raw p))
+                      (let ([clause (find (lambda (a) (inside? a pos)) xs)])
+                        (params (children (nth (children clause) 0))))
+                      (params (children p))))]
+               [(memq tag '(define define-component))
+                (let ([args (children second)]) (if (pair? args) (params (cdr args)) '()))]
+               [(memq tag '(let let* letrec letrec* bind))
+                (let ([pairs (if (id second) third second)])
+                  (filter-map
+                    (lambda (pair)
+                      (let ([items (children pair)])
+                        (and (or (> pos (end pairs)) (= pos (end pair))
+                                 (and (eq? tag 'let*) (> pos (end pair)))
+                                 (inside? (nth items 0) pos))
+                             (local (nth items 0) (nth items 1)))))
+                    (reverse (children pairs))))]
+               [(and (symbol? tag) (let* ([s (symbol->string tag)] [n (string-length s)])
+                                     (and (>= n 4) (equal? "each" (substring s (- n 4) n)))))
+                (params (list (nth (children second) 0)))]
+               [else '()])))
+         forms)))
+(define (at-bindings b offset)
+  (append (locals b (ancestors b offset) offset) (bindings b)))
+
+(define (split-dots s)
+  (let loop ([i 0] [a 0] [xs '()])
+    (cond [(= i (string-length s)) (reverse (cons (substring s a i) xs))]
+          [(char=? #\. (string-ref s i)) (loop (+ i 1) (+ i 1) (cons (substring s a i) xs))]
+          [else (loop (+ i 1) a xs)])))
+(define (field-entry type name)
+  (and (type? type)
+       (let ([key (find (lambda (a) (equal? (id a) name)) (decl-fields type))])
+         (and key (make-decl (decl-source type) key #f #f #f)))))
+(define (inferred xs expr depth)
+  (and (< depth 12) expr
+       (let* ([call (children expr)]
+              [d (lookup xs (id (if (pair? call) (car call) expr)))])
+         (cond [(type? d) (cons d expr)]
+               [(and d (decl-value d))
+                (inferred (append xs (bindings (decl-source d))) (decl-value d) (+ 1 depth))]
+               [else #f]))))
+(define (receiver xs path suggest?)
+  (let* ([name (car path)] [d (lookup xs name)]
+         [direct (and d (decl-value d)
+                      (inferred (append xs (bindings (decl-source d))) (decl-value d) 0))]
+         ;; A matching parameter name is a hint for completion and navigation
+         ;; only. It never makes a missing field a compile-time error.
+         [hint (and suggest? d (not (decl-value d))
+                    (find (lambda (p) (and (type? (cdr p)) (string-ci=? name (car p)))) xs))])
+    (let loop ([known (or direct (and hint (cons (cdr hint) #f)))] [more (cdr path)])
+      (and known
+           (if (null? more) (car known)
+               (let* ([type (car known)] [args (children (cdr known))]
+                      [field (field-entry type (car more))])
+                 (and field
+                      (let* ([key (decl-token field)]
+                             [index (- (length (decl-fields type)) (length (memq key (decl-fields type))))]
+                             [value (if (eq? (head (decl-form type)) 'defstruct)
+                                        (nth args (+ 1 index))
+                                        (nth (children (find (lambda (x) (eq? key (nth (children x) 0)))
+                                                         (cddr (children (decl-form type))))) 1))])
+                        (loop (inferred (append xs (bindings (decl-source type))) value 0) (cdr more))))))))))
+(define (resolve xs name)
+  (or (lookup xs name)
+      (let ([path (reverse (split-dots name))])
+        (and (pair? (cdr path))
+             (field-entry (receiver xs (reverse (cdr path)) #t) (car path))))))
+
+(define (walk-identifiers b proc)
+  (define (walk a stack)
+    (when (annotation? a)
+      (cond [(id a) (proc a stack)]
+            [(not (literal? a))
+             (for-each (lambda (item) (walk item (cons a stack))) (children a))])))
+  (for-each (lambda (a) (walk a '())) (body b)))
+
+(define (field-issues b)
+  (define result '())
+  (when (equal? (path-extension (buffer-path b)) "moi")
+    (walk-identifiers b
+      (lambda (a stack)
+        (let* ([s (id a)] [parts (reverse (split-dots s))])
+          (when (and (pair? (cdr parts)) (not (starts? s ":")) (not (member "" parts)))
+            (let* ([xs (append (locals b stack (start a)) (bindings b))]
+                   [type (receiver xs (reverse (cdr parts)) #f)])
+              (when (and type (not (field-entry type (car parts))))
+                (set! result
+                  (cons (make-issue (- (end a) (string-length (car parts))) (end a)
+                          (format "~a has no field ~a" (id (decl-token type)) (car parts))) result)))))))))
+  (reverse result))
+(define (diagnostics b)
+  (append (frontend-issues b) (field-issues b)))
