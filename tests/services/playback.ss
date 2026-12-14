@@ -18,12 +18,22 @@
     (check-fails (lambda () (p:cover-art "missing" 0)))
     (assert (not (p:cover-art "content://org.moi.missing/12" 32)))
     (check-fails (lambda () (p:directory-entries "")))
+    (check-fails (lambda () (p:directory-entries "." 'unknown)))
     (check-fails (lambda () (p:media-tags #f)))
     (assert (not (p:directory-entries "content://org.moi.missing/12")))
+    (assert (not (p:directory-entries "content://org.moi.missing/12" 'versioned)))
     (when (eq? (machine-type) 'ta6nt)
       (let* ([entries (p:directory-entries (current-directory))]
              [file (find (lambda (e) (string=? "cover.mp3" (caddr e))) entries)])
         (assert (and file (not (car file))))
+        (assert (= 3 (length file)))
+        (let* ([listing (lambda () (p:directory-entries (current-directory) 'versioned))]
+               [version (lambda () (find (lambda (e) (equal? (cadr e) (cadr file))) (listing)))]
+               [entry (version)])
+          (assert (equal? (list-head entry 3) file))
+          (assert (string? (cadddr entry)))
+          (assert (equal? entry (version)))
+          (assert (= (* 4 120 120) (bytevector-length (p:cover-rgba (cadr file) 120)))))
         (assert (equal? (p:display-name (cadr file)) "cover.mp3"))
         (assert (= 4 (length (p:media-tags (cadr file)))))
         (assert (not (p:directory-entries (cadr file)))))

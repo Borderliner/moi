@@ -73,17 +73,29 @@ public final class Playback implements TextureView.SurfaceTextureListener {
         return null;
     }
 
-    private static String directory(MoiActivity owner, Uri tree) {
+    private static String directory(MoiActivity owner, Uri tree, boolean versioned) {
         if (!DocumentsContract.isTreeUri(tree)) return null;
         String id = DocumentsContract.isDocumentUri(owner, tree)
             ? DocumentsContract.getDocumentId(tree) : DocumentsContract.getTreeDocumentId(tree);
         Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, id);
         String[] fields = {DocumentsContract.Document.COLUMN_DOCUMENT_ID,
             OpenableColumns.DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE};
+        Cursor listing;
+        if (versioned) {
+            String[] extended = {fields[0], fields[1], fields[2],
+                DocumentsContract.Document.COLUMN_LAST_MODIFIED, OpenableColumns.SIZE};
+            try {
+                listing = owner.getContentResolver().query(children, extended, null, null, null);
+            } catch (IllegalArgumentException | UnsupportedOperationException unsupported) {
+                listing = owner.getContentResolver().query(children, fields, null, null, null);
+            }
+        } else listing = owner.getContentResolver().query(children, fields, null, null, null);
         StringBuilder out = new StringBuilder();
-        try (Cursor cursor = owner.getContentResolver().query(children, fields, null, null, null)) {
+        try (Cursor cursor = listing) {
             if (cursor == null || cursor.getExtras().getBoolean(DocumentsContract.EXTRA_LOADING, false))
                 return null;
+            int modified = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED);
+            int size = cursor.getColumnIndex(OpenableColumns.SIZE);
             while (cursor.moveToNext()) {
                 String name = cursor.getString(1);
                 if (cursor.isNull(0) || name == null || name.indexOf('\0') >= 0) continue;
@@ -91,6 +103,14 @@ public final class Playback implements TextureView.SurfaceTextureListener {
                 out.append(dir ? 'd' : 'f').append('\0')
                    .append(DocumentsContract.buildDocumentUriUsingTree(tree, cursor.getString(0)))
                    .append('\0').append(name).append('\0');
+                if (versioned) {
+                    boolean dated = !dir && modified >= 0 && !cursor.isNull(modified);
+                    boolean sized = !dir && size >= 0 && !cursor.isNull(size);
+                    if (dated) out.append(cursor.getLong(modified));
+                    if (dated || sized) out.append(':');
+                    if (sized) out.append(cursor.getLong(size));
+                    out.append('\0');
+                }
                 if (out.length() >= 4194304) return null;
             }
         }
@@ -125,7 +145,7 @@ public final class Playback implements TextureView.SurfaceTextureListener {
             String result = owner.mediaTree.getAndSet(null);
             return "denied".equals(result) ? "cancel" : result;
         }
-        if (mode == 6) return directory(owner, Uri.parse(path));
+        if (mode == 6 || mode == 9) return directory(owner, Uri.parse(path), mode == 9);
         if (mode == 7) return tags(owner, Uri.parse(path));
         String[] parts = path.split("\n", 2);
         Uri base = Uri.parse(parts[0]);

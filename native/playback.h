@@ -7,7 +7,7 @@ extern "C" {
 enum { STOP, LOAD, PLAY, PAUSE, SEEK, VOLUME, POSITION, DURATION, STATE, WIDTH, HEIGHT, RATE, CINEMA, LIGHT = 18 };
 enum { EMPTY, LOADING, PAUSED, PLAYING, ENDED, FAILED_MEDIA };
 double moi_player_command(int op, const char *path, double value);
-int moi_player_directory(void *buffer, int length, int capacity);
+int moi_player_directory(void *buffer, int length, int capacity, int versioned);
 int moi_player_tags(void *buffer, int length, int capacity);
 int moi_player_cover(void *buffer, int length, int side);
 int moi_player_display(SDL_Renderer *renderer, const SDL_FRect *rect);

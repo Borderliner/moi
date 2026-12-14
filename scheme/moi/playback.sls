@@ -1,7 +1,7 @@
 (library (moi playback)
   (export load-asset! load-file! play! pause! close! seek! volume! speed!
           position duration status video-size video! hide-video! fullscreen! brightness! choose! selection display-name cover-art
-          choose-directory! directory-selection directory-entries media-tags)
+          choose-directory! directory-selection directory-entries media-tags cover-rgba)
   (import (chezscheme) (prefix (moi layout) l:) (only (moi canvas) make-bitmap))
   (define command (foreign-procedure "moi_player_call" (int string double) double))
   (define draw (foreign-procedure "moi_player_video" (double double double double) int))
@@ -52,7 +52,7 @@
         (let ([reply (tree-request 5)])
           (and reply (let ([value (utf8->string reply)])
                        (if (string=? value "cancel") '() (list value)))))))
-  (define directory (foreign-procedure __collect_safe "moi_player_directory" (void* int int) int))
+  (define directory (foreign-procedure __collect_safe "moi_player_directory" (void* int int int) int))
   (define tags (foreign-procedure __collect_safe "moi_player_tags" (void* int int) int))
   (define (query-fields path capacity fetch)
     (unless (and (string? path) (positive? (string-length path)) (not (memv #\nul (string->list path))))
@@ -65,12 +65,23 @@
                      [(char=? (string-ref text i) #\nul)
                       (loop (+ i 1) (+ i 1) (cons (substring text start i) out))]
                      [else (loop (+ i 1) start out)]))))))
-  (define (directory-entries path)
-    (let ([data (query-fields path 4194304 directory)])
+  (define directory-entries
+    (case-lambda
+      [(path) (list-directory path #f)]
+      [(path mode)
+       (unless (eq? mode 'versioned) (error 'directory-entries "expected 'versioned" mode))
+       (list-directory path #t)]))
+  (define (list-directory path versioned?)
+    (let ([data (query-fields path 4194304
+                  (lambda (ptr n size) (directory ptr n size (if versioned? 1 0))))])
       (and data
            (let loop ([xs data] [out '()])
              (if (null? (cdr xs)) (reverse out)
-                 (loop (cdddr xs) (cons (list (string=? (car xs) "d") (cadr xs) (caddr xs)) out)))))))
+                 (let ([dir? (string=? (car xs) "d")] [path (cadr xs)] [name (caddr xs)])
+                   (if versioned?
+                       (let ([v (cadddr xs)])
+                         (loop (cddddr xs) (cons (list dir? path name (and (not (string=? v "")) v)) out)))
+                       (loop (cdddr xs) (cons (list dir? path name) out)))))))))
   (define (media-tags path)
     (let ([xs (query-fields path 16384 tags)])
       (and xs (= (length xs) 4)
@@ -78,12 +89,14 @@
              (list (car xs) (cadr xs) (caddr xs)
                    (if (and (integer? ms) (positive? ms)) (/ ms 1000) 0))))))
   (define (cover-art path side)
+    (let ([pixels (cover-rgba path side)])
+      (and pixels (make-bitmap side side pixels))))
+  (define (cover-rgba path side)
     (unless (and (string? path) (positive? (string-length path)) (not (memv #\nul (string->list path)))
                  (fixnum? side) (<= 1 side 1024))
       (error 'cover-art "expected a file selection and a square size from 1 to 1024"))
-    (let* ([size (* side side 4)]
-           [pixels (query path size (lambda (block n) (if (zero? (query-art block n side)) 0 size)))])
-      (and pixels (make-bitmap side side pixels))))
+    (let ([size (* side side 4)])
+      (query path size (lambda (block n) (if (zero? (query-art block n side)) 0 size)))))
   (define (display-name path)
     (unless (and (string? path) (positive? (string-length path)))
       (error 'display-name "expected a file path or content URI"))

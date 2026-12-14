@@ -123,7 +123,7 @@ int moi_player_cover(void *buffer, int length, int side) {
 
 // NUL-separated UTF-8 fields keep filenames independent of delimiters.
 // A final empty field distinguishes an empty directory from a failed read.
-int moi_player_directory(void *buffer, int length, int capacity) {
+int moi_player_directory(void *buffer, int length, int capacity, int versioned) {
     try {
         auto path = winrt::to_hstring(std::string_view(static_cast<char *>(buffer), length));
         std::wstring base(path.c_str());
@@ -143,6 +143,15 @@ int moi_player_directory(void *buffer, int length, int capacity) {
             result += '\0';
             result += winrt::to_string(std::wstring_view(entry.cFileName));
             result += '\0';
+            if (versioned) {
+                if (!(entry.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) {
+                    const auto &t = entry.ftLastWriteTime;
+                    result += std::to_string((static_cast<UINT64>(t.dwHighDateTime) << 32) | t.dwLowDateTime);
+                    result += ':';
+                    result += std::to_string((static_cast<UINT64>(entry.nFileSizeHigh) << 32) | entry.nFileSizeLow);
+                }
+                result += '\0';
+            }
             if (result.size() >= static_cast<size_t>(capacity)) return 0;
         } while (FindNextFileW(handle, &entry));
         if (GetLastError() != ERROR_NO_MORE_FILES) return 0;
