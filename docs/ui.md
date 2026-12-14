@@ -1,5 +1,7 @@
 # Declarative UI
 
+For `.moi` applications, [views with named properties](views.md) offer shorter forms for common controls and layouts. This guide covers the underlying constructors and the full interaction API.
+
 Import `(prefix (moi ui tree) ui:)` to build and test a UI without SDL. A view returns one immutable element. Use ordinary Scheme functions to compose elements and pass data down from your model. Events travel back to the same update function as timers and effects. [Memoized components](reactive.md#memoized-ui) can also track local signals and update independently.
 
 ```scheme

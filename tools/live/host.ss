@@ -1,4 +1,5 @@
 (import (chezscheme) (prefix (moi) moi:) (prefix (moi ui) ui:)
+        (prefix (moi views) views:)
         (prefix (moi private language) app:)
         (prefix (moi canvas) c:) (prefix (moi android) android:)
         (moi storage) (prefix (moi files) fs:)

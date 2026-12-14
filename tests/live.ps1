@@ -269,6 +269,32 @@ try {
     if ($answer.Trim() -ne 'increment') { throw "Missing UI tree. $answer" }
     Invoke-LiveCommand repl -Expression "(dispatch! '(increment))" | Out-Null
     Wait-LiveTest 'dispatch through the live event queue' { (Get-LiveReport) -match '^Second 13 ' }
+    if ($Application) {
+        $editor = [IO.File]::ReadAllText("$PSScriptRoot/live-views.moi")
+        [IO.File]::WriteAllText($view,$editor)
+        # A new frame can replace the file between two reads. Capture the
+        # ID and progress from the same reports that passed the assertions.
+        $sample = @{}
+        Wait-LiveTest 'select text in a keyed field' {
+            if ((Get-LiveReport) -match '^Editor 0 (\d+) #t t 0$') {
+                $sample.id = $Matches[1]
+                return $true
+            }
+        }
+        $fieldId = $sample.id
+        [IO.File]::WriteAllText($view,$editor.Replace('def revision 0','def revision 1'))
+        Wait-LiveTest 'reload inserts and reorders while retaining selection' {
+            if ((Get-LiveReport) -match "^Editor 1 $fieldId #t t (\d+)$") {
+                $sample.progress = [int]$Matches[1]
+                return $sample.progress -gt 100 -and $sample.progress -lt 30000
+            }
+        }
+        [IO.File]::WriteAllText($view,$editor.Replace('def revision 0','def revision 2'))
+        Wait-LiveTest 'reload deletes a sibling without resetting focus, selection or motion' {
+            (Get-LiveReport) -match "^Editor 2 $fieldId #t t (\d+)$" -and
+                [int]$Matches[1] -gt $sample.progress -and [int]$Matches[1] -lt 30000
+        }
+    }
     if ($desktop) {
         if ($app.HasExited) { throw 'Lost desktop process' }
     } elseif ($original -ne (Invoke-TestDevice shell pidof $id)) { throw 'Android process changed' }

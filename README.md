@@ -128,6 +128,7 @@ Save it as `Count.moi` and run `moi check Count.moi`. Use `moi run Count.moi -Ta
 | [Controls](docs/controls.md) | Connect switches, radios, sliders and progress indicators to a model or signal. |
 | [Signals and computed values](docs/reactive.md) | Track dependencies, batch changes and update memoized components alongside an immutable model. |
 | [UI](docs/ui.md) and [layout](docs/layout.md) | Compose keyed controls, handle gestures and keyboard input, and test a view without a window. |
+| [Views with named properties](docs/views.md) | Style text and cards, send messages from icon buttons and preserve identity when items move. |
 | [Navigation](docs/navigation.md) | Manage screen stacks, tabs, Back gestures, modal layers, deep links and restored state. |
 | [Themes](docs/themes.md) and [motion](docs/motion.md) | Customize colors, typography and spacing. Animate transitions with interruptible springs. |
 | [Profiling](docs/profile.md) | Capture a timed run or inspect recent frames, builds, layout, drawing, memory and GC in a live session. |

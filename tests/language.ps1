@@ -36,6 +36,15 @@ try {
     Assert-Rejected '(fn [(fields Item missing)] 0)' 'unknown field' '(rename (only (shop) Product) (Product Item))'
     Assert-Rejected '(fn [(fields Item price [active? as price])] 0)' 'duplicate binding' '(rename (only (shop) Product) (Product Item))'
     'PASS moi diagnostics, imports, re-exports, aliases, rebinding and nested declarations'
+    $views = '(prefix (rename (moi views) (text title)) v/)'
+    Assert-Rejected '(v/title "T" (font-size 12) (font-size 13))' 'duplicate property' $views
+    Assert-Rejected '(v/card (v/spacer) (colour :primary))' 'unsupported property' $views
+    Assert-Rejected '(v/column (options (gap 2) (gap 3)))' 'duplicate property' $views
+    Assert-Rejected '(v/checkbox (checked #t))' 'missing required property on-change' $views
+    Assert-Rejected '(v/icon-button :star (on-click))' 'expected .property value' $views
+    Assert-Rejected '(v/row (v/title "A") (v/title "B"))' 'ambiguous sibling identity' $views
+    Assert-Rejected '(v/column (v/each [x xs] (v/title x)))' 'expected .*key id' $views
+    'PASS view properties, renamed constructors and missing stable keys'
 } finally {
     Pop-Location
     if ((Split-Path (Resolve-Path -LiteralPath $work).Path) -eq $dir) {

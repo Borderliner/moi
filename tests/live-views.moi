@@ -1,0 +1,35 @@
+(import (prefix (moi ui) host/) (prefix (moi views) ui/)
+        (prefix (moi motion) motion/) (moi storage) (counter))
+
+;; The watcher recompiles this file twice. Select one letter on the first
+;; mount only, then let the reconciler carry that selection across edits.
+(def revision 0)
+(def select? (= revision 0))
+(def path (or (getenv "MOI_TEST_REPORT")
+              (string-append (preferences-directory "live-test") "report")))
+
+(defn report [tree node]
+  (when select?
+    (set! select? #f)
+    (host/input! tree '(key end))
+    (host/input! tree '(key left shift)))
+  (host/default-paint tree node)
+  (call-with-output-file path
+    (fn [port]
+      (fprintf port "Editor ~a ~a ~a ~a ~a" revision (host/node-id node)
+               (eq? node (host/focused tree)) (host/selected-text tree)
+               (exact (floor (host/animated node :progress)))))
+    'replace))
+
+(defview editor []
+  (host/paint report
+    (host/animate :progress (if (= revision 0) 0 30000) (motion/tween 30 :linear)
+      (host/autofocus (ui/field "Note" (value "text") (on-change list))))))
+
+(defview view [state]
+  (ui/column (options (animate :spring))
+    (ui/each [id (case revision [(0) '(1 2)] [(1) '(3 2 1)] [else '(2 1)])]
+      (key id)
+      (if (= id 1) (editor) (ui/text (number->string id))))))
+
+(host/run (make-counter) update view)
