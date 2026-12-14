@@ -233,6 +233,42 @@ Build on [`defview`](docs/syntax.md), [`ui:with`](docs/ui.md), [controls](docs/c
 - [ ] Investigate iOS with a small compiled Chez and SDL3 application. Validate runtime and executable-memory requirements, signing, device deployment and distribution before committing to a port.
 - [ ] Evaluate the web separately. Prototype the compilation, rendering and browser integration needed to run a shared Scheme view, then measure download size, startup and interaction latency.
 
+### 0.33.0 · Trace a running UI element back to its source
+
+- [ ] Extend the 0.29.0 picker from a control's definition to the exact call site that created the selected instance. Show the owning component, key, source file and line. Let developers follow a macro-generated control back to the form they wrote.
+- [ ] Support mouse clicks and touch in inspection mode without activating the underlying control. For custom drawing, link to the owning painter and let authors identify individual drawn regions.
+- [ ] Pick a repeated task in [Daybreak](examples/daybreak), follow it into the editor, then repeat after reordering the list and reloading the view. Verify that source locations stay accurate.
+
+### 0.34.0 · Redefine a function in a running app
+
+- [ ] Extend [hot reload and the REPL](docs/development.md) so an editor selection or REPL definition can replace a Scheme function used by the running app. Recompile affected callers when necessary and explain when a restart is required.
+- [ ] Apply compatible changes between frames. Preserve the model, focus, scroll position and timers. Keep the last working definition on failure and let the developer undo a change or save it to source.
+- [ ] Change a reducer, a view and a helper imported from another library on Windows and Android. Verify the next event uses the new behavior in the same process without repeating startup effects.
+
+### 0.35.0 · Inspect and rewind application state
+
+- [ ] Record a bounded, opt-in history of events and model snapshots. Show what changed after each event and let developers exclude sensitive fields.
+- [ ] Pause event delivery, inspect an earlier model and render its view. Resume from the latest state or branch from a selected snapshot. Define how timers, pending work and late results behave on each path.
+- [ ] Keep replay from repeating external effects. Use recorded or simulated results and make clear that rewinding a model cannot undo file writes, database commits or network requests. Test a [Folio](examples/folio) edit and an asynchronous save without writing twice.
+
+### 0.36.0 · Experiment with animations through the REPL
+
+- [ ] Select a live animation by component and key. Inspect its value, target, velocity and curve, then change spring parameters, easing or duration from the [REPL](docs/development.md#repl-and-inspector).
+- [ ] Pause, step, scrub, replay and retarget motion without restarting the app. Let developers reset temporary overrides or copy the resulting [motion settings](docs/motion.md) into Scheme source.
+- [ ] Tune Daybreak's calendar while it opens, reverse it midway and check continuity. Verify reduced motion and compare the saved result with the live preview.
+
+### 0.37.0 · Author declarative language extensions
+
+- [ ] Document how to build and share a small declarative language using hygienic Chez macros, ordinary libraries and the [existing syntax and UI APIs](docs/syntax.md). Keep extensions opt-in and compatible with the standard reader.
+- [ ] Let extension authors describe their forms for completion, formatting and diagnostics. Preserve the user's source location through expansion so the inspector can navigate to the original form.
+- [ ] Publish an example extension as a [package](docs/plugins.md) and use it in two apps without changing the SDK. Test malformed forms, hygiene, single evaluation and equivalent behavior with ordinary Scheme.
+
+### 0.38.0 · From a live session to a standalone native app
+
+- [ ] Build on the existing [native release process](docs/distribution.md). Show which live function and animation edits are temporary. Let developers review and save the changes they want to ship.
+- [ ] Compile the saved Scheme program and its extensions from a clean checkout using pinned dependencies. Package the runtime, assets, native libraries and notices needed on each target. Exclude the development compiler, REPL, inspector, session data and recorded history.
+- [ ] Complete the full workflow on Windows and Android. Select a control, edit its behavior, rewind an event, tune its animation and build the app. Launch the release without an SDK or development host and verify the saved behavior survives a cold start.
+
 ### Ongoing quality and compatibility
 
 - [ ] Exercise changes in [Daybreak](examples/daybreak), [Mona](examples/mona) and [Folio](examples/folio). Keep Folio's offline typography, folders, search, SQLite and navigation working as synchronization is explored.
