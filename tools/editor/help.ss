@@ -3,7 +3,7 @@
 (define-record-type guide (fields shapes summary result example))
 (define guides (make-hashtable string-hash string=?))
 (define (document! file rows)
-  (let* ([path (path+ scheme-root (string-append "moi/" file ".sls"))]
+  (let* ([path (path+ scheme-root (if file (string-append "moi/" file ".sls") "moi.sls"))]
          [entries (hashtable-ref guides path '())])
     (for-each
       (lambda (row)
@@ -103,3 +103,5 @@
          (property-info tag key))))
 (include "tools/editor/reference.ss")
 (include "tools/editor/ui-help.ss")
+(include "tools/editor/sdk-help.ss")
+(include "tools/editor/canvas-help.ss")

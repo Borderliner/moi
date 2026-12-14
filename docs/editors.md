@@ -38,7 +38,7 @@ If a checkout provides your CLI, use an absolute PowerShell executable path in Z
 
 Both editors get help from the SDK's `moi lsp`. The updated help is in this checkout. If your editor still shows generated code on hover, check which SDK the launcher uses and restart the language server after updating it. The original 0.31.0 extensions work with the updated server.
 
-Hover over a view, UI control or language form to see its public arguments, purpose, result and a short example. Completion and signature help use the same reference. The server follows imports, so these two buttons get different examples.
+Hover over a view, UI control or language form to see its public arguments, purpose, result and a short example. The reference also covers `(moi)` and its drawing and device functions, canvas, layout, motion, theme, navigation, state and reactive values. Completion and signature help use the same reference. The server follows imports, so these two buttons get different examples.
 
 ```scheme
 (import (prefix (moi views) ui/) (prefix (moi ui) host/))
