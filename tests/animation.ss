@@ -1,4 +1,4 @@
-(import (chezscheme) (moi syntax) (prefix (moi) moi:) (prefix (moi ui) ui:)
+(import (chezscheme) (moi syntax) (moi fields) (prefix (moi) moi:) (prefix (moi ui) ui:)
         (prefix (moi layout) l:) (prefix (moi motion) m:) (prefix (moi canvas) c:)
         (prefix (moi storage) storage:) (prefix (moi private shaping) shape:)
         (prefix (moi private field) f:) (prefix (moi async) a:) (prefix (moi reactive) r:))
@@ -25,7 +25,8 @@
          [b (apply replay (make-Counter) messages)]
          [tree (ui:make-tree)])
     (assert (equal? (doc replay) "Apply a stream of events."))
-    (assert (= 5 (counter-count a) (Counter-count b)))
+    (assert (= 5 (counter-count a) (Counter-count b) (field-ref a 'count)
+                 (field-ref b 'count) ((fn [(fields Counter [count as n])] n) b)))
     (let ([car #f] [tmp #f] [Counter-count #f])
       (assert (= 5 ((fn [(list (vector (fields Counter count)))] count)
                     (list (vector b))))))

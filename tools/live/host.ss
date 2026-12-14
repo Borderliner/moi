@@ -6,7 +6,7 @@
         (prefix (moi playback) player:)
         (prefix (moi navigation) nav:) (prefix (moi navigation ui) screen:)
         (prefix (moi controls) controls:) (prefix (moi diagnostics) diagnostics:)
-        (prefix (moi reactive) r:) (prefix (moi syntax) syn:)
+        (prefix (moi reactive) r:) (prefix (moi syntax) syn:) (prefix (moi fields) fields:)
         (prefix (moi websocket) ws:) (prefix (moi json) json:) (prefix (moi async) a:) (moi private session))
 (suppress-greeting #t)
 

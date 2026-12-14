@@ -71,9 +71,16 @@ Use `case` to introduce multiple `[(parameters ...) body ...]` clauses. This mar
 ```
 
 - A name binds the value. `_` discards it. `list` matches a proper list and `vector` matches a vector. Require the exact length or use a final `&` followed by a pattern. List tails share the original list. Vector tails are copies.
-- `(fields Type field [other alias] ...)` reads named fields of a `defmodel` or `defstruct`. Aliases can themselves be patterns. The defining library supplies the accessors, so a local name cannot intercept a field read. Export the type identifier for use in another library. A `defstruct` preserves its declared record name for [hot reload](development.md). It binds its positional constructor, predicate and immutable accessors, such as `Task`, `Task?` and `Task-title`.
+- `(fields Type field [other as alias] ...)` reads named fields of a `defmodel` or `defstruct`. For example, `(fields Point [x as start-x] y)` binds `start-x` and `y`. The target can itself be a pattern. Scheme libraries can still use the original `[other alias]` spelling. The defining library supplies the accessors, so a local name cannot intercept a field read. Export the type identifier for use in another library. A `defstruct` preserves its declared record name for [hot reload](development.md). It binds its positional constructor, predicate and immutable accessors, such as `Task`, `Task?` and `Task-title`.
 - `bind` evaluates each source once, in order. Later sources can use earlier bindings. A single pattern or argument list cannot bind a name twice. Malformed patterns and unknown fields are syntax errors. Values of the wrong shape raise an assertion at runtime.
 - `if-let` and `when-let` evaluate their source once and destructure only the truthy branch. A shape mismatch is still an error. The fallback of `if-let` sees the outer bindings. `when-let` skips its body on `#f`.
+
+For a receiver whose type is only known at run time, import `(moi fields)` and use
+`(field-ref (field-ref task 'owner) 'name)`. Each read evaluates its receiver
+once and looks up a symbol on the actual record, including inherited fields.
+A child field takes precedence over a parent field with the same name.
+An unknown field, opaque record or non-record raises an assertion. Use a
+`fields` pattern when the type is known and you want an expansion-time check.
 
 ## Pipelines and views
 

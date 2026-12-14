@@ -132,8 +132,11 @@
                     (walk pat (save #`(#,(cdr entry) #,src)))))
                 (syntax-case spec ()
                   [key (identifier? #'key) (field #'key #'key)]
+                  [(key marker pat)
+                   (and (identifier? #'key) (eq? 'as (syntax->datum #'marker)))
+                   (field #'key #'pat)]
                   [(key pat) (identifier? #'key) (field #'key #'pat)]
-                  [_ (syntax-violation 'bind "expected field or [field pattern]" form spec)]))
+                  [_ (syntax-violation 'bind "expected field or [field as pattern]" form spec)]))
               specs)))
         (define (walk pat src)
           (syntax-case pat ()
