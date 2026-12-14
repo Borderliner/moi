@@ -143,6 +143,8 @@ SDL GPU is opt-in. Try `moi build Counter -Renderer gpu`. The [Daybreak benchmar
 
 ## Examples
 
+All examples use the [`.moi` application language](docs/language.md). Start with the [counter](examples/minimal.moi) for a single file or [Daybreak](examples/daybreak) for a full app with separate model, view and storage modules.
+
 - [Tasks](examples/tasks) · Compare a card written with named properties and explicit constructors. Toggle completion, star a task and reverse the list to see keyed motion.
 - [Palette](examples/palette) · Pick a shade and copy its hex value. It pairs a native color package with a reusable set of swatch buttons.
 - [Sona](examples/sona) · Play music and video in a shared library, scrub a waveform and explore artwork-driven glass controls. The player uses [moi application modules](examples/sona/sona/app.moi) and the optional mpv package.
@@ -153,6 +155,7 @@ SDL GPU is opt-in. Try `moi build Counter -Renderer gpu`. The [Daybreak benchmar
 - [Characters](examples/characters) · Compare graphemes and Unicode code points as you type. See how a timer, a cancellable worker, a sliding result and a scrolling label fit together.
 - [Text editor](examples/editor.moi) · Try multiline Persian and Arabic input, selection, validation and password masking.
 - [Theme studio](examples/themes.moi) · Adjust a theme while preserving field contents and focus.
+- [Virtual list](examples/list.moi) · Scroll through 10,000 rows and select an item.
 - [Form](examples/form.moi) · Try text input, keyboard navigation and accessibility actions.
 - [Camera](examples/camera.moi) · Request access, preview a frame and save a PNG.
 

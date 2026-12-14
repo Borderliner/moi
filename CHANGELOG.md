@@ -95,7 +95,7 @@
 ## 0.17.0 · Components
 
 - [Controls](docs/controls.md) add switches, grouped radio buttons, sliders, dropdowns, search and date and time pickers. Custom painters retain keyboard, pointer and accessibility behavior.
-- [Reading log](examples/reading.ss) combines signals with theme switching, range controls and progress. [Studio](examples/studio.ss) demonstrates responsive grids, split views, cards, drawers, navigation and undo.
+- [Reading log](https://github.com/Borderliner/moi/blob/v0.17.0/examples/reading.ss) combines signals with theme switching, range controls and progress. [Studio](https://github.com/Borderliner/moi/blob/v0.17.0/examples/studio.ss) demonstrates responsive grids, split views, cards, drawers, navigation and undo.
 - Sheets can extend behind system bars while keeping controls inside safe bounds. The Android emulator test checks the rendered backdrop as well as native roles.
 - Folio uses the new search field, loading placeholders and edge-to-edge sheets. Tooltips, toasts and snackbars are available in `(moi controls)`.
 - Choose the standard mascot APK for a new installation. Continue with the matching `moi-legacy-*.apk` if you previously installed the legacy demo.
@@ -132,14 +132,14 @@
 
 - [Text areas and fields](docs/ui.md#text-editing) support touch placement, selection handles, a clipboard menu, keyboard shortcuts, undo and redo. Use `ui:input-mode` for password, email and number keyboards and `ui:validation-error` for an accessible error.
 - Edit whole graphemes, including combining marks and emoji sequences. `(moi text)` uses Unicode 17 boundaries. Windows and Android supply visual caret positions for mixed-direction text.
-- Apply `ui:direction` to mirror rows and alignment. Try the [editor example](examples/editor.ss) with Persian and Arabic. Scroll views reveal the active field when the keyboard opens.
+- Apply `ui:direction` to mirror rows and alignment. Try the [editor example](https://github.com/Borderliner/moi/blob/v0.13.0/examples/editor.ss) with Persian and Arabic. Scroll views reveal the active field when the keyboard opens.
 - Choose the standard mascot APK for a new installation. Continue with the matching `moi-legacy-*.apk` if you previously installed the legacy demo.
 - Android version code advances to 17.
 
 ## 0.12.0 · Scrolling and virtualized lists
 
 - [Scroll views and lazy columns](docs/ui.md#scrolling-and-virtualized-lists) support drag, fling, elastic edges, reduced motion, wheel input and keyboard traversal. Nested viewports share clipping with hit testing and accessibility.
-- Use `ui:scroll-to` or `ui:scroll-by` with a revision to request a position once. The [10,000-row list](examples/list.ss) builds only visible rows and a two-row buffer on each side.
+- Use `ui:scroll-to` or `ui:scroll-by` with a revision to request a position once. The [10,000-row list](https://github.com/Borderliner/moi/blob/v0.12.0/examples/list.ss) builds only visible rows and a two-row buffer on each side.
 - [Daybreak](examples/daybreak) now follows the finger, preserves position through the task editor and reveals saved tasks. Existing task files remain compatible.
 - The package verifier runs in PowerShell. The Python command remains available for older scripts.
 - Choose the standard mascot APK for a new installation. Continue with the matching `moi-legacy-*.apk` if you previously installed the legacy demo.
@@ -205,7 +205,7 @@ The Android demo keeps `org.moi.scheme` and advances to version code 10. Daybrea
 - [`(moi theme)`](docs/themes.md) provides immutable Night, Day and High Contrast presets. Derive custom colors, typography, spacing, radii, surfaces and motion curves. Check token contrast without SDL.
 - Apply `ui:themed` to a whole view or a subtree. Switching themes preserves the identities, focus, text composition and pointer capture of surviving controls. `ui:type-style` selects a type role. Layout accepts spacing tokens and motion modifiers accept named curves.
 - Wrap content in a solid or glass `ui:surface`. Glass uses an accelerated tint and rim, with opaque fallbacks for software rendering, a disabled transparency preference, High Contrast and inadequate estimated contrast. Backdrop blur remains future work.
-- Switch themes above the robot or run the [Theme studio](examples/themes.ss) to try a custom type scale and shape changes. New projects expose a theme in `main.ss`.
+- Switch themes above the robot or run the [Theme studio](https://github.com/Borderliner/moi/blob/v0.6.0/examples/themes.ss) to try a custom type scale and shape changes. New projects expose a theme in `main.ss`.
 
 ### Upgrading from 0.5.0
 
@@ -231,7 +231,7 @@ No breaking API changes. Existing elements keep their immediate layout behavior 
 - [`(moi ui)`](docs/ui.md) adds keyed, composable views, buttons, labels, checkboxes and single-line fields. Your update function still owns the model. Reordering siblings preserves the identity and focus of surviving controls.
 - Use touch, mouse, Tab, Shift+Tab, Enter and Space for interaction. Gesture handlers receive taps, long presses, drags and cancellations. Custom painters can replace a control's drawing while keeping its input and semantics.
 - Android exposes virtual accessibility nodes. Windows exposes Microsoft Active Accessibility children. Both can request focus and activation. The Android UI accommodates the reported software keyboard area.
-- [`(moi ui tree)`](scheme/moi/ui/tree.sls) runs without SDL for headless tests. The generated counter and mascot demo use declarative views. Try the [editable form](examples/form.ss) with `./moi.ps1 run examples/form.ss -Target windows`.
+- [`(moi ui tree)`](scheme/moi/ui/tree.sls) runs without SDL for headless tests. The generated counter and mascot demo use declarative views. Try the [editable form](https://github.com/Borderliner/moi/blob/v0.4.0/examples/form.ss) with `./moi.ps1 run examples/form.ss -Target windows`.
 
 ### Upgrading from 0.3.0
 
@@ -261,7 +261,7 @@ The Android demo keeps `org.moi.scheme` and the same development signing key. Ve
 - Chez libraries replace source concatenation. The host links the app and its imported libraries into one boot file. Import `(prefix (moi) moi:)` and, for permissions, `(prefix (moi android) android:)`.
 - [The reactive runtime](docs/runtime.md) keeps one model per app. Updates receive lifecycle, input, timer and application events. Effects queue messages. Views redraw when the model changes or SDL needs the frame restored.
 - One-shot and recurring timers report elapsed active time and pause in the background. The error hook receives the phase, event and original Scheme condition.
-- Android and Windows use separate adapters. The [demo](examples/hello.ss) and generated counter use the new model API.
+- Android and Windows use separate adapters. The [demo](https://github.com/Borderliner/moi/blob/v0.2.0/examples/hello.ss) and generated counter use the new model API.
 
 ### Developer tools
 

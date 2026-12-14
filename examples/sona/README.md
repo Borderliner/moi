@@ -6,7 +6,7 @@ A local music and video player for Windows and Android, built with moi, Chez Sch
 
 ## Try it
 
-Use moi 0.21.0 or later. Run these commands from the repository root in PowerShell.
+Use the CLI from the same checkout as Sona. Run these commands from the repository root in PowerShell.
 
 ```powershell
 ./moi.ps1 run examples/sona --target windows

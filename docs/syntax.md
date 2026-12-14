@@ -1,6 +1,8 @@
 # Opt-in Scheme syntax
 
-Import `(moi syntax)` in the files that use it. It adds macros to Chez Scheme. Ordinary imports, `let`, `lambda`, records, tail calls and the moi event loop keep their usual behavior. If a library already uses names like `bind` or `->`, use `(only (moi syntax) defn fn)` or `(prefix (moi syntax) s:)`.
+The [`.moi` application language](language.md) includes these forms automatically. The examples below show how to use them in Scheme `.ss` and `.sls` files.
+
+Import `(moi syntax)` in the Scheme files that use it. It adds macros to Chez Scheme. Ordinary imports, `let`, `lambda`, records, tail calls and the moi event loop keep their usual behavior. If a library already uses names like `bind` or `->`, use `(only (moi syntax) defn fn)` or `(prefix (moi syntax) s:)`.
 
 Chez reads `[x y]` and `(x y)` as the same list. Use brackets to make parameters and bindings easier to see. Vectors still use `#(...)`, data lists still need quoting and only `#f` is false. There is no separate reader, map literal or keyword type.
 
