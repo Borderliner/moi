@@ -27,8 +27,9 @@
             (button key (if (eq? key 'queue) "Queue" name) (list key)
               (fn [tree node w h]
                 (veil (active? tree node) 0 4 w (- h 8) 19 (ink d))
-                (center (* .5 w) (* .5 h) name (if (< w 106) 14 16) strong
-                  (if on? (if d.day white #x12242a) (ink d))))))))
+                (let ([size (if (< w 106) 14 16)])
+                  (center (* .5 w) (* .5 h) (fit name size strong (- w 6)) size strong
+                    (if on? (if d.day white #x12242a) (ink d)))))))))
       (ui/stack 'switcher 'start 'center
         (layer 'rail
           (fn [tree node w h]
@@ -91,7 +92,7 @@
                 (fn [tree node w h]
                   (let* ([cy (* .5 h)] [size (min 48 (- h 16))] [tx (+ size 18)]
                       [duration? (and (not group?) (positive? item.seconds) (> w 207))]
-                      [avail (- w tx (if duration? (if (>= item.seconds 3600) 69 48) 4))])
+                      [avail (- w tx (cond [group? 28] [duration? (if (>= item.seconds 3600) 69 48)] [else 4]))])
                     (veil (active? tree node) 0 2 w (- h 4) 15 (ink d))
                     (artwork item 6 (- cy (* .5 size)) size #t #f)
                     (when selected
@@ -168,7 +169,7 @@
                 (glyph 'back 13 22 .7 (ink d))
                 (label 30 22 (fit d.group 15 strong (- w 32)) 15 strong (ink d)))))
           (at 5 92 (- w 123) 44
-            (layer 'total
+            (layer 'library-count
               (fn [tree node w h]
                 (label 0 22 (fit (or d.summary
                       (format "~a ~a" (length d.browse)
@@ -176,7 +177,7 @@
                     14 medium w) 14 medium (soft d))))))
         (at (- w 115) 92 115 44
           (if (and (pair? d.browse) (not (Group? (car d.browse))))
-            (action d 'all "Queue all" (list 'append d.browse) 'add #f)
+            (action d 'queue-all "Queue all" (list 'append d.browse) 'add #f)
             (ui/spacer 'no-all))))))
 
   (defview queue-tools [d w]
@@ -184,10 +185,12 @@
       (ui/stack 'tools 'start 'start
         (at 0 0 part 44 (action d 'add-files "Add files" '(add-files) 'add #f))
         (at (+ part 8) 0 part 44 (action d 'playlists "Playlists" '(menu playlists) 'playlist #f))
-        (layer 'total
-          (fn [t n w h]
-            (let ([n (length d.items)])
-              (label 5 68 (format "~a ~a" n (if (= n 1) "item" "items")) 15 medium (soft d)))))
+        (at 5 46 (- w 96) 44
+          (layer 'queue-count
+            (fn [t node w h]
+              (let ([n (length d.items)])
+                (label 0 22 (fit (format "~a ~a" n (if (= n 1) "item" "items")) 14 medium w)
+                  14 medium (soft d))))))
         (if (> (length d.items) 1)
           (at (- w 83) 46 83 44 (action d 'order "Edit" '(menu order) 'tracks #f))
           (ui/spacer 'no-order)))))
@@ -203,8 +206,12 @@
         (at pad 13 (- width 94) 46 (tabs d (- width 94)))
         (at (- w pad 88) 14 44 44 (pin d))
         (at (- w pad 42) 14 44 44 (icon-button 'close "Close panel" '(back) 'close .85 (ink d) #f))
-        (at pad 72 width (- y 72) (if queue? (queue-tools d width) (library-tools d width)))
-        (at pad y width space
-          (if (null? items) (empty d queue? width space)
-            (ui/lazy-column (if queue? 'queue (format "~s" (list d.filter d.group d.query d.favorites))) items key-of
-              (fn [item] (row d item width row-h queue?)) row-h)))))))
+        ;; Only the switcher persists across tabs. Replace each toolbar
+        ;; together with its list so focus and geometry never cross pages.
+        (at pad 72 width (max 1 (- h 72))
+          (ui/stack (if queue? 'queue-page 'library-page) 'start 'start
+            (at 0 0 width (- y 72) (if queue? (queue-tools d width) (library-tools d width)))
+            (at 0 (- y 72) width space
+              (if (null? items) (empty d queue? width space)
+                (ui/lazy-column (if queue? 'queue (format "~s" (list d.filter d.group d.query d.favorites))) items key-of
+                  (fn [item] (row d item width row-h queue?)) row-h)))))))))

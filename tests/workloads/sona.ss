@@ -1,4 +1,5 @@
 (import (chezscheme) (prefix (moi) m:) (prefix (moi ui) ui:)
+        (prefix (moi layout) l:) (sona sheet) (sona collection)
         (moi private trace) (sona model) (sona view) (sona app) (tests fixtures catalog))
 
 ;; Start with the same local video on every run. Do not time a placeholder.
@@ -17,6 +18,45 @@
                   "An artist with a long name" #f #f 323 #f "Live"))
          (iota 431))))
 (define scrolls 0)
+;; Inspect the production shelf outside the timed phases. Change pages
+;; while the panel is opening and reverse it while its rows are moving.
+(define (check-shelf wide?)
+  (define t (ui:make-tree))
+  (define width (if wide? 420 320))
+  (define area (l:bounds 0 0 (if wide? 1040 360) 720))
+  (define (mount open? tab)
+    (let* ([d (deck-update (demo-deck) [browser tab] [sheet open?]
+                [catalog tracks] [browse tracks] [items tracks])]
+           [panel (shelf d width 680)])
+      (ui:reconcile! t
+        (ui:stack 'root 'start 'start
+          (if wide? (side-sheet open? 600 20 1040 width 680 panel)
+                    (library-sheet open? 20 20 720 width 680 panel))) area)))
+  (define (box key)
+    (ui:node-bounds (find (lambda (n) (eq? key (ui:node-key n))) (ui:nodes t))))
+  (define (check queue?)
+    (let* ([surface (box 'frost)] [pad (if wide? 18 12)]
+           [count (box (if queue? 'queue-count 'library-count))]
+           [button (box (if queue? 'order 'queue-all))]
+           [row (box 'track)])
+      (define (near x y) (assert (< (abs (- x y)) 1e-5)))
+      (near (l:x count) (+ (l:x surface) pad 5))
+      (near (l:y count) (+ (l:y surface) (if queue? 118 164)))
+      (near (l:y count) (l:y button))
+      (assert (<= (+ (l:x count) (l:width count)) (l:x button)))
+      (near (l:x row) (+ (l:x surface) pad))
+      (near (l:y row) (+ (l:y surface) (if queue? 165 211)))))
+  (mount #f 'library)
+  (mount #t 'queue)
+  (do ([i 0 (+ i 1)]) ((= i 18))
+    (when (= i 4) (mount #t 'library))
+    (when (= i 6) (mount #f 'library))
+    (when (= i 9) (mount #t 'queue))
+    (ui:advance! t (/ 1.0 60))
+    (check (or (< i 4) (>= i 9))))
+  (ui:advance! t 1)
+  (mount #t 'library)
+  (check #f))
 (define (list-step d)
   (let* ([nodes (ui:nodes mounted)]
          [lane (find (lambda (n) (eq? (ui:node-role n) 'lazy-column)) nodes)]
@@ -62,7 +102,7 @@
         (if (eq? (deck-browser d) 'library)
             (m:with-effects (deck-update d [browser 'queue]) (m:after 'scroll .4))
             (m:with-effects d (m:after 'done .2)))]
-       [(done) (finish!) d]
+       [(done) (check-shelf #f) (check-shelf #t) (finish!) d]
        [else (update d event)])]
     [else (update d event)]))
 (ui:run-viewport (deck-update (demo-deck) [id "4.mp4"]) exercise observe)
