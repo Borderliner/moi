@@ -3,7 +3,9 @@
 This counter draws directly on the canvas. For a counter built from controls, see the [declarative example](../README.md#a-counter-in-scheme).
 
 ```scheme
-(import (chezscheme) (prefix (moi) moi:))
+(import
+  (chezscheme)
+  (prefix (moi) moi:))
 
 (define (update count event)
   (case (car event)
@@ -24,7 +26,9 @@ The runtime owns one model per app. Use a number, list or immutable record. The 
 Use `define-model` from `(moi model)`, `(moi state)` or `(moi)` when a record has several fields and updates usually replace only a few of them.
 
 ```scheme
-(import (chezscheme) (prefix (moi state) moi:))
+(import
+  (chezscheme)
+  (prefix (moi state) moi:))
 
 (moi:define-model planner
   [tasks '()] [day 1] [night? #f])

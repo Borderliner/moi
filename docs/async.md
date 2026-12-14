@@ -3,7 +3,10 @@
 `(moi async)` runs Scheme work on Chez threads. A worker receives a progress procedure and a cancellation predicate and returns one value. Start it as an effect. Only the application thread delivers events, updates the model and draws.
 
 ```scheme
-(import (chezscheme) (prefix (moi) moi:) (prefix (moi async) a:))
+(import
+  (chezscheme)
+  (prefix (moi) moi:)
+  (prefix (moi async) a:))
 
 (define (update model event)
   (case (car event)
@@ -81,7 +84,9 @@ A timeout or cancellation suppresses a late result. It cannot undo a write that 
 `(moi json)` works on Scheme strings. Use `utf8->string` and `string->utf8` at the byte boundary.
 
 ```scheme
-(import (chezscheme) (prefix (moi json) json:))
+(import
+  (chezscheme)
+  (prefix (moi json) json:))
 
 (define note (json:object (cons "title" "Morning") (cons "tags" '#("Home"))))
 (define wire (json:stringify note))
@@ -97,8 +102,11 @@ The codec rejects duplicate object keys, invalid escapes, unpaired surrogates, n
 Return a `request` effect from your update procedure. Each request runs on a worker. For example, this loads an object from a local server, keeps the previous model on failure and stores the title on success.
 
 ```scheme
-(import (chezscheme) (prefix (moi) moi:) (prefix (moi http) http:)
-        (prefix (moi json) json:))
+(import
+  (chezscheme)
+  (prefix (moi) moi:)
+  (prefix (moi http) http:)
+  (prefix (moi json) json:))
 
 (define (update model event)
   (case (car event)
@@ -132,7 +140,9 @@ Scheme validates requests, schedules work and decodes JSON. The HTTP transport u
 `(moi websocket)` opens a connection on a worker and closes it when the callback returns or raises a condition. This effect sends a text message to a local echo server and returns the reply as `(worker echo done value)`.
 
 ```scheme
-(import (chezscheme) (prefix (moi websocket) ws:))
+(import
+  (chezscheme)
+  (prefix (moi websocket) ws:))
 
 (ws:perform 'echo "ws://127.0.0.1:8080/socket"
   (lambda (send! receive! report! cancelled?)

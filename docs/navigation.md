@@ -3,7 +3,9 @@
 Keep navigation in the application model. Each visit has an identity, a symbolic route name, an optional argument and optional state. The same note can be open in two tabs without sharing a text selection or draft.
 
 ```scheme
-(import (chezscheme) (prefix (moi navigation) nav:))
+(import
+  (chezscheme)
+  (prefix (moi navigation) nav:))
 
 (define home (nav:start (nav:screen 'folders) (nav:screen 'search)))
 (define reading (nav:push home (nav:screen 'note 42 "Draft")))
@@ -33,8 +35,12 @@ The initial screens name the tabs. `nav:tab-names` lists them in declaration ord
 Import `(moi navigation ui)` to compose a screen host, tab row or overlay. Render each visit from its argument and state. During a transition the host can render the previous visit beneath the active one. Keep rendering free of side effects. The outgoing layer is inert and excluded from snapshots. Pass the available width in logical coordinates to `host`. Keep the host at the root of your view so it receives Back.
 
 ```scheme
-(import (chezscheme) (prefix (moi ui) ui:) (prefix (moi layout) l:)
-        (prefix (moi navigation) nav:) (prefix (moi navigation ui) view:))
+(import
+  (chezscheme)
+  (prefix (moi ui) ui:)
+  (prefix (moi layout) l:)
+  (prefix (moi navigation) nav:)
+  (prefix (moi navigation ui) view:))
 
 (define (update model event)
   (case (car event)

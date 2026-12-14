@@ -111,7 +111,9 @@ Open `frames.html` to [trace a rebuild](docs/development.md#trace-a-rebuild) fro
 The [single-file counter](examples/minimal.moi) shows the whole event path. The button sends `(increment)`, `update` returns the next count and `view` describes the interface for that count.
 
 ```scheme
-(import (prefix (moi views) ui/) (prefix (moi ui) host/))
+(import
+  (prefix (moi views) ui/)
+  (prefix (moi ui) host/))
 
 (defevent update [count event]
   [(increment) (+ count 1)]

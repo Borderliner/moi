@@ -11,7 +11,10 @@ Import `(prefix (moi theme) t:)`. Each theme is an immutable Scheme value. Keep 
 ## Deriving a theme
 
 ```scheme
-(import (chezscheme) (prefix (moi theme) t:) (prefix (moi motion) m:))
+(import
+  (chezscheme)
+  (prefix (moi theme) t:)
+  (prefix (moi motion) m:))
 (define garden
   (t:derive t:day
     '(color accent #x4056a1)
@@ -76,7 +79,10 @@ Run `./moi.ps1 run examples/themes.moi -Target windows` or build the same [examp
 This view uses Day for the page and Night for the button.
 
 ```scheme
-(import (chezscheme) (prefix (moi ui) ui:) (prefix (moi theme) t:))
+(import
+  (chezscheme)
+  (prefix (moi ui) ui:)
+  (prefix (moi theme) t:))
 (define (view count)
   (ui:themed t:day
     (ui:inset 'page 'xl

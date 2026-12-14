@@ -84,7 +84,9 @@ Use `(ui:make-tree)` for a new independent tree and `(ui:reconcile! tree (view m
 Import `(moi text)` to work with user-perceived characters. The functions take Scheme string indices. `grapheme-breaks` returns all boundary indices, including zero and the length. `previous-grapheme` and `next-grapheme` return the adjacent boundary and stop at either end. `text-direction` returns `rtl`, `ltr` or `neutral` based on the first strong character.
 
 ```scheme
-(import (chezscheme) (moi text))
+(import
+  (chezscheme)
+  (moi text))
 (grapheme-breaks "سَ👩🏽‍💻")    ; (0 2 6)
 (grapheme-count "سَ👩🏽‍💻")     ; 2
 (previous-grapheme "سَ👩🏽‍💻" 6) ; 2

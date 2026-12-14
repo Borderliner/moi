@@ -41,7 +41,9 @@ Both editors get help from the SDK's `moi lsp`. The updated help is in this chec
 Hover over a view, UI control or language form to see its public arguments, purpose, result and a short example. The reference also covers `(moi)` and its drawing and device functions, canvas, layout, motion, theme, navigation, state and reactive values. Completion and signature help use the same reference. The server follows imports, so these two buttons get different examples.
 
 ```scheme
-(import (prefix (moi views) ui/) (prefix (moi ui) host/))
+(import
+  (prefix (moi views) ui/)
+  (prefix (moi ui) host/))
 
 (ui/button "Save" (on-click '(save)))
 (host/button :save "Save" '(save))

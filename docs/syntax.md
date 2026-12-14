@@ -11,7 +11,10 @@ Chez reads `[x y]` and `(x y)` as the same list. Use brackets to make parameters
 These two snippets can live in the same file. Each takes a previous state and a message, validates the payload and produces a new immutable state.
 
 ```scheme
-(import (chezscheme) (prefix (moi state) moi:) (moi syntax))
+(import
+  (chezscheme)
+  (prefix (moi state) moi:)
+  (moi syntax))
 
 (moi:define-model counter [count 0])
 (define (step s msg)

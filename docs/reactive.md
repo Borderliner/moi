@@ -3,7 +3,9 @@
 Keep navigation and durable state in the app model. For a value with many readers or a small part of the screen that changes often, `(moi reactive)` provides local state and cached calculations. The same code runs in a host test without SDL.
 
 ```scheme
-(import (chezscheme) (prefix (moi reactive) r:))
+(import
+  (chezscheme)
+  (prefix (moi reactive) r:))
 
 (define price (r:signal 4 'price))
 (define quantity (r:signal 2 'quantity))
@@ -35,7 +37,10 @@ Cells belong to their creating thread. In a UI app, update them from the applica
 Return `(ui:memo key inputs build)` where you would return an element. It defers a zero-argument builder until the component is mounted. A signal read by that builder invalidates the component independently of the surrounding view.
 
 ```scheme
-(import (chezscheme) (prefix (moi ui) ui:) (prefix (moi reactive) r:))
+(import
+  (chezscheme)
+  (prefix (moi ui) ui:)
+  (prefix (moi reactive) r:))
 
 (define count (r:signal 0 'count))
 

@@ -7,7 +7,9 @@ Import each service in the Scheme library or program that uses it. The code belo
 ## App files
 
 ```scheme
-(import (chezscheme) (prefix (moi files) fs:))
+(import
+  (chezscheme)
+  (prefix (moi files) fs:))
 (define files (fs:open-root "Notes"))
 (unless (fs:exists? files "drafts") (fs:create-directory! files "drafts"))
 (fs:write-text! files "drafts/first.txt" "Hello, moi!")
@@ -30,7 +32,10 @@ Run `pwsh -File tests/native-services.ps1 -Suite files -Target windows` or subst
 The [SQLite amalgamation](https://www.sqlite.org/download.html) is pinned in the SDK. Run `./moi.ps1 setup` when upgrading a source checkout. Normal builds link the engine only when they import `(moi database)`. Development builds include it for live imports.
 
 ```scheme
-(import (chezscheme) (prefix (moi files) fs:) (prefix (moi database) db:))
+(import
+  (chezscheme)
+  (prefix (moi files) fs:)
+  (prefix (moi database) db:))
 (define files (fs:open-root "Notes"))
 (define migrations
   (list
@@ -55,7 +60,10 @@ Run the service tests with `-Suite database` for bound values, duplicate keys, s
 Declare an immutable record and its table together. The first field is an integer or text primary key. Subsequent required fields can be `integer`, `text`, `real` (finite flonum), `blob` or `boolean`.
 
 ```scheme
-(import (chezscheme) (prefix (moi files) fs:) (prefix (moi database) db:))
+(import
+  (chezscheme)
+  (prefix (moi files) fs:)
+  (prefix (moi database) db:))
 (define files (fs:open-root "Notes"))
 (db:define-entity task "tasks" [id integer primary-key] [title text] [done boolean])
 (define (create-tasks d) (db:create-table! d task-entity))
@@ -123,7 +131,10 @@ Run `tests/native-services.ps1 -Suite camera` with a Windows target for a synthe
 ## Clipboard and controllers
 
 ```scheme
-(import (chezscheme) (prefix (moi clipboard) clip:) (prefix (moi gamepad) pad:))
+(import
+  (chezscheme)
+  (prefix (moi clipboard) clip:)
+  (prefix (moi gamepad) pad:))
 (define (copy-note title) (clip:write-text! title))
 (define (jump? controller)
   (and (pad:connected? controller) (pad:pressed? controller 'south)))

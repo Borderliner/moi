@@ -6,7 +6,9 @@ elements, so a view written with one can be a child of the other.
 Try [Tasks](../examples/tasks) for a runnable side-by-side comparison.
 
 ```scheme
-(import (prefix (moi views) ui/) (prefix (moi ui) host/))
+(import
+  (prefix (moi views) ui/)
+  (prefix (moi ui) host/))
 
 (defevent update [count event]
   [(add) (+ count 1)]
