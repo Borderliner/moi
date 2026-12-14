@@ -654,6 +654,7 @@ try {
         foreach ($suite in 'services','runtime','syntax','bindings','layout','motion','theme','ui','views','scroll','unicode','editor','editor-tools','navigation','async','json','reactive','components','controls') {
             Invoke-MoiTool $scheme --libdirs "tests/mocks${sep}scheme" --script "tests/$suite.ss"
         }
+        Invoke-MoiTool $scheme --libdirs "tools/live${sep}scheme" --script tests/changes.ss
         Invoke-MoiSuite tests/demo.ss @('tests/mocks','scheme','examples')
         Invoke-MoiSuite tests/language/main.moi @('scheme','tests/language')
         Invoke-MoiSuite examples/tasks/tests/parity.moi @('scheme','examples/tasks')

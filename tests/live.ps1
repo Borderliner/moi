@@ -238,6 +238,23 @@ try {
     if ($runs -notmatch '\(increment 2\)' -or $runs -notmatch '\(view 1\)') {
         throw "Unexpected component build counts. $runs"
     }
+    $raw = Invoke-LiveCommand inspect --json
+    $raw | Set-Content "$work/visual.json"
+    $state = $raw | ConvertFrom-Json
+    $signal = ($state.graph | Where-Object name -eq 'badge').id
+    $reader = $state.graph | Where-Object name -eq 'increment'
+    $timeline = $state.timeline
+    $changes = foreach ($frame in $timeline.changes) { foreach ($item in $frame) { $item } }
+    $update = $changes | Where-Object kind -eq 'model'
+    $rebuild = $changes | Where-Object kind -eq 'rebuild'
+    if (!$signal -or $reader.dependencies -notcontains $signal -or $timeline.columns -notcontains 'update_us' -or
+        $timeline.samples.Count -ne $timeline.changes.Count -or $update.event -notcontains 'increment' -or
+        $update.fields -notcontains 'count' -or $rebuild.id -notcontains $reader.id -or
+        $rebuild.inputs -notcontains $signal -or !($changes | Where-Object kind -eq 'write') -or
+        (Get-Content "$work/trace.json" -Raw) -match 'badge|increment|First 1') {
+        throw "Missing or leaked rebuild history. $raw"
+    }
+    'PASS frame history connects model fields and changed signal versions to actual builds'
     Invoke-LiveCommand repl -Expression '(r/set-value! badge "")' | Out-Null
     Wait-LiveTest 'component timing, inputs and selective rebuilds' { (Get-LiveReport) -eq "First 1 $key #t" }
     $answers = @('(error ''live "expected-test-condition")','(+ delta',' 2)',',quit') |

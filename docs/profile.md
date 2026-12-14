@@ -24,6 +24,7 @@ The console reports nearest-rank percentiles. Schema 1 stores a `columns` array 
 | `gc_count`, `gc_us` | Cumulative collection count and elapsed collection time reported by Chez. |
 | `at_us`, `frame_us` | Presentation timestamp since native entry, and active loop time from dispatch through presentation including waits within present. |
 | `interval_us` | Time between presentations including idle gaps. The first interval is zero and excluded from the summary. |
+| `update_us` | Time in application update callbacks since the previous presentation. Includes updates that returned the same model. Effect execution is separate. Older schema 1 files may omit this column. |
 | `view_us`, `layout_us` | Evaluation of the root description and reconciliation including memoized children. Zero is expected on paint-only frames. |
 | `semantics_us` | Accessibility publication checks and keyboard synchronization. |
 | `draw_us`, `present_us` | UI or canvas draw submission and renderer presentation. These measure CPU elapsed time. GPU execution and scanout are outside the measurement. |

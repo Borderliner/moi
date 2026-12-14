@@ -101,7 +101,7 @@
             (set! active app)
             (set! changed #t)
             ((application-start app) (application-initial app)
-              (lambda (model event) ((application-update active) model event))
+              (lambda (model event) (trace:trace-update (application-update active) model event))
               (lambda args (apply (application-view active) args))
               (lambda (failure)
                 (when (application-on-error active) ((application-on-error active) failure)))

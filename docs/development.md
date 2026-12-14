@@ -100,6 +100,16 @@ The JSON snapshot lists nodes in tree order with depth, identity, label, flags, 
 
 Direct constructor calls and shorthand views carry their original file and one-based line and column. A shared definition can produce many instances. Generated forms, calls through procedure values and REPL expressions may have no source. The picker needs a mounted UI tree. Treat snapshots as private because they can include local paths and visible labels.
 
+## Trace a rebuild
+
+`moi inspect --json` includes the currently mounted `graph` and a `timeline` with the last 360 presentations. Each entry in `timeline.changes` corresponds to the row at the same index in `timeline.samples`. Look up timings by name in `timeline.columns` as in [profiling](profile.md).
+
+* A `model` entry names the event that replaced the model. For records of the same type it lists top-level fields whose identities changed under `eqv?`. It skips payloads and values.
+* A `write` records a changed signal's ID and version. A `build` marks a first evaluation. A `rebuild` lists the previous input IDs with newer versions at reevaluation, including dependencies dropped by a conditional branch. A write alone need not cause a rebuild.
+* Cell IDs connect events to the current graph. A replaced computation can remain in the history after leaving the graph. The inspector retains up to 64 events per interval, marking overflow with `truncated`. Each event lists at most 64 changed inputs or checks the first 64 record fields.
+
+The numeric `profile` export omits the named activity log. Choose it for sharing timings without UI labels, paths, event names or field names.
+
 ## Preview a component
 
 Use the running UI session as a canvas for a throwaway component. Pass a sample model directly or import an exported view from a project library loaded by the session. These commands create a sample, edit its root properties, restore its original styling and return to the app.

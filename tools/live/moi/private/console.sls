@@ -3,7 +3,7 @@
 (library (moi private console)
   (export observe! inspect-tree evaluate reset-console! pick! reset-inspector! capture? pick-event! paint!
           motion-time set-speed! preview! reset-preview! visual-snapshot selected-source)
-  (import (chezscheme) (moi private instrument) (prefix (moi theme) t:) (prefix (moi canvas) c:) (prefix (moi json) json:)
+  (import (chezscheme) (prefix (moi private trace) trace:) (moi private instrument) (prefix (moi theme) t:) (prefix (moi canvas) c:) (prefix (moi json) json:)
           (prefix (moi reactive) r:) (prefix (moi ui tree) ui:) (prefix (moi layout) l:))
   (define tree #f)
   (include "scheme/moi/private/vocabulary.ss")
@@ -13,7 +13,7 @@
   (define (observe! current view-cell) (set! tree current) (set! view view-cell))
   (include "tools/live/picker.ss")
   (include "tools/live/preview.ss")
-  (define (reset-console!) (reset-inspector!) (set! raw-bindings #f) (set! app-bindings #f) (observe! #f #f))
+  (define (reset-console!) (trace:reset-activity!) (reset-inspector!) (set! raw-bindings #f) (set! app-bindings #f) (observe! #f #f))
 
   ;; Follow only mounted readers. Inspection must not evaluate user code
   ;; or include stored values in the report.

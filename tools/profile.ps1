@@ -26,7 +26,8 @@ function Write-MoiProfile([string]$json) {
     }
     'Window    {0} view builds   {1} component builds   {2:N2} ms max GC per interval' -f $views,$components,($gcMax/1000)
     'Milliseconds          p50        p95        max'
-    foreach ($key in 'frame','interval','view','layout','semantics','draw','present') {
+    foreach ($key in 'frame','interval','update','view','layout','semantics','draw','present') {
+        if (!$indices.ContainsKey("${key}_us")) { continue }
         $values = [long[]]@(foreach ($row in $data.samples) {
             if ($key -ne 'interval' -or $row[0] -gt 1) { $row[$indices["${key}_us"]] }
         })

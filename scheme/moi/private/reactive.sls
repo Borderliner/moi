@@ -1,7 +1,7 @@
 (library (moi private reactive)
   (export signal computed signal? computed? get peek set-value! update! batch watch!
           dependencies describe epoch measure?)
-  (import (chezscheme))
+  (import (chezscheme) (prefix (moi private changes) changes:))
 
   ;; Cells and their consumers stay on a single thread. Retain input edges
   ;; only, so dropping a view releases its graph without a global registry.
@@ -57,6 +57,8 @@
       ;; Only publish the new dependency set after a successful evaluation.
       (let ([value (parameterize ([collect-edge record!]) ((cell-build c)))])
         (store! c value)
+        (changes:rebuilt! (measure?) (cell-id c) (cell-name c) (cell-runs c)
+                          (cell-inputs c) cell-id cell-version)
         (cell-inputs-set! c (reverse edges))
         (cell-runs-set! c (+ 1 (cell-runs c)))
         (when start (cell-micros-set! c (+ (cell-micros c) (- (clock) start)))))))
@@ -105,6 +107,7 @@
     (unless (equal? value (cell-value c))
       (let ([g (cell-graph c)])
         (store! c value)
+        (changes:wrote! (measure?) (cell-id c) (cell-name c) (cell-version c))
         (graph-version-set! g (+ (graph-version g) 1))
         (graph-pending?-set! g #t)
         (flush! g))))
