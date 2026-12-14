@@ -3,16 +3,16 @@
   (prefix (moi json) j/))
 (defn hit [lang id exact count]
   (j/object (cons "attributes"
-    (j/object (cons "language" lang) (cons "download_count" count) (cons "release" "Sample")
-              (cons "moviehash_match" exact)
-              (cons "files" (vector (j/object (cons "file_id" id))))))))
+      (j/object (cons "language" lang) (cons "download_count" count) (cons "release" "Sample")
+        (cons "moviehash_match" exact)
+        (cons "files" (vector (j/object (cons "file_id" id))))))))
 (assert (equal? "River House S01E08" (movie-title "River.House.S01E08.1080p.Group")))
 (def data (j/object (cons "data" (vector (hit "en" 1 #f 30) (hit "fa" 2 #t 1)
-                                            (hit "en" 3 #f 57) (hit "en" 3 #t 3) (hit "en" 4 #t 10)))))
+        (hit "en" 3 #f 57) (hit "en" 3 #t 3) (hit "en" 4 #t 10)))))
 (assert (equal? '(4 3) (map car (matches data "en" #t))))
 (assert (equal? '(4 3 1) (map car (matches data "en" #f))))
 (assert (equal? "/subtitles?languages=fa&moviehash=ab01&query=track+s01e02%26"
-                (search-path "fa" "ab01" "Track S01E02&")))
+    (search-path "fa" "ab01" "Track S01E02&")))
 (assert (not (subtitle-link? "https://www.opensubtitles.com.invalid/file")))
 (assert (not (valid-key? "bad\nkey")))
 (display "PASS exact subtitle matching, language, title encoding and download origin\n")

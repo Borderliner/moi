@@ -31,9 +31,9 @@
     [(start) (edit page page.text)]
     [(edit text) (edit page text)]
     [(worker key status result)
-     (if (and (eq? key 'describe-text) (eq? status 'done) (equal? (car result) page.text))
-         (page-update page [summary (cadr result)] [codes (caddr result)] [ready? #t])
-         page)]
+      (if (and (eq? key 'describe-text) (eq? status 'done) (equal? (car result) page.text))
+        (page-update page [summary (cadr result)] [codes (caddr result)] [ready? #t])
+        page)]
     [else page])
 
   (defevent settled? [_ event]
@@ -46,6 +46,6 @@
         (m/effects next
           ;; Any edit cancels the previous worker, even before the next timer.
           [(or due? (eq? (car event) 'edit))
-           (a/perform-when (and due? (not (string=? next.text "")))
-             ['describe-text] (report stopped?)
-             (describe-text next.text))])))))
+            (a/perform-when (and due? (not (string=? next.text "")))
+              ['describe-text] (report stopped?)
+              (describe-text next.text))])))))

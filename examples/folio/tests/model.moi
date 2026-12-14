@@ -24,7 +24,7 @@
 (assert (equal? '(1) (matches "DRAFT")))
 (assert (equal? '() (matches "Folding paper and more")))
 (let* ([items '(#(3 "Travel" "Straße" "aaaab"))]
-       [page (change (loaded items #f) '(navigation 1 tab search))])
+    [page (change (loaded items #f) '(navigation 1 tab search))])
   (for-each
     (fn [q]
       (let ([m (change page (list 'search q))])

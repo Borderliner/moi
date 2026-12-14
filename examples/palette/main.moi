@@ -11,8 +11,8 @@
   [(pick index) (palette-update m [shade index] [message #f])]
   [(rotate delta) (palette-update m [hue (modulo (+ m.hue delta) 360)] [message #f])]
   [(copy)
-   (palette-update m [message (if (clip/write-text! (hex-color (color m)))
-                                  "Copied" "Clipboard unavailable")])]
+    (palette-update m [message (if (clip/write-text! (hex-color (color m)))
+          "Copied" "Clipboard unavailable")])]
   [else m])
 
 (def ink
@@ -28,8 +28,8 @@
         (ui/type-style 'title (ui/label 'value (hex-color (color m))))
         (apply ui/row 'ramp 6 'center
           (map (fn [rgb i]
-                 (swatch-button (format "shade-~a" i) rgb (= m.shade i) (list 'pick i)))
-               (ramp hue) '(0 1 2 3 4)))
+              (swatch-button (format "shade-~a" i) rgb (= m.shade i) (list 'pick i)))
+            (ramp hue) '(0 1 2 3 4)))
         (ui/row 'hue 10 'center
           (ui/button 'prev "−15°" '(rotate -15))
           (ui/size 84 #f (ui/label 'degrees (format "Hue ~a°" hue)))

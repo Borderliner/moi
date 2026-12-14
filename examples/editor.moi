@@ -6,9 +6,9 @@
 (def initial '#("سلام دنیا\nمرحبا بالعالم" "" "" ""))
 (defevent update [model event]
   [(change index value)
-   (let ([next (vector-copy model)])
-     (vector-set! next index value)
-     next)]
+    (let ([next (vector-copy model)])
+      (vector-set! next index value)
+      next)]
   [(reset) initial]
   [else model])
 
@@ -19,7 +19,7 @@
   (def email (vector-ref model 1))
   (def error-message
     (and (not (string=? email "")) (not (memv #\@ (string->list email)))
-         "Include @ in the email address"))
+      "Include @ in the email address"))
   (ui/themed theme/day
     (ui/inset 'page 14
       (ui/scroll-view 'scroll 'vertical

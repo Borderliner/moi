@@ -23,10 +23,10 @@
 
   (defview day-picker [s w h]
     (let* ([first s.month] [dt (civil first)]
-           [current (if s.draft s.draft.due s.day)]
-           [today s.today] [marked (map Task-due s.tasks)]
-           [cw (/ (- w 30) 7)] [ch (max 4 (/ (- h 118) 6))]
-           [sunday (- first (date-week-day dt))])
+        [current (if s.draft s.draft.due s.day)]
+        [today s.today] [marked (map Task-due s.tasks)]
+        [cw (/ (- w 30) 7)] [ch (max 4 (/ (- h 118) 6))]
+        [sunday (- first (date-week-day dt))])
       (defview month-button [before?]
         (at (- w (if before? 104 60)) 4 44 44
           (tap (if before? 'prev 'next) (if before? "Previous month" "Next month")
@@ -36,40 +36,40 @@
               (chevron 22 22 (if before? (half pi) (- (half pi))) 4.5 (ink n))))))
       (defview day-cell [i]
         (let* ([day (+ sunday i)] [d (civil day)] [str (number->string (date-day d))]
-               [active (= day current)] [here (= day today)] [has (memv day marked)])
+            [active (= day current)] [here (= day today)] [has (memv day marked)])
           (at (+ 15 (* (mod i 7) cw)) (+ 78 (* (div i 7) ch)) cw ch
             (ui/selected active
               (tap i (date-label day) (list 'date day)
                 (fn [tree node w h n]
                   (let* ([x (half w)] [y (- (half h) 1)] [r (- (half (min w h)) 1)]
-                         [col (cond [active (inverse n)] [here (accent n)]
-                                    [(= (date-month dt) (date-month d)) (ink n)]
-                                    [else (mix (muted n) (paper n) .43)])])
+                      [col (cond [active (inverse n)] [here (accent n)]
+                          [(= (date-month dt) (date-month d)) (ink n)]
+                          [else (mix (muted n) (paper n) .43)])])
                     (let ([bg (feedback tree node (if active (action n) (paper n))
-                                        (if active (inverse n) (ink n)))])
+                            (if active (inverse n) (ink n)))])
                       (cond [(and here (not active)) (ring x y r 1 (accent n) bg)]
-                            [(not (= bg (paper n))) (dot x y r bg)]))
+                        [(not (= bg (paper n))) (dot x y r bg)]))
                     (center x (- y 1) str (min 14 (* .45 h)) (if active bold medium) col)
                     (when has (dot x (+ y (* .64 r)) 1.65 (if active col (accent n)))))))))))
       (apply ui/stack 'dates 'start 'start
         (layer 'month (fn [tree node w h n]
-          (text 21 26 (month-label first) 23 serif (ink n))
-          (for-each (fn [i label]
-                      (center (+ 15 (* (+ i .5) cw)) 61 label 12 bold (muted n)))
-                    (iota 7) '("Su" "Mo" "Tu" "We" "Th" "Fr" "Sa"))))
+            (text 21 26 (month-label first) 23 serif (ink n))
+            (for-each (fn [i label]
+                (center (+ 15 (* (+ i .5) cw)) 61 label 12 bold (muted n)))
+              (iota 7) '("Su" "Mo" "Tu" "We" "Th" "Fr" "Sa"))))
         (month-button #t) (month-button #f)
         (at 10 (- h 41) (- w 20) 40
           (tap 'today "Jump to today" (list 'date today)
             (fn [tree node w h n]
               (center (half w) (half h) "Jump to today" 14 bold
-                      (feedback tree node (ink n) (accent n))))))
+                (feedback tree node (ink n) (accent n))))))
         (map day-cell (iota 42)))))
 
   (defview editor [s w h]
     (let* ([draft s.draft] [edit? (editing? s)]
-           [gap (if (> h 240) 9 3)] [row (max 4 (min 55 (/ (- h (* 4 gap) 20) 4)))]
-           [step (+ row gap)] [cw (/ (- w 40) 4)]
-           [date (date-label draft.due)] [err s.error])
+        [gap (if (> h 240) 9 3)] [row (max 4 (min 55 (/ (- h (* 4 gap) 20) 4)))]
+        [step (+ row gap)] [cw (/ (- w 40) 4)]
+        [date (date-label draft.due)] [err s.error])
       (defview category [i]
         (let ([active (= i draft.tag)] [str (vector-ref labels i)])
           (at (+ 20 (* i cw)) (* 2 step) cw row
@@ -78,15 +78,15 @@
                 (tap i str (list 'tag i)
                   (fn [tree node w h n]
                     (let* ([p (unit (ui/animated node 'active))]
-                           [bg (feedback tree node (mix (line n) (tag-bg i n) p) (tag-ink i n))]
-                           [fg (mix (muted n) (tag-ink i n) p)])
+                        [bg (feedback tree node (mix (line n) (tag-bg i n) p) (tag-ink i n))]
+                        [fg (mix (muted n) (tag-ink i n) p)])
                       (tile 2 (- (half h) 16) (- w 4) 32 16 (mix bg fg p))
                       (tile 3.5 (- (half h) 14.5) (- w 7) 29 15 bg)
                       (center (half w) (half h) str 12 bold fg)))))))))
       (apply ui/stack 'editor 'start 'start
         (at 17 0 (- w 76) row
           (ui/autofocus (ui/on-submit '(save)
-            (ui/field 'title "Task name" draft.title (fn [v] (list 'title v))))))
+              (ui/field 'title "Task name" draft.title (fn [v] (list 'title v))))))
         (at (- w 60) 0 44 row
           (ui/animate 'star (if draft.starred? 1 0) pop
             (ui/selected draft.starred?
@@ -107,12 +107,12 @@
             (ui/field 'time "Time (HH:MM)" s.clock (fn [v] (list 'clock v)))))
         (at 18 (+ (* step 3) 18) (if edit? 51 0) row
           (if edit?
-              (tap 'remove "Delete task" '(delete)
-                (fn [tree node w h n]
-                  (let ([bg (feedback tree node (tag-bg 0 n) (tag-ink 0 n))])
-                    (dot (half w) (half h) (min 22 (half h)) bg)
-                    (trash (half w) (half h) (tag-ink 0 n) bg))))
-              (ui/spacer 'remove)))
+            (tap 'remove "Delete task" '(delete)
+              (fn [tree node w h n]
+                (let ([bg (feedback tree node (tag-bg 0 n) (tag-ink 0 n))])
+                  (dot (half w) (half h) (min 22 (half h)) bg)
+                  (trash (half w) (half h) (tag-ink 0 n) bg))))
+            (ui/spacer 'remove)))
         (at (if edit? 80 20) (+ (* step 3) 18) (- w (if edit? 100 40)) row
           (let ([str (if edit? "Save changes" "Create task")])
             (tap 'save str '(save)
@@ -121,24 +121,24 @@
                 (center (half w) (half h) str 16 bold (inverse n))))))
         (at 20 (- (* step 3) 3) (- w 40) 20
           (layer 'message (fn [tree node w h n]
-            (when err (center (half w) 9 err 13 medium (tag-ink 0 n))))))
+              (when err (center (half w) 9 err 13 medium (tag-ink 0 n))))))
         (map category (iota 4)))))
 
   (defview organize [s w h]
     (let* ([sort s.sort] [star? s.stars]
-           [examples? (exists Task-example? s.tasks)]
-           [rh (min 51 (/ h (if examples? 6 5)))])
+        [examples? (exists Task-example? s.tasks)]
+        [rh (min 51 (/ h (if examples? 6 5)))])
       (defview choice [i str event checked? danger?]
         (at 14 (* i rh) (- w 28) rh
           (ui/selected checked?
             (tap i str event
               (fn [tree node w h n]
                 (let* ([y (half h)] [fg (if danger? (tag-ink 0 n) (ink n))]
-                       [bg (feedback tree node (if checked? (line n) (paper n)) fg)])
+                    [bg (feedback tree node (if checked? (line n) (paper n)) fg)])
                   (tile 0 1 w (- h 2) 12 bg)
                   (text 10 y str 15 (if checked? bold medium) fg)
                   (cond [checked? (tick (- w 22) y 10 fg)]
-                        [danger? (trash (- w 22) y fg bg)])
+                    [danger? (trash (- w 22) y fg bg)])
                   (when (= i 3) (star (- w 55) y 8 (if star? 1 0) n))))))))
       (ui/stack 'manage 'start 'start
         (choice 0 "My order" '(sort plan) (eq? sort 'plan) #f)
@@ -155,17 +155,17 @@
 
   (defview sheets [s open? aw ah safe-top safe-bottom w]
     (let* ([kind s.sheet] [shown? s.shown]
-           [h (max 1 (- ah safe-top safe-bottom))]
-           [top (if (< h 390) 48 73)]
-           [bottom (if (< h 390) 4 18)]
-           [body (max 1 (min (- h top bottom)
-                      (case kind [(editor) 276] [(calendar) 374]
-                        [else (if (exists Task-example? s.tasks) 306 255)])))]
-           [height (+ top body bottom (min 56 safe-bottom))]
-           [y (- (+ safe-top h) top body bottom)]
-           [width (min aw (+ w 40))]
-           [name (case kind [(editor) (if (editing? s) "Edit task" "New task")]
-                   [(calendar) "Choose a date"] [else "Organize"])])
+        [h (max 1 (- ah safe-top safe-bottom))]
+        [top (if (< h 390) 48 73)]
+        [bottom (if (< h 390) 4 18)]
+        [body (max 1 (min (- h top bottom)
+              (case kind [(editor) 276] [(calendar) 374]
+                [else (if (exists Task-example? s.tasks) 306 255)])))]
+        [height (+ top body bottom (min 56 safe-bottom))]
+        [y (- (+ safe-top h) top body bottom)]
+        [width (min aw (+ w 40))]
+        [name (case kind [(editor) (if (editing? s) "Edit task" "New task")]
+            [(calendar) "Choose a date"] [else "Organize"])])
       (ui/stack 'modal 'center 'start
         (ui/size #f #f
           (ui/animate 'veil (if shown? 1 0) (m/tween .21)
@@ -183,8 +183,8 @@
               (ui/gestures
                 (fn [event] (dismiss-drag #f event))
                 (layer 'paper (fn [tree node w h n]
-                  (tile 0 0 w (+ h 22) 25 (paper n)))))
+                    (tile 0 0 w (+ h 22) 25 (paper n)))))
               (panel-header name w top)
               (at 0 top w body
                 ((case kind [(editor) editor] [(calendar) day-picker] [else organize])
-                 s w body)))))))))
+                  s w body)))))))))

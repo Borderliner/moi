@@ -77,28 +77,28 @@
   (defn date-label [day]
     (let ([d (civil day)])
       (format "~a, ~a ~a" (vector-ref weekdays (date-week-day d))
-              (substring (vector-ref months (date-month d)) 0 3) (date-day d))))
+        (substring (vector-ref months (date-month d)) 0 3) (date-day d))))
   (defn day-label [day now]
     (case (- day now)
       [(0) "Today"] [(-1) "Yesterday"] [(1) "Tomorrow"]
       [else (let ([d (civil day)])
-              (format "~a ~a" (substring (vector-ref months (date-month d)) 0 3) (date-day d)))]))
+          (format "~a ~a" (substring (vector-ref months (date-month d)) 0 3) (date-day d)))]))
   (defn clock-label [m]
     (if m (format "~a:~2,'0d ~a" (+ 1 (mod (- (div m 60) 1) 12))
-                  (mod m 60) (if (< m 720) "AM" "PM")) "Anytime"))
+        (mod m 60) (if (< m 720) "AM" "PM")) "Anytime"))
   (defn trim [s]
     (let loop ([i 0] [j (string-length s)])
       (cond [(= i j) ""]
-            [(char-whitespace? (string-ref s i)) (loop (+ i 1) j)]
-            [(char-whitespace? (string-ref s (- j 1))) (loop i (- j 1))]
-            [else (substring s i j)])))
+        [(char-whitespace? (string-ref s i)) (loop (+ i 1) j)]
+        [(char-whitespace? (string-ref s (- j 1))) (loop i (- j 1))]
+        [else (substring s i j)])))
   (defn parse-clock [s]
     (let* ([text (trim s)] [n (string-length text)])
       (and (memv n '(4 5)) (char=? (string-ref text (- n 3)) #\:)
-           (let* ([a (substring text 0 (- n 3))] [b (substring text (- n 2) n)]
-                  [h (string->number a)] [m (string->number b)])
-             (and (for-all (fn [c] (char<=? #\0 c #\9)) (string->list (string-append a b)))
-                  (< h 24) (< m 60) (+ (* 60 h) m))))))
+        (let* ([a (substring text 0 (- n 3))] [b (substring text (- n 2) n)]
+            [h (string->number a)] [m (string->number b)])
+          (and (for-all (fn [c] (char<=? #\0 c #\9)) (string->list (string-append a b)))
+            (< h 24) (< m 60) (+ (* 60 h) m))))))
   (def labels '#("Personal" "Work" "Health" "Study"))
   (defstruct Task [id title due minutes tag starred? done? example?])
   (defn empty-task [n day] (Task n "" day #f 0 #f #f #f))
@@ -113,10 +113,10 @@
       (and t.example? (memq property '(done star)) #t)))
   (defn samples [day]
     (list (Task 1 "Plan the weekend trip" day 570 0 #t #f #t)
-          (Task 2 "Send the project brief" day 660 1 #f #f #t)
-          (Task 3 "Evening run" day 1050 2 #t #f #t)
-          (Task 4 "Read a chapter" day 1230 3 #f #f #t)
-          (Task 5 "Water the plants" day 495 0 #f #t #t)))
+      (Task 2 "Send the project brief" day 660 1 #f #f #t)
+      (Task 3 "Evening run" day 1050 2 #t #f #t)
+      (Task 4 "Read a chapter" day 1230 3 #f #f #t)
+      (Task 5 "Water the plants" day 495 0 #f #t #t)))
 
   (defmodel plan
     [tasks '()] [next 6] [today 0] [day 0] [night #f]
@@ -136,10 +136,10 @@
   (defn visible-tasks [s]
     (defn weight [t]
       (+ (if t.done? 10000 0)
-         (case s.sort
-           [(time) (or t.minutes 1440)]
-           [(star) (if t.starred? 0 1)]
-           [else 0])))
+        (case s.sort
+          [(time) (or t.minutes 1440)]
+          [(star) (if t.starred? 0 1)]
+          [else 0])))
     (list-sort (fn [a b] (< (weight a) (weight b)))
       (let ([items (listed-tasks s)])
         (case s.filter
@@ -158,22 +158,22 @@
       [clock (if t.minutes (format "~2,'0d:~2,'0d" (div t.minutes 60) (mod t.minutes 60)) "")]))
   (defn save [s]
     (let* ([t s.draft] [text (trim t.title)] [time (trim s.clock)]
-           [clock (parse-clock time)])
+        [clock (parse-clock time)])
       (cond [(zero? (string-length text)) (plan-update s [error "Give your task a name"])]
-            [(> (string-length text) 180) (plan-update s [error "Use 180 characters or fewer"])]
-            [(and (not (equal? time "")) (not clock)) (plan-update s [error "Use 24-hour time, e.g. 16:30"])]
-            [else
-             (let* ([new (update-task (update-task t 'title text) 'minutes clock)]
-                    [items (if (editing? s)
-                               (map (fn [old] (if (= t.id old.id) new old)) s.tasks)
-                               (cons new s.tasks))]
-                    [next (plan-update (dismiss s) [tasks items] [highlight t.id]
-                            [next (max (+ 1 t.id) s.next)] [day t.due]
-                            [filter 'all] [stars #f])])
-               (let find-index ([rest (visible-tasks next)] [i 0])
-                 (if (or (null? rest) (= t.id (Task-id (car rest))))
-                     (seek next i #f)
-                     (find-index (cdr rest) (+ i 1)))))])))
+        [(> (string-length text) 180) (plan-update s [error "Use 180 characters or fewer"])]
+        [(and (not (equal? time "")) (not clock)) (plan-update s [error "Use 24-hour time, e.g. 16:30"])]
+        [else
+          (let* ([new (update-task (update-task t 'title text) 'minutes clock)]
+              [items (if (editing? s)
+                  (map (fn [old] (if (= t.id old.id) new old)) s.tasks)
+                  (cons new s.tasks))]
+              [next (plan-update (dismiss s) [tasks items] [highlight t.id]
+                  [next (max (+ 1 t.id) s.next)] [day t.due]
+                  [filter 'all] [stars #f])])
+            (let find-index ([rest (visible-tasks next)] [i 0])
+              (if (or (null? rest) (= t.id (Task-id (car rest))))
+                (seek next i #f)
+                (find-index (cdr rest) (+ i 1)))))])))
   (defn remove-tasks [s pred notice]
     (plan-update (dismiss s) [tasks (remp pred s.tasks)]
       [undo s.tasks] [notice notice]))
@@ -184,45 +184,45 @@
   (defn toggle [s key check?]
     (let ([t (item s key)])
       (if (not t) s
-          (let ([new (if check? (update-task t 'done (not t.done?))
-                         (update-task t 'star (not t.starred?)))])
-            (plan-update s
-              [tasks (map (fn [old] (if (eq? old t) new old)) s.tasks)]
-              [notice #f] [undo #f] [burst (and check? new.done? key)])))))
+        (let ([new (if check? (update-task t 'done (not t.done?))
+                (update-task t 'star (not t.starred?)))])
+          (plan-update s
+            [tasks (map (fn [old] (if (eq? old t) new old)) s.tasks)]
+            [notice #f] [undo #f] [burst (and check? new.done? key)])))))
 
   (defevent reduce [s event]
     [(intro) (plan-update s [loaded #t])]
     [(shown) (if s.sheet (plan-update s [shown #t]) s)]
     [(closed) (plan-update s [leaving #f])]
     [(tick now)
-     (if (= now s.today) s
-         (plan-update s [today now] [day (if (= s.day s.today) now s.day)]))]
+      (if (= now s.today) s
+        (plan-update s [today now] [day (if (= s.day s.today) now s.day)]))]
     [(night) (plan-update s [night (not s.night)])]
     [(filter mode) (redraw (plan-update s [filter mode]))]
     [(sort mode) (redraw (dismiss (plan-update s [sort mode])))]
     [(stars) (redraw (dismiss (plan-update s [stars (not s.stars)])))]
     [(organize) (open-sheet s 'organize)]
     [(calendar)
-     (plan-update (open-sheet s 'calendar) [month (month-start (if s.draft s.draft.due s.day))])]
+      (plan-update (open-sheet s 'calendar) [month (month-start (if s.draft s.draft.due s.day))])]
     [(month delta) (plan-update s [month (move-month s.month delta)])]
     [(date date)
-     (if s.draft (plan-update (put s 'date date) [sheet 'editor])
-         (redraw (plan-update (dismiss s) [day date] [filter 'all] [stars #f])))]
+      (if s.draft (plan-update (put s 'date date) [sheet 'editor])
+        (redraw (plan-update (dismiss s) [day date] [filter 'all] [stars #f])))]
     [(scroll step) (seek s step #t)]
     [(add) (edit s (empty-task s.next s.day))]
     [(edit key) (cond [(item s key) => (fn [t] (edit s t))] [else s])]
     [(title text)
-     (if (> (string-length text) 180) (plan-update s [error "Use 180 characters or fewer"])
-         (put s 'title text))]
+      (if (> (string-length text) 180) (plan-update s [error "Use 180 characters or fewer"])
+        (put s 'title text))]
     [(tag category) (put s 'tag category)]
     [(clock text)
-     (if (> (string-length text) 8) (plan-update s [error "Use 24-hour time, e.g. 16:30"])
-         (plan-update s [clock text] [error #f]))]
+      (if (> (string-length text) 8) (plan-update s [error "Use 24-hour time, e.g. 16:30"])
+        (plan-update s [clock text] [error #f]))]
     [(priority) (put s 'star (not s.draft.starred?))]
     [(save) (if s.draft (save s) s)]
     [(back) (if (and (eq? 'calendar s.sheet) s.draft)
-                (plan-update s [sheet 'editor] [error #f])
-                (dismiss s))]
+        (plan-update s [sheet 'editor] [error #f])
+        (dismiss s))]
     [(star key) (toggle s key #f)]
     [(toggle key) (toggle s key #t)]
     [(delete) (if s.draft (remove-tasks s (fn [t] (= t.id s.draft.id)) "Task deleted") s)]
@@ -237,23 +237,23 @@
   (defn encode [s]
     (list 'daybreak-v1 s.next s.night s.sort
       (map (fn [t] (list t.id t.title t.due t.minutes t.tag
-                          t.starred? t.done? t.example?)) s.tasks)))
+            t.starred? t.done? t.example?)) s.tasks)))
   (defn decode [now data]
     (def ids (make-eqv-hashtable))
     (defn valid? [item]
       (and (list? item) (= 8 (length item))
-           (apply (fn [i t d m group star done sample]
-             (and (fixnum? i) (< 0 i (cadr data)) (not (hashtable-contains? ids i))
-                  (begin (hashtable-set! ids i #t) #t)
-                  (string? t) (<= 1 (string-length t) 180)
-                  (fixnum? d) (<= -100000 d 300000)
-                  (or (not m) (and (fixnum? m) (<= 0 m 1439)))
-                  (fixnum? group) (<= 0 group 3) (boolean? star) (boolean? done) (boolean? sample)))
-             item)))
+        (apply (fn [i t d m group star done sample]
+            (and (fixnum? i) (< 0 i (cadr data)) (not (hashtable-contains? ids i))
+              (begin (hashtable-set! ids i #t) #t)
+              (string? t) (<= 1 (string-length t) 180)
+              (fixnum? d) (<= -100000 d 300000)
+              (or (not m) (and (fixnum? m) (<= 0 m 1439)))
+              (fixnum? group) (<= 0 group 3) (boolean? star) (boolean? done) (boolean? sample)))
+          item)))
     (unless (and (list? data) (= 5 (length data)) (eq? 'daybreak-v1 (car data))
-                 (fixnum? (cadr data)) (> (cadr data) 0) (boolean? (caddr data))
-                 (memq (cadddr data) '(plan time star)) (list? (list-ref data 4))
-                 (for-all valid? (list-ref data 4)))
+        (fixnum? (cadr data)) (> (cadr data) 0) (boolean? (caddr data))
+        (memq (cadddr data) '(plan time star)) (list? (list-ref data 4))
+        (for-all valid? (list-ref data 4)))
       (error 'daybreak "Invalid task data"))
     (plan-update (make-state now) [next (cadr data)] [night (caddr data)]
       [sort (cadddr data)] [tasks (map (fn [v] (apply Task v)) (list-ref data 4))])))

@@ -66,17 +66,17 @@
       (assert (equal? (encode s) (encode (load-tasks path now)))))
     (fn []
       (for-each (fn [suffix]
-                  (let ([file (string-append path suffix)])
-                    (when (file-exists? file) (delete-file file)))) '("" ".prev" ".new")))))
+          (let ([file (string-append path suffix)])
+            (when (file-exists? file) (delete-file file)))) '("" ".prev" ".new")))))
 (display "Daybreak model and recovery tests passed\n")
 
 (let* ([base (make-state now)] [first (reduce base '(scroll 1))]
-       [again (reduce first '(scroll 1))] [filtered (reduce again '(filter done))]
-       [saved (fold-left reduce filtered '((add) (title "Carry on") (save)))])
+    [again (reduce first '(scroll 1))] [filtered (reduce again '(filter done))]
+    [saved (fold-left reduce filtered '((add) (title "Carry on") (save)))])
   (assert (and first.relative again.relative))
   (assert (= 1 first.offset again.offset))
   (assert (< first.scroll-id again.scroll-id filtered.scroll-id
-             saved.scroll-id))
+      saved.scroll-id))
   (assert (and (not filtered.relative) (= filtered.offset 0)))
   (assert (not saved.relative))
   (assert (= (Task-id (list-ref (visible-tasks saved) saved.offset)) saved.highlight))

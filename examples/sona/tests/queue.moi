@@ -13,7 +13,7 @@
   (assert (equal? d.likes '("Morning.flac")))
   (assert (equal? (map (fn [item] item.title) (collection d)) titles))
   (assert (equal? (utf8->string (write-m3u (map (fn [item] item.source) (local-music d))))
-                  "#EXTM3U\nMorning.flac\nEvening.mp3\n")))
+      "#EXTM3U\nMorning.flac\nEvening.mp3\n")))
 
 (defn check-tab [tab titles forward backward]
   (let ([d (deck-update queue [filter tab])])

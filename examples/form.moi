@@ -16,7 +16,7 @@
       (v/column (options (key :form) (gap 10))
         (v/spacer (key :top))
         (v/text (format "Hello, ~a~a" (if empty? "moi" model.name)
-                        (if model.excited? "!" "."))
+            (if model.excited? "!" "."))
           (key :hello))
         (v/field "Your name" (key :name) (value model.name)
           (on-change (fn [text] (list :rename text))))

@@ -35,10 +35,10 @@
   (defn set-language! [root code] (f/write-text! root "subtitle-language" code))
   (defn request [root path body]
     (let* ([key (read-key root)]
-           [fields (list (cons "Api-Key" (or key "")) '("User-Agent" . "Sona v0.3.0")
-                         '("Accept" . "application/json") '("Content-Type" . "application/json"))]
-           [res (and key (h/fetch (if body "POST" "GET") (string-append host path)
-                                 fields body 12 2097152))])
+        [fields (list (cons "Api-Key" (or key "")) '("User-Agent" . "Sona v0.3.0")
+            '("Accept" . "application/json") '("Content-Type" . "application/json"))]
+        [res (and key (h/fetch (if body "POST" "GET") (string-append host path)
+              fields body 12 2097152))])
       (case (and res (h/status res))
         [(200 201) (j/parse (h/text res))]
         [(#f 401 403) "Check your OpenSubtitles key"]
@@ -53,51 +53,51 @@
   (defn get-online [root hash lang id cancelled?]
     (guard (e [else "Subtitle download failed"])
       (let* ([body (j/stringify (j/object (cons "file_id" id) (cons "sub_format" "srt")))]
-             [reply (and (not (cancelled?)) (request root "/download" (string->utf8 body)))]
-             [link (and (j/object? reply) (j/ref reply "link"))])
+          [reply (and (not (cancelled?)) (request root "/download" (string->utf8 body)))]
+          [link (and (j/object? reply) (j/ref reply "link"))])
         (cond [(string? reply) reply]
-              [(or (cancelled?) (not (subtitle-link? link))) "No subtitle file returned"]
-              [else
+          [(or (cancelled?) (not (subtitle-link? link))) "No subtitle file returned"]
+          [else
                ;; The temporary download link receives no credentials.
                (let* ([res (h/fetch "GET" link '() #f 15 4194304)]
-                      [name (if hash (cache-name hash lang) (format "download-~a.srt" id))] [bytes (h/body res)])
-                 (if (and (= 200 (h/status res)) (not (cancelled?))
-                          (> (bytevector-length bytes) 12)
-                          (let ([in (open-input-string (h/text res))])
-                            (let loop ([n 6])
-                              (let ([line (get-line in)])
-                                (and (not (eof-object? line))
-                                     (or (substring-of? "-->" line)
-                                         (and (> n 0) (loop (- n 1)))))))))
-                     (begin (f/write-bytes! root name bytes) (list 'attach (f/resolve root name)))
-                     "Invalid subtitle response"))]))))
+                [name (if hash (cache-name hash lang) (format "download-~a.srt" id))] [bytes (h/body res)])
+              (if (and (= 200 (h/status res)) (not (cancelled?))
+                  (> (bytevector-length bytes) 12)
+                  (let ([in (open-input-string (h/text res))])
+                    (let loop ([n 6])
+                      (let ([line (get-line in)])
+                        (and (not (eof-object? line))
+                          (or (substring-of? "-->" line)
+                            (and (> n 0) (loop (- n 1)))))))))
+                (begin (f/write-bytes! root name bytes) (list 'attach (f/resolve root name)))
+                "Invalid subtitle response"))]))))
   (defn substring-of? [part text]
     (let ([n (string-length part)])
       (let loop ([i 0])
         (and (<= (+ i n) (string-length text))
-             (or (string=? part (substring text i (+ i n))) (loop (+ i 1)))))))
+          (or (string=? part (substring text i (+ i n))) (loop (+ i 1)))))))
   (defn local-subtitle [root path]
     (let* ([name (p/display-name path)] [ext (and name (extension name))])
       (and (member ext '("srt" "ass" "ssa" "vtt" "sub"))
-           (if (content? path)
-               (let ([bytes (v/read-document path)] [file (format "selected-~x.~a" (string-hash path) ext)])
-                 (and bytes (positive? (bytevector-length bytes))
-                      (begin (f/write-bytes! root file bytes) (list 'attach (f/resolve root file)))))
-               (list 'attach path)))))
+        (if (content? path)
+          (let ([bytes (v/read-document path)] [file (format "selected-~x.~a" (string-hash path) ext)])
+            (and bytes (positive? (bytevector-length bytes))
+              (begin (f/write-bytes! root file bytes) (list 'attach (f/resolve root file)))))
+          (list 'attach path)))))
   (defn discover [root path embedded? cancelled?]
     (let* ([name (p/display-name path)]
-           [sidecar (and name (exists (fn [suffix]
-                            (and (not (cancelled?))
-                                 (v/relative-document path (string-append (stem name) suffix))))
-                           '(".srt" ".ass" ".ssa" ".vtt" ".sub")))]
-           [lang (preferred-language root)])
+        [sidecar (and name (exists (fn [suffix]
+                (and (not (cancelled?))
+                  (v/relative-document path (string-append (stem name) suffix))))
+              '(".srt" ".ass" ".ssa" ".vtt" ".sub")))]
+        [lang (preferred-language root)])
       (cond [sidecar (local-subtitle root sidecar)]
-            [(or embedded? (equal? lang "off") (not (read-key root)) (cancelled?)) #f]
-            [else
-             (let* ([hash (v/movie-hash path)] [file (and hash (cache-name hash lang))])
-               (cond [(not hash) #f]
-                     [(f/exists? root file) (list 'attach (f/resolve root file))]
-                     [else
-                      (let ([results (find-online root lang hash #f)])
-                        (and (pair? results) (not (cancelled?))
-                             (get-online root hash lang (caar results) cancelled?)))]))]))))
+        [(or embedded? (equal? lang "off") (not (read-key root)) (cancelled?)) #f]
+        [else
+          (let* ([hash (v/movie-hash path)] [file (and hash (cache-name hash lang))])
+            (cond [(not hash) #f]
+              [(f/exists? root file) (list 'attach (f/resolve root file))]
+              [else
+                (let ([results (find-online root lang hash #f)])
+                  (and (pair? results) (not (cancelled?))
+                    (get-online root hash lang (caar results) cancelled?)))]))]))))

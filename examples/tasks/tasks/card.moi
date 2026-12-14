@@ -47,8 +47,8 @@
 
   (defevent update [tasks event]
     [(toggle id)
-     (change tasks id (fn [t] (Task id t.title (not t.completed?) t.favorite?)))]
+      (change tasks id (fn [t] (Task id t.title (not t.completed?) t.favorite?)))]
     [(favorite id)
-     (change tasks id (fn [t] (Task id t.title t.completed? (not t.favorite?))))]
+      (change tasks id (fn [t] (Task id t.title t.completed? (not t.favorite?))))]
     [(reverse-order) (reverse tasks)]
     [else tasks]))

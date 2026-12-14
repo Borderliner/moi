@@ -75,10 +75,10 @@
   (defn tag-color [day night i n] (mix (vector-ref day i) (vector-ref night i) n))
   (defn tag-ink [i n]
     (tag-color '#(#xac492e #x6f4aaa #x227360 #x985d0a)
-               '#(#xffb69f #xd4bcff #x8ee1c3 #xffd78a) i n))
+      '#(#xffb69f #xd4bcff #x8ee1c3 #xffd78a) i n))
   (defn tag-bg [i n]
     (tag-color '#(#xffe7dc #xefe7ff #xdaf3e9 #xffefca)
-               '#(#x522f37 #x41305d #x1d4140 #x4d392f) i n))
+      '#(#x522f37 #x41305d #x1d4140 #x4d392f) i n))
   (defn forms [n]
     (t/derive (if (> n .5) t/night t/day)
       (list 'font 'family medium) '(type control 15) '(space ring 2)
@@ -95,9 +95,9 @@
   ;; The painter knows the visible shape. Keep the larger hit target invisible.
   (defn feedback [tree node base tint]
     (cond [(eq? node (ui/pressed tree)) (mix base tint .23)]
-          [(and (ui/focus-visible? tree) (eq? node (ui/focused tree))) (mix base tint .28)]
-          [(eq? node (ui/hovered tree)) (mix base tint .11)]
-          [else base]))
+      [(and (ui/focus-visible? tree) (eq? node (ui/focused tree))) (mix base tint .28)]
+      [(eq? node (ui/hovered tree)) (mix base tint .11)]
+      [else base]))
   (defview widget [draw el]
     (ui/paint
       (fn [tree node]
@@ -115,11 +115,11 @@
     (text (- x (half (measure str size font))) y str size font color))
   (defn fit-text [str size font available]
     (if (<= (measure str size font) available) str
-        (let search ([lo 0] [hi (string-length str)])
-          (let* ([k (div (+ lo hi) 2)] [part (string-append (substring str 0 k) "…")])
-            (cond [(= lo k) part]
-                  [(<= (measure part size font) available) (search k hi)]
-                  [else (search lo k)])))))
+      (let search ([lo 0] [hi (string-length str)])
+        (let* ([k (div (+ lo hi) 2)] [part (string-append (substring str 0 k) "…")])
+          (cond [(= lo k) part]
+            [(<= (measure part size font) available) (search k hi)]
+            [else (search lo k)])))))
   (defn tile [x y w h r color]
     (when (and (> w 0) (> h 0)) (c/rounded-rect (l/bounds x y w h) r color)))
   (defn dot [x y r color] (tile (- x r) (- y r) (* 2 r) (* 2 r) r color))
@@ -127,11 +127,11 @@
     (let* ([dx (- a x)] [dy (- b y)] [length (sqrt (+ (* dx dx) (* dy dy)))])
       (when (> length .001)
         (c/translate x y (fn []
-          (c/rotate (atan dy dx)
-            (fn [] (tile (* -.5 thick) (* -.5 thick) (+ length thick) thick (half thick) color))))))))
+            (c/rotate (atan dy dx)
+              (fn [] (tile (* -.5 thick) (* -.5 thick) (+ length thick) thick (half thick) color))))))))
   (defn path [points width color]
     (for-each (fn [p q] (stroke (car p) (cadr p) (car q) (cadr q) width color))
-              (reverse (cdr (reverse points))) (cdr points)))
+      (reverse (cdr (reverse points))) (cdr points)))
   (defn ring [x y r width fg bg]
     (dot x y r fg) (dot x y (- r width) bg))
   (defn tick [x y r col]
@@ -139,15 +139,15 @@
     (stroke (- x (* .12 r)) (+ y (* .36 r)) (+ x (* r .52)) (- y (* .34 r)) (* r .20) col))
   (defn chevron [x y angle r col]
     (c/translate x y (fn []
-      (c/rotate angle (fn []
-        (stroke (- r) (* -.4 r) 0 (* .5 r) 1.65 col)
-        (stroke 0 (* .5 r) r (* -.4 r) 1.65 col))))))
+        (c/rotate angle (fn []
+            (stroke (- r) (* -.4 r) 0 (* .5 r) 1.65 col)
+            (stroke 0 (* .5 r) r (* -.4 r) 1.65 col))))))
   (defn star [x y r p n]
     (let* ([radius (* r (+ 1 (* .27 (sin (* pi (unit p))))))]
-           [points (map (fn [i]
-                          (let ([a (* .2 pi i)] [d (* radius (if (odd? i) .53 1))])
-                            (list (+ x (* d (sin a))) (- y (* d (cos a)))))) (iota 10))]
-           [color (mix (mix #xc6bec5 #x8e849f n) (sun n) p)])
+        [points (map (fn [i]
+              (let ([a (* .2 pi i)] [d (* radius (if (odd? i) .53 1))])
+                (list (+ x (* d (sin a))) (- y (* d (cos a)))))) (iota 10))]
+        [color (mix (mix #xc6bec5 #x8e849f n) (sun n) p)])
       (when (> p .01) (c/opacity (unit p) (fn [] (c/fill-path points color))))
       (path (append points (list (car points))) 1.55 color)))
   (defn calendar [x y color bg]
@@ -168,17 +168,17 @@
     (stroke (- x 5) (+ y 5) (+ x 5) (- y 5) 1.8 color))
   (defn sliders [x y color bg]
     (for-each (fn [d]
-                (stroke (- x 9) (+ y d) (+ x 9) (+ y d) 1.65 color)
-                (ring (- x d) (+ y d) 3.35 1.55 color bg)) '(-4 4)))
+        (stroke (- x 9) (+ y d) (+ x 9) (+ y d) 1.65 color)
+        (ring (- x d) (+ y d) 3.35 1.55 color bg)) '(-4 4)))
   (defn sun-moon [x y n bg]
     (let ([col (ink n)])
       (dot x y (- 8.2 (* 3.2 n)) col)
       (when (< n 1) (dot (+ x 3.8) (- y 3.3) (* 7.5 (- 1 n)) bg))
       (when (> n .02)
         (c/opacity n (fn []
-          (do ([i 0 (+ i 1)]) ((= i 8))
-            (let* ([a (+ (* .25 pi i) (* .5 pi n))] [u (cos a)] [v (sin a)])
-              (stroke (+ x (* 7.5 u)) (+ y (* 7.5 v)) (+ x (* 10 u)) (+ y (* 10 v)) 1.6 col))))))))
+            (do ([i 0 (+ i 1)]) ((= i 8))
+              (let* ([a (+ (* .25 pi i) (* .5 pi n))] [u (cos a)] [v (sin a)])
+                (stroke (+ x (* 7.5 u)) (+ y (* 7.5 v)) (+ x (* 10 u)) (+ y (* 10 v)) 1.6 col))))))))
   (defn trash [x y col bg]
     (tile (- x 6) (- y 5) 12 13 2 col)
     (tile (- x 4.4) (- y 4) 8.8 10.4 1 bg)

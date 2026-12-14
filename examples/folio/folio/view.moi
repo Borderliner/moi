@@ -23,22 +23,22 @@
   (defn first-line [text]
     (let scan ([i 0])
       (if (or (= i (string-length text)) (char=? (string-ref text i) #\newline) (>= i 80))
-          (substring text 0 i) (scan (+ i 1)))))
+        (substring text 0 i) (scan (+ i 1)))))
   (defn draw-line [x y w size color text]
     (let* ([text (first-line text)] [breaks (txt/grapheme-breaks text)] [n (string-length text)])
       (let fit ([xs (reverse breaks)])
         (unless (zero? (car xs))
           (let* ([i (car xs)] [s (if (= i n) text (string-append (substring text 0 i) "…"))]
-                 [b (c/measure-text size s)])
+              [b (c/measure-text size s)])
             (if (<= (l/width b) w) (c/label x (- y (* .5 (l/height b))) size color s)
-                (fit (cdr xs))))))))
+              (fit (cdr xs))))))))
   (defview card [item]
     (defn paint [tree node]
       (let* ([b (ui/node-bounds node)] [x (l/x b)] [y (l/y b)] [w (l/width b)]
-             [accent (ink (folder item))]
-             [active? (and (ui/focus-visible? tree) (eq? node (ui/focused tree)))]
-             [fill (cond [(eq? node (ui/pressed tree)) 'pressed]
-                         [(eq? node (ui/hovered tree)) 'hover] [else 'surface])])
+          [accent (ink (folder item))]
+          [active? (and (ui/focus-visible? tree) (eq? node (ui/focused tree)))]
+          [fill (cond [(eq? node (ui/pressed tree)) 'pressed]
+              [(eq? node (ui/hovered tree)) 'hover] [else 'surface])])
         (c/rounded-rect (l/inset b 1) 17 (if active? #xa04419 #xe3e0d9))
         (c/rounded-rect (l/inset b (if active? 3 2)) 16 (t/color paper fill))
         (c/rounded-rect (l/bounds (+ x 18) (+ y 18) 8 8) 4 accent)
@@ -53,12 +53,12 @@
   (defview choices [key options selected action]
     (apply ui/row key 1 'center
       (map (fn [item]
-             (ui/selected (equal? item selected)
-               (ui/type-style 'caption (ui/button item item (action item)))))
-           options)))
+          (ui/selected (equal? item selected)
+            (ui/type-style 'caption (ui/button item item (action item)))))
+        options)))
   (defview library-view [m visit]
     (let* ([search? (eq? 'search (n/name visit))]
-           [items (visible m visit)] [q (n/state visit)])
+        [items (visible m visit)] [q (n/state visit)])
       (ui/inset 'margin 12
         (ui/column 'home 6 'center
           (ui/size #f 52
@@ -67,11 +67,11 @@
               (ui/size 136 #f (ui/selected #t (ui/button 'new "+  New note" '(new))))))
           (ui/size #f 52
             (if search? (ctl/search-field 'query "Search your notes" q (fn [s] (list 'search s)))
-                (choices 'folders (cons "All" folders) q (fn [s] (list 'filter s)))))
+              (choices 'folders (cons "All" folders) q (fn [s] (list 'filter s)))))
           (if (null? items)
-              (ui/size #f #f (ui/label 'empty (if search? "No matching notes" "No notes in this folder")))
-              (ui/memo 'notes items
-                (fn [] (ui/lazy-column 'notes (list->vector items) note-id card 106))))
+            (ui/size #f #f (ui/label 'empty (if search? "No matching notes" "No notes in this folder")))
+            (ui/memo 'notes items
+              (fn [] (ui/lazy-column 'notes (list->vector items) note-id card 106))))
           (ui/size #f 48
             (v/tabs 'sections m.path (fn [tab] (if (eq? tab 'library) "Library" "Search"))))))))
   (defview editor [m visit]
@@ -89,8 +89,8 @@
               (ui/selected #t (ui/button 'save (if m.pending "Saving…" "Save") '(save))))))
         (if (note-id row) (ui/shared (note-id row) heading) heading)
         (ui/size #f #f (ui/type-style 'body
-          (ui/on-submit '(save)
-            (ui/text-area 'body "Write something…" (body row) (fn [v] (list 'field 3 v)))))))))
+            (ui/on-submit '(save)
+              (ui/text-area 'body "Write something…" (body row) (fn [v] (list 'field 3 v)))))))))
   (defview view [m screen area]
     (defn render [visit]
       (if (eq? 'note (n/name visit)) (editor m visit) (library-view m visit)))
@@ -104,7 +104,7 @@
           (ui/column 'folder-list 8 'center
             (ui/type-style 'title (ui/label 'heading "Move to folder"))
             (ui/size #f 50 (choices 'options folders (folder (draft m))
-                             (fn [s] (list 'field 1 s))))
+                (fn [s] (list 'field 1 s))))
             (ui/button 'close "Close" '(close))))))
     (def question
       (and (eq? m.overlay 'discard)
@@ -118,8 +118,8 @@
       (v/dialog 'prompt
         (v/bottom-sheet 'move page
           (or sheet (and m.warning
-                      (ctl/sheet-panel 'error screen area 96
-                        (ui/column 'problem 4 'center (ui/label 'message m.warning)
-                          (ui/button 'ok "Close" '(acknowledge))))))
+              (ctl/sheet-panel 'error screen area 96
+                (ui/column 'problem 4 'center (ui/label 'message m.warning)
+                  (ui/button 'ok "Close" '(acknowledge))))))
           (if m.warning '(acknowledge) '(close)))
         question '(close)))))

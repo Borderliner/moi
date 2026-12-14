@@ -18,12 +18,12 @@
   (defn load-tasks [path day]
     (let ([backup (string-append path ".prev")])
       (or (read-state path day)
-          (read-state backup day)
-          (if (or (file-exists? path) (file-exists? backup))
-              (error 'daybreak "Cannot read saved tasks")
-              (let ([s (make-state day)])
-                (store-tasks! path s)
-                s)))))
+        (read-state backup day)
+        (if (or (file-exists? path) (file-exists? backup))
+          (error 'daybreak "Cannot read saved tasks")
+          (let ([s (make-state day)])
+            (store-tasks! path s)
+            s)))))
 
   (defn store-tasks! [path state]
     (let ([tmp (string-append path ".new")] [backup (string-append path ".prev")])
@@ -31,8 +31,8 @@
         (fn [p] (write (encode state) p) (newline p)) 'replace)
       (when (file-exists? path)
         (cond [(read-state path state.today)
-               (when (file-exists? backup) (delete-file backup))
-               (rename-file path backup)]
-              [(read-state backup state.today) (delete-file path)]
-              [else (error 'daybreak "Cannot replace damaged data")]))
+            (when (file-exists? backup) (delete-file backup))
+            (rename-file path backup)]
+          [(read-state backup state.today) (delete-file path)]
+          [else (error 'daybreak "Cannot replace damaged data")]))
       (rename-file tmp path))))

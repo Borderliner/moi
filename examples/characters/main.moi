@@ -9,15 +9,15 @@
   (def codes page.codes)
   (defn paint [tree node]
     (let* ([box (ui/node-bounds node)] [w (l/width box)]
-           [text (c/measure-text 15 codes)] [overflow (- (l/width text) w)]
-           [dx (and page.ready? (ui/marquee codes overflow))])
+        [text (c/measure-text 15 codes)] [overflow (- (l/width text) w)]
+        [dx (and page.ready? (ui/marquee codes overflow))])
       (c/with ([clip box])
         (c/label (- (l/x box) (or dx 0)) (l/y box) 15 #x9bf1c9 codes))))
   (ui/paint paint (ui/label 'codes codes)))
 
 (defview view [page area]
   (let* ([width (l/width area)] [w (max 1 (min 460 (- width 32)))]
-         [top (max 8 (* .3 (- (l/height area) 280)))])
+      [top (max 8 (* .3 (- (l/height area) 280)))])
     (ui/stack 'root 'center 'start
       (ui/offset 0 top
         (ui/size w 160

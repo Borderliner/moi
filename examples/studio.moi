@@ -11,24 +11,24 @@
 (defn today []
   (let ([d (current-date)]) (list (date-year d) (date-month d) (date-day d))))
 (defmodel plan [page 'schedule] [room 'loft] [day (today)] [start 570]
-                   [expanded? #f] [panel #f] [undo #f] [notice #f])
+  [expanded? #f] [panel #f] [undo #f] [notice #f])
 
 (defevent update [m event]
   [(day v) (plan-update m [day v])]
   [(time v) (plan-update m [start v])]
   [(toggle) (plan-update m [expanded? (not m.expanded?)])]
   [(room v)
-   (with-effects
-     (plan-update m [room v] [expanded? #f] [page 'schedule]
-       [undo (and (not (eq? v m.room)) m.room)]
-       [notice (string-append "Room · " (cdr (assq v rooms)))])
-     (after 'dismiss 8))]
+    (with-effects
+      (plan-update m [room v] [expanded? #f] [page 'schedule]
+        [undo (and (not (eq? v m.room)) m.room)]
+        [notice (string-append "Room · " (cdr (assq v rooms)))])
+      (after 'dismiss 8))]
   [(undo)
-   (with-effects
-     (plan-update m [room (or m.undo m.room)] [undo #f] [notice "Restored"])
-     (after 'dismiss 2))]
+    (with-effects
+      (plan-update m [room (or m.undo m.room)] [undo #f] [notice "Restored"])
+      (after 'dismiss 2))]
   [(timer key elapsed)
-   (if (eq? key 'dismiss) (plan-update m [undo #f] [notice #f]) m)]
+    (if (eq? key 'dismiss) (plan-update m [undo #f] [notice #f]) m)]
   [(tab v) (plan-update m [page v] [expanded? #f])]
   [(panel v) (plan-update m [panel v] [expanded? #f])]
   [(reset) (make-plan)]
@@ -54,10 +54,10 @@
 (defview room-grid [m width]
   (ctl/grid 'rooms width 146 104 8
     (map (fn [room]
-           (ui/size #f #f
-             (ui/selected (eq? m.room (car room))
-               (ui/button (car room) (cdr room) (list 'room (car room))))))
-         rooms)))
+        (ui/size #f #f
+          (ui/selected (eq? m.room (car room))
+            (ui/button (car room) (cdr room) (list 'room (car room))))))
+      rooms)))
 
 (defview view [m screen safe]
   ;; Reserve the safe area for controls. Overlay fills and scrims can extend
@@ -80,8 +80,8 @@
           (ui/scroll-view m.page 'vertical
             (if (eq? m.page 'rooms) (room-grid m width) (schedule m width)))
           (cond [m.undo (list (ctl/snackbar 'undo m.notice "Undo" '(undo)))]
-                [m.notice (list (ctl/toast 'notice m.notice))]
-                [else '()]))
+            [m.notice (list (ctl/toast 'notice m.notice))]
+            [else '()]))
         (ctl/navigation-bar 'nav '((schedule . "Schedule") (rooms . "Rooms"))
           m.page (fn [tab] (list 'tab tab))))))
   (def menu

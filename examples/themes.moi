@@ -16,14 +16,14 @@
 
 (defn appearance [model]
   (let* ([base (case model.palette
-                 [(day) t/day] [(contrast) t/high-contrast] [else t/night])]
-         [shape (if model.square?
-                    (t/derive base '(radius control 0) '(radius mark 0) '(radius panel 0))
-                    base)])
+          [(day) t/day] [(contrast) t/high-contrast] [else t/night])]
+      [shape (if model.square?
+          (t/derive base '(radius control 0) '(radius mark 0) '(radius panel 0))
+          base)])
     (if model.large?
-        (t/derive shape '(type title 30) '(type control 20) '(space control 58)
-                        '(space field 62) '(space sm 10))
-        shape)))
+      (t/derive shape '(type title 30) '(type control 20) '(space control 58)
+        '(space field 62) '(space sm 10))
+      shape)))
 
 (defview view [model]
   (def theme (appearance model))
