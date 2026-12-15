@@ -26,9 +26,10 @@ Invoke-MoiScratch {
     $keep = 'build/release/org.moi.sona','build/distribution','build/workloads/foo','build/speed/run',
         'build/checks','build/scratch/manual','build/cache/other','build/unrelated','dist/v0.40.0','android/app/src'
     $outputs = 'build/windows','build/release-windows','build/dev-windows','build/linux','build/release-arm64-v8a',
+        'build/macos','build/dev-macos','build/release-macos',
         'build/x86_64','build/host','android/app/build','android/app/.cxx','android/build',
         'build/scratch/0123456789abcdef0123456789abcdef'
-    $caches = 'build/cache/windows','build/cache/release-arm64-v8a'
+    $caches = 'build/cache/windows','build/cache/release-arm64-v8a','build/cache/release-macos'
     foreach ($item in $keep + $outputs + $caches) { Add-Fixture $item }
     $preview = Invoke-TestClean --dry-run --target windows
     if ($preview -notmatch 'Would remove 3 files .*12 bytes' -or $preview -notmatch 'build/dev-windows') { throw $preview }
@@ -46,6 +47,8 @@ Invoke-MoiScratch {
     $null = New-Item -ItemType $kind -Path $link -Target "$testRoot/dist"
     try { Assert-CleanRefused } finally { [IO.Directory]::Delete($link) }
     foreach ($item in $outputs) { Assert-Fixture $item $true }
+    $mac = Invoke-TestClean --dry-run --target macos --cache
+    if ($mac -notmatch 'Would remove 4 files .*16 bytes' -or $mac -notmatch 'build/cache/release-macos') { throw $mac }
     $null = Invoke-TestClean --target windows
     foreach ($item in $outputs) { Assert-Fixture $item (!$item.EndsWith('windows')) }
     $null = Invoke-TestClean
