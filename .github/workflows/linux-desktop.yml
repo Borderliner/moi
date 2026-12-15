@@ -3,7 +3,7 @@ name: Linux desktop
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'codex/linux-desktop']
+    branches: [main]
     paths: ['native/**', 'tools/**', 'scheme/**', 'tests/linux*', 'examples/tasks/**', 'examples/characters/**', 'examples/daybreak/assets/fonts/**', '.github/workflows/linux-desktop.yml']
   pull_request:
     paths: ['native/**', 'tools/**', 'scheme/**', 'tests/linux*', 'examples/tasks/**', 'examples/characters/**', 'examples/daybreak/assets/fonts/**', '.github/workflows/linux-desktop.yml']
