@@ -47,6 +47,15 @@ The [host matrix](https://github.com/moi-meta/moi/actions/runs/49342876794) meas
 | macOS 15 arm64 | 299 s | 95.2 MiB | 132.44 s | 5.17 s | 3.64 s | 242 ms |
 | [macOS 15 Intel](https://github.com/moi-meta/moi/actions/runs/49342876794/job/151855176251) | 748 s | 95.9 MiB | 182.90 s | 7.40 s | 5.38 s | 256 ms |
 
+## Hosted macOS desktop builds
+
+The [cold desktop run](https://github.com/moi-meta/moi/actions/runs/49626409752) timed native toolchain preparation after downloading the dependencies. Each runner built Chez Scheme 10.4.1 and SDL3 3.4.22 from source with Xcode 16.4. Subsequent CI runs can restore those tools from cache.
+
+| macOS 15 host | Chez | SDL3 |
+| --- | ---: | ---: |
+| Apple silicon | 316.22 s | 77.64 s |
+| Intel | 941.36 s | 148.09 s |
+
 ## Design choices
 
 The CLI hashes the entry point, planned library sources and compiler inputs before restoring objects. A complete program cache hit verifies the linked boot images and native module list and skips staging intermediate library objects. Edits still check each reused library and its dependencies. Use `MOI_BUILD_TRACE=1` to distinguish skipped libraries from reused objects.
