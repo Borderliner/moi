@@ -11,21 +11,26 @@ try {
     $project = "$root/examples/$sample"
     if ($player) {
         # Only the accessibility fixture starts with a populated library.
-        $fixture = Join-Path $root "build/native-tests/$sample-$([guid]::NewGuid().ToString('N'))"
-        $null = [IO.Directory]::CreateDirectory("$fixture/tests")
-        foreach ($name in 'moi.json', 'icon.ico', 'icon.png', 'assets', $sample) {
-            Copy-Item -LiteralPath "$project/$name" -Destination $fixture -Recurse -Force
+        . "$root/tools/clean.ps1"
+        Invoke-MoiScratch {
+            param($fixture)
+            $null = [IO.Directory]::CreateDirectory("$fixture/tests")
+            foreach ($name in 'moi.json', 'icon.ico', 'icon.png', 'assets', $sample) {
+                Copy-Item -LiteralPath "$project/$name" -Destination $fixture -Recurse -Force
+            }
+            Copy-Item -LiteralPath "$project/tests/fixtures" -Destination "$fixture/tests" -Recurse
+            Copy-Item -Path "$project/tests/media/*" -Destination "$fixture/assets" -Recurse -Force
+            Set-Content -LiteralPath "$fixture/main.moi" -Value @(
+                '(import (sona app) (tests fixtures catalog))'
+                '(run-sona (demo-deck))'
+            )
+            & "$root/moi.ps1" build $fixture -Target windows
+            if ($LASTEXITCODE) { throw 'Sona fixture build failed' }
         }
-        Copy-Item -LiteralPath "$project/tests/fixtures" -Destination "$fixture/tests" -Recurse
-        Copy-Item -Path "$project/tests/media/*" -Destination "$fixture/assets" -Recurse -Force
-        Set-Content -LiteralPath "$fixture/main.moi" -Value @(
-            '(import (sona app) (tests fixtures catalog))'
-            '(run-sona (demo-deck))'
-        )
-        $project = $fixture
+    } else {
+        & "$root/moi.ps1" build $project -Target windows
+        if ($LASTEXITCODE) { throw 'Form build failed' }
     }
-    & "$root/moi.ps1" build $project -Target windows
-    if ($LASTEXITCODE) { throw 'Form build failed' }
 } finally {
     $env:MOI_SERVICE_PROBE = $probe
 }

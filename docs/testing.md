@@ -6,6 +6,8 @@ For the framework, follow [Building from source](projects.md#building-from-sourc
 
 For [release performance checks](performance.md#release-workloads), use the dedicated Daybreak, Folio and Sona workloads. The regular test suite checks the analysis against synthetic traces.
 
+Workloads and build-speed tests keep logs, traces and measurements in `build/workloads` and `build/speed`. Their temporary SDKs, projects and compiled files go in a separate `build/scratch` directory for each run. Packaging, native service probes and release isolation checks also discard their temporary files on success or failure. After a process interruption, use [`moi clean --dry-run`](projects.md#clean-build-outputs) to check for leftovers. Installer tests use the separate SDK directory you supply.
+
 Run `pwsh -File tests/package-assets.ps1 -Target windows` and repeat with `arm64-v8a` or `x86_64` to check namespaced assets, binary fidelity, decoder inclusion, rejected paths and unused pins in release artifacts.
 
 Run `pwsh -File tests/ecosystem.ps1` on Windows to install the six independent packages, run a component test, build all three release targets without an index, inspect packaged SVGs and notices and launch the Windows ZIP. Use `-Registry https://moi-meta.github.io/moi-registry/registry-v1.json` for the live directory or `-Archives path/to/zips` for the same six local ZIPs. The [test project](../tests/ecosystem) includes both preview packages.

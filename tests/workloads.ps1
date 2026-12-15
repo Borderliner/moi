@@ -9,7 +9,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $work = Join-Path $root "build/workloads/$([guid]::NewGuid().ToString('N').Substring(0,8))"
-$copy = "$work/sdk"
+$null = [IO.Directory]::CreateDirectory($work)
 $phone = $Target -ne 'windows'
 if ($SystemTrace -and (!$phone -or $Battery -or $SyncProbe)) { throw 'Use -SystemTrace with ordinary Android workloads.' }
 if ($SyncProbe) {
@@ -37,46 +37,47 @@ if ($phone) {
     if ($Target -notin (Invoke-Device shell getprop ro.product.cpu.abilist).Split(',')) { throw 'Unsupported ABI' }
 }
 "Workload results in $work"
-# Work from tracked paths, including local edits. No changes to the SDK being tested.
-$paths = git -C $root ls-files android native scheme tools packages assets LICENSE UNICODE-LICENSE.txt moi.ps1
-if ($LASTEXITCODE) { throw 'Run this test in a git checkout.' }
-foreach ($path in $paths) {
-    $null = [IO.Directory]::CreateDirectory((Split-Path "$copy/$path"))
-    [IO.File]::Copy("$root/$path", "$copy/$path")
-}
-Copy-Item "$PSScriptRoot/workloads/trace.sls" "$copy/tools/production/moi/private/"
-Copy-Item "$PSScriptRoot/workloads/metrics.h" "$copy/native/"
-$main = "$copy/native/main.c"
-Set-FixtureText $main 'static int handled;' 'static int handled;
+function Initialize-WorkloadSdk {
+    # Work from tracked paths, including local edits. No changes to the SDK being tested.
+    $paths = git -C $root ls-files android native scheme tools packages assets LICENSE UNICODE-LICENSE.txt moi.ps1
+    if ($LASTEXITCODE) { throw 'Run this test in a git checkout.' }
+    foreach ($path in $paths) {
+        $null = [IO.Directory]::CreateDirectory((Split-Path "$copy/$path"))
+        [IO.File]::Copy("$root/$path", "$copy/$path")
+    }
+    Copy-Item "$PSScriptRoot/workloads/trace.sls" "$copy/tools/production/moi/private/"
+    Copy-Item "$PSScriptRoot/workloads/metrics.h" "$copy/native/"
+    $main = "$copy/native/main.c"
+    Set-FixtureText $main 'static int handled;' 'static int handled;
 #include "metrics.h"'
-Set-FixtureText $main 'BIND(moi_log);' 'BIND(bench_section); BIND(bench_clock); BIND(bench_emit); BIND(bench_quit); BIND(bench_snapshot); BIND(bench_idle); BIND(bench_swipe); BIND(moi_log);'
-Set-FixtureText $main 'SDL_AddEventWatch(lifecycle, NULL);' 'bench_init = bench_clock(0); SDL_AddEventWatch(lifecycle, NULL);'
-Set-FixtureText $main 'const char *choice = SDL_GetHint' 'bench_window = bench_clock(0); const char *choice = SDL_GetHint'
-Set-FixtureText $main 'moi_canvas_init(window, renderer);' 'bench_renderer = bench_clock(0); moi_canvas_init(window, renderer);'
-if ($phone) {
-    Set-FixtureText "$copy/native/CMakeLists.txt" 'main PRIVATE log)' 'main PRIVATE log android)'
-    Set-FixtureText "$copy/android/app/src/main/AndroidManifest.xml" '<activity android:name=' '<profileable android:shell="true"/>
+    Set-FixtureText $main 'BIND(moi_log);' 'BIND(bench_section); BIND(bench_clock); BIND(bench_emit); BIND(bench_quit); BIND(bench_snapshot); BIND(bench_idle); BIND(bench_swipe); BIND(moi_log);'
+    Set-FixtureText $main 'SDL_AddEventWatch(lifecycle, NULL);' 'bench_init = bench_clock(0); SDL_AddEventWatch(lifecycle, NULL);'
+    Set-FixtureText $main 'const char *choice = SDL_GetHint' 'bench_window = bench_clock(0); const char *choice = SDL_GetHint'
+    Set-FixtureText $main 'moi_canvas_init(window, renderer);' 'bench_renderer = bench_clock(0); moi_canvas_init(window, renderer);'
+    if ($phone) {
+        Set-FixtureText "$copy/native/CMakeLists.txt" 'main PRIVATE log)' 'main PRIVATE log android)'
+        Set-FixtureText "$copy/android/app/src/main/AndroidManifest.xml" '<activity android:name=' '<profileable android:shell="true"/>
         <activity android:name='
-}
-Set-FixtureText $main 'while (SDL_PollEvent(&e)) {' 'while (SDL_PollEvent(&e)) {
+    }
+    Set-FixtureText $main 'while (SDL_PollEvent(&e)) {' 'while (SDL_PollEvent(&e)) {
         if (bench_received(&e)) return 5;'
-Set-FixtureText $main 'bool ok = SDL_RenderPresent(renderer);' 'bench_readback();
+    Set-FixtureText $main 'bool ok = SDL_RenderPresent(renderer);' 'bench_readback();
     bench_section("moi present");
     bool ok = SDL_RenderPresent(renderer);
     bench_section("");
     if (ok && probe_dispatch && !probe_present) probe_present = SDL_GetPerformanceCounter();'
-Set-FixtureText $main 'int main(int argc, char **argv) {' 'int main(int argc, char **argv) {
+    Set-FixtureText $main 'int main(int argc, char **argv) {' 'int main(int argc, char **argv) {
     bench_start = SDL_GetPerformanceCounter();'
-Set-FixtureText $main 'Sscheme_init(fatal_chez);' 'bench_chez = bench_clock(0); Sscheme_init(fatal_chez);'
-Set-FixtureText $main 'Sbuild_heap(NULL, register_api);' 'Sbuild_heap(NULL, register_api); bench_heap = bench_clock(0);'
-Set-FixtureText $main 'presented = true;' 'presented = true; bench_frame = bench_clock(0);'
-Set-FixtureText $main 'SDL_Log("moi: cannot show window: %s", SDL_GetError());' 'SDL_Log("moi: cannot show window: %s", SDL_GetError());
+    Set-FixtureText $main 'Sscheme_init(fatal_chez);' 'bench_chez = bench_clock(0); Sscheme_init(fatal_chez);'
+    Set-FixtureText $main 'Sbuild_heap(NULL, register_api);' 'Sbuild_heap(NULL, register_api); bench_heap = bench_clock(0);'
+    Set-FixtureText $main 'presented = true;' 'presented = true; bench_frame = bench_clock(0);'
+    Set-FixtureText $main 'SDL_Log("moi: cannot show window: %s", SDL_GetError());' 'SDL_Log("moi: cannot show window: %s", SDL_GetError());
         else bench_shown();'
 
-if ($SyncProbe) {
-    Set-FixtureText $main '#include "metrics.h"' '#define BENCH_SYNC
+    if ($SyncProbe) {
+        Set-FixtureText $main '#include "metrics.h"' '#define BENCH_SYNC
 #include "metrics.h"'
-    Set-FixtureText $main 'bool ok = SDL_RenderPresent(renderer);' 'SDL_GPUDevice *device = SDL_GetGPURendererDevice(renderer);
+        Set-FixtureText $main 'bool ok = SDL_RenderPresent(renderer);' 'SDL_GPUDevice *device = SDL_GetGPURendererDevice(renderer);
     Uint64 a = bench_clock(0);
     if (!device || !SDL_FlushRenderer(renderer)) abort();
     Uint64 b = bench_clock(0);
@@ -86,14 +87,14 @@ if ($SyncProbe) {
     bench_flush = b - a;
     bench_submit = c - b;
     bench_wait = bench_clock(0) - c;'
-    Set-FixtureText "$copy/tools/production/moi/private/trace.sls" '(set! previous now)' '(note! (format "SYNC ~a ~a ~a ~a" phase (sample 9) (sample 10) (sample 11)))
+        Set-FixtureText "$copy/tools/production/moi/private/trace.sls" '(set! previous now)' '(note! (format "SYNC ~a ~a ~a ~a" phase (sample 9) (sample 10) (sample 11)))
         (set! previous now)'
-}
-if ($Battery) {
-    $java = "$copy/android/app/src/main/java/org/moi/scheme"
-    Copy-Item "$PSScriptRoot/workloads/IdleSampler.java" $java
-    Set-FixtureText "$java/MoiActivity.java" 'super.onCreate(state);' 'super.onCreate(state); new IdleSampler(this);'
-    Set-FixtureText $main 'static void moi_wait(int ms) {' 'static SDL_AtomicInt cap, waits;
+    }
+    if ($Battery) {
+        $java = "$copy/android/app/src/main/java/org/moi/scheme"
+        Copy-Item "$PSScriptRoot/workloads/IdleSampler.java" $java
+        Set-FixtureText "$java/MoiActivity.java" 'super.onCreate(state);' 'super.onCreate(state); new IdleSampler(this);'
+        Set-FixtureText $main 'static void moi_wait(int ms) {' 'static SDL_AtomicInt cap, waits;
 JNIEXPORT jint JNICALL Java_org_moi_scheme_IdleSampler_waitLimit(JNIEnv *env, jclass cls, jint limit) {
     (void)env; (void)cls;
     if (limit) {
@@ -106,6 +107,7 @@ static void moi_wait(int ms) {
     int limit = SDL_GetAtomicInt(&cap);
     if (limit) ms = SDL_min(ms, limit);
     SDL_AddAtomicInt(&waits, 1);'
+    }
 }
 
 function Invoke-BatteryTrial($id) {
@@ -134,7 +136,7 @@ function Invoke-BatteryTrial($id) {
 }
 
 function New-Workload($name, $id, $renderers) {
-    $project = "$work/$name"
+    $project = "$scratch/$name"
     $null = [IO.Directory]::CreateDirectory($project)
     $source = "$root/examples/$name"
     $cfg = Get-Content "$source/moi.json" -Raw | ConvertFrom-Json -AsHashtable
@@ -171,8 +173,8 @@ function New-Workload($name, $id, $renderers) {
         & pwsh -NoProfile -File "$copy/moi.ps1" build $project -Target $Target -Release @options *> "$work/$name-$r.log"
         if ($LASTEXITCODE) { Get-Content "$work/$name-$r.log" -Tail 16; throw "Failed to build $name" }
         $base = "$copy/build/release/$id"
-        if ($phone) { Copy-Item "$base/$id-0.1.0-$Target.apk" "$work/$name/$r.apk" }
-        else { [IO.Compression.ZipFile]::ExtractToDirectory("$base/Workload-0.1.0-windows-x64.zip","$work/$name/$r") }
+        if ($phone) { Copy-Item "$base/$id-0.1.0-$Target.apk" "$scratch/$name/$r.apk" }
+        else { [IO.Compression.ZipFile]::ExtractToDirectory("$base/Workload-0.1.0-windows-x64.zip","$scratch/$name/$r") }
     }
 }
 function Invoke-SystemTrace($id, $name, $dir) {
@@ -271,56 +273,62 @@ function Invoke-DesktopWorkload($exe, $name, $dir) {
     } finally { if (!$p.HasExited) { $p.Kill() } }
 }
 
-$env:MOI_KEY_ALIAS = $env:MOI_KEYSTORE = $env:MOI_STORE_PASSWORD = $env:MOI_KEY_PASSWORD = $null
-$key = "$work/test.p12"
-try {
-    if ($phone) {
-        $env:MOI_KEY_ALIAS = 'test'
-        $env:MOI_KEYSTORE = $key
-        $env:MOI_STORE_PASSWORD = [guid]::NewGuid().ToString('N')
-        & "$sdk/jdk17.0.21_1/bin/keytool" -genkeypair -keyalg RSA -keysize 2048 -alias test -dname 'CN=Temporary' -validity 2 -keystore $key -storepass:env MOI_STORE_PASSWORD
-        if ($LASTEXITCODE) { throw 'Cannot generate disposable key' }
-    }
-    # Finish compilation before timing. A compiler or linker competing for
-    # desktop CPU made cold start measurements unusually noisy.
-    $choices = @{}
-    foreach ($name in $App) {
-        $choices[$name] = if ($CompareRenderers -and $name -eq 'daybreak') { 'default','gpu' } else { 'app' }
-        New-Workload $name "org.moi.bench.$name" $choices[$name]
-    }
-    foreach ($name in $App) {
-        $id = "org.moi.bench.$name"
-        $renderers = $choices[$name]
-        $installed = $false
-        try {
-            if ($phone) {
-                if ((Invoke-Device shell pm list packages -u $id) -contains "package:$id") { throw "$id already installed" }
-            }
-            foreach ($n in 1..$Runs) {
-                if ($n -gt 1 -and $renderers.Count -gt 1) { [array]::Reverse($renderers) }
-                foreach ($r in $renderers) {
-                    $dir = "$work/$name-$r-$n"
-                    $null = [IO.Directory]::CreateDirectory($dir)
-                    if ($phone) {
-                        if (!$installed -or $renderers.Count -gt 1) {
-                            Invoke-Device install -r "$work/$name/$r.apk"
-                            $installed = $true
-                        }
-                        if ($Battery) { Invoke-BatteryTrial $id; continue }
-                        Invoke-AndroidWorkload $id $name $dir
-                    } else { Invoke-DesktopWorkload "$work/$name/$r/Workload.exe" $name $dir }
-                    $rows = Get-Content "$dir/frames.log"
-                    if ($name -eq 'daybreak' -and !($rows -match '^WAKE ')) { throw 'Idle SDL probe not presented' }
-                    if ($r -eq 'gpu' -and 'BACKEND gpu' -notin $rows) { throw 'GPU fallback' }
-                    if ($rows[-1] -notmatch '^DONE (\d+)$' -or [int]$Matches[1] -lt 2 -or
-                        @($rows -match '^FRAME ').Count -ne [int]$Matches[1]) { throw "Incomplete trace $dir" }
-                    "PASS $name $r $n $($rows[0]) $($rows[-1])"
-                    if ($SystemTrace -and $n -eq $Runs) { Invoke-SystemTrace $id $name $dir }
+. "$root/tools/clean.ps1"
+Invoke-MoiScratch {
+    param($scratch)
+    $copy = "$scratch/sdk"
+    Initialize-WorkloadSdk
+    $env:MOI_KEY_ALIAS = $env:MOI_KEYSTORE = $env:MOI_STORE_PASSWORD = $env:MOI_KEY_PASSWORD = $null
+    $key = "$scratch/test.p12"
+    try {
+        if ($phone) {
+            $env:MOI_KEY_ALIAS = 'test'
+            $env:MOI_KEYSTORE = $key
+            $env:MOI_STORE_PASSWORD = [guid]::NewGuid().ToString('N')
+            & "$sdk/jdk17.0.21_1/bin/keytool" -genkeypair -keyalg RSA -keysize 2048 -alias test -dname 'CN=Temporary' -validity 2 -keystore $key -storepass:env MOI_STORE_PASSWORD
+            if ($LASTEXITCODE) { throw 'Cannot generate disposable key' }
+        }
+        # Finish compilation before timing. A compiler or linker competing for
+        # desktop CPU made cold start measurements unusually noisy.
+        $choices = @{}
+        foreach ($name in $App) {
+            $choices[$name] = if ($CompareRenderers -and $name -eq 'daybreak') { 'default','gpu' } else { 'app' }
+            New-Workload $name "org.moi.bench.$name" $choices[$name]
+        }
+        foreach ($name in $App) {
+            $id = "org.moi.bench.$name"
+            $renderers = $choices[$name]
+            $installed = $false
+            try {
+                if ($phone) {
+                    if ((Invoke-Device shell pm list packages -u $id) -contains "package:$id") { throw "$id already installed" }
                 }
-            }
-        } finally { if ($installed) { Invoke-Device uninstall $id } }
+                foreach ($n in 1..$Runs) {
+                    if ($n -gt 1 -and $renderers.Count -gt 1) { [array]::Reverse($renderers) }
+                    foreach ($r in $renderers) {
+                        $dir = "$work/$name-$r-$n"
+                        $null = [IO.Directory]::CreateDirectory($dir)
+                        if ($phone) {
+                            if (!$installed -or $renderers.Count -gt 1) {
+                                Invoke-Device install -r "$scratch/$name/$r.apk"
+                                $installed = $true
+                            }
+                            if ($Battery) { Invoke-BatteryTrial $id; continue }
+                            Invoke-AndroidWorkload $id $name $dir
+                        } else { Invoke-DesktopWorkload "$scratch/$name/$r/Workload.exe" $name $dir }
+                        $rows = Get-Content "$dir/frames.log"
+                        if ($name -eq 'daybreak' -and !($rows -match '^WAKE ')) { throw 'Idle SDL probe not presented' }
+                        if ($r -eq 'gpu' -and 'BACKEND gpu' -notin $rows) { throw 'GPU fallback' }
+                        if ($rows[-1] -notmatch '^DONE (\d+)$' -or [int]$Matches[1] -lt 2 -or
+                            @($rows -match '^FRAME ').Count -ne [int]$Matches[1]) { throw "Incomplete trace $dir" }
+                        "PASS $name $r $n $($rows[0]) $($rows[-1])"
+                        if ($SystemTrace -and $n -eq $Runs) { Invoke-SystemTrace $id $name $dir }
+                    }
+                }
+            } finally { if ($installed) { Invoke-Device uninstall $id } }
+        }
+    } finally {
+        if ($phone -and (Test-Path $key)) { Remove-Item -LiteralPath $key }
+        $env:MOI_KEY_ALIAS = $env:MOI_KEYSTORE = $env:MOI_STORE_PASSWORD = $null
     }
-} finally {
-    if ($phone -and (Test-Path $key)) { Remove-Item -LiteralPath $key }
-    $env:MOI_KEY_ALIAS = $env:MOI_KEYSTORE = $env:MOI_STORE_PASSWORD = $null
 }
