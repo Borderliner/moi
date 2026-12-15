@@ -1,5 +1,11 @@
 # Release notes
 
+## 0.44.0 · Integration tests in Chez Scheme
+
+- Run individual integration checks with [`moi test --suite NAME`](docs/testing.md#integration-runner). Use `--suite list` to discover the suites in your checkout.
+- Run the same tests locally and on CI with isolated fixtures, process timeouts and diagnostics. The default `moi test` and project test commands are unchanged.
+- Windows SDK upgrades install the matching process adapter alongside the previous version so existing launchers keep working.
+
 ## 0.43.0 · One Chez Scheme toolchain
 
 - Use the same [CLI](docs/toolchain.md) for projects, packages, tests, builds, cleanup and live development across Windows, Linux and macOS. Installed SDKs run `moi`. Checkouts use `.\moi.cmd` on Windows and `./moi` on Unix.
