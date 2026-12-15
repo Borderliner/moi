@@ -51,6 +51,8 @@ Use **Go to Definition** on a path in `import` (Ctrl+click on Windows). For exam
 
 For a package such as `mpv`, run `moi deps examples/sona` once from this checkout. The editor opens the verified source for the version pinned in `moi.json`. It never downloads dependencies in response to a click. A missing package or a built-in Chez library has no local link.
 
+The SDK provides hover examples for the package versions in its bundled registry, including Sona's `mpv/audio-tracks` and `icons/path`. Help follows the pinned source. A local library with the same name keeps its own documentation.
+
 ## Hover and signature help
 
 Both editors get help from the SDK's `moi lsp`. If your editor still shows generated code on hover, check which SDK the launcher uses and restart the language server after updating it. The original 0.31.0 extensions work with the updated server.

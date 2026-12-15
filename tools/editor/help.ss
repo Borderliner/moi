@@ -11,13 +11,14 @@
     rows))
 (define guides (make-hashtable string-hash string=?))
 (define (document! file rows)
-  (let* ([path (path+ scheme-root (if file (string-append "moi/" file ".sls") "moi.sls"))]
-         [entries (hashtable-ref guides path '())])
+  (document-source! (path+ scheme-root (if file (string-append "moi/" file ".sls") "moi.sls")) rows))
+(define (document-source! path rows)
+  (let ([entries (hashtable-ref guides path '())])
     (for-each
       (lambda (row)
         (let* ([name (car row)] [shape (and (list? (cadr row)) (cadr row))]
                [args (if shape (cddr row) (cdr row))])
-          (when (assq name entries) (error 'document! "duplicate entry" file name))
+          (when (assq name entries) (error 'document! "duplicate entry" path name))
           (set! entries (cons (cons name (apply make-guide shape args)) entries))))
       rows)
     (hashtable-set! guides path entries)))
@@ -115,6 +116,7 @@
 (include "tools/editor/ui-help.ss")
 (include "tools/editor/sdk-help.ss")
 (include "tools/editor/services-help.ss")
+(include "tools/editor/package-help.ss")
 (include "tools/editor/canvas-help.ss")
 (include "tools/editor/chez-help.ss")
 

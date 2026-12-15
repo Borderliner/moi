@@ -125,8 +125,7 @@
 ;; Validate every exported name through the same re-export and lookup path
 ;; as a client. Examples may refer to a model in scope, so read them without
 ;; running application code. Check procedure call arity against the index.
-(define (check-help lib)
-  (define entries (exports-for sdk-root (module-path sdk-root lib)))
+(define (check-library-help lib entries)
   (assert (pair? entries))
   (for-each
     (lambda (entry)
@@ -140,7 +139,7 @@
                        (pair? (buffer-forms b)) (null? (buffer-errors b)))
             (error 'help "invalid documentation or example" lib name example))
           (unless (or (pair? args)
-                      (memq (decl-original d) '(day night high-contrast sql-null null-value release-info)))
+                      (memq (decl-original d) '(day night high-contrast sql-null null-value release-info names)))
             (error 'help "missing signature" lib name))
           (when (and (pair? args) (not (guide-shapes g)))
             (let ([found? #f])
@@ -156,6 +155,8 @@
               (for-each visit (buffer-forms b))
               (unless found? (error 'help "missing call in example" name example)))))))
     entries))
+(define (check-help lib)
+  (check-library-help lib (exports-for sdk-root (module-path sdk-root lib))))
 (for-each check-help '((moi) (moi navigation ui) (moi view tree) (moi ui tree) (moi container tree)))
 ;; Require coverage for new public libraries, including native services.
 (for-each
@@ -163,6 +164,31 @@
     (when (equal? (path-extension file) "sls")
       (check-help (list 'moi (string->symbol (path-root file))))))
   (directory-list (path+ scheme-root "moi")))
+;; Exercise the real Sona pin even on a checkout without downloaded packages.
+(let* ([root (path+ sdk-root "examples/sona")]
+       [path (path+ (package-root root "mpv") "mpv.sls")]
+       [source "(library (mpv) (export audio-tracks) (import (chezscheme)) (define (audio-tracks) '()))"]
+       [local (read-buffer (path+ root "mpv.sls") source)])
+  (assert (not (guide-for (lookup (own-bindings local) "audio-tracks"))))
+  (unless (file-regular? path) (hashtable-set! opened path (read-buffer path source)))
+  (reset-index!)
+  (let* ([b (get-buffer (path+ root "sona/app.moi"))]
+         [token (find (lambda (item) (eq? (raw item) 'mpv)) (children (imports b)))]
+         [d (lookup (bindings b) "mpv/audio-tracks")])
+    (assert (equal? (get (definition-at b (start token)) "uri") (path->uri path)))
+    (assert (equal? (detail "mpv/audio-tracks" d) "(mpv/audio-tracks)"))
+    (assert (guide-for d)))
+  (hashtable-delete! opened path)
+  (reset-index!))
+;; Inspect available archives without downloading or evaluating any code.
+(for-each
+  (lambda (entry)
+    (let* ([key (json:ref entry "name")]
+           [root (join (list sdk-root "build/editor-packages" (json:ref entry "sha256")) "/")]
+           [path (path+ root (string-append key ".sls"))])
+      (when (and (file-regular? path) (hashtable-contains? guides path))
+        (check-library-help key (exports-for root path)))))
+  package-catalog)
 (let* ([container (exports-for sdk-root (module-path sdk-root '(moi container)))]
        [tree (lookup container "make-tree")] [direction (lookup container "node-direction")])
   (assert (equal? (detail "make-tree" tree) "(make-tree)"))

@@ -42,6 +42,31 @@ exports.run = async function () {
     const expanded = vscode.window.activeTextEditor.document;
     assert.notEqual(expanded.uri.toString(), doc.uri.toString());
     assert.match(expanded.getText(), /label/);
+    const sona = path.resolve(__dirname, "../../../examples/sona/sona");
+    const app = await vscode.workspace.openTextDocument(path.join(sona, "app.moi"));
+    await vscode.window.showTextDocument(app);
+    const checkHover = async (target, marker, offset, expected) => {
+        const info = await run("vscode.executeHoverProvider", target.uri, at(target, marker, offset));
+        assert.match(info.flatMap(h => h.contents).map(c => c.value || c).join("\n"), expected);
+    };
+    for (const name of ["moi/view", "moi/layout", "moi/files", "moi/canvas", "moi/playback", "moi/async"]) {
+        const links = await run("vscode.executeDefinitionProvider", app.uri, at(app, name, 5));
+        assert.ok(links.some(link => link.uri.path.endsWith("/" + name + ".sls")), name);
+    }
+    await checkHover(app, "suppress-greeting", 3, /startup banner/);
+    await checkHover(app, "playback/volume!", 10, /player volume/);
+    const root = await run("vscode.executeDefinitionProvider", app.uri, at(app, "    moi", 5));
+    assert.ok(root.some(link => link.uri.path.endsWith("/scheme/moi.sls")), "root SDK import");
+    const pin = require(path.join(sona, "../moi.json")).dependencies.mpv;
+    const mpv = path.resolve(sona, "../../../build/editor-packages", pin.sha256, "mpv.sls");
+    if (require("node:fs").existsSync(mpv)) {
+        const links = await run("vscode.executeDefinitionProvider", app.uri, at(app, "mpv", 1));
+        assert.ok(links.some(link => link.uri.fsPath === vscode.Uri.file(mpv).fsPath), "pinned mpv");
+        await checkHover(app, "mpv/set-player-muted!", 5, /Mute or unmute audio/);
+    }
+    const collection = await vscode.workspace.openTextDocument(path.join(sona, "collection.moi"));
+    await vscode.window.showTextDocument(collection);
+    await checkHover(collection, "(at ", 2, /at x y width height el[\s\S]*positioned element/);
     if (process.env.MOI_EDITOR_REPORT) {
         require("node:fs").writeFileSync(process.env.MOI_EDITOR_REPORT, "PASS");
     }

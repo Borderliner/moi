@@ -1,0 +1,161 @@
+;; Match only reviewed versions in the SDK's own offline registry. A
+;; project library named mpv or a different pin keeps its own help.
+(define package-catalog
+  (let ([path (path+ sdk-root "packages/registry-v1.json")])
+    (if (file-regular? path)
+        (vector->list (json:ref (json:parse (source-text path)) "packages"))
+        '())))
+(define (document-package! file versions rows)
+  (for-each
+    (lambda (entry)
+      (let ([key (json:ref entry "name")] [version (json:ref entry "version")])
+        (when (and (or (equal? file key) (starts? file (string-append key "/")))
+                   (member version versions))
+          (let ([cached (join (list sdk-root "build/editor-packages" (json:ref entry "sha256")) "/")]
+                [bundled (join (list sdk-root "packages" key version "src") "/")])
+            (document-source! (path+ cached (string-append file ".sls")) rows)
+            (when (file-directory? bundled)
+              (document-source! (path+ bundled (string-append file ".sls")) rows))))))
+    package-catalog))
+
+(document-package! "mpv" '("1.0.0" "2.0.0")
+ '((player-keys! "Enable mpv keyboard input during fullscreen playback. Disable it when returning to app shortcuts."
+    "No useful value." "(@ #t)")
+   (player-action "Poll the next player action that the application should handle."
+    "An action symbol, or #f when none is queued." "(if-let [action (@)] (handle action) model)")
+   (player-level "Read the current player volume after keyboard or app changes."
+    "A numeric gain level." "(@)")
+   (player-rate "Read the playback speed multiplier."
+    "A number. Normal speed is 1." "(@)")
+   (player-muted? "Check whether player audio is muted."
+    "A boolean." "(@)")
+   (set-player-muted! "Mute or unmute audio while retaining the volume setting."
+    "A success flag." "(@ (not (%player-muted?)))")
+   (toggle-on-top! "Toggle the player window's always-on-top setting where supported."
+    "No useful value." "(@)")
+   (quit! "Request application exit through the native player host."
+    "No useful value." "(@)")
+   (pick! "Open the picker for 'playlist, 'save or 'subtitle. Read the result with playback/selection."
+    "True if the picker started." "(@ 'subtitle)")
+   (read-document "Read up to 4 MiB from a selected document. Use a worker for provider access."
+    "A bytevector or #f on failure." "(@ path)")
+   (write-document! "Write a bytevector of 1 byte to 4 MiB to a selected document."
+    "True when the entire payload was written." "(@ path (string->utf8 playlist))")
+   (movie-hash "Compute a movie file hash for subtitle matching. Use a worker for file access."
+    "A hash string or #f on failure." "(@ movie-path)")
+   (relative-document "Resolve a filename relative to another document, such as a subtitle beside a video."
+    "A path or URI string, or #f when unavailable." "(@ movie-path \"episode.srt\")")
+   (retain-document! "Request persistent access to a selected Android document. Windows paths need no grant."
+    "A success flag." "(@ path)")
+   (choose-folder! "Request Android folder access for resolving nearby files. Poll folder-result afterward."
+    "True if the request started." "(@)")
+   (folder-result "Poll the Android folder permission request."
+    "A string such as \"ready\" or #f when no result is ready." "(@)")
+   (audio-tracks "List audio tracks in the loaded media. Use the ID of an entry to switch tracks."
+    "A list of (id . name) pairs." "(@)")
+   (subtitle-tracks "List subtitle tracks, including external tracks loaded by the player."
+    "A list of (id . name) pairs." "(@)")
+   (audio-track "Read the currently selected audio track ID."
+    "An integer track ID." "(@)")
+   (subtitle-track "Read the currently selected subtitle track ID."
+    "An integer track ID." "(@)")
+   (select-audio! "Select an audio stream by the ID returned by audio-tracks."
+    "A success flag." "(@ (car entry))")
+   (select-subtitle! "Select a subtitle track by ID or pass -1 to turn subtitles off."
+    "A success flag." "(@ -1)")
+   (attach-subtitle! "Load an external subtitle file from an absolute local path."
+    "A success flag." "(@ subtitle-path)")))
+
+(document-package! "moi-icons/catalog" '("0.1.0")
+ '((names "Inspect the bundled icon catalog."
+    "A list of icon symbols." "(memq 'heart @)")
+   (path "Resolve a known icon symbol to its packaged SVG asset. Unknown names raise an error."
+    "An asset path string." "(@ 'heart)")))
+
+(document-package! "moi-icons" '("0.1.0")
+ '((draw "Draw an icon centered at x and y with a positive logical size and a tint color."
+    "Draws into the current canvas." "(@ 'play 32 32 24 #xffffff)")
+   (pulse "Draw a centered icon with a size pulse. Animate progress from 0 to 1."
+    "Draws into the current canvas." "(@ 'heart 32 32 24 #xff7766 progress)")))
+
+(document-package! "spectrum" '("1.0.0" "1.0.1")
+ '((hsv->rgb "Convert integer hue in degrees and integer saturation and value percentages (0–100) to RGB."
+    "A packed RGB integer." "(@ 165 80 90)")))
+
+(document-package! "swatches" '("1.0.0" "2.0.0")
+ '((ramp "Build five swatches from a hue in degrees."
+    "A list of RGB integers, light to dark." "(@ 165)")
+   (hex-color "Format a packed RGB color using six uppercase hexadecimal digits."
+    "A string beginning with #." "(@ #x00ffaa)")
+   (swatch-button "Make a selectable color sample with a stable key, RGB value, selection flag and event."
+    "A button element." "(@ :mint #x33cc99 #f '(pick mint))")))
+
+(document-package! "moi-forms" '("0.1.0")
+ '((trim "Remove surrounding whitespace."
+    "A string." "(@ \"  Reza  \")")
+   (required "Reject empty and whitespace-only strings with a message."
+    "A validation rule." "(@ \"Enter a name\")")
+   (max-length "Limit a string to a nonnegative number of characters."
+    "A validation rule." "(@ 50 \"Too long\")")
+   (satisfies "Apply a predicate and report a message on failure."
+    "A validation rule." "(@ positive? \"Choose a positive amount\")")
+   (optional "Skip a rule for blank strings."
+    "A validation rule." "(@ email-rule)")
+   (validate "Apply rules in order to a value."
+    "The first failure message or #f." "(@ name (%required \"Enter a name\"))")
+   (errors "Check a list of (key value rule ...) field descriptions."
+    "An association list of failing keys and messages." "(@ fields)")
+   (dirty? "Compare the initial and current data with equal?."
+    "True when the data has changed." "(@ original draft)")
+   (submit "Validate the fields, then call valid with no arguments or invalid with the errors."
+    "The chosen callback's result." "(@ fields save show-errors)")))
+
+(document-package! "moi-i18n" '("0.1.0")
+ '((language "Extract the lowercase base language of a locale string or symbol."
+    "A symbol such as fa." "(@ \"fa-IR\")")
+   (direction "Choose reading direction for a locale."
+    "The symbol rtl for Persian, Arabic, Hebrew and Urdu, otherwise ltr." "(@ 'fa)")
+   (orient "Arrange a list for a locale's reading direction."
+    "The reversed list for RTL, otherwise the original list." "(@ 'fa buttons)")
+   (translate "Look up a message in a catalog, falling back to English. Supply arguments for format directives."
+    "The translated message. Unknown keys raise an error." "(@ messages 'en 'welcome name)")
+   (plural "Choose one of two forms for an exact integer count in English or Persian."
+    "The chosen value." "(@ 'en total \"item\" \"items\")")
+   (number-text "Format an exact integer with digit grouping and locale-specific digits."
+    "A display string." "(@ 'fa 1234)")))
+
+(document-package! "moi-test" '("0.1.0")
+ '((mount "Create a test tree with the component laid out at a given width and height."
+    "The mounted tree." "(@ page 400 800)")
+   (render! "Reconcile the component into an existing test tree at the requested size."
+    "The updated tree." "(@ tree page 400 800)")
+   (node "Look up exactly one mounted node by key. Missing or duplicate keys raise an error."
+    "The matching node." "(@ tree :save)")
+   (send! (("tree" "event")) "Deliver an input event to the mounted tree."
+    "The resulting message or #f." "(@ tree '(down 20 20 0))")
+   (tap! "Simulate a press and release at the center of the keyed node. Optionally supply the start time."
+    "The release event's result." "(@ tree :save)")
+   (assert-text! "Check the name of a unique keyed node against expected text."
+    "Raises on mismatch." "(@ tree :title \"Inbox\")")
+   (pixel-differences "Compare two RGBA8 bytevectors using a per-channel tolerance of 0–255."
+    "The number of pixels with at least one channel outside tolerance." "(@ expected actual 400 800 2)")
+   (assert-screenshot! "Compare RGBA8 frames with the given dimensions and per-channel tolerance."
+    "Raises on any pixel outside tolerance." "(@ expected actual 400 800 2)")))
+
+(document-package! "moi-charts/scale" '("0.1.0-preview.1")
+ '((series "Scale nonnegative finite values by their maximum and progress from 0 to 1."
+    "A list of normalized heights." "(@ '(2 4 1) 1)")))
+
+(document-package! "moi-charts" '("0.1.0-preview.1")
+ '((bars "Paint nonnegative samples as bars inside layout bounds. Animate progress from 0 to 1."
+    "Draws into the current canvas." "(@ samples area #x22aa99 progress)")
+   (line "Draw a line through normalized samples inside layout bounds. Supply at least two values."
+    "Draws into the current canvas." "(@ samples area #x22aa99 1)")
+   (sparkline (("values" "area" "paint" "progress")) "Draw a compact line chart. Progress animates the sample heights from 0 to 1."
+    "Draws into the current canvas." "(@ samples area #x22aa99 progress)")))
+
+(document-package! "moi-markdown" '("0.1.0-preview.1")
+ '((blocks "Split Markdown into headings, paragraphs, list items and fenced code blocks."
+    "A list of (kind text) pairs." "(@ \"# Heading\")")
+   (preview "Create a keyed column of styled labels from Markdown text."
+    "A column element." "(@ :preview notes)")))
