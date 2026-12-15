@@ -21,7 +21,7 @@ function Export-MoiMacBundle($native, $files, $camera) {
             elseif ($config.androidIcon) { $config.androidIcon }
             else { "$root/assets/moi.png" }
     $name = [Security.SecurityElement]::Escape($config.name)
-    $version = $appVersion.Split('-','+')[0]
+    $version = ($appVersion -split '[-+]', 2)[0]
     $code = if ($config.versionCode) { $config.versionCode } else { 1 }
     $usage = if ($camera) {
         "<key>NSCameraUsageDescription</key><string>$name uses the camera for capture and preview.</string>"
