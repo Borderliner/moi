@@ -107,7 +107,7 @@ function Expand-MoiArtifact($archive,$dir,$runtime,$target) {
     $file = Get-MoiArtifact $archive
     if ($archive.url.EndsWith('.tar.gz')) {
         $inputFile = [IO.File]::OpenRead($file)
-        $gzip = [IO.Compression.GZipStream]::new($inputFile, 'Decompress')
+        $gzip = [IO.Compression.GZipStream]::new($inputFile, [IO.Compression.CompressionMode]::Decompress)
         $reader = [System.Formats.Tar.TarReader]::new($gzip)
         $found = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
         try {

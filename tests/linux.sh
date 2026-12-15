@@ -5,6 +5,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
 mkdir -p build
 work=$(mktemp -d "$root/build/linux-check.XXXXXXXX")
+pwsh -NoLogo -NoProfile -File tests/linux-archives.ps1 -Work "$work"
 moi() { pwsh -NoLogo -NoProfile -File "$root/moi.ps1" "$@"; }
 moi setup --target linux
 moi doctor --target linux
