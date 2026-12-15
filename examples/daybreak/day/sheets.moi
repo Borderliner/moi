@@ -1,15 +1,15 @@
 (library (day sheets)
   (export sheets)
   (import
-    (day model)
-    (day art)
-    (prefix (moi canvas) c/)
-    (prefix (moi container) container/)
-    (prefix (moi motion) m/))
+    (open day/model)
+    (open day/art)
+    moi/canvas
+    moi/view
+    moi/motion)
 
   (defview panel-header [name w h]
     (at 0 0 w h
-      (container/stack 'head 'start 'start
+      (view/stack 'head 'start 'start
         (layer 'heading
           (fn [tree node w h n]
             (when (> h 56)
@@ -38,7 +38,7 @@
         (let* ([day (+ sunday i)] [d (civil day)] [str (number->string (date-day d))]
             [active (= day current)] [here (= day today)] [has (memv day marked)])
           (at (+ 15 (* (mod i 7) cw)) (+ 78 (* (div i 7) ch)) cw ch
-            (container/selected active
+            (view/selected active
               (tap i (date-label day) (list 'date day)
                 (fn [tree node w h n]
                   (let* ([x (half w)] [y (- (half h) 1)] [r (- (half (min w h)) 1)]
@@ -51,7 +51,7 @@
                         [(not (= bg (paper n))) (dot x y r bg)]))
                     (center x (- y 1) str (min 14 (* .45 h)) (if active bold medium) col)
                     (when has (dot x (+ y (* .64 r)) 1.65 (if active col (accent n)))))))))))
-      (apply container/stack 'dates 'start 'start
+      (apply view/stack 'dates 'start 'start
         (layer 'month (fn [tree node w h n]
             (text 21 26 (month-label first) 23 serif (ink n))
             (for-each (fn [i label]
@@ -73,27 +73,27 @@
       (defview category [i]
         (let ([active (= i draft.tag)] [str (vector-ref labels i)])
           (at (+ 20 (* i cw)) (* 2 step) cw row
-            (container/animate 'active (if active 1 0) flow
-              (container/selected active
+            (view/animate 'active (if active 1 0) flow
+              (view/selected active
                 (tap i str (list 'tag i)
                   (fn [tree node w h n]
-                    (let* ([p (unit (container/animated node 'active))]
+                    (let* ([p (unit (view/animated node 'active))]
                         [bg (feedback tree node (mix (line n) (tag-bg i n) p) (tag-ink i n))]
                         [fg (mix (muted n) (tag-ink i n) p)])
                       (tile 2 (- (half h) 16) (- w 4) 32 16 (mix bg fg p))
                       (tile 3.5 (- (half h) 14.5) (- w 7) 29 15 bg)
                       (center (half w) (half h) str 12 bold fg)))))))))
-      (apply container/stack 'editor 'start 'start
+      (apply view/stack 'editor 'start 'start
         (at 17 0 (- w 76) row
-          (container/autofocus (container/on-submit '(save)
-              (container/field 'title "Task name" draft.title (fn [v] (list 'title v))))))
+          (view/autofocus (view/on-submit '(save)
+              (view/field 'title "Task name" draft.title (fn [v] (list 'title v))))))
         (at (- w 60) 0 44 row
-          (container/animate 'star (if draft.starred? 1 0) pop
-            (container/selected draft.starred?
+          (view/animate 'star (if draft.starred? 1 0) pop
+            (view/selected draft.starred?
               (tap 'priority "Star task" '(priority)
                 (fn [tree node w h n]
                   (dot (half w) (half h) 17 (feedback tree node (paper n) (sun n)))
-                  (star (half w) (half h) 11 (container/animated node 'star) n))))))
+                  (star (half w) (half h) 11 (view/animated node 'star) n))))))
         (at 19 step (- w 170) row
           (tap 'date "Change date" '(calendar)
             (fn [tree node w h n]
@@ -103,8 +103,8 @@
                 (text 33 y (fit-text date 13 medium (- w 57)) 13 medium (ink n))
                 (chevron (- w 16) y 0 3.4 (ink n))))))
         (at (- w 145) step 128 row
-          (container/on-submit '(save)
-            (container/field 'time "Time (HH:MM)" s.clock (fn [v] (list 'clock v)))))
+          (view/on-submit '(save)
+            (view/field 'time "Time (HH:MM)" s.clock (fn [v] (list 'clock v)))))
         (at 18 (+ (* step 3) 18) (if edit? 51 0) row
           (if edit?
             (tap 'remove "Delete task" '(delete)
@@ -112,7 +112,7 @@
                 (let ([bg (feedback tree node (tag-bg 0 n) (tag-ink 0 n))])
                   (dot (half w) (half h) (min 22 (half h)) bg)
                   (trash (half w) (half h) (tag-ink 0 n) bg))))
-            (container/spacer 'remove)))
+            (view/spacer 'remove)))
         (at (if edit? 80 20) (+ (* step 3) 18) (- w (if edit? 100 40)) row
           (let ([str (if edit? "Save changes" "Create task")])
             (tap 'save str '(save)
@@ -130,7 +130,7 @@
         [rh (min 51 (/ h (if examples? 6 5)))])
       (defview choice [i str event checked? danger?]
         (at 14 (* i rh) (- w 28) rh
-          (container/selected checked?
+          (view/selected checked?
             (tap i str event
               (fn [tree node w h n]
                 (let* ([y (half h)] [fg (if danger? (tag-ink 0 n) (ink n))]
@@ -140,14 +140,14 @@
                   (cond [checked? (tick (- w 22) y 10 fg)]
                     [danger? (trash (- w 22) y fg bg)])
                   (when (= i 3) (star (- w 55) y 8 (if star? 1 0) n))))))))
-      (container/stack 'manage 'start 'start
+      (view/stack 'manage 'start 'start
         (choice 0 "My order" '(sort plan) (eq? sort 'plan) #f)
         (choice 1 "By time" '(sort time) (eq? sort 'time) #f)
         (choice 2 "Starred first" '(sort star) (eq? sort 'star) #f)
         (choice 3 "Only show starred" '(stars) star? #f)
-        (container/disabled (not (exists Task-done? (all-tasks s)))
+        (view/disabled (not (exists Task-done? (all-tasks s)))
           (choice 4 "Clear completed for this day" '(clear) #f #t))
-        (if examples? (choice 5 "Remove examples" '(clean) #f #t) (container/spacer 'none)))))
+        (if examples? (choice 5 "Remove examples" '(clean) #f #t) (view/spacer 'none)))))
 
   (defevent dismiss-drag [_ event]
     [(drag-end x y dx dy) (and (> dy 48) '(back))]
@@ -166,19 +166,19 @@
         [width (min aw (+ w 40))]
         [name (case kind [(editor) (if (editing? s) "Edit task" "New task")]
             [(calendar) "Choose a date"] [else "Organize"])])
-      (container/stack 'modal 'center 'start
-        (container/size #f #f
+      (view/stack 'modal 'center 'start
+        (view/size #f #f
           (widget (fn [tree node w h n]
               (let ([p (track tree 'veil)])
-                (when (> p 0) (c/opacity (* .40 p)
+                (when (> p 0) (canvas/opacity (* .40 p)
                     (fn [] (tile 0 0 w h 0 #x1c1227))))))
-            (if kind (container/button 'dismiss "Cancel" '(back)) (container/spacer 'veil))))
-        (container/presence 'sheet kind
-          (container/slide-in 'bottom (m/spring 3.5 .89))
-          (container/slide-out 'bottom (m/tween .19 'ease-in))
+            (if kind (view/button 'dismiss "Cancel" '(back)) (view/spacer 'veil))))
+        (view/presence 'sheet kind
+          (view/slide-in 'bottom (motion/spring 3.5 .89))
+          (view/slide-out 'bottom (motion/tween .19 'ease-in))
           (at (* .5 (- aw width)) y width height
-            (container/stack 'panel 'center 'start
-              (container/gestures
+            (view/stack 'panel 'center 'start
+              (view/gestures
                 (fn [event] (dismiss-drag #f event))
                 (layer 'paper (fn [tree node w h n]
                     (tile 0 0 w (+ h 22) 25 (paper n)))))

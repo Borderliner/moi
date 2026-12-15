@@ -1,25 +1,25 @@
 (library (sona icons)
   (export glyph icon-button playing-bars sun-moon)
   (import
-    (prefix (moi canvas) c/)
-    (prefix (moi-icons) icon/)
-    (prefix (moi container) container/)
-    (sona model)
-    (sona art))
+    moi/canvas
+    moi-icons:icons
+    moi/view
+    (open sona/model)
+    (open sona/art))
 
   (defn glyph [kind x y scale col]
     (if (memq kind '(logo rescan))
-      (let* ([dpi (c/display-scale)] [size (/ (round (* 28 scale dpi)) dpi)]
+      (let* ([dpi (canvas/display-scale)] [size (/ (round (* 28 scale dpi)) dpi)]
           [left (- x (* size .5))] [top (- y (* size .5))])
-        (c/svg (if (eq? kind 'logo) "icons/logo.svg" "icons/rescan.svg") (bounds left top size size) col))
-      (icon/draw kind x y (* 28 scale) col)))
+        (canvas/svg (if (eq? kind 'logo) "icons/logo.svg" "icons/rescan.svg") (bounds left top size size) col))
+      (icons/draw kind x y (* 28 scale) col)))
 
   (defview icon-button [key name event kind scale col selected]
-    (container/selected selected
+    (view/selected selected
       (button key name event
         (fn [tree node w h]
           (let* ([x (* w .5)] [y (* h .5)] [r (min x y 23)]
-              [pressed (eq? node (container/pressed tree))])
+              [pressed (eq? node (view/pressed tree))])
             (veil (active? tree node) (- x r) (- y r) (* 2 r) (* 2 r) r col)
             (let* ([love? (memq kind '(heart filled))]
                 [v (if love? (track tree 'favorite) 0)]
@@ -32,12 +32,12 @@
         (let* ([p (track tree 'daylight)] [x (* .5 w)] [y (* .5 h)]
             [night #x203043] [sun #xffdb91])
           (veil (active? tree node) 0 0 w h 22 (ink d))
-          (c/with ([translate x y] [rotate (* p 1.571)])
+          (canvas/with ([translate x y] [rotate (* p 1.571)])
             (disk 0 0 16 night)
             (when (< p 1)
-              (c/with ([opacity (- 1 p)])
+              (canvas/with ([opacity (- 1 p)])
                 (do ([i 0 (+ i 1)]) ((= i 8))
-                  (c/with ([rotate (* .785398 i)]) (tile 9 -1 4 2 1 sun)))))
+                  (canvas/with ([rotate (* .785398 i)]) (tile 9 -1 4 2 1 sun)))))
             (disk 0 0 (+ 6.7 (* p 3)) sun)
             (when (positive? p)
               (disk -4 -4 (* 9 p) night)

@@ -1,6 +1,6 @@
 (import
-  (prefix (moi container) container/)
-  (prefix (moi theme) theme/))
+  moi/view
+  moi/theme)
 
 ;; A local draft. No messages or credentials leave this example.
 (def initial '#("سلام دنیا\nمرحبا بالعالم" "" "" ""))
@@ -15,20 +15,20 @@
 (defview view [model]
   (defn change [i] (fn [text] (list 'change i text)))
   (defn entry [i name mode]
-    (container/input-mode mode (container/field i name (vector-ref model i) (change i))))
+    (view/input-mode mode (view/field i name (vector-ref model i) (change i))))
   (def email (vector-ref model 1))
   (def error-message
     (and (not (string=? email "")) (not (memv #\@ (string->list email)))
       "Include @ in the email address"))
-  (container/themed theme/day
-    (container/inset 'page 14
-      (container/scroll-view 'scroll 'vertical
-        (container/column 'form 8 'center
-          (container/type-style 'title (container/label 'heading "Write a note"))
-          (container/text-area 0 "Note" (vector-ref model 0) (change 0))
-          (container/validation-error error-message (entry 1 "Email" 'email))
+  (view/themed theme/day
+    (view/inset 'page 14
+      (view/scroll-view 'scroll 'vertical
+        (view/column 'form 8 'center
+          (view/type-style 'title (view/label 'heading "Write a note"))
+          (view/text-area 0 "Note" (vector-ref model 0) (change 0))
+          (view/validation-error error-message (entry 1 "Email" 'email))
           (entry 2 "Number" 'number)
           (entry 3 "Password" 'password)
-          (container/button 'reset "Reset draft" '(reset)))))))
+          (view/button 'reset "Reset draft" '(reset)))))))
 
-(container/run initial update view)
+(view/run initial update view)

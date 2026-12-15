@@ -65,6 +65,16 @@
   (lambda (path)
     (let* ([b (read-buffer path (source-text path))]
            [s (format-buffer b)] [again (read-buffer path s)])
+      ;; Keep the shipped examples readable while allowing applications
+      ;; to choose their own aliases or use legacy Scheme import sets.
+      (let ([specs (cdr (raw (imports b)))])
+        (when (exists (lambda (s) (and (pair? s) (eq? (car s) 'prefix))) specs)
+          (error 'examples "use short imports" path))
+        (for-each
+          (lambda (s)
+            (when (and (eq? (car s) 'prefix) (= 2 (string-length (symbol->string (caddr s)))))
+              (error 'examples "spell out the namespace" path s)))
+          (application-imports path specs)))
       (unless (and (null? (diagnostics b))
                    (equal? (map raw (buffer-forms b)) (map raw (buffer-forms again)))
                    (equal? (format-buffer again) s))
@@ -88,7 +98,7 @@
       (read-buffer path "(library (swatches) (export ramp) (import (chezscheme)) (define (ramp h) h))")))
   (assert-resolved "examples/palette/main.moi" "ramp" expected "ramp")
   (hashtable-delete! opened path))
-(assert-resolved "examples/tasks/main.moi" "container/button" "scheme/moi/view/tree.sls" "button")
+(assert-resolved "examples/tasks/main.moi" "view/button" "scheme/moi/view/tree.sls" "button")
 (assert-resolved "examples/tasks/main.moi" "ui/button" "scheme/moi/ui.sls" "button")
 (assert-resolved "examples/minimal.moi" "view/run" "scheme/moi/view.sls" "run")
 (assert-resolved "examples/minimal.moi" "ui/button" "scheme/moi/ui.sls" "button")

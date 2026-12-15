@@ -1,7 +1,7 @@
 (import
-  (folio model)
-  (folio messages)
-  (prefix (moi navigation) n/))
+  (open folio/model)
+  (open folio/messages)
+  moi/navigation)
 
 (def rows '(#(1 "Studio" "Folding paper" "First draft") #(2 "Travel" "Yazd" "بادگیر")))
 (def home (loaded rows #f))
@@ -21,7 +21,7 @@
 (assert (can-save? named))
 (assert (eq? 'discard (layer (change named '(back)))))
 (assert (equal? "Travel" (draft (change named '(discard)))))
-(def restored (loaded rows (n/snapshot (navigation named))))
+(def restored (loaded rows (navigation/snapshot (navigation named))))
 (assert (equal? (draft restored) (draft named)))
 (def search (change home '(navigation 1 tab search)))
 (defn matches [query]
@@ -42,7 +42,7 @@
 (assert (equal? "Yazd" (title (draft linked))))
 (assert (eq? linked (change linked '(open-url "moi-folio://note/1"))))
 (assert (eq? home (change home '(open-url "moi-folio://note/7"))))
-(assert (eq? 'library (n/name (current (loaded '() (n/snapshot (navigation linked)))))))
+(assert (eq? 'library (navigation/name (current (loaded '() (navigation/snapshot (navigation linked)))))))
 (display "PASS Folio folders, search, draft recovery, links and discard confirmation\n")
 
 (def loading (busy initial 'loading))

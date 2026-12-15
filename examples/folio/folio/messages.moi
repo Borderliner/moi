@@ -1,6 +1,6 @@
 (library (folio messages)
   (export message folder-label ordered)
-  (import (prefix (moi-i18n) lang/))
+  (import moi-i18n:translations)
 
   (def catalog
     '((en (new . "+  New note")
@@ -54,8 +54,8 @@
          (draft-error . "پیش‌نویس ذخیره نشد")
          (failed . "ذخیره انجام نشد. پیش‌نویس باز است."))))
 
-  (defn message [locale key] (lang/translate catalog locale key))
+  (defn message [locale key] (translations/translate catalog locale key))
   (defn folder-label [locale folder]
     (if (member folder '("All" "Studio" "Travel" "Home"))
       (message locale (string->symbol folder)) folder))
-  (defn ordered [locale children] (lang/orient locale children)))
+  (defn ordered [locale children] (translations/orient locale children)))

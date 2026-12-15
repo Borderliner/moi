@@ -5,14 +5,14 @@
     visible notes navigation layer notice
     folders can-save? note-id folder title
     body)
-  (import (prefix (moi navigation) n/))
+  (import moi/navigation)
 
   (def folders '("Studio" "Travel" "Home"))
   (defn note-id [item] (vector-ref item 0))
   (defn folder [item] (vector-ref item 1))
   (defn title [item] (vector-ref item 2))
   (defn body [item] (vector-ref item 3))
-  (defn home [] (n/start (n/screen 'library #f "All") (n/screen 'search #f "")))
+  (defn home [] (navigation/start (navigation/screen 'library #f "All") (navigation/screen 'search #f "")))
   (defmodel book [path (home)] [items '()] [overlay #f] [warning #f]
     [pending #f] [link #f] [locale 'en])
   (def initial (make-book))
@@ -20,31 +20,31 @@
   (def notes book-items)
   (def layer book-overlay)
   (def notice book-warning)
-  (defn current [m] (n/current m.path))
-  (defn draft [m] (n/state (current m)))
+  (defn current [m] (navigation/current m.path))
+  (defn draft [m] (navigation/state (current m)))
   (defn lookup [rows key] (find (fn [item] (equal? (note-id item) key)) rows))
   (defn valid? [rows page]
-    (let ([v (n/state page)])
-      (case (n/name page)
+    (let ([v (navigation/state page)])
+      (case (navigation/name page)
         [(library) (member v (cons "All" folders))]
         [(search) (string? v)]
         [(note) (and (vector? v) (= 4 (vector-length v))
-            (eqv? (note-id v) (n/argument page))
+            (eqv? (note-id v) (navigation/argument page))
             (or (not (note-id v)) (lookup rows (note-id v)))
             (member (folder v) folders) (string? (title v)) (string? (body v)))]
         [else #f])))
   (defn loaded [rows snapshot]
     (book-update initial [items rows]
-      [path (n/restore (home) snapshot (fn [page] (valid? rows page)))]))
+      [path (navigation/restore (home) snapshot (fn [page] (valid? rows page)))]))
   (def pending book-pending)
   (defn busy [m status] (book-update m [pending status]))
   (defn finish-load [m result]
     (if m.link (change result m.link) result))
   (defn fail [m text] (book-update m [warning text] [pending #f]))
   (defn committed [m rows]
-    (book-update m [items rows] [path (n/back m.path)] [overlay #f] [warning #f]))
+    (book-update m [items rows] [path (navigation/back m.path)] [overlay #f] [warning #f]))
   (defn can-save? [m]
-    (and (eq? (n/name (current m)) 'note)
+    (and (eq? (navigation/name (current m)) 'note)
       (exists (fn [c] (not (char-whitespace? c))) (string->list (title (draft m))))))
   (defn contains? [text needle]
     ;; Compare in place. A separate substring at every offset produces
@@ -60,7 +60,7 @@
                   (match (+ j 1))]
                 [else (scan (+ i 1))])))))))
   (defn visible [m page]
-    (let* ([value (n/state page)] [search? (eq? 'search (n/name page))]
+    (let* ([value (navigation/state page)] [search? (eq? 'search (navigation/name page))]
         [query (and search? (string-foldcase value))])
       (filter (fn [note]
           (if search?
@@ -69,7 +69,7 @@
         m.items)))
   (defn dirty? [m]
     (let ([s (draft m)])
-      (and (eq? (n/name (current m)) 'note)
+      (and (eq? (navigation/name (current m)) 'note)
         (if (note-id s) (not (equal? s (lookup m.items (note-id s))))
           (or (not (string=? "" (title s))) (not (string=? "" (body s))))))))
   (defn change [m event]
@@ -77,9 +77,9 @@
     (def v (draft m))
     (defn route [next] (if (eq? next path) m (book-update m [path next] [overlay #f])))
     (defn modal [x] (book-update m [overlay x]))
-    (defn edit [next] (route (n/set-state path next)))
+    (defn edit [next] (route (navigation/set-state path next)))
     (defn open [item]
-      (if item (route (n/push path (n/screen 'note (note-id item) item))) m))
+      (if item (route (navigation/push path (navigation/screen 'note (note-id item) item))) m))
     (cond
       [m.pending
         (if (and (eq? m.pending 'loading) (eq? (car event) 'open-url))
@@ -87,20 +87,20 @@
       [else
         (case (car event)
           [(navigation)
-            (let ([next (n/handle path event)])
-              (if (and (not (eq? (current m) (n/current next))) (dirty? m))
+            (let ([next (navigation/handle path event)])
+              (if (and (not (eq? (current m) (navigation/current next))) (dirty? m))
                 (book-update m [overlay 'discard]
-                  [path (n/gesture path (list 'navigation (n/id (current m)) 'cancel 0))])
+                  [path (navigation/gesture path (list 'navigation (navigation/id (current m)) 'cancel 0))])
                 (route next)))]
-          [(back) (if (dirty? m) (modal 'discard) (route (n/back path)))]
-          [(discard) (route (n/back path))]
+          [(back) (if (dirty? m) (modal 'discard) (route (navigation/back path)))]
+          [(discard) (route (navigation/back path))]
           [(language) (book-update m [locale (if (eq? m.locale 'en) 'fa 'en)])]
           [(new) (open (vector #f (if (member v folders) v (car folders)) "" ""))]
           [(open) (open (lookup m.items (cadr event)))]
           [(open-url)
-            (let ([parts (n/link-parts "moi-folio" (cadr event))])
+            (let ([parts (navigation/link-parts "moi-folio" (cadr event))])
               (if (and parts (= 2 (length parts)) (equal? (car parts) "note")
-                  (not (eq? (n/name (current m)) 'note))
+                  (not (eq? (navigation/name (current m)) 'note))
                   (for-all char-numeric? (string->list (cadr parts))))
                 (open (lookup m.items (string->number (cadr parts)))) m))]
           [(pick) (modal 'folders)]

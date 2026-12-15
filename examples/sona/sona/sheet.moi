@@ -3,16 +3,16 @@
     sheet-motion library-sheet sliding-panel panel-duration side-sheet
     scrim)
   (import
-    (prefix (moi container tree) tree/)
-    (prefix (moi motion) m/))
+    moi/view/tree
+    moi/motion)
 
-  (def sheet-motion (m/tween .246 'ease-out))
+  (def sheet-motion (motion/tween .246 'ease-out))
   (def panel-duration .22)
 
   (defview sliding-panel [open? x y bottom w h content]
     (tree/slide open?
-      [x y (m/tween panel-duration 'ease-out)]
-      [x (+ bottom 12) (m/tween .17 'ease-in)]
+      [x y (motion/tween panel-duration 'ease-out)]
+      [x (+ bottom 12) (motion/tween .17 'ease-in)]
       (tree/size w h content)))
 
   ;; A plain button gets the theme's control height. Give the backdrop

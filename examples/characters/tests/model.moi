@@ -1,6 +1,6 @@
 (import
-  (characters model)
-  (only (moi state) after))
+  (open characters/model)
+  (only moi/state after))
 (def decomposed "e\x301;")
 (assert (and (positive? (string-length initial.summary))
     (positive? (string-length initial.codes))))

@@ -1,4 +1,4 @@
-(import (sona playlist))
+(import (open sona/playlist))
 (def files '("C:\\Music\\Déjà vu.mp3" "content://local/document/1" "Music/آهنگ.flac"))
 (assert (equal? files (read-m3u (write-m3u files) values)))
 (assert (equal? '("Album/Intro.ogg" "Track.MP3")

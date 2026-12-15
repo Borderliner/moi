@@ -1,6 +1,6 @@
 (library (tests fixtures catalog)
   (export samples demo-deck)
-  (import (sona model))
+  (import (open sona/model))
 
   (def samples
     (list (Track "0.m4a" "Afterglow" "Arden Vale" 0 #f 71 #t "Salt Air")

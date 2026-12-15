@@ -1,7 +1,7 @@
 (import
-  (prefix (moi theme) t/)
-  (prefix (moi container) container/)
-  (prefix (moi layout) l/))
+  moi/theme
+  moi/view
+  moi/layout)
 
 (defmodel settings [palette 'night] [name ""] [square? #f] [large? #f])
 (def initial (make-settings))
@@ -16,12 +16,12 @@
 
 (defn appearance [model]
   (let* ([base (case model.palette
-          [(day) t/day] [(contrast) t/high-contrast] [else t/night])]
+          [(day) theme/day] [(contrast) theme/high-contrast] [else theme/night])]
       [shape (if model.square?
-          (t/derive base '(radius control 0) '(radius mark 0) '(radius panel 0))
+          (theme/derive base '(radius control 0) '(radius mark 0) '(radius panel 0))
           base)])
     (if model.large?
-      (t/derive shape '(type title 30) '(type control 20) '(space control 58)
+      (theme/derive shape '(type title 30) '(type control 20) '(space control 58)
         '(space field 62) '(space sm 10))
       shape)))
 
@@ -29,28 +29,28 @@
   (def theme (appearance model))
   (def name model.name)
   (defview choice [key title]
-    (container/selected (eq? key model.palette)
-      (container/button key title (list 'palette key))))
+    (view/selected (eq? key model.palette)
+      (view/button key title (list 'palette key))))
   (defview preview []
-    (container/column 'preview 'sm 'center
-      (container/type-style 'title
-        (container/label 'hello (if (string=? name "") "Hello, moi!" (format "Hello, ~a!" name))))
-      (container/field 'name "Your name" name (fn [text] (list 'rename text)))
-      (container/checkbox 'shape "Square corners" model.square? '(shape))
-      (container/checkbox 'scale "Larger type" model.large? '(scale))))
-  (container/themed theme
-    (container/inset 'page 'lg
-      (container/stack 'frame 'center 'center
-        (container/size (l/flex 1 0 460) #f
-          (container/transition 'move
-            (container/column 'studio 'md 'center
-              (container/spacer 'top)
-              (container/type-style 'display (container/label 'title "Theme studio"))
-              (container/row 'palettes 'xs 'center
+    (view/column 'preview 'sm 'center
+      (view/type-style 'title
+        (view/label 'hello (if (string=? name "") "Hello, moi!" (format "Hello, ~a!" name))))
+      (view/field 'name "Your name" name (fn [text] (list 'rename text)))
+      (view/checkbox 'shape "Square corners" model.square? '(shape))
+      (view/checkbox 'scale "Larger type" model.large? '(scale))))
+  (view/themed theme
+    (view/inset 'page 'lg
+      (view/stack 'frame 'center 'center
+        (view/size (layout/flex 1 0 460) #f
+          (view/transition 'move
+            (view/column 'studio 'md 'center
+              (view/spacer 'top)
+              (view/type-style 'display (view/label 'title "Theme studio"))
+              (view/row 'palettes 'xs 'center
                 (choice 'night "Night") (choice 'day "Day") (choice 'contrast "Contrast"))
-              (container/size #f (if model.large? 286 260)
-                (container/surface 'panel 'glass 'lg (preview)))
-              (container/button 'reset "Reset preview" '(reset))
-              (container/spacer 'bottom))))))))
+              (view/size #f (if model.large? 286 260)
+                (view/surface 'panel 'glass 'lg (preview)))
+              (view/button 'reset "Reset preview" '(reset))
+              (view/spacer 'bottom))))))))
 
-(container/run initial update view)
+(view/run initial update view)

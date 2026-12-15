@@ -1,36 +1,36 @@
 (import
-  (characters model)
-  (prefix (moi container) container/)
-  (prefix (moi motion) m/)
-  (prefix (moi layout) l/)
-  (prefix (moi canvas) c/))
+  (open characters/model)
+  moi/view
+  moi/motion
+  moi/layout
+  moi/canvas)
 
 (defview code-line [page]
   (def codes page.codes)
   (defn paint [tree node]
-    (let* ([box (container/node-bounds node)] [w (l/width box)]
-        [text (c/measure-text 15 codes)] [overflow (- (l/width text) w)]
-        [dx (and page.ready? (container/marquee codes overflow))])
-      (c/with ([clip box])
-        (c/label (- (l/x box) (or dx 0)) (l/y box) 15 #x9bf1c9 codes))))
-  (container/paint paint (container/label 'codes codes)))
+    (let* ([box (view/node-bounds node)] [w (layout/width box)]
+        [text (canvas/measure-text 15 codes)] [overflow (- (layout/width text) w)]
+        [dx (and page.ready? (view/marquee codes overflow))])
+      (canvas/with ([clip box])
+        (canvas/label (- (layout/x box) (or dx 0)) (layout/y box) 15 #x9bf1c9 codes))))
+  (view/paint paint (view/label 'codes codes)))
 
 (defview view [page area]
-  (let* ([width (l/width area)] [w (max 1 (min 460 (- width 32)))]
-      [top (max 8 (* .3 (- (l/height area) 280)))])
-    (container/stack 'root 'center 'start
-      (container/offset 0 top
-        (container/size w 160
-          (container/column 'input 8 'center
-            (container/type-style 'title (container/label 'title "Characters"))
-            (container/field 'text "Text to inspect" page.text (fn [s] (list 'edit s)))
-            (container/button 'clear "Clear" '(edit "")))))
-      (container/slide page.ready?
-        [0 (+ top 164) (m/tween .22 'ease-out)]
-        [width (+ top 164) (m/tween .15 'ease-in)]
-        (container/size w 80
-          (container/column 'result 8 'start
-            (container/type-style 'caption (container/label 'count page.summary))
-            (container/size w 32 (code-line page))))))))
+  (let* ([width (layout/width area)] [w (max 1 (min 460 (- width 32)))]
+      [top (max 8 (* .3 (- (layout/height area) 280)))])
+    (view/stack 'root 'center 'start
+      (view/offset 0 top
+        (view/size w 160
+          (view/column 'input 8 'center
+            (view/type-style 'title (view/label 'title "Characters"))
+            (view/field 'text "Text to inspect" page.text (fn [s] (list 'edit s)))
+            (view/button 'clear "Clear" '(edit "")))))
+      (view/slide page.ready?
+        [0 (+ top 164) (motion/tween .22 'ease-out)]
+        [width (+ top 164) (motion/tween .15 'ease-in)]
+        (view/size w 80
+          (view/column 'result 8 'start
+            (view/type-style 'caption (view/label 'count page.summary))
+            (view/size w 32 (code-line page))))))))
 
-(container/run-sized initial update view)
+(view/run-sized initial update view)

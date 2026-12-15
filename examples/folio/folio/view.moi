@@ -1,19 +1,19 @@
 (library (folio view)
   (export view)
   (import
-    (folio model)
-    (folio messages)
-    (prefix (moi container) container/)
-    (prefix (moi controls) ctl/)
-    (prefix (moi navigation) n/)
-    (prefix (moi navigation ui) v/)
-    (prefix (moi layout) l/)
-    (prefix (moi theme) t/)
-    (prefix (moi text) txt/)
-    (prefix (moi canvas) c/))
+    (open folio/model)
+    (open folio/messages)
+    moi/view
+    moi/controls
+    moi/navigation
+    moi/navigation/ui:navigation-ui
+    moi/layout
+    moi/theme
+    moi/text
+    moi/canvas)
 
   (def paper
-    (t/derive t/day
+    (theme/derive theme/day
       '(color background #xf7f5ef) '(color surface #xfffefa) '(color control #xfffefa)
       '(color outline #xbbbbb5) '(color muted #x565f69) '(color text #x202945)
       '(color accent #x263a66) '(color accent-hover #x304978) '(color accent-pressed #x162448)
@@ -26,106 +26,106 @@
       (if (or (= i (string-length text)) (char=? (string-ref text i) #\newline) (>= i 80))
         (substring text 0 i) (scan (+ i 1)))))
   (defn draw-line [x y w size color text]
-    (let* ([text (first-line text)] [breaks (txt/grapheme-breaks text)] [n (string-length text)])
+    (let* ([text (first-line text)] [breaks (text/grapheme-breaks text)] [n (string-length text)])
       (let fit ([xs (reverse breaks)])
         (unless (zero? (car xs))
           (let* ([i (car xs)] [s (if (= i n) text (string-append (substring text 0 i) "…"))]
-              [b (c/measure-text size s)])
-            (if (<= (l/width b) w) (c/label x (- y (* .5 (l/height b))) size color s)
+              [b (canvas/measure-text size s)])
+            (if (<= (layout/width b) w) (canvas/label x (- y (* .5 (layout/height b))) size color s)
               (fit (cdr xs))))))))
   (defview card [item]
     (defn paint [tree node]
-      (let* ([b (container/node-bounds node)] [x (l/x b)] [y (l/y b)] [w (l/width b)]
+      (let* ([b (view/node-bounds node)] [x (layout/x b)] [y (layout/y b)] [w (layout/width b)]
           [accent (ink (folder item))]
-          [active? (and (container/focus-visible? tree) (eq? node (container/focused tree)))]
-          [fill (cond [(eq? node (container/pressed tree)) 'pressed]
-              [(eq? node (container/hovered tree)) 'hover] [else 'surface])])
-        (c/rounded-rect (l/inset b 1) 17 (if active? #xa04419 #xe3e0d9))
-        (c/rounded-rect (l/inset b (if active? 3 2)) 16 (t/color paper fill))
-        (c/rounded-rect (l/bounds (+ x 18) (+ y 18) 8 8) 4 accent)
+          [active? (and (view/focus-visible? tree) (eq? node (view/focused tree)))]
+          [fill (cond [(eq? node (view/pressed tree)) 'pressed]
+              [(eq? node (view/hovered tree)) 'hover] [else 'surface])])
+        (canvas/rounded-rect (layout/inset b 1) 17 (if active? #xa04419 #xe3e0d9))
+        (canvas/rounded-rect (layout/inset b (if active? 3 2)) 16 (theme/color paper fill))
+        (canvas/rounded-rect (layout/bounds (+ x 18) (+ y 18) 8 8) 4 accent)
         (draw-line (+ x 32) (+ y 22) (- w 62) 12 accent (string-upcase (folder item)))
         (draw-line (+ x 15) (+ y 49) (- w 32) 20 #x202945 (title item))
         (draw-line (+ x 15) (+ y 76) (- w 38) 14 #x565f69 (body item))))
-    (container/inset 'margin 3
-      (container/shared (note-id item)
-        (container/size #f #f
-          (container/paint paint
-            (container/button 'open (string-append (title item) ", " (folder item)) (list 'open (note-id item))))))))
+    (view/inset 'margin 3
+      (view/shared (note-id item)
+        (view/size #f #f
+          (view/paint paint
+            (view/button 'open (string-append (title item) ", " (folder item)) (list 'open (note-id item))))))))
   (defview choices [locale key options selected action]
-    (apply container/row key 1 'center
+    (apply view/row key 1 'center
       (map (fn [item]
-          (container/selected (equal? item selected)
-            (container/type-style 'caption (container/button item (folder-label locale item) (action item)))))
+          (view/selected (equal? item selected)
+            (view/type-style 'caption (view/button item (folder-label locale item) (action item)))))
         (ordered locale options))))
   (defview library-view [m visit]
-    (let* ([search? (eq? 'search (n/name visit))]
-        [items (visible m visit)] [q (n/state visit)])
-      (container/inset 'margin 12
-        (container/column 'home 6 'center
-          (container/size #f 52
-            (apply container/row 'head 6 'center
+    (let* ([search? (eq? 'search (navigation/name visit))]
+        [items (visible m visit)] [q (navigation/state visit)])
+      (view/inset 'margin 12
+        (view/column 'home 6 'center
+          (view/size #f 52
+            (apply view/row 'head 6 'center
               (ordered m.locale
-                (list (container/type-style 'display (container/label 'brand "Folio"))
-                  (container/size 46 #f (container/type-style 'caption
-                      (container/accessible-name (if (eq? m.locale 'en) "فارسی" "English")
-                        (container/button 'language (if (eq? m.locale 'en) "فا" "EN") '(language)))))
-                  (container/size 130 #f (container/selected #t (container/button 'new (message m.locale 'new) '(new))))))))
-          (container/size #f 52
-            (if search? (ctl/search-field 'query (message m.locale 'query) q (fn [s] (list 'search s)))
+                (list (view/type-style 'display (view/label 'brand "Folio"))
+                  (view/size 46 #f (view/type-style 'caption
+                      (view/accessible-name (if (eq? m.locale 'en) "فارسی" "English")
+                        (view/button 'language (if (eq? m.locale 'en) "فا" "EN") '(language)))))
+                  (view/size 130 #f (view/selected #t (view/button 'new (message m.locale 'new) '(new))))))))
+          (view/size #f 52
+            (if search? (controls/search-field 'query (message m.locale 'query) q (fn [s] (list 'search s)))
               (choices m.locale 'folders (cons "All" folders) q (fn [s] (list 'filter s)))))
           (if (null? items)
-            (container/size #f #f (container/label 'empty (if search? (message m.locale 'missing) (message m.locale 'empty))))
-            (container/memo 'notes items
-              (fn [] (container/lazy-column 'notes (list->vector items) note-id card 106))))
-          (container/size #f 48
-            (v/tabs 'sections m.path (fn [tab] (if (eq? tab 'library) (message m.locale 'library) (message m.locale 'search)))))))))
+            (view/size #f #f (view/label 'empty (if search? (message m.locale 'missing) (message m.locale 'empty))))
+            (view/memo 'notes items
+              (fn [] (view/lazy-column 'notes (list->vector items) note-id card 106))))
+          (view/size #f 48
+            (navigation-ui/tabs 'sections m.path (fn [tab] (if (eq? tab 'library) (message m.locale 'library) (message m.locale 'search)))))))))
   (defview editor [m visit]
-    (def row (n/state visit))
+    (def row (navigation/state visit))
     (def heading
-      (container/type-style 'title
-        (container/field 'title (message m.locale 'title) (title row) (fn [v] (list 'field 2 v)))))
-    (container/inset 'margin 18
-      (container/column 'edit 10 'center
-        (container/size #f 50
-          (apply container/row 'tools 6 'center
+      (view/type-style 'title
+        (view/field 'title (message m.locale 'title) (title row) (fn [v] (list 'field 2 v)))))
+    (view/inset 'margin 18
+      (view/column 'edit 10 'center
+        (view/size #f 50
+          (apply view/row 'tools 6 'center
             (ordered m.locale (list
-                (container/button 'back (message m.locale 'back) '(back))
-                (container/button 'folder (folder-label m.locale (folder row)) '(pick))
-                (container/disabled (not (can-save? m))
-                  (container/selected #t (container/button 'save (if m.pending (message m.locale 'saving) (message m.locale 'save)) '(save))))))))
-        (if (note-id row) (container/shared (note-id row) heading) heading)
-        (container/size #f #f (container/type-style 'body
-            (container/on-submit '(save)
-              (container/text-area 'body (message m.locale 'body) (body row) (fn [v] (list 'field 3 v)))))))))
+                (view/button 'back (message m.locale 'back) '(back))
+                (view/button 'folder (folder-label m.locale (folder row)) '(pick))
+                (view/disabled (not (can-save? m))
+                  (view/selected #t (view/button 'save (if m.pending (message m.locale 'saving) (message m.locale 'save)) '(save))))))))
+        (if (note-id row) (view/shared (note-id row) heading) heading)
+        (view/size #f #f (view/type-style 'body
+            (view/on-submit '(save)
+              (view/text-area 'body (message m.locale 'body) (body row) (fn [v] (list 'field 3 v)))))))))
   (defview view [m screen area]
     (defn render [visit]
-      (if (eq? 'note (n/name visit)) (editor m visit) (library-view m visit)))
+      (if (eq? 'note (navigation/name visit)) (editor m visit) (library-view m visit)))
     (def page
-      (ctl/safe-content 'safe area
-        (ctl/loading 'content (and (eq? m.pending 'loading) (message m.locale 'loading))
-          (fn [] (container/inert m.pending (v/host 'pages m.path (l/width area) render))))))
+      (controls/safe-content 'safe area
+        (controls/loading 'content (and (eq? m.pending 'loading) (message m.locale 'loading))
+          (fn [] (view/inert m.pending (navigation-ui/host 'pages m.path (layout/width area) render))))))
     (def sheet
       (and (eq? m.overlay 'folders)
-        (ctl/sheet-panel 'folders screen area 166
-          (container/column 'folder-list 8 'center
-            (container/type-style 'title (container/label 'heading (message m.locale 'move)))
-            (container/size #f 50 (choices m.locale 'options folders (folder (draft m))
+        (controls/sheet-panel 'folders screen area 166
+          (view/column 'folder-list 8 'center
+            (view/type-style 'title (view/label 'heading (message m.locale 'move)))
+            (view/size #f 50 (choices m.locale 'options folders (folder (draft m))
                 (fn [s] (list 'field 1 s))))
-            (container/button 'close (message m.locale 'close) '(close))))))
+            (view/button 'close (message m.locale 'close) '(close))))))
     (def question
       (and (eq? m.overlay 'discard)
-        (container/size 300 196
-          (container/surface 'surface 'solid 16
-            (container/column 'options 6 'center
-              (container/label 'question (message m.locale 'question))
-              (container/selected #t (container/button 'keep (message m.locale 'keep) '(close)))
-              (container/button 'discard (message m.locale 'discard) '(discard)))))))
-    (container/themed paper
-      (v/dialog 'prompt
-        (v/bottom-sheet 'move page
+        (view/size 300 196
+          (view/surface 'surface 'solid 16
+            (view/column 'options 6 'center
+              (view/label 'question (message m.locale 'question))
+              (view/selected #t (view/button 'keep (message m.locale 'keep) '(close)))
+              (view/button 'discard (message m.locale 'discard) '(discard)))))))
+    (view/themed paper
+      (navigation-ui/dialog 'prompt
+        (navigation-ui/bottom-sheet 'move page
           (or sheet (and m.warning
-              (ctl/sheet-panel 'error screen area 96
-                (container/column 'problem 4 'center (container/label 'message m.warning)
-                  (container/button 'ok (message m.locale 'close) '(acknowledge))))))
+              (controls/sheet-panel 'error screen area 96
+                (view/column 'problem 4 'center (view/label 'message m.warning)
+                  (view/button 'ok (message m.locale 'close) '(acknowledge))))))
           (if m.warning '(acknowledge) '(close)))
         question '(close)))))

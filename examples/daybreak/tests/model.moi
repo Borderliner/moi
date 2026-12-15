@@ -1,8 +1,8 @@
 (import
-  (day model)
-  (day store)
-  (prefix (moi-test) test/)
-  (prefix (moi container tree) tree/))
+  (open day/model)
+  (open day/store)
+  moi-test:test
+  moi/view/tree)
 (def now (day-key 2024 2 29))
 (def saved '(daybreak-v1 7 #t plan ((6 "Walk to the park" 20800 #f 2 #t #t #f))))
 (assert (equal? saved (encode (decode now saved))))

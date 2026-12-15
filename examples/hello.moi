@@ -1,65 +1,65 @@
 (import
-  (prefix (moi container) container/)
-  (prefix (moi canvas) c/)
-  (prefix (moi theme) t/)
-  (prefix (moi layout) l/)
-  (demo model))
+  moi/view
+  moi/canvas
+  moi/theme
+  moi/layout
+  (open demo/model))
 
 (defn palette [key]
-  (case key [(day) t/day] [(contrast) t/high-contrast] [else t/night]))
-(defn cx [box] (+ (l/x box) (/ (l/width box) 2)))
-(defn cy [box] (+ (l/y box) (/ (l/height box) 2)))
+  (case key [(day) theme/day] [(contrast) theme/high-contrast] [else theme/night]))
+(defn cx [box] (+ (layout/x box) (/ (layout/width box) 2)))
+(defn cy [box] (+ (layout/y box) (/ (layout/height box) 2)))
 (defn caption [x y size color text]
-  (let ([b (c/measure-text size text)])
-    (c/label (- x (/ (l/width b) 2)) (- y (/ (l/height b) 2)) size color text)))
+  (let ([b (canvas/measure-text size text)])
+    (canvas/label (- x (/ (layout/width b) 2)) (- y (/ (layout/height b) 2)) size color text)))
 
 (defn header [area charge theme]
-  (def mint (t/color theme 'accent))
-  (def slate (t/color theme 'muted))
-  (def night (t/color theme 'background))
-  (let* ([left (+ (l/x area) 4)] [y (cy area)]
-      [right (- (+ (l/x area) (l/width area)) 6)]
+  (def mint (theme/color theme 'accent))
+  (def slate (theme/color theme 'muted))
+  (def night (theme/color theme 'background))
+  (let* ([left (+ (layout/x area) 4)] [y (cy area)]
+      [right (- (+ (layout/x area) (layout/width area)) 6)]
       [percent (if charge (format "~a%" charge) "—")])
-    (caption (+ left 22) y (t/type-size theme 'title) mint "moi")
-    (caption (- right 52) y (t/type-size theme 'caption) slate percent)
-    (c/rounded-rect (l/bounds (- right 26) (- y 7) 24 14) 4 slate)
-    (c/rounded-rect (l/bounds (- right 24) (- y 5) 20 10) 2 night)
-    (c/rounded-rect (l/bounds right (- y 3) 2 6) 1 slate)
+    (caption (+ left 22) y (theme/type-size theme 'title) mint "moi")
+    (caption (- right 52) y (theme/type-size theme 'caption) slate percent)
+    (canvas/rounded-rect (layout/bounds (- right 26) (- y 7) 24 14) 4 slate)
+    (canvas/rounded-rect (layout/bounds (- right 24) (- y 5) 20 10) 2 night)
+    (canvas/rounded-rect (layout/bounds right (- y 3) 2 6) 1 slate)
     (when charge
-      (c/rounded-rect (l/bounds (- right 23) (- y 4) (* .18 charge) 8) 2 mint))))
+      (canvas/rounded-rect (layout/bounds (- right 23) (- y 4) (* .18 charge) 8) 2 mint))))
 
 (defview theme-button [key]
   (def title (case key [(day) "Day"] [(contrast) "Contrast"] [else "Night"]))
   (def next (case key [(day) "High Contrast"] [(contrast) "Night"] [else "Day"]))
   (defn draw [tree node]
-    (def theme (container/node-theme node))
-    (defn color [key] (t/color theme key))
-    (let* ([b (container/node-bounds node)] [x (cx b)] [y (cy b)]
+    (def theme (view/node-theme node))
+    (defn color [key] (theme/color theme key))
+    (let* ([b (view/node-bounds node)] [x (cx b)] [y (cy b)]
         [wide? (eq? key 'contrast)] [icon (- x (if wide? 30 22))]
-        [fill (color (cond [(eq? node (container/pressed tree)) 'pressed]
-              [(eq? node (container/hovered tree)) 'hover] [else 'control]))])
-      (when (eq? node (container/focused tree)) (c/rounded-rect b 22 (color 'focus)))
-      (c/rounded-rect (l/inset b 3) 19 fill)
-      (c/rounded-rect (l/bounds (- icon 7) (- y 7) 14 14) 7 (color 'accent))
+        [fill (color (cond [(eq? node (view/pressed tree)) 'pressed]
+              [(eq? node (view/hovered tree)) 'hover] [else 'control]))])
+      (when (eq? node (view/focused tree)) (canvas/rounded-rect b 22 (color 'focus)))
+      (canvas/rounded-rect (layout/inset b 3) 19 fill)
+      (canvas/rounded-rect (layout/bounds (- icon 7) (- y 7) 14 14) 7 (color 'accent))
       (case key
-        [(night) (c/rounded-rect (l/bounds (- icon 2) (- y 9) 12 12) 6 fill)]
-        [(contrast) (c/clip (l/bounds icon (- y 7) 7 14)
-            (fn [] (c/rounded-rect (l/bounds (- icon 6) (- y 6) 12 12)
+        [(night) (canvas/rounded-rect (layout/bounds (- icon 2) (- y 9) 12 12) 6 fill)]
+        [(contrast) (canvas/clip (layout/bounds icon (- y 7) 7 14)
+            (fn [] (canvas/rounded-rect (layout/bounds (- icon 6) (- y 6) 12 12)
                 6 (color 'background))))]
-        [else (c/rounded-rect (l/bounds (- icon 4) (- y 4) 8 8) 4 fill)])
-      (caption (+ x 10) y (t/type-size theme 'caption) (color 'text) title)))
-  (container/paint draw (container/size 108 44
-      (container/button 'theme (format "~a theme. Switch to ~a" title next) '(theme)))))
+        [else (canvas/rounded-rect (layout/bounds (- icon 4) (- y 4) 8 8) 4 fill)])
+      (caption (+ x 10) y (theme/type-size theme 'caption) (color 'text) title)))
+  (view/paint draw (view/size 108 44
+      (view/button 'theme (format "~a theme. Switch to ~a" title next) '(theme)))))
 
 (defn sparkle [x y r color]
-  (c/translate x y (fn []
-      (c/scale r r (fn []
-          (c/fill-path '((0 -1) (.25 -.25) (1 0) (.25 .25)
+  (canvas/translate x y (fn []
+      (canvas/scale r r (fn []
+          (canvas/fill-path '((0 -1) (.25 -.25) (1 0) (.25 .25)
                      (0 1) (-.25 .25) (-1 0) (-.25 -.25)) color))))))
 
 (defn greet [state node]
-  (def theme (container/node-theme node))
-  (defn color [key] (t/color theme key))
+  (def theme (view/node-theme node))
+  (defn color [key] (theme/color theme key))
   (def mint (color 'accent))
   (def slate (color 'muted))
   (def panel (color 'surface))
@@ -67,27 +67,27 @@
   (def sky (color 'info))
   (def frost (color 'text))
   (def taps state.taps)
-  (def x (container/animated node 'x))
-  (def lift (container/animated node 'lift))
+  (def x (view/animated node 'x))
+  (def lift (view/animated node 'lift))
   (def radius (max 30 (- 54 (* .45 lift))))
-  (if (eq? theme t/night)
-    (c/image "moi.png" (l/bounds (- x 96) (- -188 lift) 192 192))
-    (c/image "moi.png" (l/bounds (- x 69) (- -172 lift) 138 138)))
-  (c/rounded-rect (l/bounds (- (* .4 x) radius) -19 (* 2 radius) 6) 3
-    (if (eq? theme t/night) panel (color 'pressed)))
-  (c/translate (* .55 x) (* -.4 lift) (fn []
+  (if (eq? theme theme/night)
+    (canvas/image "moi.png" (layout/bounds (- x 96) (- -188 lift) 192 192))
+    (canvas/image "moi.png" (layout/bounds (- x 69) (- -172 lift) 138 138)))
+  (canvas/rounded-rect (layout/bounds (- (* .4 x) radius) -19 (* 2 radius) 6) 3
+    (if (eq? theme theme/night) panel (color 'pressed)))
+  (canvas/translate (* .55 x) (* -.4 lift) (fn []
       (sparkle -104 -122 (+ 11 (* .1 lift)) mint)
       (sparkle 95 -149 7 amber)
       (sparkle 107 -65 (+ 12 (* .12 lift)) sky)
       (sparkle -98 -48 5 amber)))
   (caption 0 26 29 frost "Hello from")
-  (caption 0 64 (t/type-size theme 'display) mint "Chez Scheme!")
-  (c/rounded-rect (l/bounds -62 110 124 40) 20 panel)
-  (caption 0 130 (t/type-size theme 'control) frost (format "Taps   ~a" taps))
-  (caption 0 174 (t/type-size theme 'caption) slate "Tap to say hello  ·  Drag to play"))
+  (caption 0 64 (theme/type-size theme 'display) mint "Chez Scheme!")
+  (canvas/rounded-rect (layout/bounds -62 110 124 40) 20 panel)
+  (caption 0 130 (theme/type-size theme 'control) frost (format "Taps   ~a" taps))
+  (caption 0 174 (theme/type-size theme 'caption) slate "Tap to say hello  ·  Drag to play"))
 
 (defn motion [reading theme]
-  (defn color [key] (t/color theme key))
+  (defn color [key] (theme/color theme key))
   (def mint (color 'accent))
   (def slate (color 'muted))
   (def panel (color 'surface))
@@ -104,59 +104,59 @@
           [amount (max -125 (min 125 (* 12 v)))]
           [color (vector-ref (vector mint amber sky) i)]
           [value (format "~,2f" v)])
-        (c/rounded-rect (l/bounds -145 (- y 24) 290 78) 18 panel)
+        (canvas/rounded-rect (layout/bounds -145 (- y 24) 290 78) 18 panel)
         (caption -116 y 18 color (vector-ref '#("X" "Y" "Z") i))
         (caption 95 y 18 frost value)
-        (c/rounded-rect (l/bounds -125 (+ y 23) 250 7) 4 night)
-        (c/rounded-rect (l/bounds (min 0 amount) (+ y 23) (abs amount) 7) 4 color)
-        (c/rectangle (l/bounds -1 (+ y 19) 2 15) slate)))
+        (canvas/rounded-rect (layout/bounds -125 (+ y 23) 250 7) 4 night)
+        (canvas/rounded-rect (layout/bounds (min 0 amount) (+ y 23) (abs amount) 7) 4 color)
+        (canvas/rectangle (layout/bounds -1 (+ y 19) 2 15) slate)))
     (begin (caption 0 0 20 amber "No accelerometer")
       (caption 0 36 15 slate "Unavailable on this device"))))
 
 (defn focus-ring [tree node]
-  (when (eq? node (container/focused tree))
-    (let* ([b (container/node-bounds node)] [theme (container/node-theme node)]
-        [r (t/radius theme 'panel)])
-      (c/rounded-rect b r (t/color theme 'focus))
-      (c/rounded-rect (l/inset b 2) (max 0 (- r 2)) (t/color theme 'background)))))
+  (when (eq? node (view/focused tree))
+    (let* ([b (view/node-bounds node)] [theme (view/node-theme node)]
+        [r (theme/radius theme 'panel)])
+      (canvas/rounded-rect b r (theme/color theme 'focus))
+      (canvas/rounded-rect (layout/inset b 2) (max 0 (- r 2)) (theme/color theme 'background)))))
 
 (defview tab [key title active?]
-  (container/paint
+  (view/paint
     (fn [tree node]
-      (let* ([b (container/node-bounds node)] [theme (container/node-theme node)]
-          [frost (t/color theme 'text)])
-        (when (or (eq? node (container/pressed tree)) (eq? node (container/hovered tree)))
-          (c/opacity (if (eq? node (container/pressed tree)) .16 .07)
-            (fn [] (c/rounded-rect (l/inset b 5) 19 frost))))
-        (when (eq? node (container/focused tree))
-          (c/rounded-rect (l/bounds (- (cx b) 16) (+ (cy b) 17) 32 3) 1.5
-            (t/color theme (if active? 'on-accent 'focus))))))
-    (container/size #f #f (container/selected active? (container/button key title (list key))))))
+      (let* ([b (view/node-bounds node)] [theme (view/node-theme node)]
+          [frost (theme/color theme 'text)])
+        (when (or (eq? node (view/pressed tree)) (eq? node (view/hovered tree)))
+          (canvas/opacity (if (eq? node (view/pressed tree)) .16 .07)
+            (fn [] (canvas/rounded-rect (layout/inset b 5) 19 frost))))
+        (when (eq? node (view/focused tree))
+          (canvas/rounded-rect (layout/bounds (- (cx b) 16) (+ (cy b) 17) 32 3) 1.5
+            (theme/color theme (if active? 'on-accent 'focus))))))
+    (view/size #f #f (view/selected active? (view/button key title (list key))))))
 
 (defview navigation [motion?]
   ;; The same two captions appear under the moving highlight, clipped to
   ;; its current bounds. The semantic buttons stay in their original slots.
   (defn captions [b color]
-    (let ([quarter (/ (l/width b) 4)])
+    (let ([quarter (/ (layout/width b) 4)])
       (caption (- (cx b) quarter) (cy b) 18 color "Hello")
       (caption (+ (cx b) quarter) (cy b) 18 color "Motion")))
   (defn background [_ node]
-    (captions (container/node-bounds node) (t/color (container/node-theme node) 'text)))
+    (captions (view/node-bounds node) (theme/color (view/node-theme node) 'text)))
   (defn highlight [tree node]
-    (let* ([b (container/node-bounds node)] [theme (container/node-theme node)]
-        [accent (c/linear-gradient 'horizontal (t/color theme 'accent)
-            (t/color theme 'accent-pressed))]
-        [bar (find (fn [n] (eq? (container/node-key n) 'bar)) (container/nodes tree))])
-      (c/rounded-rect (l/inset b 5) (max 0 (- (t/radius theme 'panel) 5)) accent)
-      (c/clip (l/inset b 5) (fn [] (captions (container/node-bounds bar) (t/color theme 'on-accent))))))
-  (def pill (container/transition 'move (container/canvas 'pill highlight)))
-  (def gap (container/spacer 'gap))
-  (container/size #f 66
-    (container/surface 'nav 'glass 0
-      (container/stack 'tabs 'center 'center
-        (container/canvas 'bar background)
-        (container/row 'selection 0 'center (if motion? gap pill) (if motion? pill gap))
-        (container/row 'options 0 'center
+    (let* ([b (view/node-bounds node)] [theme (view/node-theme node)]
+        [accent (canvas/linear-gradient 'horizontal (theme/color theme 'accent)
+            (theme/color theme 'accent-pressed))]
+        [bar (find (fn [n] (eq? (view/node-key n) 'bar)) (view/nodes tree))])
+      (canvas/rounded-rect (layout/inset b 5) (max 0 (- (theme/radius theme 'panel) 5)) accent)
+      (canvas/clip (layout/inset b 5) (fn [] (captions (view/node-bounds bar) (theme/color theme 'on-accent))))))
+  (def pill (view/transition 'move (view/canvas 'pill highlight)))
+  (def gap (view/spacer 'gap))
+  (view/size #f 66
+    (view/surface 'nav 'glass 0
+      (view/stack 'tabs 'center 'center
+        (view/canvas 'bar background)
+        (view/row 'selection 0 'center (if motion? gap pill) (if motion? pill gap))
+        (view/row 'options 0 'center
           (tab 'hello "Hello" (not motion?))
           (tab 'motion "Motion" motion?))))))
 
@@ -166,26 +166,26 @@
   (def x (if drag (max -48 (min 48 (car drag))) 0))
   (def lift (cond [drag (max -12 (min 32 (- (cdr drag))))]
       [state.raised? 22] [else 0]))
-  (container/with ([container/gestures (fn [ev] (and (memq (car ev) '(drag drag-end cancel)) ev))]
-      [container/animate 'x x bounce]
-      [container/animate 'lift lift bounce])
-    (container/button 'greeting
+  (view/with ([view/gestures (fn [ev] (and (memq (car ev) '(drag drag-end cancel)) ev))]
+      [view/animate 'x x bounce]
+      [view/animate 'lift lift bounce])
+    (view/button 'greeting
       (format "Say hello to Chez Scheme. Taps ~a" state.taps) '(tap))))
 
 (defview body [state]
   (def sample state.reading)
   (defn draw [tree node]
-    (let* ([area (container/node-bounds node)]
-        [factor (min 1 (/ (l/width area) 306) (/ (l/height area) 422))])
+    (let* ([area (view/node-bounds node)]
+        [factor (min 1 (/ (layout/width area) 306) (/ (layout/height area) 422))])
       (focus-ring tree node)
-      (c/with ([translate (cx area) (cy area)] [scale factor factor])
+      (canvas/with ([translate (cx area) (cy area)] [scale factor factor])
         (if state.motion?
-          (motion sample (container/node-theme node))
+          (motion sample (view/node-theme node))
           (greet state node)))))
-  (container/paint draw
-    (container/size #f #f
+  (view/paint draw
+    (view/size #f #f
       (if state.motion?
-        (container/label 'readings
+        (view/label 'readings
           (if sample
             (apply format "Acceleration in meters per second squared. X ~,2f Y ~,2f Z ~,2f"
               (vector->list sample))
@@ -194,19 +194,19 @@
 
 (defview view [state]
   (def charge state.charge)
-  (container/themed (palette state.theme)
-    (container/inset 'page 'xl
-      (container/stack 'frame 'center 'center
-        (container/size (l/flex 1 0 480) #f
-          (container/column 'content 0 'center
-            (container/size #f 44
-              (container/stack 'header 'center 'center
-                (container/paint
-                  (fn [_ n] (header (container/node-bounds n) charge (container/node-theme n)))
-                  (container/size #f #f (container/label 'battery
+  (view/themed (palette state.theme)
+    (view/inset 'page 'xl
+      (view/stack 'frame 'center 'center
+        (view/size (layout/flex 1 0 480) #f
+          (view/column 'content 0 'center
+            (view/size #f 44
+              (view/stack 'header 'center 'center
+                (view/paint
+                  (fn [_ n] (header (view/node-bounds n) charge (view/node-theme n)))
+                  (view/size #f #f (view/label 'battery
                       (if charge (format "moi. Battery ~a percent" charge) "moi. Battery unavailable"))))
                 (theme-button state.theme)))
             (body state)
             (navigation state.motion?)))))))
 
-(container/run initial update view)
+(view/run initial update view)

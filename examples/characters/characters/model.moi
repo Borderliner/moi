@@ -1,9 +1,9 @@
 (library (characters model)
   (export initial update describe-text)
   (import
-    (prefix (moi state) m/)
-    (prefix (moi async) a/)
-    (prefix (moi text) txt/))
+    moi/state
+    moi/async
+    moi/text)
 
   (defmodel page [text "Cafe\x301; 👋🏽"] [summary "Reading text…"] [codes "…"] [ready? #f])
   (def initial (make-page))
@@ -11,7 +11,7 @@
   (defn describe-text [text]
     (let ([n (string-length text)])
       (list text
-        (format "Graphemes  ~a   ·   Code points  ~a" (txt/grapheme-count text) n)
+        (format "Graphemes  ~a   ·   Code points  ~a" (text/grapheme-count text) n)
         (with-output-to-string
           (fn []
             (do ([i 0 (+ i 1)]) ((= i (min 20 n)))
@@ -21,8 +21,8 @@
 
   (defn edit [page text]
     ;; Retain the last result during its exit. Rapid edits replace one timer.
-    (m/with-effects (page-update page [text text] [ready? #f])
-      (if (string=? text "") (m/cancel 'settle) (m/after 'settle .18))))
+    (state/with-effects (page-update page [text text] [ready? #f])
+      (if (string=? text "") (state/cancel 'settle) (state/after 'settle .18))))
 
   (defevent step [page event]
     [(start) (edit page page.text)]
@@ -38,11 +38,11 @@
     [else #f])
 
   (defn update [page event]
-    (m/extend-effects [next (step page event)]
+    (state/extend-effects [next (step page event)]
       (let ([due? (settled? next event)])
-        (m/effects next
+        (state/effects next
           ;; Any edit cancels the previous worker, even before the next timer.
           [(or due? (eq? (car event) 'edit))
-            (a/perform-when (and due? (not (string=? next.text "")))
+            (async/perform-when (and due? (not (string=? next.text "")))
               ['describe-text] (report stopped?)
               (describe-text next.text))])))))

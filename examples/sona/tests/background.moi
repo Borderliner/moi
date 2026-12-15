@@ -1,4 +1,4 @@
-(import (sona background))
+(import (open sona/background))
 ;; Sharp adjacent bands must produce a smooth transition without seams.
 (def pixels (make-bytevector (* 4 cover-side cover-side) 255))
 (do ([y 0 (+ y 1)]) ((= y cover-side))

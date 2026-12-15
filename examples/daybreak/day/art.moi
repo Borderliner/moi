@@ -11,11 +11,11 @@
     fit-text track pop flow forms
     feedback)
   (import
-    (prefix (moi canvas) c/)
-    (prefix (moi layout) l/)
-    (prefix (moi container) container/)
-    (prefix (moi motion) m/)
-    (prefix (moi theme) t/))
+    moi/canvas
+    moi/layout
+    moi/view
+    moi/motion
+    moi/theme)
 
   (def medium "fonts/500Medium/Outfit_500Medium.ttf")
   (def bold "fonts/600SemiBold/Outfit_600SemiBold.ttf")
@@ -44,7 +44,7 @@
     (tag-color '#(#xffe7dc #xefe7ff #xdaf3e9 #xffefca)
       '#(#x522f37 #x41305d #x1d4140 #x4d392f) i n))
   (defn forms [n]
-    (t/derive (if (> n .5) t/night t/day)
+    (theme/derive (if (> n .5) theme/night theme/day)
       (list 'font 'family medium) '(type control 15) '(space ring 2)
       (list 'color 'background (paper n))
       (list 'color 'text (ink n)) (list 'color 'muted (muted n))
@@ -52,36 +52,36 @@
       (list 'color 'control (mix (paper n) (line n) .42))
       (list 'color 'hover (line n)) (list 'color 'pressed (line n))
       (list 'color 'outline (mix (line n) (muted n) .2))))
-  (def flow (m/spring 3.2 .88))
-  (def pop (m/spring 4 .54))
-  (def track container/root-animation)
-  (def at container/at)
+  (def flow (motion/spring 3.2 .88))
+  (def pop (motion/spring 4 .54))
+  (def track view/root-animation)
+  (def at view/at)
   ;; The painter knows the visible shape. Keep the larger hit target invisible.
   (defn feedback [tree node base tint]
-    (case (container/interaction tree node)
+    (case (view/interaction tree node)
       [(pressed) (mix base tint .23)]
       [(focus) (mix base tint .28)]
       [(hover) (mix base tint .11)]
       [else base]))
   (defview widget [draw el]
-    (container/paint-local [tree node w h] el (draw tree node w h (track tree 'night))))
-  (defview layer [key draw] (widget draw (container/spacer key)))
-  (defview tap [key name event draw] (widget draw (container/button key name event)))
+    (view/paint-local [tree node w h] el (draw tree node w h (track tree 'night))))
+  (defview layer [key draw] (widget draw (view/spacer key)))
+  (defview tap [key name event draw] (widget draw (view/button key name event)))
 
-  (defn measure [str size font] (l/width (c/measure-text size str font)))
+  (defn measure [str size font] (layout/width (canvas/measure-text size str font)))
   (defn text [x y str size font color]
-    (c/label x (- y (half (l/height (c/measure-text size str font)))) size color str font))
+    (canvas/label x (- y (half (layout/height (canvas/measure-text size str font)))) size color str font))
   (defn center [x y str size font color]
     (text (- x (half (measure str size font))) y str size font color))
-  (def fit-text c/fit-text)
+  (def fit-text canvas/fit-text)
   (defn tile [x y w h r color]
-    (when (and (> w 0) (> h 0)) (c/rounded-rect (l/bounds x y w h) r color)))
+    (when (and (> w 0) (> h 0)) (canvas/rounded-rect (layout/bounds x y w h) r color)))
   (defn dot [x y r color] (tile (- x r) (- y r) (* 2 r) (* 2 r) r color))
   (defn stroke [x y a b thick color]
     (let* ([dx (- a x)] [dy (- b y)] [length (sqrt (+ (* dx dx) (* dy dy)))])
       (when (> length .001)
-        (c/translate x y (fn []
-            (c/rotate (atan dy dx)
+        (canvas/translate x y (fn []
+            (canvas/rotate (atan dy dx)
               (fn [] (tile (* -.5 thick) (* -.5 thick) (+ length thick) thick (half thick) color))))))))
   (defn path [points width color]
     (for-each (fn [p q] (stroke (car p) (cadr p) (car q) (cadr q) width color))
@@ -92,8 +92,8 @@
     (stroke (- x (* r .48)) y (- x (* .12 r)) (+ y (* .36 r)) (* r .20) col)
     (stroke (- x (* .12 r)) (+ y (* .36 r)) (+ x (* r .52)) (- y (* .34 r)) (* r .20) col))
   (defn chevron [x y angle r col]
-    (c/translate x y (fn []
-        (c/rotate angle (fn []
+    (canvas/translate x y (fn []
+        (canvas/rotate angle (fn []
             (stroke (- r) (* -.4 r) 0 (* .5 r) 1.65 col)
             (stroke 0 (* .5 r) r (* -.4 r) 1.65 col))))))
   (defn star [x y r p n]
@@ -102,7 +102,7 @@
               (let ([a (* .2 pi i)] [d (* radius (if (odd? i) .53 1))])
                 (list (+ x (* d (sin a))) (- y (* d (cos a)))))) (iota 10))]
         [color (mix (mix #xc6bec5 #x8e849f n) (sun n) p)])
-      (when (> p .01) (c/opacity (unit p) (fn [] (c/fill-path points color))))
+      (when (> p .01) (canvas/opacity (unit p) (fn [] (canvas/fill-path points color))))
       (path (append points (list (car points))) 1.55 color)))
   (defn calendar [x y color bg]
     (tile (- x 7) (- y 6) 14 13 3 color)
@@ -129,7 +129,7 @@
       (dot x y (- 8.2 (* 3.2 n)) col)
       (when (< n 1) (dot (+ x 3.8) (- y 3.3) (* 7.5 (- 1 n)) bg))
       (when (> n .02)
-        (c/opacity n (fn []
+        (canvas/opacity n (fn []
             (do ([i 0 (+ i 1)]) ((= i 8))
               (let* ([a (+ (* .25 pi i) (* .5 pi n))] [u (cos a)] [v (sin a)])
                 (stroke (+ x (* 7.5 u)) (+ y (* 7.5 v)) (+ x (* 10 u)) (+ y (* 10 v)) 1.6 col))))))))

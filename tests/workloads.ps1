@@ -72,17 +72,17 @@ function New-Workload($name, $id, $renderers) {
         '(library (bench scroll) (export offset) (import (chezscheme)) (define offset (make-parameter 0)))' |
             Set-Content "$project/bench/scroll.sls"
         $view = "$project/folio/view.moi"
-        Set-FixtureText $view '(folio model)' '(bench scroll) (folio model)'
-        Set-FixtureText $view "(container/memo 'notes items" "(container/memo 'notes (cons (offset) items)"
-        $list = "(container/lazy-column 'notes (list->vector items) note-id card 106)"
-        Set-FixtureText $view $list "(container/scroll-to (offset) (offset) $list)"
+        Set-FixtureText $view '(open folio/model)' '(open bench/scroll) (open folio/model)'
+        Set-FixtureText $view "(view/memo 'notes items" "(view/memo 'notes (cons (offset) items)"
+        $list = "(view/lazy-column 'notes (list->vector items) note-id card 106)"
+        Set-FixtureText $view $list "(view/scroll-to (offset) (offset) $list)"
     }
     if ($name -eq 'sona') {
         $null = [IO.Directory]::CreateDirectory("$project/tests")
         Copy-Item "$source/tests/fixtures" "$project/tests" -Recurse
         Copy-Item "$source/tests/media/*" "$project/assets" -Recurse -Force
         Set-FixtureText "$project/sona/app.moi" '(export run-sona)' '(export run-sona update)'
-        Set-FixtureText "$project/sona/app.moi" '(c/window-size! 1040 762)' '(c/window-size! 390 720)'
+        Set-FixtureText "$project/sona/app.moi" '(canvas/window-size! 1040 762)' '(canvas/window-size! 390 720)'
     }
     foreach ($r in $renderers) {
         $options = if ($r -ne 'app') { @('-Renderer',$r) } else { @() }

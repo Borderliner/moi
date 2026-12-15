@@ -1,20 +1,20 @@
 (library (sona tracks)
   (export refresh-tracks track-action discover-action track-result)
   (import
-    (prefix (moi) m/)
-    (prefix (moi async) a/)
-    (prefix (mpv) mpv/)
-    (prefix (moi clipboard) clip/)
-    (sona model)
-    (sona matches)
-    (sona subtitles))
+    moi
+    moi/async
+    mpv
+    moi/clipboard
+    (open sona/model)
+    (open sona/matches)
+    (open sona/subtitles))
 
   (defn refresh-tracks [d]
     (deck-update d [audio-list (mpv/audio-tracks)] [sub-list (mpv/subtitle-tracks)]
       [audio (mpv/audio-track)] [sub (mpv/subtitle-track)]))
   (defn discover-action [root d]
     (let ([path d.id] [embedded? (pair? (mpv/subtitle-tracks))])
-      (a/perform 'captions (fn [report cancelled?]
+      (async/perform 'captions (fn [report cancelled?]
           (discover root path embedded? cancelled?)) 45)))
   (defn track-action [root d event]
     (defn configure [text]
@@ -29,19 +29,19 @@
             (deck-update d [message (if ok "Track selected" "Track unavailable")]
               [audio (if (and ok audio?) id d.audio)]
               [sub (if (or (not ok) audio?) d.sub id)])
-            (cons (m/after 'refresh-tracks .45) (if audio? '() (list (a/cancel 'captions))))))]
+            (cons (moi/after 'refresh-tracks .45) (if audio? '() (list (async/cancel 'captions))))))]
       [(online) (configure #f)]
-      [(paste-key) (configure (if (store-key! root (clip/read-text)) "API key saved" "Copy your API key first"))]
-      [(forget-key) (forget-key! root) (m/with-effects (configure #f) (a/cancel 'captions))]
+      [(paste-key) (configure (if (store-key! root (clipboard/read-text)) "API key saved" "Copy your API key first"))]
+      [(forget-key) (forget-key! root) (moi/with-effects (configure #f) (async/cancel 'captions))]
       [(language)
         (let* ([lang d.language]
             [next (cond [(equal? lang "en") "fa"] [(equal? lang "fa") "off"] [else "en"])])
           (set-language! root next)
-          (m/with-effects (configure "Auto-download uses exact matches") (a/cancel 'captions)))]
+          (moi/with-effects (configure "Auto-download uses exact matches") (async/cancel 'captions)))]
       [(search)
         (let ([path d.id] [lang (cadr event)] [query (movie-title (Track-title (current d)))])
-          (m/with-effects (deck-update d [request lang] [message "Searching…"])
-            (a/perform 'captions
+          (moi/with-effects (deck-update d [request lang] [message "Searching…"])
+            (async/perform 'captions
               (fn [report cancelled?]
                 (let* ([hash (mpv/movie-hash path)]
                     [items (find-online root lang hash query)])
@@ -50,8 +50,8 @@
       [(download)
        ;; Keep manual alternatives separate from the automatic fingerprint cache.
        (let ([lang d.request] [id (cadr event)])
-          (m/with-effects (deck-update d [message "Downloading…"])
-            (a/perform 'captions
+          (moi/with-effects (deck-update d [message "Downloading…"])
+            (async/perform 'captions
               (fn [report cancelled?] (get-online root #f lang id cancelled?)) 35)))]))
   (defn track-result [d status result]
     (cond
@@ -64,8 +64,8 @@
       [(equal? d.attached (cadr result)) (deck-update d [message "Subtitle already loaded"])]
       [else
         (let ([ok (mpv/attach-subtitle! (cadr result))])
-          (m/with-effects
+          (moi/with-effects
             (deck-update d [attached (if ok (cadr result) d.attached)]
               [message (if ok "Subtitle added" "Couldn’t add subtitle")]
               [panel (if (eq? d.panel 'results) 'tracks d.panel)])
-            (m/after 'refresh-tracks .55)))])))
+            (moi/after 'refresh-tracks .55)))])))

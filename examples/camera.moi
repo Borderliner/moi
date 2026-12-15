@@ -1,33 +1,33 @@
 (import
-  (prefix (moi) moi/)
-  (prefix (moi container) container/)
-  (prefix (moi layout) l/)
-  (prefix (moi theme) t/)
-  (prefix (moi camera) cam/)
-  (prefix (moi files) fs/))
+  moi
+  moi/view
+  moi/layout
+  moi/theme
+  moi/camera
+  moi/files)
 
-(def photos (fs/open-root "Camera"))
+(def photos (files/open-root "Camera"))
 (defmodel screen [mode 'idle] [frame 0])
 (defn finish [mode]
-  (cam/close!)
+  (camera/close!)
   (moi/with-effects (screen-update (make-screen) [mode mode]) (moi/cancel 'preview)))
 (defevent update [s event]
   [(open)
-    (let* ([devices (cam/devices)]
-        [back (find (fn [item] (eq? (cam/device-position item) 'back)) devices)]
-        [state (if (null? devices) 'unavailable (cam/open! (or back (car devices))))])
+    (let* ([devices (camera/devices)]
+        [back (find (fn [item] (eq? (camera/device-position item) 'back)) devices)]
+        [state (if (null? devices) 'unavailable (camera/open! (or back (car devices))))])
       (if (memq state '(ready pending))
         (moi/with-effects (screen-update s [mode 'pending]) (moi/every 'preview 1/30))
         (finish state)))]
   [(timer key dt)
-    (case (cam/status)
+    (case (camera/status)
       [(pending) s]
-      [(ready) (if (cam/update!)
+      [(ready) (if (camera/update!)
           (screen-update s [mode 'preview] [frame (+ 1 s.frame)]) s)]
-      [else (finish (cam/status))])]
+      [else (finish (camera/status))])]
   [(save)
     (guard (e [else (finish 'error)])
-      (cam/save! photos "snapshot.png")
+      (camera/save! photos "snapshot.png")
       (finish 'saved))]
   [(pause) (finish 'idle)]
   [(close) (finish 'idle)]
@@ -35,13 +35,13 @@
   [else s])
 
 (defn preview [tree node]
-  (when (positive? (cam/width))
-    (let* ([box (container/node-bounds node)]
-        [scale (min (/ (l/width box) (cam/width)) (/ (l/height box) (cam/height)))]
-        [w (* scale (cam/width))] [h (* scale (cam/height))])
-      (cam/preview
-        (l/bounds (+ (l/x box) (/ (- (l/width box) w) 2))
-          (+ (l/y box) (/ (- (l/height box) h) 2)) w h)))))
+  (when (positive? (camera/width))
+    (let* ([box (view/node-bounds node)]
+        [scale (min (/ (layout/width box) (camera/width)) (/ (layout/height box) (camera/height)))]
+        [w (* scale (camera/width))] [h (* scale (camera/height))])
+      (camera/preview
+        (layout/bounds (+ (layout/x box) (/ (- (layout/width box) w) 2))
+          (+ (layout/y box) (/ (- (layout/height box) h) 2)) w h)))))
 
 (defview view [s]
   (def mode s.mode)
@@ -54,14 +54,14 @@
       [(denied) "Permission denied"]
       [(disconnected unavailable) "Camera unavailable"]
       [else "Camera"]))
-  (container/themed t/night
-    (container/inset 'page 'lg
-      (container/column 'camera 'md 'center
-        (container/type-style 'title (container/label 'title title))
-        (container/size #f (l/flex 1) (container/canvas 'frame preview))
+  (view/themed theme/night
+    (view/inset 'page 'lg
+      (view/column 'camera 'md 'center
+        (view/type-style 'title (view/label 'title title))
+        (view/size #f (layout/flex 1) (view/canvas 'frame preview))
         (if (eq? mode 'preview)
-          (container/selected #t (container/button 'save "Save photo" '(save)))
-          (container/disabled (eq? mode 'pending) (container/button 'open "Open camera" '(open))))
-        (container/disabled (not (memq mode '(pending preview))) (container/button 'close "Close" '(close)))))))
+          (view/selected #t (view/button 'save "Save photo" '(save)))
+          (view/disabled (eq? mode 'pending) (view/button 'open "Open camera" '(open))))
+        (view/disabled (not (memq mode '(pending preview))) (view/button 'close "Close" '(close)))))))
 
-(container/run (make-screen) update view)
+(view/run (make-screen) update view)

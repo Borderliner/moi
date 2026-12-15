@@ -1,6 +1,6 @@
 (import
-  (sona model)
-  (sona playlist))
+  (open sona/model)
+  (open sona/playlist))
 
 ;; A filter never changes what plays next.
 (def paths '("Morning.flac" "Film.mkv" "Morning.flac" "Evening.mp3"))

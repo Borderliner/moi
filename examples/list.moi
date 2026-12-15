@@ -1,4 +1,4 @@
-(import (prefix (moi container) container/))
+(import moi/view)
 
 (def items (list->vector (iota 10000)))
 
@@ -7,14 +7,14 @@
   [else selection])
 
 (defview view [selection]
-  (container/column 'page 8 'center
-    (container/label 'selection (if selection (format "Selected ~d" selection) "Choose a row"))
-    (container/lazy-column 'list items values
+  (view/column 'page 8 'center
+    (view/label 'selection (if selection (format "Selected ~d" selection) "Choose a row"))
+    (view/lazy-column 'list items values
       (fn [item]
-        (container/inset 'row 4
-          (container/selected (eqv? item selection)
-            (container/button 'pick (format "Row ~d" item) (list 'pick item)))))
+        (view/inset 'row 4
+          (view/selected (eqv? item selection)
+            (view/button 'pick (format "Row ~d" item) (list 'pick item)))))
       56)
-    (container/label 'total "10,000 rows")))
+    (view/label 'total "10,000 rows")))
 
-(container/run #f update view)
+(view/run #f update view)

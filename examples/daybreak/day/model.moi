@@ -11,9 +11,7 @@
     plan-awake plan-active plan-highlight plan-burst plan-update
     make-state reduce visible-tasks listed-tasks all-tasks
     empty-task update-task editing? encode decode)
-  (import
-    (prefix (moi state) moi/)
-    (prefix (moi-forms) form/))
+  (import moi-forms:forms)
 
   ;; Calendar dates are local year/month/day converted to UTC day numbers.
   ;; Adding one date stays correct across local daylight-saving transitions.
@@ -42,8 +40,8 @@
   (defn clock-label [m]
     (if m (format "~a:~2,'0d ~a" (+ 1 (mod (- (div m 60) 1) 12))
         (mod m 60) (if (< m 720) "AM" "PM")) "Anytime"))
-  (def trim form/trim)
-  (def title-limit (form/max-length 180 "Use 180 characters or fewer"))
+  (def trim forms/trim)
+  (def title-limit (forms/max-length 180 "Use 180 characters or fewer"))
   (defn parse-clock [s]
     (let* ([text (trim s)] [n (string-length text)])
       (and (memv n '(4 5)) (char=? (string-ref text (- n 3)) #\:)
@@ -111,8 +109,8 @@
   (defn save [s]
     (let* ([t s.draft] [text (trim t.title)] [time (trim s.clock)]
         [clock (parse-clock time)]
-        [issue (or (form/validate text
-              (form/required "Give your task a name")
+        [issue (or (forms/validate text
+              (forms/required "Give your task a name")
               title-limit)
             (and (not (equal? time "")) (not clock) "Use 24-hour time, e.g. 16:30"))])
       (cond [issue (plan-update s [error issue])]

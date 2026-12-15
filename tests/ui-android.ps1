@@ -37,7 +37,7 @@ try {
     if ($Viewport) {
         # Opt into the same window and IME behavior as an edge-to-edge editor.
         $source = [IO.File]::ReadAllText("$project/main.moi")
-        $source = $source.Replace('(container/run ', '(container/system-bars! #t #t)' + [char]10 + '(container/run ')
+        $source = $source.Replace('(view/run ', '(view/system-bars! #t #t)' + [char]10 + '(view/run ')
         [IO.File]::WriteAllText("$project/main.moi", $source)
     }
     & "$root/moi.ps1" build "$project/main.moi" -Target x86_64

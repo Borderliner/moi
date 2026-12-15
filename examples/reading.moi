@@ -1,42 +1,42 @@
 (import
-  (prefix (moi container) container/)
-  (prefix (moi theme) t/)
-  (prefix (moi reactive) r/))
+  moi/view
+  moi/theme
+  moi/reactive)
 
-(def dark? (r/signal #f 'dark))
-(def pages (r/signal 8 'pages))
-(def minutes (r/signal 15 'minutes))
+(def dark? (reactive/signal #f 'dark))
+(def pages (reactive/signal 8 'pages))
+(def minutes (reactive/signal 15 'minutes))
 (defn amount [mode] (if (eq? mode 'pages) pages minutes))
 (defn goal [mode] (if (eq? mode 'pages) 30 60))
 
 (defevent update [mode event]
-  [(theme) (r/update! dark? not) mode]
+  [(theme) (reactive/update! dark? not) mode]
   [(unit next) next]
-  [(amount n) (r/set-value! (amount mode) n) mode]
-  [(more) (r/update! (amount mode) (fn [n] (min (goal mode) (+ 1 n)))) mode]
+  [(amount n) (reactive/set-value! (amount mode) n) mode]
+  [(more) (reactive/update! (amount mode) (fn [n] (min (goal mode) (+ 1 n)))) mode]
   [else mode])
 
 (defview view [mode]
-  (def night? (r/get dark?))
+  (def night? (reactive/get dark?))
   (def p? (eq? mode 'pages))
-  (container/system-bars! (not night?) (not night?))
-  (container/themed (if night? t/night t/day)
-    (container/scroll-view 'scroll 'vertical
-      (container/inset 'margin 18
-        (container/column 'main 12 'center
-          (container/type-style 'display (container/label 'title "Reading log"))
-          (container/switch 'theme "Dark theme" night? '(theme))
-          (container/row 'units 6 'center
-            (container/radio 'pages "Pages" p? '(unit pages) 'units)
-            (container/radio 'minutes "Minutes" (not p?) '(unit minutes) 'units))
-          (container/memo 'reader mode
+  (view/system-bars! (not night?) (not night?))
+  (view/themed (if night? theme/night theme/day)
+    (view/scroll-view 'scroll 'vertical
+      (view/inset 'margin 18
+        (view/column 'main 12 'center
+          (view/type-style 'display (view/label 'title "Reading log"))
+          (view/switch 'theme "Dark theme" night? '(theme))
+          (view/row 'units 6 'center
+            (view/radio 'pages "Pages" p? '(unit pages) 'units)
+            (view/radio 'minutes "Minutes" (not p?) '(unit minutes) 'units))
+          (view/memo 'reader mode
             (fn []
-              (let ([n (r/get (amount mode))] [max-n (goal mode)])
-                (container/column 'metrics 10 'center
-                  (container/type-style 'title (container/label 'summary (format "~a of ~a ~a" n max-n mode)))
-                  (container/slider 'read "Read today" n 0 max-n 1 (fn [value] (list 'amount value)))
-                  (container/progress-bar 'goal "Daily goal" (/ n max-n))
-                  (container/disabled (= n max-n)
-                    (container/selected #t (container/button 'more (if p? "Add a page" "Add a minute") '(more)))))))))))))
+              (let ([n (reactive/get (amount mode))] [max-n (goal mode)])
+                (view/column 'metrics 10 'center
+                  (view/type-style 'title (view/label 'summary (format "~a of ~a ~a" n max-n mode)))
+                  (view/slider 'read "Read today" n 0 max-n 1 (fn [value] (list 'amount value)))
+                  (view/progress-bar 'goal "Daily goal" (/ n max-n))
+                  (view/disabled (= n max-n)
+                    (view/selected #t (view/button 'more (if p? "Add a page" "Add a minute") '(more)))))))))))))
 
-(container/run 'pages update view)
+(view/run 'pages update view)

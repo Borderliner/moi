@@ -1,7 +1,7 @@
 (import
-  (sona model)
-  (sona catalog)
-  (tests fixtures catalog))
+  (open sona/model)
+  (open sona/catalog)
+  (open tests/fixtures/catalog))
 (defn children [path]
   (case (string->symbol path)
     [(root) '((#t "a" "Arden Vale" #f) (#t "bad" "Offline" #f) (#f "clip" "Orbit.MKV" #f))]

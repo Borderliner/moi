@@ -1,10 +1,10 @@
 (import
-  (prefix (moi) moi/)
-  (prefix (moi container) container/)
-  (moi storage)
-  (day model)
-  (day store)
-  (day view))
+  moi
+  moi/view
+  (open moi/storage)
+  (open day/model)
+  (open day/store)
+  (open day/view))
 
 (def path #f)
 (defn load-day []
@@ -60,4 +60,4 @@
 
 ;; A windowed Windows launch has no console for the Chez banner.
 (suppress-greeting #t)
-(container/run-viewport (make-state (today)) update view)
+(view/run-viewport (make-state (today)) update view)

@@ -5,8 +5,8 @@
     Group? Group-name Group-items Group-key merge-tags
     append-unique)
   (import
-    (sona model)
-    (sona playlist))
+    (open sona/model)
+    (open sona/playlist))
 
   ;; Keep the document provider's opaque path for playback. Derive fallback
   ;; tags from display names only, never by parsing a content URI.

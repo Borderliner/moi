@@ -1,15 +1,15 @@
 (import
-  (sona sheet)
-  (prefix (moi container tree) tree/)
-  (prefix (moi layout) l/))
+  (open sona/sheet)
+  moi/view/tree
+  moi/layout)
 (def tree (tree/make-tree))
 (defn mount [open?]
   (tree/reconcile! tree
     (tree/stack 'root 'start 'start
       (library-sheet open? 20 24 720 320 672
         (tree/stack 'shelf 'start 'start (tree/button 'close "Close" '(back)))))
-    (l/bounds 0 0 360 720)))
-(defn top [] (l/y (tree/node-bounds (cadr (tree/nodes tree)))))
+    (layout/bounds 0 0 360 720)))
+(defn top [] (layout/y (tree/node-bounds (cadr (tree/nodes tree)))))
 (mount #f)
 (assert (> (top) 720))
 (assert (null? (tree/semantics tree)))
@@ -36,7 +36,7 @@
   (tree/reconcile! tree
     (tree/stack 'dialog 'start 'start
       (sliding-panel open? 20 450 720 320 60 (tree/button 'controls "Controls" '(play))))
-    (l/bounds 0 0 360 720)))
+    (layout/bounds 0 0 360 720)))
 (panel #t)
 (assert (> (top) 720))
 (tree/advance! tree .10)
@@ -59,8 +59,8 @@
     (tree/stack 'desktop 'start 'start
       (side-sheet visible 600 16 1040 424 730
         (tree/button 'pin "Pin panel" '(pin))))
-    (l/bounds 0 0 1040 762)))
-(defn left [] (l/x (tree/node-bounds (cadr (tree/nodes tree)))))
+    (layout/bounds 0 0 1040 762)))
+(defn left [] (layout/x (tree/node-bounds (cadr (tree/nodes tree)))))
 (tree/set-reduced-motion! tree #f)
 (side #f)
 (side #t)
@@ -83,15 +83,15 @@
       (tree/stack 'main 'start 'start
         (tree/inert active? (tree/size w h (tree/button 'player "Play" '(play))))
         (scrim active? w h (fn [t n] (void))))
-      (l/bounds 0 0 w h)))
+      (layout/bounds 0 0 w h)))
   (defn tap []
     (tree/input! tree (list 'down 15 (- h 5) 0))
     (tree/input! tree (list 'up 15 (- h 5) .1)))
   (mount-scrim #t)
   (assert (equal? (tap) '(back)))
   (let ([box (tree/node-bounds (caddr (tree/nodes tree)))])
-    (assert (= w (l/width box)))
-    (assert (= h (l/height box))))
+    (assert (= w (layout/width box)))
+    (assert (= h (layout/height box))))
   (assert (= 1 (length (tree/semantics tree))))
   (mount-scrim #f)
   (assert (equal? (tap) '(play))))

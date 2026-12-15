@@ -1,11 +1,11 @@
 (library (day sky)
   (export landscape heading theme-switch)
   (import
-    (day model)
-    (day art)
-    (prefix (moi canvas) c/)
-    (prefix (moi layout) l/)
-    (prefix (moi container) container/))
+    (open day/model)
+    (open day/art)
+    moi/canvas
+    moi/layout
+    moi/view)
 
   (defn bird [x y r t n]
     (let ([dy (* r (+ .35 (* .22 (sin (* t 3)))))] [col (mix #x734050 #xffe6cd n)])
@@ -15,40 +15,40 @@
             (stroke (+ x (* d .46)) (- y dy) (+ x d) (- y dy .35) 1 col)))
         '(-1 1))))
   (defn sky [tree n sx sy top]
-    (let* ([time (if (container/reduced-motion? tree) 0 (track tree 'time))]
+    (let* ([time (if (view/reduced-motion? tree) 0 (track tree 'time))]
         [sway (sin (* .63 time))] [lift (cos (* 1.16 time))]
-        [intro (track tree 'intro)] [scene (l/bounds 0 0 360 204)])
-      (when (< n 1) (c/image "dawn.png" scene))
-      (when (> n 0) (c/opacity n (fn [] (c/image "night.png" scene))))
+        [intro (track tree 'intro)] [scene (layout/bounds 0 0 360 204)])
+      (when (< n 1) (canvas/image "dawn.png" scene))
+      (when (> n 0) (canvas/opacity n (fn [] (canvas/image "night.png" scene))))
       (when (> n .02)
         (do ([i 0 (+ i 1)]) ((= i 12))
           (let* ([x (+ 147 (mod (* 37 i) 164))] [y (+ 12 (mod (* 47 i) 70))]
               [r (+ 1.2 (* .97 (sin (+ i (* 2 time)))))])
-            (c/opacity (* n .84)
+            (canvas/opacity (* n .84)
               (fn []
                 (tile (- x r) y (* 2 r) .8 .4 #xfff8cc)
                 (tile x (- y r) .8 (* 2 r) .4 #xfff8cc))))))
-      (c/opacity (- 1 (* .85 n))
+      (canvas/opacity (- 1 (* .85 n))
         (fn []
           (bird (+ 191 (* 5 sway)) (+ 61 (* lift 2)) 4.2 time n)
           (bird (+ 206 (* 5 sway)) (+ 55 lift) 3.2 (+ time .4) n)
           (bird (+ 202 (* 5 sway)) (+ 70 lift) 2.4 (- time .8) n)))
       (do ([i 0 (+ i 1)]) ((= i 6))
         (let ([phase (+ (* 1.6 time) (* i 4.6))])
-          (c/opacity (+ .35 (* .3 (cos phase)))
+          (canvas/opacity (+ .35 (* .3 (cos phase)))
             (fn []
               (tile (+ 216 (* 8 (sin phase))) (+ 146 (* i 3)) (+ 9 (* 6 (cos phase)))
                 .85 .4 #xfff7ce)))))
-      (c/with ([translate (+ 271 (* 4.5 sway))
+      (canvas/with ([translate (+ 271 (* 4.5 sway))
             (+ (max 58 (+ 33 (/ top sy))) (* lift 4) (* 18 (- 1 intro)))]
           [scale (min 1 (/ sy sx)) (min 1 (/ sx sy))]
           [rotate (* .044 sway)])
-        (c/image "balloon.png" (l/bounds -24 -32.64 48 65.28)))))
+        (canvas/image "balloon.png" (layout/bounds -24 -32.64 48 65.28)))))
   (defview landscape [hero top]
     (layer 'sky
       (fn [tree node w h n]
         (let ([sx (/ w 360)] [sy (/ (+ hero 27) 204)])
-          (c/scale sx sy (fn [] (sky tree n sx sy top))))
+          (canvas/scale sx sy (fn [] (sky tree n sx sy top))))
         (tile 0 hero w (+ 26 (- h hero)) 26 (paper n)))))
   (defn progress [x y fraction col bg]
     (ring x y 9.5 2.2 (mix bg col .16) bg)
@@ -73,7 +73,7 @@
                 [top (mix #xffe1c4 #x29204e n)] [col (feedback tree node (ink n) top)]
                 [a (track tree 'intro)]
                 [size (cond [(> (string-length label) 8) 35] [(> (string-length label) 6) 40] [else 52])])
-              (c/translate 0 (* 7 (- 1 a)) (fn []
+              (canvas/translate 0 (* 7 (- 1 a)) (fn []
                   (calendar 21 base col top)
                   (text 36 base date 13 medium col)
                   (chevron (+ 46 (measure date 13 medium)) base 0 3.4 col)

@@ -1,34 +1,34 @@
 (library (sona view)
   (export view)
   (import
-    (prefix (moi container) container/)
-    (prefix (moi canvas) c/)
-    (prefix (moi layout) l/)
-    (prefix (moi playback) p/)
-    (prefix (moi motion) m/)
-    (sona model)
-    (sona menu)
-    (sona welcome)
-    (sona sheet)
-    (sona art)
-    (sona transport)
-    (sona collection)
-    (sona icons))
+    moi/view
+    moi/canvas
+    moi/layout
+    moi/playback
+    moi/motion
+    (open sona/model)
+    (open sona/menu)
+    (open sona/welcome)
+    (open sona/sheet)
+    (open sona/art)
+    (open sona/transport)
+    (open sona/collection)
+    (open sona/icons))
 
   (defview landscape [item sleeve]
     (layer 'landscape
       (fn [tree node w h]
         (let ([area (bounds 0 0 w h)])
-          (c/backdrop #x0a1018
+          (canvas/backdrop #x0a1018
             (fn []
               (let ([wash (if item.bundled? (art-path "wash" item) (and sleeve (cadr sleeve)))])
                 (if wash
-                  (c/fitted-image wash area 'cover)
-                  (c/rectangle area (c/linear-gradient 'vertical #x33535c #x10202b))))
-              (c/rectangle area
-                (c/linear-gradient 'vertical '((0 #x1a0e19 .54) (.38 #x1b1118 .37)
+                  (canvas/fitted-image wash area 'cover)
+                  (canvas/rectangle area (canvas/linear-gradient 'vertical #x33535c #x10202b))))
+              (canvas/rectangle area
+                (canvas/linear-gradient 'vertical '((0 #x1a0e19 .54) (.38 #x1b1118 .37)
                                                (.78 #x03121b .55) (1 #x02080e .76))))
-              (c/rectangle area (c/radial-gradient .26 .41 .74
+              (canvas/rectangle area (canvas/radial-gradient .26 .41 .74
                   '((0 #xffbd8a .10) (.6 #x080915 .05) (1 #x040c16 .45))))))))))
 
   (defview hero [d]
@@ -38,37 +38,37 @@
           (let-values ([(size x disc-x r) (sleeve-layout w h (track tree 'start))])
             (def cy (* .5 h))
             (def y (- cy (* .5 size) 2))
-            (def spin (if (container/reduced-motion? tree) 0 (* d.position .7)))
-            (c/with ([opacity .68])
-              (c/shadow (bounds (- disc-x r) (+ (- cy r) 6) (* 2 r) (* 2 r)) r 14 #x050913))
-            (c/image "art/disc.png" (bounds (- disc-x r) (- cy r) (* 2 r) (* 2 r)))
-            (c/with ([translate disc-x cy] [rotate spin])
-              (c/with ([opacity .6])
+            (def spin (if (view/reduced-motion? tree) 0 (* d.position .7)))
+            (canvas/with ([opacity .68])
+              (canvas/shadow (bounds (- disc-x r) (+ (- cy r) 6) (* 2 r) (* 2 r)) r 14 #x050913))
+            (canvas/image "art/disc.png" (bounds (- disc-x r) (- cy r) (* 2 r) (* 2 r)))
+            (canvas/with ([translate disc-x cy] [rotate spin])
+              (canvas/with ([opacity .6])
                 (for-each
                   (fn [angle]
-                    (c/with ([rotate angle])
+                    (canvas/with ([rotate angle])
                       (tile (* .92 r) -1 (* .055 r) 2 1 (accent item))))
                   '(0 .04 .08)))
               (disk 0 0 (* .29 r) (accent item))
               (disk 0 0 (* .035 r) #x17151e)
               (disk 0 (* -.18 r) (* .028 r) #x17151e))
-            (c/with ([opacity .68])
-              (c/shadow (bounds (+ x 3) (+ y 5) size size) (* .056 size) 13 #x060713))
+            (canvas/with ([opacity .68])
+              (canvas/shadow (bounds (+ x 3) (+ y 5) size size) (* .056 size) 13 #x060713))
             (veil .38 (- x 1) (- y 1) (+ size 2) (+ size 2) (* .058 size) white)
             (artwork item x y size #f d.sleeve))))))
 
   (defn windowed-frame [box notice]
-    (let ([source (p/video-size)] [matte #x07090c])
+    (let ([source (playback/video-size)] [matte #x07090c])
       (let-values ([(dx dy w h pad)
-            (video-frame (l/width box) (l/height box) (l/width source) (l/height source))])
-        (def x (+ (l/x box) dx))
-        (def y (+ (l/y box) dy))
+            (video-frame (layout/width box) (layout/height box) (layout/width source) (layout/height source))])
+        (def x (+ (layout/x box) dx))
+        (def y (+ (layout/y box) dy))
         (defn corner [xx yy angle]
-          (c/with ([translate xx yy] [rotate angle])
-            (c/svg "icons/corner.svg" (bounds -.5 -.5 11 11) matte)))
+          (canvas/with ([translate xx yy] [rotate angle])
+            (canvas/svg "icons/corner.svg" (bounds -.5 -.5 11 11) matte)))
         (tile (- x pad) (- y pad) (+ w pad pad) (+ h pad pad) (if (zero? pad) 0 16) matte)
         (unless notice
-          (p/video! (bounds x y w h))
+          (playback/video! (bounds x y w h))
           ;; Trim the picture itself, including pillarboxed and portrait
           ;; sources. Only four tiny masks are needed, with no frame copy.
           (when (and (positive? pad) (>= (min w h) 21))
@@ -89,13 +89,13 @@
       [(drag x y dx dy) (adjust state 'drag x dx dy)]
       [(drag-end x y dx dy) (adjust state 'drag-end x dx dy)]
       [else #f])
-    (container/gestures
+    (view/gestures
       (fn [ev] (gesture d ev))
-      (container/paint
+      (view/paint
         (fn [tree node]
-          (let ([b (container/node-bounds node)])
-            (if d.full (unless d.notice (p/video! b)) (windowed-frame b d.notice))))
-        (container/spacer 'video))))
+          (let ([b (view/node-bounds node)])
+            (if d.full (unless d.notice (playback/video! b)) (windowed-frame b d.notice))))
+        (view/spacer 'video))))
   (defview feedback [d w h]
     (layer 'feedback
       (fn [t n _w _h]
@@ -109,20 +109,20 @@
       (fn [t n w h]
         (let ([p (track t 'daylight)])
           (when (> p 0)
-            (c/with ([opacity p])
-              (tile 0 0 w h 0 (c/linear-gradient 'vertical
+            (canvas/with ([opacity p])
+              (tile 0 0 w h 0 (canvas/linear-gradient 'vertical
                   '((0 #xffe4cd .88) (.46 #xffffed .76) (1 #xd7efeb .93))))
-              (tile 0 0 w h 0 (c/radial-gradient .76 .12 .75
+              (tile 0 0 w h 0 (canvas/radial-gradient .76 .12 .75
                   '((0 #xffc494 .42) (.64 #xffefe1 .27) (1 #xedffeb 0))))))))))
   (defview heading [d w]
-    (container/stack 'heading 'start 'center
+    (view/stack 'heading 'start 'center
       (layer 'mark
         (fn [tree node w h]
           (when (and d.id (>= w 221)) (glyph 'logo 17 (* .5 h) 1.05 (highlight d)))
           (when (and d.id (> w 291)) (label 38 (- (* h .5) 1) "Sona" 26 strong (ink d)))))
       (at (if d.id (- w 182) 0) 0 44 44 (sun-moon d))
       (if d.id (at (- w 137) 0 44 44 (icon-button 'open "Open files" '(open) 'add .91 (ink d) #f))
-        (container/spacer 'no-open))
+        (view/spacer 'no-open))
       (at (- w 92) 0 44 44 (icon-button 'library "Library" '(library) 'folder .89 (ink d) #f))
       (at (- w 46) 0 46 46
         (button 'queue "Queue" '(queue)
@@ -140,23 +140,23 @@
         [head (if (< h 585) 46 56)]
         [space (max 1 (- h controls head 14))]
         [tw (if wide? w (min 572 w))] [sx (* .5 (- w tw))])
-      (container/stack 'player 'start 'start
+      (view/stack 'player 'start 'start
         (at 4 0 (- w 8) head (heading d (- w 8)))
         (cond [(not d.id) (at 0 head w (- h head) (welcome d w (- h head)))]
           [(and (< h 380) (not wide?))
             (at 0 head w (- h head)
-              (container/stack 'compact 'start 'start
+              (view/stack 'compact 'start 'start
                 (at 0 0 w (- h head 68)
                   (if d.playing-video (video d mid (- h head 68)) (hero d)))
                 (at 0 (- h head 62) w 62 (mini d w))))]
           [else
-            (container/stack 'deck 'start 'start
+            (view/stack 'deck 'start 'start
               (at 0 (+ head 6) w space (if d.playing-video (video d mid space) (hero d)))
               (at sx (- h controls) tw controls
                 (if wide? (film-controls d tw) (transport d tw controls))))]))))
 
   (defview view [d screen safe]
-    (cond [(or (< (l/width safe) 210) (< (l/height safe) 160))
+    (cond [(or (< (layout/width safe) 210) (< (layout/height safe) 160))
         (layer 'pending-size (fn [tree node w h] (tile 0 0 w h 0 #x060e18)))]
       [else (stage d screen safe)]))
   (defview stage [d screen safe]
@@ -166,34 +166,34 @@
             [else (cond [panel '(dismiss)] [d.full '(back)]
                 [(and d.sheet (eq? d.browser 'library) d.group) '(group #f)]
                 [d.sheet '(back)] [else #f])])])
-      (container/system-bars! (daylight? d) (daylight? d))
-      (container/with ([container/on-back back]
-          [container/animate 'daylight (if d.day 1 0) (m/tween .39 'ease-out)]
-          [container/on-wheel (and d.full (not panel)
+      (view/system-bars! (daylight? d) (daylight? d))
+      (view/with ([view/on-back back]
+          [view/animate 'daylight (if d.day 1 0) (motion/tween .39 'ease-out)]
+          [view/on-wheel (and d.full (not panel)
               (fn [dy px py]
                 (and (not (zero? dy))
-                  (list 'adjust (if (< px (* .5 (l/width screen))) 'left 'right)
+                  (list 'adjust (if (< px (* .5 (layout/width screen))) 'left 'right)
                     (* .05 dy) 'wheel))))]
-          [container/animate 'dialog (if panel 1 0) (m/tween .18 'ease-out)]
-          [container/animate 'sheet (if (and d.sheet (not d.pinned)) 1 0) sheet-motion]
-          [container/animate 'playhead d.position #f]
-          [container/animate 'start (if (playing? d) 1 0) (m/spring 2.4 .79)]
-          [container/animate 'favorite (if (and item (liked? d item)) 1 0) (m/spring 3.8 .48)]
-          [container/animate 'browser (if (eq? d.browser 'queue) 1 0) (m/tween .17 'ease-out)]
-          [container/animate 'tab tab (m/spring 3.9 .96)])
-        (container/stack 'stage 'start 'start
-          (container/inert panel (player-view d screen safe))
+          [view/animate 'dialog (if panel 1 0) (motion/tween .18 'ease-out)]
+          [view/animate 'sheet (if (and d.sheet (not d.pinned)) 1 0) sheet-motion]
+          [view/animate 'playhead d.position #f]
+          [view/animate 'start (if (playing? d) 1 0) (motion/spring 2.4 .79)]
+          [view/animate 'favorite (if (and item (liked? d item)) 1 0) (motion/spring 3.8 .48)]
+          [view/animate 'browser (if (eq? d.browser 'queue) 1 0) (motion/tween .17 'ease-out)]
+          [view/animate 'tab tab (motion/spring 3.9 .96)])
+        (view/stack 'stage 'start 'start
+          (view/inert panel (player-view d screen safe))
           (layer 'night
             (fn [t n w h] (veil (* .68 (track t 'dialog)) 0 0 w h 0 #x060911)))
-          (container/presence 'menu panel
-            (container/slide-in 'bottom (m/tween panel-duration 'ease-out))
-            (container/slide-out 'bottom (m/tween .17 'ease-in))
+          (view/presence 'menu panel
+            (view/slide-in 'bottom (motion/tween panel-duration 'ease-out))
+            (view/slide-out 'bottom (motion/tween .17 'ease-in))
             (menu d screen safe))))))
   (defview player-view [d screen safe]
-    (let* ([sw (l/width screen)] [sh (l/height screen)]
-        [left (max 0 (- (l/x safe) 12))]
-        [edge (max 0 (- sw (l/x safe) (l/width safe) 12))]
-        [w (- sw left edge)] [h (l/height safe)] [top (l/y safe)]
+    (let* ([sw (layout/width screen)] [sh (layout/height screen)]
+        [left (max 0 (- (layout/x safe) 12))]
+        [edge (max 0 (- sw (layout/x safe) (layout/width safe) 12))]
+        [w (- sw left edge)] [h (layout/height safe)] [top (layout/y safe)]
         [side? (>= w 764)] [pad (if side? (min 32 (* .024 w)) 12)]
         [pw (if side? (min 468 (max 371 (* .41 w))) (min 548 (- w 16)))]
         [pinned? (and d.pinned d.sheet)] [split? (and pinned? (not side?) d.id (> h 438))]
@@ -208,28 +208,28 @@
         [ah (- h (if side? 32 20))] [y (+ top (* .5 (- h ah)))]
         [overlay? (and d.sheet (not pinned?))])
       (if d.full
-        (container/stack 'cinema 'start 'start
+        (view/stack 'cinema 'start 'start
           (layer 'black (fn [tree node w h] (tile 0 0 w h 0 0)))
           (at 0 0 sw sh (video d (* .5 sw) sh))
           (sliding-panel d.chrome (+ left 14) (+ top h -64) sh (- w 28) 54
             (cinema-controls d (- w 28)))
           (feedback d sw sh))
-        (container/stack 'main 'start 'start
+        (view/stack 'main 'start 'start
           (if d.id (landscape (current d) d.sleeve)
             (layer 'sky
               (fn [t n w h]
-                (tile 0 0 w h 0 (c/linear-gradient 'vertical #x352333 #x060e18))
-                (tile 0 0 w h 0 (c/radial-gradient .46 .32 .68
+                (tile 0 0 w h 0 (canvas/linear-gradient 'vertical #x352333 #x060e18))
+                (tile 0 0 w h 0 (canvas/radial-gradient .46 .32 .68
                     '((0 #xff9e69 .48) (.6 #x91334f .13) (1 #x060a10 0)))))))
           (dawn)
           (cond [split?
               (if (> bar 70)
-                (container/stack 'preview 'start 'start
+                (view/stack 'preview 'start 'start
                   (at px (+ top inset) pw (- bar 8) (video d (+ px (* .5 pw)) bar))
                   (at (+ px 6) (+ top bar -52) (- pw 12) 48 (cinema-controls d (- pw 12))))
                 (at px (+ top inset) pw 62 (mini d pw)))]
             [else
-              (container/inert (or overlay? (and pinned? (not side?)))
+              (view/inert (or overlay? (and pinned? (not side?)))
                 (at x y deck ah (player d deck ah (+ x (* .5 deck)))))])
           (feedback d sw sh)
           (scrim overlay? sw sh

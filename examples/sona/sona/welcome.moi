@@ -1,12 +1,12 @@
 (library (sona welcome)
   (export welcome welcome-action)
   (import
-    (prefix (moi container) container/)
-    (prefix (moi layout) l/)
-    (prefix (moi canvas) c/)
-    (sona art)
-    (sona model)
-    (sona icons))
+    moi/view
+    moi/layout
+    moi/canvas
+    (open sona/art)
+    (open sona/model)
+    (open sona/icons))
   (def peach #xffac80)
   (defview welcome-action [d key text event primary?]
     (button key text event
@@ -22,14 +22,14 @@
         [x (- mid (* .5 width))] [small? (< h 460)]
         [top (* .5 (- h (if small? 242 432)))]
         [y (+ top (if small? 14 204))])
-      (container/stack 'welcome 'start 'start
+      (view/stack 'welcome 'start 'start
         (layer 'identity
           (fn [t n w h]
             (unless small?
               (let ([cy (+ top 74)])
-                (c/with ([opacity .38])
-                  (c/shadow (bounds (- mid 82) (- cy 70) 164 164) 82 22 #x070911))
-                (c/image "art/disc.png" (bounds (- mid 87) (- cy 87) 174 174))
+                (canvas/with ([opacity .38])
+                  (canvas/shadow (bounds (- mid 82) (- cy 70) 164 164) 82 22 #x070911))
+                (canvas/image "art/disc.png" (bounds (- mid 87) (- cy 87) 174 174))
                 (disk mid cy 39 peach)
                 (glyph 'logo mid cy 1.65 #x211622)))
             (center mid y "Sona" 39 strong (ink d))

@@ -1,8 +1,8 @@
 (library (tasks card)
   (export Task task-card explicit-task-card update)
   (import
-    (prefix (moi ui) ui/)
-    (prefix (moi container tree) tree/))
+    moi/ui
+    moi/view/tree)
 
   (defstruct Task [id title completed? favorite?])
   (defn toggle-task [id] (list :toggle id))

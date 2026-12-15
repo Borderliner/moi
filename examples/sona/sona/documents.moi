@@ -1,15 +1,15 @@
 (library (sona documents)
   (export load-music save-music)
   (import
-    (prefix (mpv) mpv/)
-    (prefix (moi playback) p/)
-    (sona playlist))
+    mpv
+    moi/playback
+    (open sona/playlist))
 
   (defn load-music [path cancelled?]
     (defn resolve [file]
       (and (not (cancelled?))
         (if (content? file)
-          (and (not (eq? (machine-type) 'ta6nt)) (p/display-name file) file)
+          (and (not (eq? (machine-type) 'ta6nt)) (playback/display-name file) file)
           (mpv/relative-document path file))))
     (if-let [bytes (mpv/read-document path)]
       (read-m3u bytes resolve)

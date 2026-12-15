@@ -1,23 +1,23 @@
 (import
-  (tasks card)
-  (prefix (moi ui) ui/)
-  (prefix (moi container) container/)
-  (prefix (moi layout) layout/))
+  (open tasks/card)
+  moi/ui
+  moi/view
+  moi/layout)
 
 (def initial
   (list (Task 1 "Walk" #t #f) (Task 2 "Sketch" #f #t) (Task 3 "Read" #f #f)))
 
 (defview view [tasks]
   (let ([done (length (filter (fn [t] t.completed?) tasks))])
-    (container/inset :page :lg
-      (container/scroll-view :tasks
+    (view/inset :page :lg
+      (view/scroll-view :tasks
         (ui/column (options (gap :md))
           (ui/text "Today" (key :title) (font-size :display) (font-weight :bold))
           (ui/text (format "~a of ~a complete" done (length tasks))
             (key :progress) (color :primary))
           (ui/each [task tasks] (key task.id)
-            (container/size (layout/flex 1 0 520) #f (task-card task)))
-          (container/size 190 52
+            (view/size (layout/flex 1 0 520) #f (task-card task)))
+          (view/size 190 52
             (ui/button "Reverse order" (corner-radius :pill) (on-click '(reverse-order)))))))))
 
-(container/run initial update view)
+(view/run initial update view)

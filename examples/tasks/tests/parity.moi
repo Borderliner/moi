@@ -1,7 +1,7 @@
 (import
-  (tasks card)
-  (prefix (moi container tree) tree/)
-  (prefix (moi layout) layout/))
+  (open tasks/card)
+  moi/view/tree
+  moi/layout)
 
 (defn exercise-card [build task]
   (let ([tree (tree/make-tree)])

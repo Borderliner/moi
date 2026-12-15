@@ -1,13 +1,13 @@
 (library (sona menu)
   (export menu)
   (import
-    (prefix (moi container) container/)
-    (prefix (moi canvas) c/)
-    (prefix (moi layout) l/)
-    (sona model)
-    (sona catalog)
-    (sona art)
-    (sona icons))
+    moi/view
+    moi/canvas
+    moi/layout
+    (open sona/model)
+    (open sona/catalog)
+    (open sona/art)
+    (open sona/icons))
   (def android? (not (eq? (machine-type) 'ta6nt)))
   (defn option [title action selected?]
     (list title action selected?))
@@ -77,8 +77,8 @@
   (defn entry-key [(list _ action _)] (format "~s" action))
   (defview row [d entry]
     (bind ([(list title action on?) entry])
-      (container/selected on?
-        (container/size #f 52
+      (view/selected on?
+        (view/size #f 52
           (button (entry-key entry) title action
             (fn [tree node w h]
               (let ([col (if on? (tint d) (ink d))])
@@ -107,13 +107,13 @@
               [(online) (if d.configured "Search shares the title and fingerprint" "Key stays on this device")]
               [(results) "Tap to download and use"]
               [else "M3U · Opening replaces the queue"]))]
-        [margin (max 0 (- 16 (min (l/x safe) (- (l/width screen) (l/x safe) (l/width safe)))))]
-        [width (min 428 (- (l/width safe) (* 2 margin)))]
-        [height (min (- (l/height safe) 22) (+ 122 (* 52 (length items))))]
-        [x (+ (l/x safe) (* .5 (- (l/width safe) width)))]
-        [y (+ (l/y safe) (* .5 (- (l/height safe) height)))])
+        [margin (max 0 (- 16 (min (layout/x safe) (- (layout/width screen) (layout/x safe) (layout/width safe)))))]
+        [width (min 428 (- (layout/width safe) (* 2 margin)))]
+        [height (min (- (layout/height safe) 22) (+ 122 (* 52 (length items))))]
+        [x (+ (layout/x safe) (* .5 (- (layout/width safe) width)))]
+        [y (+ (layout/y safe) (* .5 (- (layout/height safe) height)))])
       (at x y width height
-        (container/stack 'options 'start 'start
+        (view/stack 'options 'start 'start
           (layer 'base
             (fn [t n w h]
               (glass d w h 27 .79)
@@ -121,4 +121,4 @@
               (label 22 72 (fit note 14 regular (- w 44)) 14 regular (if d.message (tint d) (soft d)))))
           (at (- width 60) 14 44 44 (icon-button 'close "Close" '(dismiss) 'close .93 (ink d) #f))
           (at 14 96 (- width 28) (max 1 (- height 116))
-            (container/lazy-column section items entry-key (fn [entry] (row d entry)) 52)))))))
+            (view/lazy-column section items entry-key (fn [entry] (row d entry)) 52)))))))
