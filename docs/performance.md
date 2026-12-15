@@ -149,8 +149,8 @@ Each command prints a directory under `build/workloads`. Substitute the correspo
 ```powershell
 moi test --suite workload-summary --source PHONE_PATH --budget tests/workloads/a34.json --output build/phone.csv
 moi test --suite workload-summary --source WINDOWS_PATH --hertz 60 --budget tests/workloads/windows.json --output build/windows.csv
-pwsh -NoProfile -File tests/renderer-summary.ps1 -Directory PHONE_PATH -Workloads
-pwsh -NoProfile -File tests/renderer-summary.ps1 -Directory WINDOWS_PATH -Workloads
+moi test --suite renderer-summary --source PHONE_PATH --workloads
+moi test --suite renderer-summary --source WINDOWS_PATH --workloads
 ```
 
 The [A34](../tests/workloads/a34.json) and [Windows](../tests/workloads/windows.json) limits allow headroom above the measured medians, especially for variable launch and frame timings. The idle limit is five loop iterations per second. The p95 limits for Sona scrolling and swiping are 25 ms on Windows and 16 ms on the A34. The A34 also checks the median of the worst Library opening frames against 25 ms. These limits flag regressions on these machines. Smooth animation at the native display rate requires shorter frames. For other hardware omit `-Budget` first, then set limits from repeated measurements. Each budget entry needs at least three matching runs at the specified refresh rate. Use five or more for comparisons. `moi test` exercises the analysis on synthetic data without installing apps.

@@ -24,7 +24,7 @@ Choose a string, symbol or exact integer with a unique printed name within the n
 
 Set `"renderer": "gpu"` in `moi.json` or run `moi build Counter -Renderer gpu`. The command-line selection overrides the project for that build. The choices are `default` (SDL's normal selection), `gpu` (SDL GPU with the same canvas operations) and `software`. The `MOI_RENDERER` environment variable can override the packaged choice for a desktop process.
 
-On GPU startup failure, moi retries SDL's normal selection, then software. Check `(canvas/backend)` or the startup log to see what actually ran. A renderer reset invalidates cached textures. An unrecoverable device-loss event switches to a software renderer and redraws using the current model, viewport and UI state. On Windows, run `pwsh -File tests/renderers.ps1 -RequireGPU` to exercise readback, forced loss and a missing driver.
+On GPU startup failure, moi retries SDL's normal selection, then software. Check `(canvas/backend)` or the startup log to see what actually ran. A renderer reset invalidates cached textures. An unrecoverable device-loss event switches to a software renderer and redraws using the current model, viewport and UI state. On Windows, run `moi test --suite renderers --require-gpu` to exercise readback, forced loss and a missing driver.
 
 ## Image filters
 
@@ -64,7 +64,7 @@ Use `rectangle`, `rounded-rect` and `fill-path` with an RGB integer or a two-sto
 
 `translate x y`, `scale sx sy`, `rotate radians`, `opacity amount` and `clip bounds` each take a final zero-argument procedure. Nested transforms compose in local space. Positive rotation is clockwise. Clip rectangles intersect in canvas space and stay fixed when the content moves. Opacity multiplies each draw's alpha in the range 0–1. All scopes unwind on exceptions. These settings apply to canvas operations. The original drawing functions in `(moi)` keep their own behavior.
 
-Run `pwsh -File tests/canvas.ps1` for a Windows software-renderer pixel test.
+Run `moi test --suite canvas` for a Windows software-renderer pixel test.
 
 ### Color stops
 

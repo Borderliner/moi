@@ -11,7 +11,7 @@ Run from the repository root in PowerShell 7.4 or newer with the [build prerequi
 ```powershell
 pwsh -File tests/renderer-profile.ps1 -Target windows
 pwsh -File tests/renderer-profile.ps1 -Target arm64-v8a -Serial SERIAL
-pwsh -File tests/renderer-summary.ps1 -Directory PATH_PRINTED_BY_RUN
+moi test --suite renderer-summary --source PATH_PRINTED_BY_RUN
 ```
 
 For an x86-64 emulator substitute `-Target x86_64`. Each run writes a CSV, logs and paired PNGs under `build/renderer`. The summary computes medians and, on Windows, compares pixels. Inspect `SNAP` in the logs for equal safe areas before comparing captures. Each run uses the Daybreak model, assets and view with a fixed date and automated transitions. It exercises opening and closing the calendar and the editor for “Evening run”. Only the final screenshots suppress motion and wait for keyboard insets to settle.
@@ -52,4 +52,4 @@ The Windows calendar and editor stills matched to four decimal places in mean ab
 
 ## Recovery
 
-`tests/renderers.ps1 -RequireGPU` checks the actual driver, samples pixels on each frame and tests a missing driver using SDL's dummy video driver. A test-only smoke argument exercises the device-loss handler by destroying the renderer and switching to software in the middle of rendering. This simulates the event. It does not physically disconnect a GPU. Both Direct3D 12 and Vulkan on Windows passed the shader checks, as did Android Vulkan on the emulator. Physical driver loss was not tested.
+`moi test --suite renderers --require-gpu` checks the actual driver, samples pixels on each frame and tests a missing driver using SDL's dummy video driver. A test-only smoke argument exercises the device-loss handler by destroying the renderer and switching to software in the middle of rendering. This simulates the event. It does not physically disconnect a GPU. Both Direct3D 12 and Vulkan on Windows passed the shader checks, as did Android Vulkan on the emulator. Physical driver loss was not tested.
