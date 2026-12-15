@@ -1,0 +1,48 @@
+name: Linux desktop
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'codex/linux-desktop']
+    paths: ['native/**', 'tools/**', 'scheme/**', 'tests/linux*', 'examples/tasks/**', '.github/workflows/linux-desktop.yml']
+  pull_request:
+    paths: ['native/**', 'tools/**', 'scheme/**', 'tests/linux*', 'examples/tasks/**', '.github/workflows/linux-desktop.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CMAKE_BUILD_PARALLEL_LEVEL: 4
+      SDL_VIDEO_DRIVER: x11
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install desktop dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends build-essential cmake ninja-build pkg-config curl unzip \
+            zlib1g-dev liblz4-dev libpango1.0-dev libatk-bridge2.0-dev libx11-dev libxext-dev libxrandr-dev \
+            libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev libwayland-dev libxkbcommon-dev \
+            libdecor-0-dev libdrm-dev libgbm-dev libegl-dev libgl-dev libasound2-dev libpulse-dev glslc \
+            fonts-dejavu-core xvfb xauth xdotool at-spi2-core dbus-x11
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.moi/sdk
+          key: linux-desktop-24.04-v1-${{ hashFiles('tools/packages.json', 'tools/linux.ps1') }}
+      - name: Build and exercise Linux releases
+        run: dbus-run-session -- xvfb-run -a bash tests/linux.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: linux-x64
+          path: |
+            build/release/org.moi.*/*-linux-x64.tar.gz
+            build/linux-check.*/*.png
+            build/linux-check.*/*.log
+          if-no-files-found: ignore
+          retention-days: 7
