@@ -8,7 +8,7 @@
     (prefix (moi canvas) c/)
     (prefix (moi playback) p/)
     (prefix (moi async) a/)
-    (prefix (mpv) v/)
+    (prefix (mpv) mpv/)
     (sona catalog)
     (sona index)
     (sona background)
@@ -39,7 +39,7 @@
   (defn remember [d] (save d) d)
   (defn volume [d]
     (p/volume! d.gain)
-    (when d.muted (v/set-player-muted! #t))
+    (when d.muted (mpv/set-player-muted! #t))
     d)
   (defn failed [d]
     (p/hide-video!)
@@ -66,7 +66,7 @@
       (restore-position s)
       (when (and (<= .5 s.rate 2) (not (= s.rate 1))) (p/speed! s.rate))
       (when d.auto (p/play!))
-      (deck-update s [auto #f] [rate (v/player-rate)] [status (if d.auto 'playing 'paused)])))
+      (deck-update s [auto #f] [rate (mpv/player-rate)] [status (if d.auto 'playing 'paused)])))
   (defn clock [d]
     (let ([st (p/status)])
       (cond
@@ -236,23 +236,23 @@
       (memq d.status '(playing paused ended)) #t))
 
   (defn handle-player-key [d]
-    (case (v/player-action)
+    (case (mpv/player-action)
       [(sync)
-        (let ([state (p/status)] [level (v/player-level)])
+        (let ([state (p/status)] [level (mpv/player-level)])
           (if (not (memq state '(playing paused))) d
-            (watch d (deck-update d [status state] [position (p/position)] [rate (v/player-rate)]
+            (watch d (deck-update d [status state] [position (p/position)] [rate (mpv/player-rate)]
                 [gain (if (and d.muted (zero? level)) d.gain level)]
-                [muted (or (v/player-muted?) (zero? level))]))))]
+                [muted (or (mpv/player-muted?) (zero? level))]))))]
       [(leave) (full d #f)]
       [(controls) (deck-update d [chrome (not d.chrome)])]
-      [(ontop) (v/toggle-on-top!) d]
+      [(ontop) (mpv/toggle-on-top!) d]
       [(queue) (act (full d #f) '(queue))]
       [(open) (step d '(open))]
-      [(quit) (v/quit!) d]
+      [(quit) (mpv/quit!) d]
       [(remember)
         (guard (e [else #f])
           (fs/write-text! root "watch-later.scm" (format "~s" (cons d.id (p/position)))))
-        (v/quit!) d]
+        (mpv/quit!) d]
       [(next) (watch d (open-item (sequence-step d 1)))]
       [(previous) (watch d (open-item (sequence-step d -1)))]
       [(first) (watch d (open-item (show-item d (car d.items) #t)))]
@@ -301,9 +301,9 @@
     [(open)
       (if (p/choose!) (m/with-effects (deck-update d [picker 'media]) (m/every 'picker .15)) d)]
     [(pick kind)
-      (if (v/pick! kind) (m/with-effects (deck-update d [picker kind]) (m/every 'picker .15)) d)]
+      (if (mpv/pick! kind) (m/with-effects (deck-update d [picker kind]) (m/every 'picker .15)) d)]
     [(folder)
-      (if (v/choose-folder!) (m/with-effects d (m/every 'folder .25)) d)]
+      (if (mpv/choose-folder!) (m/with-effects d (m/every 'folder .25)) d)]
     [(timer name elapsed)
       (case name
         [(player-keys) (if (using-keys? d) (handle-player-key d) d)]
@@ -319,7 +319,7 @@
             (deck-update d [chrome #f]) d)]
         [(picker) (picked d (if (eq? 'directory d.picker) (p/directory-selection) (p/selection)))]
         [(folder)
-          (let ([result (v/folder-result)])
+          (let ([result (mpv/folder-result)])
             (if (not result) d
               (let ([state (deck-update d [message (if (equal? result "ready")
                           "Folder access granted" "No folder selected")])])
@@ -378,7 +378,7 @@
         (m/effects next
           [(and leaving (eq? d.panel 'playlists)) (a/cancel 'load-music)]
           [keys-changed?
-            (fn [send!] (v/player-keys! keys?))]
+            (fn [send!] (mpv/player-keys! keys?))]
           [keys-changed?
             (if keys? (m/every 'player-keys .035) (m/cancel 'player-keys))]
           [ready? (discover-action root next)]

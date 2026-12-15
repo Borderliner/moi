@@ -1,7 +1,7 @@
 (library (sona documents)
   (export load-music save-music)
   (import
-    (prefix (mpv) v/)
+    (prefix (mpv) mpv/)
     (prefix (moi playback) p/)
     (sona playlist))
 
@@ -10,8 +10,8 @@
       (and (not (cancelled?))
         (if (content? file)
           (and (not (eq? (machine-type) 'ta6nt)) (p/display-name file) file)
-          (v/relative-document path file))))
-    (if-let [bytes (v/read-document path)]
+          (mpv/relative-document path file))))
+    (if-let [bytes (mpv/read-document path)]
       (read-m3u bytes resolve)
       #f))
 
@@ -23,6 +23,6 @@
                   (if (local-path? name) name file))
                 file))
             files)])
-      (for-each (fn [file] (when (content? file) (v/retain-document! file))) files)
+      (for-each (fn [file] (when (content? file) (mpv/retain-document! file))) files)
       (and (not (exists (fn [file] (string-ci=? file path)) files))
-        (v/write-document! path (write-m3u names))))))
+        (mpv/write-document! path (write-m3u names))))))

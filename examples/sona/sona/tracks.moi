@@ -3,17 +3,17 @@
   (import
     (prefix (moi) m/)
     (prefix (moi async) a/)
-    (prefix (mpv) v/)
+    (prefix (mpv) mpv/)
     (prefix (moi clipboard) clip/)
     (sona model)
     (sona matches)
     (sona subtitles))
 
   (defn refresh-tracks [d]
-    (deck-update d [audio-list (v/audio-tracks)] [sub-list (v/subtitle-tracks)]
-      [audio (v/audio-track)] [sub (v/subtitle-track)]))
+    (deck-update d [audio-list (mpv/audio-tracks)] [sub-list (mpv/subtitle-tracks)]
+      [audio (mpv/audio-track)] [sub (mpv/subtitle-track)]))
   (defn discover-action [root d]
-    (let ([path d.id] [embedded? (pair? (v/subtitle-tracks))])
+    (let ([path d.id] [embedded? (pair? (mpv/subtitle-tracks))])
       (a/perform 'captions (fn [report cancelled?]
           (discover root path embedded? cancelled?)) 45)))
   (defn track-action [root d event]
@@ -24,7 +24,7 @@
       [(tracks) (refresh-tracks (deck-update d [panel 'tracks] [message #f]))]
       [(select-track)
         (let* ([audio? (eq? 'audio (cadr event))] [id (caddr event)]
-            [ok ((if audio? v/select-audio! v/select-subtitle!) id)])
+            [ok ((if audio? mpv/select-audio! mpv/select-subtitle!) id)])
           (values
             (deck-update d [message (if ok "Track selected" "Track unavailable")]
               [audio (if (and ok audio?) id d.audio)]
@@ -43,7 +43,7 @@
           (m/with-effects (deck-update d [request lang] [message "Searching…"])
             (a/perform 'captions
               (fn [report cancelled?]
-                (let* ([hash (v/movie-hash path)]
+                (let* ([hash (mpv/movie-hash path)]
                     [items (find-online root lang hash query)])
                   (cond [(string? items) items] [(null? items) "No matching subtitles"]
                     [else (list 'results items)]))) 25)))]
@@ -63,7 +63,7 @@
           (deck-update d [panel 'results] [results (cadr result)] [message #f]) d)]
       [(equal? d.attached (cadr result)) (deck-update d [message "Subtitle already loaded"])]
       [else
-        (let ([ok (v/attach-subtitle! (cadr result))])
+        (let ([ok (mpv/attach-subtitle! (cadr result))])
           (m/with-effects
             (deck-update d [attached (if ok (cadr result) d.attached)]
               [message (if ok "Subtitle added" "Couldn’t add subtitle")]

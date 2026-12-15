@@ -5,7 +5,7 @@
   (import
     (prefix (moi files) f/)
     (prefix (moi http) h/)
-    (prefix (mpv) v/)
+    (prefix (mpv) mpv/)
     (prefix (moi playback) p/)
     (prefix (moi json) j/)
     (sona playlist)
@@ -73,7 +73,7 @@
     (let* ([name (p/display-name path)] [ext (and name (extension name))])
       (and (member ext '("srt" "ass" "ssa" "vtt" "sub"))
         (if (content? path)
-          (let ([bytes (v/read-document path)] [file (format "selected-~x.~a" (string-hash path) ext)])
+          (let ([bytes (mpv/read-document path)] [file (format "selected-~x.~a" (string-hash path) ext)])
             (and bytes (positive? (bytevector-length bytes))
               (begin (f/write-bytes! root file bytes) (list 'attach (f/resolve root file)))))
           (list 'attach path)))))
@@ -81,13 +81,13 @@
     (let* ([name (p/display-name path)]
         [sidecar (and name (exists (fn [suffix]
                 (and (not (cancelled?))
-                  (v/relative-document path (string-append (stem name) suffix))))
+                  (mpv/relative-document path (string-append (stem name) suffix))))
               '(".srt" ".ass" ".ssa" ".vtt" ".sub")))]
         [lang (preferred-language root)])
       (cond [sidecar (local-subtitle root sidecar)]
         [(or embedded? (equal? lang "off") (not (read-key root)) (cancelled?)) #f]
         [else
-          (let* ([hash (v/movie-hash path)] [file (and hash (cache-name hash lang))])
+          (let* ([hash (mpv/movie-hash path)] [file (and hash (cache-name hash lang))])
             (cond [(not hash) #f]
               [(f/exists? root file) (list 'attach (f/resolve root file))]
               [else
