@@ -50,6 +50,9 @@ try {
     if ($Target -ne 'windows' -and !(Select-String -LiteralPath "$out/repeat.log" -SimpleMatch 'Configuration cache entry reused' -Quiet)) {
         throw 'Unchanged Android configuration was not reused'
     }
+    if (!(Select-String -LiteralPath "$out/repeat.log" -SimpleMatch 'Scheme libraries skipped' -Quiet)) {
+        throw 'Unchanged build staged unused library objects'
+    }
     if ((Get-FileHash $boot).Hash -ne $before -or !(Select-String -LiteralPath "$out/repeat.log" -SimpleMatch 'Reused Scheme boot files' -Quiet)) {
         throw 'No-change build did not reuse the original application'
     }

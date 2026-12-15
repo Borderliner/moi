@@ -109,21 +109,12 @@ function Invoke-MoiCompile([string[]]$Arguments) {
     $entryHash = Get-MoiFileDigest $source
     foreach ($node in $plan) {
         $node.source = [IO.Path]::GetFullPath($node.source,$root)
-        $node.files = @($node.object,[IO.Path]::ChangeExtension($node.object,'wpo'))
-        if ($patch -ne 'host') { $node.files += [IO.Path]::ChangeExtension($node.object,$hostMachine) }
-        $null = [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($node.object))
         $scope = if ([IO.Path]::GetRelativePath($stage,$node.object) -match '^app[\\/]') { $projectKey } else { 'framework' }
         $node.hash = Get-MoiFileDigest $node.source
         $node.input = Get-MoiDigest @($profile,$scope,$node.id,$node.hash)
-        $deps = @($node.deps | ForEach-Object { if ($built.ContainsKey($_)) { $built[$_] } })
-        if ($deps.Count -eq $node.deps.Count) {
-            $node.key = Get-MoiDigest (@($node.input) + $deps)
-            $identity = Restore-MoiObjects "$cache/libs/$($node.key)" $node.files
-            if ($identity) { $built[$node.id] = $node.key + $identity; continue }
-        }
-        $missing += $node
     }
-    if ($env:MOI_BUILD_TRACE) { "Scheme libraries reused $($built.Count), compile $($missing.Count)" }
+    # The complete program depends on source and compiler inputs. A hit
+    # consumes only the verified linked files, so leave library objects on disk.
     $entryKey = Get-MoiDigest (@($profile,$projectKey,$entryHash) + @($plan | ForEach-Object { $_.input }))
     $program = @("$stage/modules.txt")
     $base = "$cache/petite/$profile"
@@ -141,10 +132,26 @@ function Invoke-MoiCompile([string[]]$Arguments) {
     }
     $result = "$cache/programs/$entryKey"
     $link = $Action -notin 'check','prepare'
-    if (!$missing.Count -and $link -and (!$Release -or $reuseBase) -and (Restore-MoiObjects $result $program)) {
-        if ($env:MOI_BUILD_TRACE) { 'Reused Scheme boot files' }
+    if ($link -and (!$Release -or $reuseBase) -and (Restore-MoiObjects $result $program)) {
+        if ($env:MOI_BUILD_TRACE) {
+            "Scheme libraries skipped $($plan.Count), compile 0"
+            'Reused Scheme boot files'
+        }
         return
     }
+    foreach ($node in $plan) {
+        $node.files = @($node.object,[IO.Path]::ChangeExtension($node.object,'wpo'))
+        if ($patch -ne 'host') { $node.files += [IO.Path]::ChangeExtension($node.object,$hostMachine) }
+        $null = [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($node.object))
+        $deps = @($node.deps | ForEach-Object { if ($built.ContainsKey($_)) { $built[$_] } })
+        if ($deps.Count -eq $node.deps.Count) {
+            $node.key = Get-MoiDigest (@($node.input) + $deps)
+            $identity = Restore-MoiObjects "$cache/libs/$($node.key)" $node.files
+            if ($identity) { $built[$node.id] = $node.key + $identity; continue }
+        }
+        $missing += $node
+    }
+    if ($env:MOI_BUILD_TRACE) { "Scheme libraries reused $($built.Count), compile $($missing.Count)" }
     Invoke-MoiWorkers $missing $Arguments
     Invoke-MoiTool $scheme @Arguments
     if ($entryHash -ne (Get-MoiFileDigest $source)) { throw 'Entry changed during compilation. Retry the build.' }
