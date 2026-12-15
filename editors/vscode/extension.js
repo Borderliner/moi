@@ -13,20 +13,27 @@ function serverOptions(context) {
     const configured = vscode.workspace.getConfiguration("moi.server").get("path");
     const cli = configured || local.cli;
     if (cli && !path.isAbsolute(cli)) throw new Error("moi.server.path must be absolute");
-    if (cli && /\.ps1$/i.test(cli)) {
-        const env = { ...process.env };
-        if (!configured && local.sdk) env.MOI_SDK = local.sdk;
-        return { command: "pwsh", args: ["-NoProfile", "-File", cli, "lsp"], options: { env } };
+    const env = { ...process.env };
+    if (!configured && local.sdk) env.MOI_SDK = local.sdk;
+    if (process.platform === "win32") {
+        if (cli && /\.ps1$/i.test(cli)) {
+            return { command: "powershell.exe", args: ["-NoProfile", "-File", cli, "lsp"], options: { env } };
+        }
+        if (!cli || /\.cmd$/i.test(cli)) {
+            // Search absolute PATH directories only. cmd normally searches
+            // the workspace first, which would let a project shadow the SDK.
+            const dirs = (process.env.PATH || "").split(path.delimiter).map(d => d.replace(/^"|"$/g, ""));
+            env.MOI_LAUNCHER = cli || dirs.filter(d => path.isAbsolute(d))
+                .map(d => path.join(d, "moi.cmd")).find(p => fs.existsSync(p));
+            if (!env.MOI_LAUNCHER) throw new Error("Install the moi SDK on PATH");
+            return {
+                command: path.join(process.env.SystemRoot, "System32", "cmd.exe"),
+                args: ["/d", "/v:off", "/s", "/c", '""%MOI_LAUNCHER%" lsp"'],
+                options: { env, windowsVerbatimArguments: true }
+            };
+        }
     }
-    if (process.platform === "win32" && (!cli || /\.cmd$/i.test(cli))) {
-        const env = { ...process.env, MOI_LAUNCHER: cli || "moi.cmd" };
-        return {
-            command: "pwsh",
-            args: ["-NoProfile", "-Command", "& (Get-Command $env:MOI_LAUNCHER -CommandType Application -ErrorAction Stop).Source lsp"],
-            options: { env }
-        };
-    }
-    return { command: cli || "moi", args: ["lsp"] };
+    return { command: cli || "moi", args: ["lsp"], options: { env } };
 }
 
 async function activate(context) {

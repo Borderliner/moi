@@ -1,12 +1,25 @@
 #Requires -Version 7.4
 # Exercise the exact public byte stream used by both clients.
+param([ValidateSet('zed','vscode')][string]$Client='vscode')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
-$start = [Diagnostics.ProcessStartInfo]::new('pwsh')
+$start = [Diagnostics.ProcessStartInfo]::new()
+if (!$IsWindows) {
+    $start.FileName = "$root/moi"
+    $start.Arguments = 'lsp'
+} else {
+    $start.FileName = "$env:SystemRoot\System32\cmd.exe"
+    if ($Client -eq 'zed') {
+        $start.Environment['MOI_LAUNCHER'] = '"' + $root + '\moi.cmd"'
+        $start.Arguments = '/d /v:off /c %MOI_LAUNCHER% lsp'
+    } else {
+        $start.Environment['MOI_LAUNCHER'] = "$root\moi.cmd"
+        $start.Arguments = '/d /v:off /s /c ""%MOI_LAUNCHER%" lsp"'
+    }
+}
 $start.UseShellExecute = $false
 $start.CreateNoWindow = $true
 $start.RedirectStandardInput = $start.RedirectStandardOutput = $true
-foreach ($part in '-NoProfile','-File',"$root/moi.ps1",'lsp') { $start.ArgumentList.Add($part) }
 $proc = [Diagnostics.Process]::Start($start)
 $stream = $proc.StandardOutput.BaseStream
 $script:nextId = 0

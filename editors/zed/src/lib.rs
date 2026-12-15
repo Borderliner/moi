@@ -21,37 +21,33 @@ impl zed::Extension for Moi {
             });
         let mut env: zed::EnvVars = custom.env.unwrap_or_default().into_iter().collect();
         let windows = zed::current_platform().0 == zed::Os::Windows;
-        let (command, args) = if let Some(path) = custom.path {
-            (path, vec!["lsp".into()])
-        } else if let Some(cli) = option_env!("MOI_EDITOR_CLI") {
-            // Developer builds can follow an SDK checkout without modifying PATH.
+        let cli = if let Some(path) = custom.path {
+            path
+        } else if let Some(path) = option_env!("MOI_EDITOR_CLI") {
             if let Some(sdk) = option_env!("MOI_EDITOR_SDK") {
                 env.push(("MOI_SDK".into(), sdk.into()));
             }
+            path.into()
+        } else {
+            tree.which(if windows { "moi.cmd" } else { "moi" })
+                .ok_or("Install the moi SDK on PATH")?
+        };
+        let (command, args) = if windows && cli.to_ascii_lowercase().ends_with(".cmd") {
+            env.push(("MOI_LAUNCHER".into(), format!("\"{cli}\"")));
             (
-                tree.which("pwsh").ok_or("Install PowerShell 7 on PATH")?,
-                vec![
-                    "-NoProfile".into(),
-                    "-File".into(),
-                    cli.into(),
-                    "lsp".into(),
-                ],
+                tree.which("cmd.exe").ok_or("Cannot find cmd.exe")?,
+                ["/d", "/v:off", "/c", "%MOI_LAUNCHER%", "lsp"]
+                    .into_iter()
+                    .map(String::from)
+                    .collect(),
             )
-        } else if windows {
+        } else if windows && cli.to_ascii_lowercase().ends_with(".ps1") {
             (
-                tree.which("pwsh").ok_or("Install PowerShell 7 on PATH")?,
-                vec![
-                    "-NoProfile".into(),
-                    "-Command".into(),
-                    "& (Get-Command moi.cmd -CommandType Application -ErrorAction Stop).Source lsp"
-                        .into(),
-                ],
+                tree.which("powershell.exe").ok_or("Use moi.cmd")?,
+                vec!["-NoProfile".into(), "-File".into(), cli, "lsp".into()],
             )
         } else {
-            (
-                tree.which("moi").ok_or("Install the moi SDK on PATH")?,
-                vec!["lsp".into()],
-            )
+            (cli, vec!["lsp".into()])
         };
         Ok(zed::Command {
             command,

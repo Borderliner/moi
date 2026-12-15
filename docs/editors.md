@@ -1,6 +1,6 @@
 # Editing moi applications
 
-Install the [moi SDK](../README.md#installation) 0.38.0 or later for short imports. Open a new terminal and run `moi help` to check that the CLI is available. The [0.40.0 release](https://github.com/moi-meta/moi/releases/tag/v0.40.0) includes version 0.32.0 of both editor clients. Both use the same local language server. An Android device is optional.
+Install the [moi SDK](../README.md#installation) 0.38.0 or later for short imports. Open a new terminal and run `moi help` to check that the CLI is available. The [0.43.0 release](https://github.com/moi-meta/moi/releases/tag/v0.43.0) includes version 0.33.0 of both editor clients. Both use the same local language server. An Android device is optional.
 
 ## Highlighting moi declarations
 
@@ -13,37 +13,36 @@ Open [the counter](../examples/minimal.moi) and check the language mode is
 chooses the colors. The same rules apply to `defn` and `defview`, even when
 the name and parameter list are on different lines.
 
-Both 0.32.0 editor clients highlight `defmemo` as a
+Both 0.33.0 editor clients highlight `defmemo` as a
 function declaration and `defsignal` and `defcomputed` as value declarations.
-Use SDK 0.40.0 or later for reactive syntax. In the
+Use SDK 0.43.0 or later for reactive syntax. In the
 [signal counter](../examples/signals.moi), go to the definition of `@caption`
 to see how the button caption is calculated.
 
 ## VS Code
 
-Download [moi-language-0.32.0.vsix](https://github.com/moi-meta/moi/releases/download/v0.40.0/moi-language-0.32.0.vsix). Choose **Extensions → … → Install from VSIX…**, or run the following command.
+Download [moi-language-0.33.0.vsix](https://github.com/moi-meta/moi/releases/download/v0.43.0/moi-language-0.33.0.vsix). Choose **Extensions → … → Install from VSIX…**, or run the following command.
 
 ```sh
-code --install-extension moi-language-0.32.0.vsix
+code --install-extension moi-language-0.33.0.vsix
 ```
 
-Open a trusted folder containing a `.moi` file. To inspect generated code, put the cursor on a macro and run **moi: Show Macro Expansion**. VS Code opens it in a second editor. To change the launcher, set the user setting `moi.server.path` to an absolute path to the executable or `tools/moi.ps1`. Restart VS Code after changing PATH or the setting.
+Open a trusted folder containing a `.moi` file. To inspect generated code, put the cursor on a macro and run **moi: Show Macro Expansion**. VS Code opens it in a second editor. To change the launcher, set the user setting `moi.server.path` to an absolute path to the executable such as `C:/src/moi/moi.cmd` or `/opt/moi/moi`. Restart VS Code after changing PATH or the setting.
 
 ## Zed
 
-Download and extract [moi-zed-0.32.0.zip](https://github.com/moi-meta/moi/releases/download/v0.40.0/moi-zed-0.32.0.zip) into a directory you can keep. Install [Rust via rustup](https://rustup.rs/). In the command palette, run **zed: install dev extension** and select the inner directory containing `extension.toml`. In a checkout, select [editors/zed](../editors/zed) directly.
+Download and extract [moi-zed-0.33.0.zip](https://github.com/moi-meta/moi/releases/download/v0.43.0/moi-zed-0.33.0.zip) into a directory you can keep. Install [Rust via rustup](https://rustup.rs/). In the command palette, run **zed: install dev extension** and select the inner directory containing `extension.toml`. In a checkout, select [editors/zed](../editors/zed) directly.
 
 Zed builds a WebAssembly adapter and the pinned Tree-sitter Scheme grammar. The first build needs internet access. See [Zed's extension setup](https://zed.dev/docs/extensions/developing-extensions) for the Rust target and WASI SDK. Open a trusted project and choose a `.moi` file. The status bar should show **moi**. The extension also recognizes `.sls` dependencies.
 
-If a checkout provides your CLI, use an absolute PowerShell executable path in Zed's settings. Adjust the paths to your system.
+If a checkout provides your CLI, use an absolute path to the launcher in Zed's settings. Adjust the paths to your system.
 
 ```json
 {
   "lsp": {
     "moi": {
       "binary": {
-        "path": "C:/Program Files/PowerShell/7/pwsh.exe",
-        "arguments": ["-NoProfile", "-File", "C:/src/moi/tools/moi.ps1", "lsp"],
+        "path": "C:/src/moi/moi.cmd",
         "env": { "MOI_SDK": "C:/SDK" }
       }
     }
@@ -126,10 +125,10 @@ The first command checks formatting without writing. Omit `--check` to format fi
 
 ## Building the clients
 
-From the repository root, use Node.js with npm and [vsce](https://github.com/microsoft/vscode-vsce) on PATH. The release was packaged with Node 24 and vsce 4.1.1.
+From the repository root, use Node.js with npm and [vsce](https://github.com/microsoft/vscode-vsce) on PATH. On Windows, set `MOI_NPM_JS` and `MOI_VSCE_JS` to the absolute paths of `npm/bin/npm-cli.js` and `@vscode/vsce/vsce` for direct execution with Node.
 
 ```powershell
-pwsh -NoProfile -File tools/package-editors.ps1
+moi tools package-editors
 ```
 
 This stages a clean VSIX and Zed source ZIP under `build/editors`. Use `-Checkout` to make a local VSIX tied to this checkout and `MOI_SDK`. Keep that file private. The Zed adapter also accepts `MOI_EDITOR_CLI` and `MOI_EDITOR_SDK` at build time for local testing. Leave them unset for portable builds.
