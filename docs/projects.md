@@ -16,7 +16,7 @@ Counter/
 ├── tests/
 │   └── model.moi    Headless model tests
 ├── assets/          Files to bundle with the app
-├── icon.png         Android launcher icon
+├── icon.png         Android and default macOS icon
 ├── icon.ico         Windows application icon
 └── moi.json         Application name, ID and build settings
 ```
@@ -44,9 +44,10 @@ The generator writes `moi.json`. This example adds the optional `renderer` setti
 | `name` | Required. The Android launcher label and desktop window title. Defaults to the directory name during generation. |
 | `id` | Required. The Android application ID. Use at least two dot-separated segments. Each begins with an ASCII letter and may contain letters, digits and underscores. Choose your own ID before distributing an app. |
 | `androidIcon`, `windowsIcon` | Optional PNG and ICO paths relative to `moi.json`. Omit a key to use the framework icon on that platform. |
+| `macosIcon` | Optional square PNG for the app bundle, relative to `moi.json`. Defaults to `androidIcon` or the framework mascot. |
 | `linkScheme` | Optional lowercase custom URI scheme for [Android deep links](navigation.md#platform-delivery), such as `moi-folio`. |
-| `version` | Application SemVer, initially `0.1.0` for a new project. Used as the Android version name. |
-| `versionCode` | Independent Android integer from 1 to 2100000000. New projects start at 1. Increase it on each release. |
+| `version` | Application SemVer, initially `0.1.0` for a new project. Used as the Android version name. macOS uses the three numeric components as the short version. |
+| `versionCode` | Independent Android integer from 1 to 2100000000. Also used for the macOS bundle build number. New projects start at 1. Increase it on each release. |
 | `executable` | Optional desktop release executable name without an extension. Defaults to the last part of the application ID. Use up to 63 ASCII letters, digits, underscores or hyphens, beginning with a letter or digit. |
 | `dependencies` | Optional map of [pinned Scheme libraries](libraries.md). Validate with `moi deps Counter`. |
 | `renderer` | Optional. Choose `default`, `gpu` or `software`. A command-line `-Renderer` overrides the project for that invocation. See [renderer selection and fallback](canvas.md#choosing-a-renderer). |
@@ -67,6 +68,8 @@ Older projects inherit the framework value for each omitted version setting. Whe
 | `moi run Counter -Serial DEVICE_ID` | Build, install and launch on an authorized ARM64 device. |
 | `moi run Counter -Target x86_64 -Serial EMULATOR_ID` | Build, install and launch on an x86-64 emulator. |
 | `pwsh ./moi.ps1 run Counter --target linux` | Run the [Linux x64 desktop preview](linux.md) from a source checkout. |
+| `moi run Counter --target macos` | Run on a Mac with the native Intel or Apple silicon toolchain. |
+| `moi build Counter --target macos --release` | Package a [macOS app](macos.md) with its private resources and an ad-hoc signature. |
 | `moi run Counter -Target windows` | Build and open the desktop app on Windows x64. |
 | `moi dev Counter -Target windows` | Start a live session. See [hot reload, inspection and the REPL](development.md) for all targets. |
 
