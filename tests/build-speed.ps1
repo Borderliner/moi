@@ -44,12 +44,17 @@ try {
     Measure-MoiCommand first $build
     $boot = "$repo/build/release-$Target/assets/app.boot"
     $before = (Get-FileHash $boot).Hash
+    $base = "$repo/build/release-$Target/assets/petite.boot"
+    $petite = (Get-FileHash $base).Hash
     Measure-MoiCommand repeat $build
     if ((Get-FileHash $boot).Hash -ne $before -or !(Select-String -LiteralPath "$out/repeat.log" -SimpleMatch 'Reused Scheme boot files' -Quiet)) {
         throw 'No-change build did not reuse the original application'
     }
     [IO.File]::WriteAllText($entry,$original.Replace('Add one','Add 1'))
     Measure-MoiCommand edit $build
+    if ((Get-FileHash $base).Hash -ne $petite -or !(Select-String -LiteralPath "$out/edit.log" -SimpleMatch 'Reused Petite boot' -Quiet)) {
+        throw 'Entry edit did not reuse the target runtime'
+    }
     if ((Get-FileHash $boot).Hash -eq $before -or !(Select-String -LiteralPath "$out/edit.log" -SimpleMatch 'compile 0' -Quiet)) {
         throw 'Entry edit failed to relink or rebuilt a library'
     }

@@ -4,8 +4,21 @@
 (define unit (getenv "MOI_COMPILE_UNIT"))
 (define scratch (if unit (path-parent unit) work))
 (define entry (or unit (application-entry source work)))
+;; Keep the conventional boot format for cross-compiled Android kernels.
+(define native-boot? (and release? (string=? (list-ref args 7) "windows")))
 (unless (string=? (car args) "host") (load (car args)))
-(parameterize ([fasl-compressed #t] [compress-format 'gzip] [compress-level 'maximum]
+(define-syntax timed
+  (syntax-rules ()
+    [(_ label expression)
+     (if (getenv "MOI_BUILD_TRACE")
+         (let* ([start (real-time)] [result expression])
+           (printf "~a ~a ms\n" label (- (real-time) start))
+           result)
+         expression)]))
+;; Object and whole-program intermediates are local. Spend compression
+;; time on the two boot files that actually go into a release.
+(parameterize ([fasl-compressed #t] [compress-format (if release? 'lz4 'gzip)]
+               [compress-level (if release? 'minimum 'maximum)]
                [compile-file-message #f] [compile-imported-libraries #t] [generate-wpo-files #t]
                [generate-inspector-information (and (not release?) (generate-inspector-information))]
                [library-directories sources]
@@ -29,19 +42,25 @@
       (when (member '(moi private network) (library-list)) (display "network\n" p))
       (when (member '(moi database) (library-list)) (display "database\n" p)))
     'replace)
-  (let ([external (compile-whole-program (output "main.wpo") (caddr args))])
+  (let ([external (timed "Whole program" (compile-whole-program (output "main.wpo") (caddr args)))])
     (unless (null? external)
       (error 'moi "libraries missing from the standalone application" external)))
-  (let ([program (caddr args)])
+  (when release? (compress-level 'medium))
+  (let ([program (caddr args)] [app (if native-boot? (output "linked.boot") (cadddr args))])
     (when release?
       (strip-fasl-file program (output "stripped.so")
         (fasl-strip-options inspector-source profile-source source-annotations))
       (set! program (output "stripped.so")))
-    (if (and release? (string=? (list-ref args 7) "windows"))
+    (if native-boot?
         (begin
           (compile-program "tools/gui.ss" (output "gui.so"))
-          (make-boot-file (cadddr args) '("petite") (output "gui.so") program))
-        (make-boot-file (cadddr args) '("petite") program)))
-  (when (>= (length args) 6)
-    (strip-fasl-file (list-ref args 4) (list-ref args 5)
-      (fasl-strip-options inspector-source profile-source source-annotations))))
+          (make-boot-file app '("petite") (output "gui.so") program))
+        (make-boot-file app '("petite") program))
+    (when native-boot?
+      (timed "Application boot" (vfasl-convert-file app (cadddr args) '("petite")))))
+  (when (and (>= (length args) 6) (not (string=? (list-ref args 4) "")))
+    (let ([base (if native-boot? (output "base.boot") (list-ref args 5))])
+      (strip-fasl-file (list-ref args 4) base
+        (fasl-strip-options inspector-source profile-source source-annotations))
+      (when native-boot?
+        (timed "Petite boot" (vfasl-convert-file base (list-ref args 5) '()))))))

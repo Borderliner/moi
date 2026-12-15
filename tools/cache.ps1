@@ -126,10 +126,22 @@ function Invoke-MoiCompile([string[]]$Arguments) {
     if ($env:MOI_BUILD_TRACE) { "Scheme libraries reused $($built.Count), compile $($missing.Count)" }
     $entryKey = Get-MoiDigest (@($profile,$projectKey,$entryHash) + @($plan | ForEach-Object { $_.input }))
     $program = @("$stage/modules.txt")
-    if ($Action -ne 'check') { $program += "$assets/app.boot","$assets/petite.boot" }
+    $base = "$cache/petite/$profile"
+    $reuseBase = $false
+    if ($Action -ne 'check') {
+        $program += "$assets/app.boot"
+        if ($Release) {
+            # Petite depends on the compiler profile and target, never the app.
+            $reuseBase = Restore-MoiObjects $base @("$assets/petite.boot")
+            if ($reuseBase) {
+                $Arguments[6] = ''
+                if ($env:MOI_BUILD_TRACE) { 'Reused Petite boot' }
+            }
+        } else { $program += "$assets/petite.boot" }
+    }
     $result = "$cache/programs/$entryKey"
     $link = $Action -notin 'check','prepare'
-    if (!$missing.Count -and $link -and (Restore-MoiObjects $result $program)) {
+    if (!$missing.Count -and $link -and (!$Release -or $reuseBase) -and (Restore-MoiObjects $result $program)) {
         if ($env:MOI_BUILD_TRACE) { 'Reused Scheme boot files' }
         return
     }
@@ -143,6 +155,9 @@ function Invoke-MoiCompile([string[]]$Arguments) {
         $deps = @($node.deps | ForEach-Object { $built[$_] })
         $key = Get-MoiDigest (@($node.input) + $deps)
         $built[$node.id] = $key + (Save-MoiObjects "$cache/libs/$key" $node.files)
+    }
+    if ($Release -and $Action -ne 'check' -and !$reuseBase) {
+        $null = Save-MoiObjects $base @("$assets/petite.boot")
     }
     if ($link) { $null = Save-MoiObjects $result $program }
 }
