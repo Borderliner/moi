@@ -2,7 +2,7 @@
 # Start in a fresh pwsh. Only the disposable SDK copy includes the recorder.
 param(
     [ValidateSet('windows','arm64-v8a','x86_64')][string]$Target = 'windows',
-    [string]$Serial, [ValidateRange(1,20)][int]$Runs = 5, [switch]$CompareRenderers,
+    [string]$Serial, [ValidateRange(1,20)][int]$Runs = 5, [switch]$CompareRenderers, [switch]$Battery,
     [ValidateSet('daybreak','folio','sona')][string[]]$App = @('daybreak','folio','sona')
 )
 $ErrorActionPreference = 'Stop'
@@ -10,6 +10,11 @@ $root = Split-Path $PSScriptRoot
 $work = Join-Path $root "build/workloads/$([guid]::NewGuid().ToString('N').Substring(0,8))"
 $copy = "$work/sdk"
 $phone = $Target -ne 'windows'
+if ($Battery) {
+    if (!$phone -or $CompareRenderers) { throw 'Use -Battery alone on an unlocked Android device.' }
+    $App = @('daybreak')
+    $Runs = 1
+}
 $sdk = if ($env:MOI_SDK) { $env:MOI_SDK } else { "$HOME/.moi/sdk" }
 $adb = "$sdk/android/platform-tools/adb"
 function Invoke-Device {
@@ -52,6 +57,50 @@ Set-FixtureText $main 'presented = true;' 'presented = true; bench_frame = bench
 Set-FixtureText $main 'SDL_Log("moi: cannot show window: %s", SDL_GetError());' 'SDL_Log("moi: cannot show window: %s", SDL_GetError());
         else bench_shown();'
 
+if ($Battery) {
+    $java = "$copy/android/app/src/main/java/org/moi/scheme"
+    Copy-Item "$PSScriptRoot/workloads/IdleSampler.java" $java
+    Set-FixtureText "$java/MoiActivity.java" 'super.onCreate(state);' 'super.onCreate(state); new IdleSampler(this);'
+    Set-FixtureText $main 'static void moi_wait(int ms) {' 'static SDL_AtomicInt cap, waits;
+JNIEXPORT jint JNICALL Java_org_moi_scheme_IdleSampler_waitLimit(JNIEnv *env, jclass cls, jint limit) {
+    (void)env; (void)cls;
+    if (limit) {
+        SDL_SetAtomicInt(&cap, limit);
+        SDL_SetAtomicInt(&waits, 0);
+    }
+    return SDL_GetAtomicInt(&waits);
+}
+static void moi_wait(int ms) {
+    int limit = SDL_GetAtomicInt(&cap);
+    if (limit) ms = SDL_min(ms, limit);
+    SDL_AddAtomicInt(&waits, 1);'
+}
+
+function Invoke-BatteryTrial($id) {
+    Invoke-Device shell am start -W -n "$id/org.moi.scheme.MoiActivity"
+    $file = "/sdcard/Android/data/$id/files/idle.csv"
+    Start-Sleep -Seconds 4
+    $pidText = Invoke-Device shell pidof $id
+    if (!(Invoke-Device logcat -d "--pid=$pidText" 'SDL/APP:I' '*:S' | Select-String 'moi: first frame')) {
+        throw 'Daybreak failed to start'
+    }
+    'Unplug USB, keep Daybreak in focus and reconnect after Complete (about 4.5 minutes).'
+    $timeout = [Diagnostics.Stopwatch]::StartNew()
+    while ($timeout.Elapsed.TotalMinutes -lt 15) {
+        Start-Sleep -Seconds 4
+        if ((& $adb devices) -notcontains "$Serial`tdevice") { continue }
+        $last = Invoke-Device shell tail -1 $file
+        if ($last -and $last -notmatch '^(interval|[0-9]),') {
+            Invoke-Device pull $file "$work/idle.log"
+            if ($last -ne 'Complete') { throw $last }
+            Get-Content "$work/idle.log" | Select-Object -SkipLast 1 | Set-Content "$work/idle.csv"
+            "PASS battery samples in $work/idle.csv"
+            return
+        }
+    }
+    throw "Battery trial timed out. If disconnected, reconnect and uninstall $id."
+}
+
 function New-Workload($name, $id, $renderers) {
     $project = "$work/$name"
     $null = [IO.Directory]::CreateDirectory($project)
@@ -67,6 +116,7 @@ function New-Workload($name, $id, $renderers) {
         if (Test-Path "$source/$part") { Copy-Item "$source/$part" $project -Recurse }
     }
     Copy-Item "$PSScriptRoot/workloads/$name.ss" "$project/main.ss"
+    if ($Battery) { Set-FixtureText "$project/main.ss" "(m:with-effects s (m:after 'open .35))" 's' }
     if ($name -eq 'folio') {
         $null = [IO.Directory]::CreateDirectory("$project/bench")
         '(library (bench scroll) (export offset) (import (chezscheme)) (define offset (make-parameter 0)))' |
@@ -181,6 +231,7 @@ try {
                             Invoke-Device install -r "$work/$name/$r.apk"
                             $installed = $true
                         }
+                        if ($Battery) { Invoke-BatteryTrial $id; continue }
                         Invoke-AndroidWorkload $id $name $dir
                     } else { Invoke-DesktopWorkload "$work/$name/$r/Workload.exe" $name $dir }
                     $rows = Get-Content "$dir/frames.log"

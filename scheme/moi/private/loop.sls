@@ -120,7 +120,7 @@
           [(and (null? front) (null? back))
            ;; SDL wakes on input. Mailboxes and permissions are polled,
            ;; while timers and requested frames have their own deadlines.
-           (let* ([limit (if (or (workers-pending?) (permission-pending?)) 12 100)]
+           (let* ([limit (if (or (workers-pending?) (permission-pending?)) 12 500)]
                   [wait (- (min redraw (next-deadline alarms)) now)]
                   [remaining (- wait (max 0 (- (seconds) time)))])
              (when (positive? remaining)

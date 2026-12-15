@@ -349,7 +349,7 @@ Future packages, scheduled separately from the platform roadmap
 
 - [ ] Measure process launch through the first visible frame on Windows and first present on ARM64. Investigate the 200 ms and 500 ms goals respectively.
 - [ ] Separate submission and synchronization costs in Sona over paused video. Check compositor drops and input latency in a system trace.
-- [ ] Measure idle energy on battery with longer, controlled runs.
+- [x] Measure [idle energy on battery](docs/performance.md#idle-energy-on-battery) with longer, controlled runs.
 - [ ] Profile whole-program compilation and Android packaging. Repeat release builds, single edits and live save-to-paint measurements.
 
 ### 0.40.0 · Trace a running UI element back to its source

@@ -38,7 +38,7 @@
 (mock! 'log-line record!)
 (mock! 'delay-ms (lambda (n) (assert (<= 0 n 50))))
 (define waits '())
-(mock! 'wait-event (lambda (n) (assert (<= 1 n 100)) (set! waits (cons n waits))))
+(mock! 'wait-event (lambda (n) (assert (<= 1 n 500)) (set! waits (cons n waits))))
 (mock! 'close-sensor (lambda () (set! closed (+ closed 1))))
 (mock! 'present (lambda () (set! frames (+ frames 1))))
 
@@ -127,7 +127,7 @@
       [else state]))
   (lambda (_) (void)))
 (assert (zero? ((scheme-start))))
-(assert (equal? (reverse waits) '(32 100)))
+(assert (equal? (reverse waits) '(32 500)))
 (assert (equal? (reverse events) '(start timer tap stop)))
 (display "PASS deadline-aware idle waits and input delivery\n")
 

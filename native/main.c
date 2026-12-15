@@ -29,6 +29,10 @@
 static SDL_SpinLock link_lock;
 static char links[LINK_CAPACITY][LINK_LENGTH + 1], current_link[LINK_LENGTH + 1];
 static int link_head, link_count;
+#ifdef __ANDROID__
+static SDL_Semaphore *input_ready;
+static SDL_AtomicInt waiting;
+#endif
 static void queue_link(const char *uri) {
     if (!uri || !*uri || strlen(uri) > LINK_LENGTH) return;
     for (const unsigned char *p = (const unsigned char *)uri; *p; ++p)
@@ -37,6 +41,10 @@ static void queue_link(const char *uri) {
     if (link_count < LINK_CAPACITY) {
         SDL_strlcpy(links[(link_head + link_count) % LINK_CAPACITY], uri, LINK_LENGTH + 1);
         ++link_count;
+#ifdef __ANDROID__
+        // A new intent can arrive without a corresponding SDL event.
+        if (SDL_CompareAndSwapAtomicInt(&waiting, 1, 0)) SDL_SignalSemaphore(input_ready);
+#endif
     }
     SDL_UnlockSpinlock(&link_lock);
 }
@@ -71,10 +79,6 @@ static SDL_Renderer *renderer;
 static SDL_AtomicInt suspended;
 static SDL_AtomicInt stopping;
 static SDL_AtomicInt transitions;
-#ifdef __ANDROID__
-static SDL_Semaphore *input_ready;
-static SDL_AtomicInt waiting;
-#endif
 static int handled;
 static int x, y;
 static bool smoke;
@@ -170,13 +174,18 @@ static void moi_delay(int ms) { SDL_Delay(ms); }
 static void moi_wait(int ms) {
 #if defined(MOI_DEVELOPMENT) || defined(MOI_PLUGINS)
     ms = SDL_min(ms, 12);
+#elif defined(MOI_GAMEPAD)
+    ms = SDL_min(ms, 100);
 #endif
 #ifdef __ANDROID__
     // Android delivers input on a separate thread. Sleep on a notification
     // instead of spinning in SDL's generic event-pump timeout loop.
     if (input_ready) {
+        SDL_LockSpinlock(&link_lock);
+        bool pending = link_count != 0;
         SDL_SetAtomicInt(&waiting, 1);
-        if (!SDL_HasEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST) &&
+        SDL_UnlockSpinlock(&link_lock);
+        if (!pending && !SDL_HasEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST) &&
             handled == SDL_GetAtomicInt(&transitions) && !SDL_GetAtomicInt(&stopping))
             SDL_WaitSemaphoreTimeout(input_ready, ms);
         SDL_SetAtomicInt(&waiting, 0);
@@ -506,8 +515,10 @@ int main(int argc, char **argv) {
     } else SDL_Log("SDL display failed: %s", SDL_GetError());
     SDL_RemoveEventWatch(lifecycle, NULL);
 #ifdef __ANDROID__
+    SDL_LockSpinlock(&link_lock);
     SDL_DestroySemaphore(input_ready);
     input_ready = NULL;
+    SDL_UnlockSpinlock(&link_lock);
 #endif
 #ifdef MOI_CAMERA
     moi_camera_close();

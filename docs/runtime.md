@@ -46,7 +46,7 @@ Each construction evaluates the defaults once in declaration order. An update ev
 
 `(moi:run initial update view)` registers the application at boot. Return the existing model from `update` for an ignored event. A new model, as determined by `eq?`, invalidates the canvas. Never mutate the existing model in place. The loop presents once after a batch and redraws on startup, resume or SDL surface changes. An idle model needs no recurring redraw. The whole canvas redraws together.
 
-While idle, the loop waits for SDL input or the next timer or animation deadline, up to 100 ms. Pending worker jobs, permission requests, native plugins and live development retain a 12 ms polling ceiling for work that arrives outside SDL. These are maximum requested waits. The OS may schedule a thread later.
+While idle, the loop waits for SDL input or the next timer or animation deadline, up to 500 ms. Android deep links also wake the loop. Gamepad builds limit this wait to 100 ms. Pending worker jobs, permission requests, native plugins and live development retain a 12 ms polling ceiling for work that arrives outside SDL. These are maximum requested waits. The OS may schedule a thread later.
 
 ## Events
 

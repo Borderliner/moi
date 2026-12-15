@@ -2,6 +2,25 @@
 
 ## Release workloads
 
+### Idle energy on battery
+
+The passive event loop now waits up to 500 ms. SDL events, lifecycle changes and Android deep links can wake it immediately. Timers and animation deadlines shorten the wait. Pending permissions and workers retain their 12 ms bound, as do development hosts and native plugins. Gamepad builds keep a 100 ms ceiling.
+
+On the unplugged A34, one temporary release build alternated between the original and new limits on the same stationary Daybreak screen. After 15 seconds of settling, Android reported current and voltage every two seconds. Each interval lasted one minute. The charge counter only changed once across the trial. Integrating the instantaneous readings gives the following **whole-phone estimates**.
+
+| Wait limit | Wait calls | Mean power | Energy |
+| ---: | ---: | ---: | ---: |
+| 100 ms | 595 | 840 mW | 14.03 mWh |
+| 500 ms | 120 | 688 mW | 11.49 mWh |
+| 500 ms | 121 | 775 mW | 12.94 mWh |
+| 100 ms | 594 | 885 mW | 14.78 mWh |
+
+Wait calls fell by about 80%. Display, radio and background activity contribute to the power readings. One trial cannot establish a battery-life improvement for the app.
+
+Run `pwsh -NoProfile -File tests/workloads.ps1 -Target arm64-v8a -Serial DEVICE -Battery`. Unplug when prompted, leave the app untouched in front and reconnect after the completion message. The activity keeps its own window awake. Run `tests/idle-summary.ps1 PATH/idle.csv` on the saved samples. The test removes its package after reconnecting.
+
+### Renderer selection
+
 On the Galaxy A34, Daybreak reached its first frame 481 ms sooner with SDL GPU and used 78.5 MiB more peak memory. On Windows, Direct3D 11 started sooner and had a lower 95th percentile frame time. **SDL GPU stays opt-in.** Measure the app on its target hardware before changing the default.
 
 ### 0.30.0 results
