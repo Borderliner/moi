@@ -4,8 +4,12 @@
 (document-core!
  '((import (("import-set ..."))
     "Choose the libraries available to this file. A .moi file already has the application prelude. Use `(import)` when no extra libraries are needed."
-    "Brings the selected names into scope. Use `prefix`, `only`, `except` or `rename` to control which names are visible."
-    "(@ (prefix (moi ui) ui/))\n(ui/text \"Today\")")
+    "In .moi, a path uses its last segment as the namespace. Use `path:alias` to choose another name, `open` for direct access or `only` to select names."
+    "(@ moi/ui)\n(ui/text \"Today\")")
+   (open (("library/path"))
+    "Import all public names directly in a .moi file. With a plain path you would call `ui/text` instead."
+    "Makes names such as `text` available without a namespace. Use a qualified import if names collide."
+    "(import (@ moi/ui))\n(text \"Today\")")
    (prefix (("import-set" "prefix"))
     "Qualify every name in an import set. In .moi use a namespace ending in `/`, such as `ui/`. Nest `only` inside `prefix` to select names first."
     "Imports `text` as `ui/text` in this example. The original name stays unbound by this import."

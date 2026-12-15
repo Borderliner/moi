@@ -82,19 +82,41 @@ Directory mode copies regular project files and assets and converts `.ss` and
 (container/run (make-Task) update view)
 ```
 
-Read a view from the outside in. Identify the control, the source of each value and the event it sends. Compare the same expression under three prefix conventions.
+## Imports
 
-| Prefix | Button in the view |
-| --- | --- |
-| `container/` | `(container/button task.id task.title (list 'open task.id))` |
-| `container:` | `(container:button task.id task.title (list 'open task.id))` |
-| `container::` | `(container::button task.id task.title (list 'open task.id))` |
+In a `.moi` file, import a path to use its final segment as the namespace.
+Write one import per line. The compiler adds the trailing slash.
+
+```scheme
+(import
+  moi/ui
+  moi/canvas
+  moi-forms:forms
+  app/model)
+```
+
+| Import entry | How you call it | Names in scope |
+| --- | --- | --- |
+| `app/model` | `model/update` | All exports under `model/` |
+| `app/model:tasks` | `tasks/update` | All exports under `tasks/` |
+| `(only app/model update)` | `update` | Just `update` |
+| `(open app/model)` | `update` | Every export directly |
+
+Pick one of these forms for a library. A qualified import keeps the source visible
+at each call. Use `only` for a few direct names or `open` when a module supplies
+many names used together. If two paths end in `model`, give one an alias.
+Different unqualified bindings with the same name conflict.
+
+Slashes separate library components. `moi/canvas` names `(moi canvas)`, while
+`moi-forms` names the single package library `(moi-forms)`. A colon inside
+an import path introduces an alias. It has no effect on the package name,
+version or dependency pin. Use `forms/validate` after importing `moi-forms:forms`.
 
 Use **`/` for an import, `.` for a field, and a leading `:` for a literal**. That gives three visually distinct jobs to three characters. Keep `?` for predicates and `!` for operations with side effects.
 
 ## Modules and vocabulary
 
-A program starts with one `(import ...)`. A library has one `(library (name ...) (export ...) (import ...) body ...)`. Use the usual `only`, `except`, `rename` and `prefix` import sets. For example, `(prefix (rename (only (shop) price) (price total)) cart/)` binds `cart/total`. Declare a prefix only once per import block. Unqualified imports must agree on each shared binding. Chez resolves the entire identifier after import transformations. A slash never splits a call into multiple expressions. Division `(/ width 2)`, `call/cc` and `call/1cc` still work. Existing library code can keep internal prefixes like `container:`. Give exported dotted Scheme names a plain local name via `rename`.
+A program starts with one `(import ...)`. A library has one `(library (name ...) (export ...) (import ...) body ...)`. The short forms work in both, as well as in previews and the application REPL. Scheme libraries in `.sls` files use standard Chez imports. Existing parenthesized imports and nested `only`, `except`, `rename` and `prefix` sets keep their meaning. For example, `(prefix (rename (only (shop) price) (price total)) cart/)` binds `cart/total`. Chez resolves the entire identifier after import transformations. Division `(/ width 2)`, `call/cc` and `call/1cc` still work. Give exported dotted Scheme names a plain local name via `rename`.
 
 The application prelude supplies ordinary Chez expressions, data and procedures plus [the syntax forms](syntax.md). Keep `let`, `let*`, `if`, `cond`, `case`, `when`, `unless`, `and`, `or`, `map` and `filter`. Put low-level Scheme definitions and macros in a `.sls` library and import its public bindings. This vocabulary is a readability constraint. Applications and their dependencies are trusted native code.
 

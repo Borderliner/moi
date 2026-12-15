@@ -141,9 +141,15 @@
        (let ([file (module-path root spec)])
          (if file (exports-for root file) '()))])))
 (define (import-bindings b root)
+  (define (resolve-set spec)
+    ;; An incomplete entry must not hide the rest of the file's bindings.
+    (guard (e [else '()])
+      (import-set root
+        (if (equal? "moi" (path-extension (buffer-path b)))
+            (car (application-imports "import" (list spec))) spec))))
   (let ([specs (raw (imports b))])
     (if (and (list? specs) (pair? specs) (eq? (car specs) 'import))
-        (apply append (map (lambda (spec) (import-set root spec)) (cdr specs))) '())))
+        (apply append (map resolve-set (cdr specs))) '())))
 (define (exports-for root path)
   (define key (string-append root "|" path))
   (or (hashtable-ref public key #f)

@@ -55,7 +55,12 @@
                               [(eq? (head outer) 'rename) outer]
                               [else #f])])
          (and (id token) selector (memq (head selector) (header-options b selector))
-              (lookup (import-set (project-root b) (raw (nth (children selector) 1)))
+              (lookup (import-set (project-root b)
+                        (let ([spec (raw (nth (children selector) 1))])
+                          (if (symbol? spec)
+                              (guard (e [else '()])
+                                (car (application-imports "import" (list (list 'open spec)))))
+                              spec)))
                       (if (eq? selector outer) (id (nth (children parent) 0)) (id token)))))]
       [(and (library-form b) (memq (nth (children (library-form b)) 1) forms)) #f]
       [else (fallback)])))
@@ -119,7 +124,7 @@
         (case (decl-original d)
           [(def defn defevent defmodel defview defstruct define-component define-model
             define define-record-type define-syntax) "\n\n**Defines**  "]
-          [(import export library import-library export-rename only except prefix rename for)
+          [(import export library import-library export-rename open only except prefix rename for)
            (if (decl-source d) "\n\n**Returns**  " "\n\n**Effect**  ")]
           [else "\n\n**Returns**  "])
         (guide-result g)

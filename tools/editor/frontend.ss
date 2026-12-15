@@ -10,7 +10,8 @@
 
 (define (editor-environment b)
   (define header (raw (imports b)))
-  (define sets (if (and (list? header) (pair? header)) (cdr header) '()))
+  (define sets (if (and (list? header) (pair? header))
+                   (application-imports "import" (cdr header)) '()))
   (copy-environment
     (apply environment
       '(only (chezscheme) quote quasiquote unquote unquote-splicing
@@ -71,7 +72,6 @@
          (list (problem header "start with (import ...)")))]
     [else
      (guard (e [else (list (diagnostic e header))])
-       (application-imports "import" (cdr (raw header)))
        (let ([env (editor-environment b)])
          (append (filter-map
                    (lambda (a)

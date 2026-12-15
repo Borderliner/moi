@@ -30,6 +30,15 @@ try {
     Assert-Rejected '(import (chezscheme))' 'use the import header'
     Assert-Rejected '1' 'use the application prelude' '(prefix (chezscheme) c/)'
     Assert-Rejected '1' 'duplicate namespace' '(prefix (shop) s/) (prefix (sample) s/)'
+    Assert-Rejected '1' 'duplicate namespace' 'moi/ui shop/ui'
+    Assert-Rejected '1' 'duplicate namespace' 'shop:store (prefix (sample) store/)'
+    Assert-Rejected '1' 'application prelude' 'moi/private/language'
+    Assert-Rejected '1' 'application prelude' '(open chezscheme)'
+    Assert-Rejected '1' 'alias requires' '(open shop:products)'
+    Assert-Rejected '1' 'alias requires' '(only shop:products current)'
+    foreach ($path in 'shop:', 'shop::alias', 'shop:foo/bar', 'moi//ui', '/shop', 'moi/', 'moi.ui', ':name') {
+        Assert-Rejected '1' 'expected a library path' $path
+    }
     foreach ($alias in 's:', 's::') { Assert-Rejected '1' 'namespace ending in /' "(prefix (sample) $alias)" }
     Assert-Rejected 'task..id' 'bad.moi:3:3: expected a name'
     Assert-Rejected '(fn [(fields T [name n])] n)' 'field as name'

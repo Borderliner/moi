@@ -86,7 +86,16 @@ try {
         $row.signatures[0].label -notmatch 'key gap align .*children' -or $scroll.signatures.Count -ne 2) {
         throw 'Missing fixed, variadic or overloaded UI constructor signature'
     }
-    Set-EditorBuffer '(import (prefix (moi ui) ui/)) (ui/text  "Title")'
+    Set-EditorBuffer '(import (open moi/ui)) (text "Today")'
+    if ((Test-EditorRequest textDocument/hover 'open').contents.value -notmatch 'without a namespace' -or
+        (Test-EditorRequest textDocument/hover 'text').contents.value -notmatch 'text string') {
+        throw 'Missing direct import documentation'
+    }
+    Set-EditorBuffer '(import moi/ui:widgets) (widgets/text "Title")'
+    if ((Test-EditorRequest textDocument/hover 'widgets/text').contents.value -notmatch 'widgets/text string') {
+        throw 'Missing alias documentation'
+    }
+    Set-EditorBuffer '(import moi/ui) (ui/text  "Title")'
     $hint = (Test-EditorRequest textDocument/hover 'ui/text' -2).contents.value
     if ($hint -notmatch 'ui/text string' -or $hint -notmatch 'font-size' -or
         $hint -notmatch 'Returns' -or $hint -notmatch 'Example' -or

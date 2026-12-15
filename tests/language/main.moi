@@ -1,5 +1,11 @@
-(import (prefix (rename (shop) (current sample)) store/)
-        (only (sample) make-point twice) (consumer))
+(import
+  (prefix (rename (shop) (current sample)) store/)
+  (only sample make-point twice)
+  (open consumer)
+  shop
+  shop:products)
+(assert (eq? shop/current products/current))
+(assert (= 9 products/current.price))
 (defstruct Point [x y])
 (defn distance [start end]
   (let ([dx (- end.x start.x)] [dy (- end.y start.y)])

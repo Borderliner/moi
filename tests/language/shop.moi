@@ -1,6 +1,6 @@
 (library (shop)
   (export Product Owner current total display-name)
-  (import (rename (only (sample) value.with.dots) (value.with.dots price)))
+  (import (rename (only sample value.with.dots) (value.with.dots price)))
   (defstruct Owner [name])
   (defstruct Product [owner price active?])
   (def current (Product (Owner "Mona") price #t))

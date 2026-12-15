@@ -51,6 +51,14 @@
 (assert (equal? "unsupported property"
                 (issue-message (car (issues "(import (prefix (moi ui) ui/)) (ui/text 3 (bad 4))")))))
 (assert (pair? (issues "(import (prefix (shop) shop:))")))
+(assert (equal? (application-imports "test" '(moi moi/ui moi/canvas:draw moi-forms:forms
+                                               (open app/model) (only app/tools clamp)))
+                '((prefix (moi) moi/) (prefix (moi ui) ui/) (prefix (moi canvas) draw/)
+                  (prefix (moi-forms) forms/) (app model) (only (app tools) clamp))))
+(check-format "(import moi/ui moi/canvas:draw (open app/model))"
+              "(import\n  moi/ui\n  moi/canvas:draw\n  (open app/model))")
+(assert (pair? (issues "(import moi/ui app/ui)")))
+(assert (pair? (issues "(import moi/ui:widgets) (widgets/text 3 (bad 4))")))
 ;; No app code is evaluated by an editor or lint pass.
 (assert (null? (issues "(import) (error 'test \"must not run\")")))
 (for-each
@@ -149,7 +157,7 @@
                      (positive? (string-length (guide-result guide)))
                      (null? (buffer-errors example)) (pair? (buffer-forms example)))
           (error 'help "invalid Chez reference" name))
-        (unless (or (memq name exports) (memq name '(import-library export-rename for)))
+        (unless (or (memq name exports) (memq name '(import-library export-rename for open)))
           (error 'help "unknown Chez binding" name))
         (when (and (memq name exports) (top-level-bound? name) (procedure? (top-level-value name)))
           (unless (= (procedure-arity-mask (top-level-value name))

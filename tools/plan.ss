@@ -18,7 +18,11 @@
            (dynamic? (car form)) (dynamic? (cdr form)))))
 (define (imports header file)
   (unless (and (list? header) (eq? (car header) 'import)) (serial))
-  (filter values (map visit-import (append (if (moi-file? file) application-prelude '()) (cdr header)))))
+  (filter values
+    (map visit-import
+      (if (moi-file? file)
+          (append application-prelude (application-imports file (cdr header)))
+          (cdr header)))))
 (define (visit-import spec)
   (case (car spec)
     [(only except rename prefix for library) (visit-import (cadr spec))]

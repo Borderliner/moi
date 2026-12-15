@@ -177,7 +177,7 @@ try {
             (Get-LiveReport) -notmatch '^First 0 ') { throw "Invalid pick. $($snapshot | ConvertTo-Json -Depth 6)" }
         Invoke-LiveCommand inspect --reset
         'PASS on-screen selection, constraints and original source without dispatch'
-        $example = '(import (prefix (moi container) container/) (counter)) (defview sample [s] (container/button :sample (number->string s.count) (quote (increment)))) (sample (make-counter))'
+        $example = '(import moi/container (open counter)) (defview sample [s] (container/button :sample (number->string s.count) (quote (increment)))) (sample (make-counter))'
         Invoke-LiveCommand preview --expression $example --theme night --width 320 --height 480
         Invoke-LiveCommand preview --selected --radius 0 --font-size 21
         Send-TestTap
@@ -235,7 +235,7 @@ try {
         $bad = & "$root/moi.ps1" repl -Target $Target -Expression '(let () (define n 0) n)' 2>&1 | Out-String
         if (!$LASTEXITCODE -or $bad -notmatch 'use def or defn') { throw "Missing application error. $bad" }
         $null = Invoke-LiveCommand repl --scheme -Expression '(define delta 7)'
-        $observed = Invoke-LiveCommand repl -Expression "(import (counter)) (def delta 40) (+ model.count delta)"
+        $observed = Invoke-LiveCommand repl -Expression "(import (open counter)) (def delta 40) (+ model.count delta)"
         if ((Invoke-LiveCommand repl --scheme -Expression 'delta').Trim() -ne '7') { throw 'Console bindings leaked' }
         'PASS application diagnostics, fields and isolated Scheme console'
     } else {
@@ -244,7 +244,8 @@ try {
     if ($observed.Trim() -ne '41') { throw "Cannot inspect application bindings. $observed" }
     if ($tree -notmatch 'computed increment runs=1 time=\d+us inputs=\((\d+)\)' -or
         $tree -notmatch 'signal badge runs=0') { throw "Missing dependency graph. $tree" }
-    Invoke-LiveCommand repl -Expression '(import (prefix (moi reactive) r/)) (r/set-value! badge "!")' | Out-Null
+    $reactive = if ($Application) { '(import moi/reactive)' } else { '(import (prefix (moi reactive) reactive/))' }
+    Invoke-LiveCommand repl -Expression "$reactive (reactive/set-value! badge `"!`")" | Out-Null
     Wait-LiveTest 'signal-only update preserves model and focus' { (Get-LiveReport) -eq "First 1! $key #t" }
     $runs = Invoke-LiveCommand repl --scheme -Expression "(map (lambda (c) (list (cdr (assq 'name c)) (cdr (assq 'runs c)))) (ui-graph))"
     if ($runs -notmatch '\(increment 2\)' -or $runs -notmatch '\(view 1\)') {
@@ -277,7 +278,7 @@ try {
         throw 'Report does not contain the live tree and timeline'
     }
     'PASS self-contained HTML inspector report'
-    Invoke-LiveCommand repl -Expression '(r/set-value! badge "")' | Out-Null
+    Invoke-LiveCommand repl -Expression '(reactive/set-value! badge "")' | Out-Null
     Wait-LiveTest 'component timing, inputs and selective rebuilds' { (Get-LiveReport) -eq "First 1 $key #t" }
     $answers = @('(error ''live "expected-test-condition")','(+ delta',' 2)',',quit') |
         & pwsh -NoLogo -NoProfile -File "$root/moi.ps1" repl -Target $Target

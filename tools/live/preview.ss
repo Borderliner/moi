@@ -35,8 +35,7 @@
       (cond
         [(eof-object? form) (or value (error 'preview "Expected a component expression."))]
         [(and (pair? form) (eq? (car form) 'import))
-         (application-imports "<preview>" (cdr form))
-         (eval form env)
+         (eval (cons 'import (application-imports "<preview>" (cdr form))) env)
          (loop #f)]
         [else (loop (eval `(moi-form ,form) env))]))))
 

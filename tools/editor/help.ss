@@ -120,7 +120,7 @@
 ;; Only inspect libraries already present in the host. Never load a
 ;; library named by a buffer to look up documentation.
 (define import-operators '(only except prefix rename for library))
-(define header-words (append '(import export) import-operators))
+(define header-words (append '(import export open) import-operators))
 (for-each
   (lambda (lib)
     (when (memq (car lib) '(chezscheme scheme rnrs))
@@ -150,7 +150,7 @@
     [(eq? form header) (if lib '(import) '(import library))]
     [(and (eq? (head header) 'import) (exists import-position? (cdr (children header))))
      (if (equal? (path-extension (buffer-path b)) "moi")
-         '(prefix only except rename) import-operators)]
+         '(open only except rename prefix) import-operators)]
     [else '()]))
 (define (header-binding b form name)
   (define lib (library-form b))

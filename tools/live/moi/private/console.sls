@@ -93,8 +93,7 @@
             (cond
               [(not application?) form]
               [(and (pair? form) (eq? (car form) 'import))
-               (application-imports "<repl>" (cdr form))
-               form]
+               (cons 'import (application-imports "<repl>" (cdr form)))]
               [else `(moi-form ,form)]))
           (define-top-level-value 'model model bindings)
           (define-top-level-value 'dispatch! send! bindings)
