@@ -1,5 +1,11 @@
 # Release notes
 
+## Unreleased
+
+- [Short imports](docs/language.md#imports) in `.moi` files give `moi/canvas` the namespace `canvas/`. Use `moi-forms:forms` for an alias, `(only app/model update)` for selected names or `(open app/model)` for direct access to every export.
+- Import `moi/ui` for named controls and `moi/view` for the view tree and app loop. Existing `(moi container)` and `(moi container tree)` imports still work.
+- Run `moi migrate MyApp` to preview updated imports. Use `--output MyAppUpdated` to write a separate copy. The starter and all examples now use descriptive namespaces.
+
 ## 0.37.0 · Independent package releases
 
 - [Spectrum 1.0.1](https://github.com/moi-meta/spectrum/releases/tag/v1.0.1), [Swatches 2.0.0](https://github.com/moi-meta/swatches/releases/tag/v2.0.0) and [mpv 2.0.0](https://github.com/moi-meta/mpv/releases/tag/v2.0.0) now ship from their own repositories. The [catalog](packages/README.md) lists the new releases alongside the original 1.0.0 SDK snapshots.
