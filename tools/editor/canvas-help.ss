@@ -12,8 +12,9 @@
    (accelerated? "Check whether SDL selected a renderer other than its software backend." "A boolean." "(@)")
    (texture-limit (()) "Read the renderer's maximum texture dimension." "A pixel count, or zero when unknown." "(@)")
    (region (("key" "bounds" "body ..."))
-    "Name a rectangle in a painter for the live inspector. Give each region a unique key within its node and use layout/bounds in the current transform. Standalone builds skip the key and bounds."
-    "The result of the drawing body." "(@ 'badge box (%rectangle box #x92f4cd))")
+    "Mark part of a painter so the live inspector can jump to its source. Give `key` a unique name within the node using a symbol, string or exact integer. Pass a `layout/bounds` rectangle in the current canvas coordinates. Standalone builds skip the key and bounds, so keep both free of side effects."
+    "The values of the last drawing expression. The region adds no input handlers."
+    "(let ([box (layout/bounds 8 8 64 24)])\n  (@ 'badge box\n    (%rounded-rect box 12 #x92f4cd)))")
    (with (("([scope args ...] ...)" "body ..."))
     "Apply drawing scopes in order and restore them afterward. Use unprefixed `translate`, `scale`, `rotate`, `opacity`, `clip` or `composite` inside the scope list."
     "The result of the body." "(@ ([translate 12 20] [opacity 0.8])\n  (%rectangle box #x92f4cd))")

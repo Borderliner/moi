@@ -154,6 +154,31 @@
 (let* ([b (parse "(import) (fn [] (def a b) (def b a) (a))")]
        [pos (car (last-pair (identifier-offsets b "a")))])
   (assert (equal? (hover-text b pos) "```scheme\na\n```\n\n")))
+;; Check the actual painter calls, including the opening delimiter and the
+;; namespace separator. Editors should receive one range for the whole name.
+(let* ([b (get-buffer (path+ sdk-root "examples/daybreak/day/agenda.moi"))]
+       [uses (identifier-offsets b "canvas/region")])
+  (assert (= 2 (length uses)))
+  (for-each
+    (lambda (pos)
+      (let* ([on-slash (hover b (+ pos 6))] [info (get on-slash "contents" "value")])
+        (assert (starts? info "```scheme\n(canvas/region key bounds body ...)"))
+        (assert (equal? info (hover-text b (- pos 1))))
+        (assert (equal? info (hover-text b (+ pos 11))))
+        (assert (= pos (offset-of (buffer-text b) (get on-slash "range" "start"))))
+        (assert (= (+ pos 13) (offset-of (buffer-text b) (get on-slash "range" "end"))))))
+    uses))
+(for-each
+  (lambda (suffix)
+    (let* ([b (repair (parse (string-append
+                "(library (test) (export) (import moi/canvas:draw) (draw/region 'badge box " suffix)))]
+           [pos (car (identifier-offsets b "draw/region"))])
+      (assert (pair? (buffer-errors b)))
+      (assert (starts? (hover-text b pos) "```scheme\n(draw/region key bounds body ...)"))))
+  '("" "\"typing" "\"typing\\"))
+(let* ([s "(import moi/canvas) '(canvas/region"]
+       [b (repair (parse s))])
+  (assert (eq? 'null (hover b (- (string-length s) 14)))))
 (define (check s) (diagnostics (parse s)))
 (assert (null? (check "(import) (defstruct Task [id]) (defn view [task] task.unknown)")))
 (assert (equal? "Task has no field missing"

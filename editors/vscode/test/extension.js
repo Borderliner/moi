@@ -69,6 +69,9 @@ exports.run = async function () {
     await checkHover(collection, "(at ", 2, /at x y width height el[\s\S]*positioned element/);
     const agenda = await vscode.workspace.openTextDocument(path.resolve(sona, "../../daybreak/day/agenda.moi"));
     await vscode.window.showTextDocument(agenda);
+    const regionHelp = /canvas\/region key bounds body[\s\S]*live inspector[\s\S]*Returns[\s\S]*Example[\s\S]*canvas\/rounded-rect/;
+    await checkHover(agenda, "(canvas/region 'title", 0, regionHelp);
+    await checkHover(agenda, "canvas/region 'category", 6, regionHelp);
     await checkHover(agenda, "(place 54", 3, /place x width el[\s\S]*long press[\s\S]*Returns[\s\S]*Example/);
     const place = await run("vscode.executeDefinitionProvider", agenda.uri, at(agenda, "(place 54", 3));
     assert.ok(place.some(link => link.uri.fsPath === agenda.uri.fsPath &&

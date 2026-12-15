@@ -74,6 +74,8 @@ Hover over an SDK binding to see its arguments, purpose, result and a short exam
 (view/button :save "Save" '(save))
 ```
 
+In [Daybreak’s agenda](../examples/daybreak/day/agenda.moi), hover over `canvas/region` or its opening parenthesis to see how to [mark a drawing for the live inspector](canvas.md#inspect-a-drawing). The example follows your import prefix, so `moi/canvas:draw` shows `draw/region` and `draw/rounded-rect`.
+
 Hover over `on-change` inside a checkbox or field to see what the control expects. A checkbox takes an event. A field takes a function that converts new text into an event.
 
 Common Chez Scheme procedures and forms have the same help. Try `list`, `map`, `filter`, `let` or `format`. In an import clause, hover over `import`, `open`, `prefix`, `only`, `except` or `rename` to see which names become available.

@@ -6,8 +6,11 @@
   (if (null? (buffer-errors b)) b
       (let loop ([i 0] [stack '()] [mode 'plain])
         (if (>= i n)
-            (if (null? stack) b
-                (let* ([tail (string-append "\n" (list->string stack))]
+            ;; An unfinished string late in a library otherwise hides every
+            ;; earlier declaration in that library from hover and navigation.
+            (if (and (null? stack) (not (eq? mode 'string))) b
+                (let* ([close (if (eq? mode 'string) (if (> i n) "\\\"" "\"") "")]
+                       [tail (string-append close "\n" (list->string stack))]
                        [copy (read-buffer (buffer-path b) (string-append s tail))])
                   (make-buffer (buffer-path b) s (buffer-forms copy) (buffer-errors b))))
             (let ([c (string-ref s i)])
@@ -216,13 +219,28 @@
              (parameterize ([print-gensym #f] [pretty-line-length 80])
                (pretty-print (expand-source a (editor-environment b)) out))
              (get-output-string out))))))
-(define (hover b pos)
+(define (hover b offset)
+  ;; Treat the opening parenthesis of a call as part of the hover target.
+  ;; The reader supplies the head so strings, comments and data stay inert.
+  (define path (ancestors b offset))
+  (define inner (nth path 0))
+  (define op
+    (and inner (= offset (start inner)) (symbol? (head inner))
+         (char=? (string-ref (buffer-text b) offset) #\()
+         (car (children inner))))
+  (define pos (if op (start op) offset))
   (define name (word b pos))
-  (define forms (ancestors b pos))
+  (define forms (if op (cons op path) path))
   (define form (nth forms 1))
   (define operator? (and form (eq? (car forms) (nth (children form) 0))))
   (define (show signature body)
-    (obj "contents" (markdown (string-append "```scheme\n" signature "\n```\n\n" body))))
+    ;; Keep a slash-qualified name together even in clients whose word
+    ;; boundaries split it. Dotted field paths have separate hover targets.
+    (let ([contents (markdown (string-append "```scheme\n" signature "\n```\n\n" body))]
+          [token (car forms)])
+      (if (memv #\. (string->list (id token)))
+          (obj "contents" contents)
+          (obj "contents" contents "range" (span b (min offset (start token)) (end token))))))
   (cond
     [(or (not (id (nth forms 0)))
          (exists literal? (if operator? (cddr forms) forms))) 'null]
