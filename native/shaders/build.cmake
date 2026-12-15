@@ -27,6 +27,16 @@ endfunction()
 
 target_include_directories(main PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 foreach(name IN ITEMS image panel)
+    if(APPLE)
+        # Embed MSL for the Metal driver. No extra tooling on a CLT-only Mac.
+        set(out "${CMAKE_CURRENT_BINARY_DIR}/${name}.msl")
+        add_custom_command(OUTPUT "${out}.h"
+            COMMAND "${CMAKE_COMMAND}" -E copy "${CMAKE_CURRENT_SOURCE_DIR}/shaders/${name}.metal" "${out}"
+            COMMAND "${CMAKE_COMMAND}" "-DINPUT=${out}" "-DNAME=${name}" -DFORMAT=msl -P "${CMAKE_CURRENT_SOURCE_DIR}/shaders/embed.cmake"
+            DEPENDS "shaders/${name}.metal" shaders/embed.cmake VERBATIM)
+        target_sources(main PRIVATE "${out}.h")
+        target_compile_definitions(main PRIVATE MOI_HAS_msl)
+    endif()
     if(GLSLC)
         moi_shader(${name} spv ${name}.frag "${GLSLC}" -O -o)
     endif()

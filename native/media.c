@@ -12,6 +12,9 @@
 #ifdef MOI_HAS_dxil
 #include "image.dxil.h"
 #endif
+#ifdef MOI_HAS_msl
+#include "image.msl.h"
+#endif
 
 // A calendar over a task list needs more than 64 small label masks.
 // Limit the entry metadata separately from the unchanged texture budget.
@@ -370,8 +373,15 @@ static void init_filter(void) {
         info.format = SDL_GPU_SHADERFORMAT_DXIL;
     }
 #endif
+#ifdef MOI_HAS_msl
+    if (formats & SDL_GPU_SHADERFORMAT_MSL) {
+        info.code = image_msl;
+        info.code_size = sizeof(image_msl) - 1;
+        info.format = SDL_GPU_SHADERFORMAT_MSL;
+    }
+#endif
     if (!info.code) return;
-    info.entrypoint = "main";
+    info.entrypoint = info.format == SDL_GPU_SHADERFORMAT_MSL ? "main0" : "main";
     info.stage = SDL_GPU_SHADERSTAGE_FRAGMENT;
     info.num_samplers = 1;
     info.num_uniform_buffers = 1;

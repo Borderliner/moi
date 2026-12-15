@@ -43,7 +43,8 @@ void moi_effects_init(SDL_Renderer *ren, SDL_GPUDevice *gpu) {
     device = gpu;
     SDL_GPUShaderFormat formats = gpu ? SDL_GetGPUShaderFormats(gpu) : 0;
     format = (formats & SDL_GPU_SHADERFORMAT_SPIRV) ? SDL_GPU_SHADERFORMAT_SPIRV :
-             (formats & SDL_GPU_SHADERFORMAT_DXIL) ? SDL_GPU_SHADERFORMAT_DXIL : 0;
+             (formats & SDL_GPU_SHADERFORMAT_DXIL) ? SDL_GPU_SHADERFORMAT_DXIL :
+             (formats & SDL_GPU_SHADERFORMAT_MSL) ? SDL_GPU_SHADERFORMAT_MSL : 0;
 }
 
 void moi_program_clear(MoiProgram *program) {
@@ -68,18 +69,16 @@ void moi_effects_clear(void) {
     }
 }
 
-bool moi_program_load(MoiProgram *p, const Uint8 *spv, size_t spv_size,
-                      const Uint8 *dxil, size_t dxil_size) {
+static bool load_program(MoiProgram *p, const Uint8 *code, size_t size, SDL_GPUShaderFormat type) {
     if (p->state) return true;
-    if (!format) return false;
-    bool vulkan = format == SDL_GPU_SHADERFORMAT_SPIRV;
     SDL_GPUShaderCreateInfo info = {0};
-    info.code = vulkan ? spv : dxil;
-    info.code_size = vulkan ? spv_size : dxil_size;
+    info.code = code;
+    info.code_size = size;
     if (!info.code || !info.code_size) return false;
-    info.format = format;
+    info.format = type;
     info.stage = SDL_GPU_SHADERSTAGE_FRAGMENT;
-    info.entrypoint = "main";
+    info.entrypoint = (type == SDL_GPU_SHADERFORMAT_MSL || type == SDL_GPU_SHADERFORMAT_METALLIB)
+                    ? "main0" : "main";
     info.num_samplers = 1;
     info.num_uniform_buffers = 1;
     p->shader = SDL_CreateGPUShader(device, &info);
@@ -109,6 +108,7 @@ bool moi_program_end(void) { return SDL_SetGPURenderState(renderer, NULL); }
 static bool load_custom(MoiProgram *program, const char *name) {
     char *file = NULL;
     if (SDL_asprintf(&file, "shaders/%s.%s", name,
+                     format == SDL_GPU_SHADERFORMAT_MSL ? "metallib" :
                      format == SDL_GPU_SHADERFORMAT_SPIRV ? "spv" : "dxil") < 0) return false;
     char *path = moi_asset_path(file);
     SDL_free(file);
@@ -124,7 +124,8 @@ static bool load_custom(MoiProgram *program, const char *name) {
     size_t size;
     Uint8 *code = SDL_LoadFile_IO(src, &size, true);
     if (!code) return false;
-    bool ok = moi_program_load(program, code, size, code, size);
+    SDL_GPUShaderFormat type = format == SDL_GPU_SHADERFORMAT_MSL ? SDL_GPU_SHADERFORMAT_METALLIB : format;
+    bool ok = load_program(program, code, size, type);
     SDL_free(code);
     return ok;
 }
@@ -160,21 +161,17 @@ static bool have_panel(void) {
     attempted = true;
 #ifdef MOI_HAS_spv
 #include "panel.spv.h"
-    const Uint8 *spv = panel_spv;
-    size_t spv_size = sizeof(panel_spv);
-#else
-    const Uint8 *spv = NULL;
-    size_t spv_size = 0;
+    if (format == SDL_GPU_SHADERFORMAT_SPIRV) return load_program(&panel, panel_spv, sizeof(panel_spv), format);
 #endif
 #ifdef MOI_HAS_dxil
 #include "panel.dxil.h"
-    const Uint8 *dxil = panel_dxil;
-    size_t dxil_size = sizeof(panel_dxil);
-#else
-    const Uint8 *dxil = NULL;
-    size_t dxil_size = 0;
+    if (format == SDL_GPU_SHADERFORMAT_DXIL) return load_program(&panel, panel_dxil, sizeof(panel_dxil), format);
 #endif
-    return moi_program_load(&panel, spv, spv_size, dxil, dxil_size);
+#ifdef MOI_HAS_msl
+#include "panel.msl.h"
+    if (format == SDL_GPU_SHADERFORMAT_MSL) return load_program(&panel, panel_msl, sizeof(panel_msl) - 1, format);
+#endif
+    return false;
 }
 
 static bool capture_target(void) {

@@ -13,8 +13,6 @@ typedef struct {
 void moi_effects_init(SDL_Renderer *renderer, SDL_GPUDevice *device);
 void moi_effects_clear(void);
 void moi_program_clear(MoiProgram *program);
-bool moi_program_load(MoiProgram *program, const Uint8 *spv, size_t spv_size,
-                      const Uint8 *dxil, size_t dxil_size);
 bool moi_program_bind(MoiProgram *program, const float *values, int count);
 bool moi_program_end(void);
 bool moi_custom_bind(const char *name, const double *values);

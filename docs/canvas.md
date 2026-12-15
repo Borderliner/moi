@@ -20,9 +20,13 @@ Use `(canvas/image-effect "art/robot.png" box 'grayscale)` or `'invert` in place
 
 The native build compiles GLSL to SPIR-V with the Android NDK and HLSL to DXIL with the Windows SDK. If a shader compiler or a matching GPU backend is unavailable, the CPU path stays usable. Run the renderer checks once with the default GPU driver and once with `SDL_GPU_DRIVER=vulkan` on a Windows machine with Vulkan support.
 
+On macOS, the built-in panel and image filters embed Metal Shading Language source. SDL's Metal backend compiles it on demand.
+
 ### Project shaders
 
 Place fragment programs directly in the project's `shaders/` folder. Use a matching basename for `swap.frag` (GLSL for Vulkan) and `swap.hlsl` (HLSL for Direct3D 12). See the [GLSL](../tests/shaders/swap.frag) and [HLSL](../tests/shaders/swap.hlsl) fixtures. The build invokes the NDK's `glslc` and, for HLSL on Windows, the Windows SDK's `dxc`. Rebuild after changing shader code.
+
+On macOS use [swap.metal](../tests/shaders/swap.metal). The CLI invokes `xcrun metal` and `xcrun metallib` from the selected Xcode toolchain and ships only the compiled variant. Use entry point `main0`, color and UV at `user(locn0)` and `user(locn1)`, and slot 0 for each of the texture, sampler and uniform buffer.
 
 ```scheme
 (canvas/shader-image "tiles.png" box "swap" '(1 1 .5 1))

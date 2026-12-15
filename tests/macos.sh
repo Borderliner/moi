@@ -14,6 +14,12 @@ moi setup --target macos
 moi doctor --target macos
 moi new "$work/Counter" -Id org.moi.counter -Name 'Count & Learn'
 moi check "$work/Counter" --target macos
+for shader in image panel; do
+    xcrun -sdk macosx metal -c "native/shaders/$shader.metal" -o "$work/$shader.air"
+    xcrun -sdk macosx metallib "$work/$shader.air" -o "$work/$shader.metallib"
+done
+mkdir "$work/Counter/shaders"
+cp tests/shaders/swap.* "$work/Counter/shaders/"
 moi new "$work/Fonts" -Id test.moi.fonts
 sed 's/PASS Linux/PASS macOS/' tests/linux-fonts.moi > "$work/Fonts/main.moi"
 fonts=examples/daybreak/assets/fonts
@@ -53,6 +59,7 @@ release() {
 
 echo 'Counter first release'
 release "$work/Counter" org.moi.counter counter
+test -s "$work/counter installed/counter.app/Contents/Resources/content/shaders/swap.metallib"
 echo 'Counter unchanged'
 time moi build "$work/Counter" --release --target macos
 echo 'Counter edit'
@@ -61,4 +68,12 @@ time moi build "$work/Counter" --release --target macos
 release examples/tasks org.moi.examples.tasks Tasks
 release examples/characters org.moi.characters characters
 release "$work/Fonts" test.moi.fonts fonts
+(cd "$work"
+ unset SCHEMEHEAPDIRS MOI_SDK MOI_LIVE_DIR
+ MOI_RENDERER=gpu SDL_GPU_DRIVER=metal "$work/Tasks installed/Tasks.app/Contents/MacOS/Tasks" --smoke 2>&1 | tee gpu.log
+ grep -q 'first frame' gpu.log
+ if ! grep -qi 'GPU driver metal' gpu.log; then
+     grep -q 'GPU unavailable, falling back' gpu.log
+     echo '::notice::No Metal device. Compiled shaders and exercised fallback rendering.'
+ fi)
 echo "PASS $cpu Cocoa releases, native Chez boot, rendering, fonts and GC"

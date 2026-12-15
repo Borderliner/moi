@@ -348,15 +348,23 @@ function Build-MoiShaders($directory) {
     if ($buildTarget -eq 'linux') { $compiler = 'glslc' }
     $null = [IO.Directory]::CreateDirectory("$directory/shaders")
     foreach ($file in Get-ChildItem -LiteralPath $base.FullName -File) {
-        if ($file.Extension -notin '.hlsl','.frag') { continue }
+        $metal = $file.Extension -eq '.metal'
+        if ($metal -ne ($buildTarget -eq 'macos')) { continue }
+        if (!$metal -and $file.Extension -notin '.hlsl','.frag') { continue }
         if ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Linked shader $file" }
         $dx = $file.Extension -eq '.hlsl'
         if ($dx -and $buildTarget -ne 'windows') { continue }
-        $suffix = if ($dx) { 'dxil' } else { 'spv' }
+        $suffix = if ($metal) { 'metallib' } elseif ($dx) { 'dxil' } else { 'spv' }
         $name = "shaders/$($file.BaseName).$suffix"
         $dest = "$directory/$name"
         if (Test-Path -LiteralPath $dest) { throw "Shader conflicts with packaged asset $name" }
-        if ($dx) {
+        if ($metal) {
+            Invoke-MoiScratch {
+                param($scratch)
+                Invoke-MoiTool xcrun -sdk macosx metal -c $file.FullName -o "$scratch/shader.air" | Out-Host
+                Invoke-MoiTool xcrun -sdk macosx metallib "$scratch/shader.air" -o $dest | Out-Host
+            }
+        } elseif ($dx) {
             $dxc = "$env:WindowsSdkVerBinPath/x64/dxc.exe"
             if (!(Test-Path -LiteralPath $dxc)) { throw 'Install Windows SDK DXC to compile .hlsl shaders.' }
             Invoke-MoiTool $dxc -T ps_6_0 -E main -Qstrip_debug -Qstrip_reflect -Fo $dest $file.FullName | Out-Host

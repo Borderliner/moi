@@ -16,6 +16,8 @@ The app uses the project name, identifier, version, version code and optional ex
 
 Cocoa sizes windows in points and renders to the backing display resolution. SDL handles composition and text input. Editing uses Command shortcuts, including Command–Shift–Z to redo. Core Text measures, shapes and draws labels with the same fonts used for caret placement. Controls publish an AppKit accessibility tree and respect Reduce Motion. The optional playback and networking backends are unavailable on this target.
 
+Use `-Renderer gpu` to request SDL GPU with Metal. The built-in filters work with the system Metal runtime. Compiling [project shaders](canvas.md#project-shaders) or running the full tests requires Xcode with the Metal tools installed.
+
 Run `bash tests/macos.sh` in a graphical Mac session to build and verify the desktop examples. The [runner workflow](../.github/workflows/macos-desktop.yml) saves extracted-app screenshots and release archives for inspection.
 
 ## Cross-compilation
