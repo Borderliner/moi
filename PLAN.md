@@ -283,10 +283,7 @@ Import `(prefix (moi ui) ui/)` for the shorthand below. [Tasks](examples/tasks) 
 - [x] Adapt idle waits to SDL input and timer deadlines. Check idle loop frequency, wake latency, animation, playback and lifecycle handling.
 - [x] Publish repeatable [release tests](docs/performance.md#reproduce-the-comparison) and regression budgets per device and workload.
 
-Follow-up measurements
-
-- [ ] Measure idle energy off USB power over longer controlled intervals. Short charge-counter samples while charging were inconclusive.
-- [ ] Investigate launch cost toward 500 ms on ARM64 and 200 ms on Windows. Separate GPU synchronization and draw costs in Sona, compare each change against the release baselines and verify compositor drops and touch latency with a system trace.
+Follow-up measurements continue in [0.39.0](#0390--windows-and-android-performance).
 
 ### 0.31.0 · Editor support and diagnostics
 
@@ -310,9 +307,7 @@ Follow-up measurements
 - [x] Offer a verified Windows x64 toolchain with release library objects for Windows and both Android ABIs. Retain source builds, download platform tools on demand and support [per-project SDK pins](docs/projects.md#pin-a-project-to-an-sdk).
 - [x] Move the Windows bundle test and emulator helper to PowerShell. Use [Chez Scheme for dependency planning](tools/plan.ss) and keep the one-line shell and PowerShell installers.
 
-Follow-up measurements
-
-- [ ] Record the Intel macOS results when a runner is available. Investigate Windows whole-program compilation and Android packaging costs, then repeat the release and save-to-paint measurements.
+Build-time measurements continue in [0.39.0](#0390--windows-and-android-performance).
 
 ### 0.34.0 · Optional packages and discovery
 
@@ -350,12 +345,12 @@ Future packages, scheduled separately from the platform roadmap
 - [x] Infer namespaces from paths, support `path:alias`, `open` and `only`, and share the rules across builds, editors, preview and REPL.
 - [x] Update the starter, migration tool and examples. Check examples for one-letter namespaces and verify release builds on Windows and Android.
 
-### 0.39.0 and beyond · Platform expansion
+### 0.39.0 · Windows and Android performance
 
-- [ ] Start with Linux desktop as an application target. Run a generated project and a full example through input, rendering, accessibility, live development and packaging.
-- [ ] Follow with macOS desktop. Reuse the same Scheme projects and document the platform-specific work required from plugin authors.
-- [ ] Investigate iOS with a small compiled Chez and SDL3 application. Validate runtime and executable-memory requirements, signing, device deployment and distribution before committing to a port.
-- [ ] Evaluate the web separately. Prototype the compilation, rendering and browser integration needed to run a shared Scheme view, then measure download size, startup and interaction latency.
+- [ ] Measure process launch through the first visible frame on Windows and first present on ARM64. Investigate the 200 ms and 500 ms goals respectively.
+- [ ] Separate submission and synchronization costs in Sona over paused video. Check compositor drops and input latency in a system trace.
+- [ ] Measure idle energy on battery with longer, controlled runs.
+- [ ] Profile whole-program compilation and Android packaging. Repeat release builds, single edits and live save-to-paint measurements.
 
 ### 0.40.0 · Trace a running UI element back to its source
 
@@ -399,6 +394,19 @@ Future packages, scheduled separately from the platform roadmap
 - [ ] Run package discovery, installation, upgrades, conflict rollback, offline builds and removal in CI. Check the [MIT notice](LICENSE) and separate dependency notices in packaged apps.
 - [ ] Expand visual regression coverage across themes, scaling, screen sizes and renderers. Test keyboard navigation, screen readers, input methods, bidirectional text and mixed scripts.
 - [ ] Document compatibility, deprecation and migration rules for the [native plugin ABI](native/moi_plugin.h) alongside the [public API policy](README.md#versioning). Test plugins against their advertised SDK and target ranges.
+
+## Deferred platform work
+
+Linux and macOS application targets are on hold until the maintainer explicitly resumes them. They have no assigned release and do not block other work. Existing Android build hosts remain supported.
+
+- [ ] Start with Linux desktop as an application target. Run a generated project and a full example through input, rendering, accessibility, live development and packaging.
+- [ ] Follow with macOS desktop. Reuse the same Scheme projects and document the platform-specific work required from plugin authors.
+- [ ] Record the outstanding Intel macOS build measurements when this work resumes.
+
+### Other platform investigations
+
+- [ ] Investigate iOS with a small compiled Chez and SDL3 application. Validate runtime and executable-memory requirements, signing, device deployment and distribution before committing to a port.
+- [ ] Evaluate the web separately. Prototype the compilation, rendering and browser integration needed to run a shared Scheme view, then measure download size, startup and interaction latency.
 
 ## UI direction
 
