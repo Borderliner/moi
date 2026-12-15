@@ -12,7 +12,7 @@ Each directory has `moi-package.json`, `src/<name>.sls`, `README.md` and a place
 
 ## Native interface
 
-Read [moi_plugin.h](../native/moi_plugin.h) and the [manifest reference](libraries.md). Target ABI 1, set your minimum and exclusive upper SDK bounds, then list each tested target. Put portable C11 sources in `native/`, Linux files in `native/linux/`, Windows files in `native/windows/` and Android files in `native/android/`. Use different file names across the selected set. Declare any headers or shared libraries in [archive maps](libraries.md#pinned-native-archives).
+Read [moi_plugin.h](../native/moi_plugin.h) and the [manifest reference](libraries.md). Target ABI 1, set your minimum and exclusive upper SDK bounds, then list each tested target. Put portable C11 sources in `native/`, Mac files in `native/macos/`, Linux files in `native/linux/`, Windows files in `native/windows/` and Android files in `native/android/`. Use different file names across the selected set. Declare any headers or shared libraries in [archive maps](libraries.md#pinned-native-archives).
 
 ### Platform sources
 
@@ -22,6 +22,12 @@ version accordingly. This example shows the `targets` object for `host-info`.
 
 ```json
 {
+  "macos-arm64": {
+    "sources": ["macos/platform.m"]
+  },
+  "macos-x64": {
+    "sources": ["macos/platform.m"]
+  },
   "linux-x64": {
     "systemLibraries": ["m"]
   },
@@ -35,6 +41,8 @@ version accordingly. This example shows the `targets` object for `host-info`.
   }
 }
 ```
+
+For [macOS](macos.md), set the SDK minimum to 0.41.0 or later. Each CPU has a separate manifest key. Test each one you advertise on a native Mac. Both use C11 and accept explicitly declared Objective-C `.m` files compiled with ARC. Cocoa is already linked. The system library list accepts `m`, `z`, `iconv` and `pthread`. Use source builds with optional shared headers. Per-target archives, packaged dynamic libraries and playback providers are unsupported on macOS.
 
 Declare each supported ABI separately. Portable and platform `.c` and `.h`
 files are still selected automatically. Windows also accepts declared

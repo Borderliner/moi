@@ -4,6 +4,10 @@ function Test-MoiArtifacts($native,$key,$target) {
     $linuxTarget = $key -eq 'linux-x64'
     Test-MoiMap $target @('archives','links','exports','sources','systemLibraries') "native target $key"
     Test-MoiTargetInputs $target $key
+    if ($key -in 'macos-arm64','macos-x64' -and
+        ($target.Contains('archives') -or $target.Contains('links') -or $target.Contains('exports'))) {
+        throw 'macOS plugins support source builds and shared headers only.'
+    }
     $destinations = @{}
     foreach ($list in 'shared','archives') {
         $group = if ($list -eq 'shared') { $native } else { $target }

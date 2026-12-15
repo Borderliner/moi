@@ -31,11 +31,11 @@ function Test-MoiNativeSpec($spec) {
 }
 
 function Test-MoiNativePath($file) {
-    if ($file -cmatch '^native/(?:windows/[a-z][a-z0-9_-]*\.(?:cpp|hpp)|android/java/(?:[a-z][a-z0-9_]*/)+[A-Z][a-zA-Z0-9_]*\.java|android/res/(?:(?:layout|xml)/[a-z][a-z0-9_]*\.xml|drawable/[a-z][a-z0-9_]*\.(?:xml|png|webp)|raw/[a-z][a-z0-9_]*\.(?:json|txt|bin|wav)))\z') {
+    if ($file -cmatch '^native/(?:macos/[a-z][a-z0-9_-]*\.m|windows/[a-z][a-z0-9_-]*\.(?:cpp|hpp)|android/java/(?:[a-z][a-z0-9_]*/)+[A-Z][a-zA-Z0-9_]*\.java|android/res/(?:(?:layout|xml)/[a-z][a-z0-9_]*\.xml|drawable/[a-z][a-z0-9_]*\.(?:xml|png|webp)|raw/[a-z][a-z0-9_]*\.(?:json|txt|bin|wav)))\z') {
         foreach ($part in $file.Split('/')) { Test-MoiExecutable ([IO.Path]::GetFileNameWithoutExtension($part)) }
         return
     }
-    if ($file -cnotmatch '^native/(?:(?:windows|linux|android)/)?[a-z][a-z0-9_-]*\.(?:c|h)\z') {
+    if ($file -cnotmatch '^native/(?:(?:windows|linux|macos|android)/)?[a-z][a-z0-9_-]*\.(?:c|h)\z') {
         throw "Unsupported native source $file"
     }
     Test-MoiExecutable ([IO.Path]::GetFileNameWithoutExtension($file))
@@ -43,9 +43,12 @@ function Test-MoiNativePath($file) {
 
 function Test-MoiTargetInputs($target,$key) {
     $windows = $key -ceq 'windows-x64'
+    $mac = $key -in 'macos-arm64','macos-x64'
     $allowed = if ($windows) {
         'advapi32','bcrypt','comdlg32','crypt32','d3d11','dwmapi','dxgi','gdi32','hid','ole32','oleaut32',
         'propsys','setupapi','shell32','shlwapi','user32','uuid','windowsapp','winhttp','winmm','ws2_32'
+    } elseif ($mac) {
+        'm','z','iconv','pthread'
     } elseif ($key -eq 'linux-x64') {
         'dl','m','pthread','rt','z'
     } else {
@@ -63,7 +66,8 @@ function Test-MoiTargetInputs($target,$key) {
             } else {
                 Test-MoiNativePath "native/$item"
                 if ($key -eq 'linux-x64' -or ($windows -and $item -cnotmatch '^windows/.*\.(cpp|hpp)\z') -or
-                    (!$windows -and $item -cnotmatch '^android/(java|res)/')) {
+                    ($mac -and $item -cnotmatch '^macos/.*\.m\z') -or
+                    (!$windows -and !$mac -and $item -cnotmatch '^android/(java|res)/')) {
                     throw "Unsupported source $item for $key"
                 }
             }
@@ -107,6 +111,10 @@ function Test-MoiNativeInventory($spec,$base) {
 function Get-MoiPluginTarget($target) {
     if ($target -eq 'windows') { return 'windows-x64' }
     if ($target -eq 'linux') { return 'linux-x64' }
+    if ($target -eq 'macos') {
+        if (!$IsMacOS) { throw 'Select macOS packages on a native Mac.' }
+        return (Get-MoiHostProfile).system
+    }
     return "android-$target"
 }
 
@@ -123,7 +131,7 @@ function Test-MoiPluginSet($directory, $names, $target) {
             foreach ($file in $n.targets[$key].sources) {
                 # Resource identity ignores the filename extension.
                 $path = "$key/" + [IO.Path]::ChangeExtension($file,$null)
-                if ($file.StartsWith('windows/')) { continue }
+                if (!$file.StartsWith('android/')) { continue }
                 if ($binaries.Contains($path)) { throw "Conflicting $path in $($binaries[$path]) and $name" }
                 $binaries[$path] = $name
             }
@@ -157,7 +165,7 @@ function Write-MoiPlugins($work, $directory, $target) {
     $names = @(Get-Content -LiteralPath "$work/modules.txt" | Where-Object { $_.StartsWith('plugin:') } |
         ForEach-Object { $_.Substring(7) } | Sort-Object -Unique)
     if (!$names.Count) { return }
-    $platform = if ($target -in 'windows','linux') { $target } else { 'android' }
+    $platform = if ($target -in 'windows','linux','macos') { $target } else { 'android' }
     $key = Get-MoiPluginTarget $target
     Test-MoiPluginSet $directory $names $key
     $permissions = @()
@@ -183,7 +191,7 @@ function Write-MoiPlugins($work, $directory, $target) {
         }
         $inputs = $n.targets[$key]
         foreach ($file in $inputs.sources) {
-            $output = if ($platform -eq 'windows') {
+            $output = if ($platform -in 'windows','macos') {
                 "$dest/$name/$([IO.Path]::GetFileName($file))"
             } else { "$dest/.platform/$file" }
             $null = [IO.Directory]::CreateDirectory((Split-Path $output))
@@ -192,7 +200,7 @@ function Write-MoiPlugins($work, $directory, $target) {
         if ($inputs.systemLibraries) {
             [IO.File]::WriteAllLines("$dest/$name/system.txt",[string[]]$inputs.systemLibraries)
         }
-        if (!(Get-ChildItem -LiteralPath "$dest/$name" -File | Where-Object Extension -In '.c','.cpp')) {
+        if (!(Get-ChildItem -LiteralPath "$dest/$name" -File | Where-Object Extension -In '.c','.cpp','.m')) {
             throw "$name requires implementation sources for $key"
         }
         Install-MoiArtifacts $n $key "$dest/$name" "$dest/runtime/$target"

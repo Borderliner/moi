@@ -76,4 +76,5 @@ release "$work/Fonts" test.moi.fonts fonts
      grep -q 'GPU unavailable, falling back' gpu.log
      echo '::notice::No Metal device. Compiled shaders and exercised fallback rendering.'
  fi)
+pwsh -NoProfile -File tests/native-services.ps1 -Suite plugin -Target macos
 echo "PASS $cpu Cocoa releases, native Chez boot, rendering, fonts and GC"

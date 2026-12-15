@@ -18,7 +18,7 @@ function Test-MoiBounds($sdkRange, $targets) {
     if ($targets -isnot [array] -or !$targets.Count) { throw 'Expected a nonempty target array' }
     $seen = @{}
     foreach ($target in $targets) {
-        if ($target -isnot [string] -or $target -cnotin 'windows-x64','linux-x64','android-x86_64','android-arm64-v8a' -or $seen.Contains($target)) {
+        if ($target -isnot [string] -or $target -cnotin 'windows-x64','linux-x64','macos-arm64','macos-x64','android-x86_64','android-arm64-v8a' -or $seen.Contains($target)) {
             throw "Invalid or duplicate package target $target"
         }
         $seen[$target] = $true

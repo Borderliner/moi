@@ -1,6 +1,6 @@
 #Requires -Version 7.0
 param(
-    [ValidateSet('windows','linux','arm64-v8a','x86_64')][string]$Target = 'windows',
+    [ValidateSet('windows','linux','macos','arm64-v8a','x86_64')][string]$Target = 'windows',
     [string]$Serial,
     [int]$Port,
     [switch]$BuildOnly,
@@ -65,7 +65,7 @@ Invoke-MoiScratch {
     }
     if ($Suite -eq 'plugin') {
         $package = "$work/fixture"
-        foreach ($dir in 'src','native/windows','native/linux','native/android/java/demo/plugin','native/android/res/raw') {
+        foreach ($dir in 'src','native/windows','native/linux','native/macos','native/android/java/demo/plugin','native/android/res/raw') {
             $null = [IO.Directory]::CreateDirectory("$package/$dir")
         }
         $bridge = @{sources=@('android/java/demo/plugin/Bridge.java','android/res/raw/test_plugin_message.txt')
@@ -77,6 +77,8 @@ Invoke-MoiScratch {
                 abi=1; sdk=@{min='0.22.0';before='1.0.0'}
                 targets=@{'windows-x64'=@{sources=@('windows/platform.cpp');systemLibraries=@('winmm')}
                           'linux-x64'=@{systemLibraries=@('m')}
+                          'macos-arm64'=@{sources=@('macos/platform.m');systemLibraries=@('m')}
+                          'macos-x64'=@{sources=@('macos/platform.m');systemLibraries=@('m')}
                           'android-arm64-v8a'=$bridge;'android-x86_64'=$bridge}
                 permissions=@('android.permission.VIBRATE')
             }
@@ -102,6 +104,8 @@ extern "C" int add_two(int n) {
 }
 '@ | Set-Content "$package/native/windows/platform.cpp"
         'int add_two(int n) { return n + 2; }' | Set-Content "$package/native/linux/platform.c"
+        '#import <Foundation/Foundation.h>', 'int add_two(int n) { return n + (int)[@"ok" length]; }' |
+            Set-Content "$package/native/macos/platform.m"
         @'
 #include <android/log.h>
 int add_two(int n) {
@@ -122,7 +126,7 @@ public final class Bridge {
         if ($LASTEXITCODE) { throw 'Failed to install native fixture' }
     }
     $flags = @()
-    if ($Target -eq 'linux' -and !$env:MOI_SERVICE_PROBE) {
+    if ($Target -in 'linux','macos' -and !$env:MOI_SERVICE_PROBE) {
         $flags += '--release'
     } elseif ($BuildOnly) {
         $flags += '--release'
@@ -132,6 +136,22 @@ public final class Bridge {
     if ($LASTEXITCODE) {
         Get-Content "$results/build.log" -Tail 16 | Out-Host
         throw "Failed to build $results"
+    }
+    if ($Target -eq 'macos') {
+        . "$root/tools/host.ps1"
+        $system = (Get-MoiHostProfile).system
+        $bundle = "$root/build/release/$id/$Suite-0.1.0-$system.zip"
+        & ditto -x -k $bundle $work
+        if ($LASTEXITCODE) { throw "Cannot extract $bundle" }
+        if (!$BuildOnly) {
+            Push-Location $work
+            try {
+                $result = & "$work/$Suite.app/Contents/MacOS/$Suite" --smoke 2>&1 | Out-String
+                if ($LASTEXITCODE -or $result -notmatch 'PASS native services') { throw "Probe failed in $results. $result" }
+            } finally { Pop-Location }
+        }
+        "PASS $Suite on $system"
+        return
     }
     if ($Target -eq 'linux') {
         $exe = "$root/build/linux/native/moi"

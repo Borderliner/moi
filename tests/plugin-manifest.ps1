@@ -122,4 +122,14 @@ foreach ($name in 'first','second') {
         Set-Content -LiteralPath "$work/$name.moi-package.json"
 }
 Reject-Manifest {Test-MoiPluginSet $work @('first','second') 'android-x86_64'} 'Conflicting.*Bridge'
+foreach ($key in 'macos-arm64','macos-x64') {
+    $native.targets = @{$key=@{sources=@('macos/platform.m');systemLibraries=@('iconv')}}
+    $null = Read-Fixture
+    $native.targets[$key].sources = @($java)
+    Reject-Manifest {Read-Fixture} 'Unsupported source'
+    $native.targets[$key] = @{systemLibraries=@('winmm')}
+    Reject-Manifest {Read-Fixture} 'Unsupported system'
+    $native.targets[$key] = @{links=@('libmagic.so')}
+    Reject-Manifest {Read-Fixture} 'source builds'
+}
 'PASS platform inputs, allowlisted system libraries, inventories and Java collisions'

@@ -23,8 +23,8 @@ function New-MoiPackageProject($directory,$kind) {
 '@
     } elseif ($kind -eq 'native') {
         $spec.native = [ordered]@{
-            abi=1; sdk=[ordered]@{min='0.23.0';before='1.0.0'}
-            targets=[ordered]@{'windows-x64'=@{};'linux-x64'=@{};'android-arm64-v8a'=@{};'android-x86_64'=@{}}
+            abi=1; sdk=[ordered]@{min=(Get-MoiSdkVersion).ToString();before='1.0.0'}
+            targets=[ordered]@{'windows-x64'=@{};'linux-x64'=@{};'macos-arm64'=@{};'macos-x64'=@{};'android-arm64-v8a'=@{};'android-x86_64'=@{}}
             permissions=@()
         }
         $code = @'
