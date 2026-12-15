@@ -52,9 +52,7 @@
     (lambda (form)
       (syntax-case form ()
         [(_ key bounds body more ...)
-         #`(begin
-             #,(mark-region form #'(key bounds (matrix) (scissor) (alpha)))
-             (let () body more ...))])))
+         (mark-region form #'(key bounds (matrix) (scissor) (alpha)) #'(let () body more ...))])))
   (define blend (make-parameter 0))
   (define (composite mode thunk)
     (let ([v (case mode [(over) 0] [(add) 1] [(multiply) 2] [(copy) 3]

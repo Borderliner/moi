@@ -4,6 +4,7 @@
 ;; Standalone builds erase both marker expressions, preserving body values.
 (assert (equal? '(3 5) (call-with-values
   (lambda () (canvas/region (error 'test "key") (error 'test "bounds") (values 3 5))) list)))
+(assert (= 7 (+ 4 (canvas/region 'inline #f 3))))
 
 ;; Compare complete Chez expansions in the same environment, with constants
 ;; in place of application values so there are no unrelated fresh binders.

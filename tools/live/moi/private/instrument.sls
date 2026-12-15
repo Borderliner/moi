@@ -107,10 +107,12 @@
   (define region-sink (make-parameter #f))
   (define-syntax with-paint-node
     (syntax-rules () [(_ n expr) (parameterize ([paint-node n]) expr)]))
-  (meta define (mark-region form expr)
+  (meta define (mark-region form inputs body)
     (let ([path (sites form 'region)])
-      #`(when (and (paint-node) (region-sink))
-          ((region-sink) (paint-node) '#,(and (pair? path) (car path)) . #,expr))))
+      #`(begin
+          (when (and (paint-node) (region-sink))
+            ((region-sink) (paint-node) '#,(and (pair? path) (car path)) . #,inputs))
+          #,body)))
   ;; A bare identifier remains the original first-class procedure.
   (define-syntax define-control
     (syntax-rules ()

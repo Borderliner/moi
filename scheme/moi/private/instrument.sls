@@ -13,7 +13,7 @@
   (define-syntax define-painter (syntax-rules () [(_ args painter control? body) (define args body)]))
   (define-syntax with-paint-node (syntax-rules () [(_ n expr) expr]))
   (define-syntax note-paint (syntax-rules () [(_ opacity) (begin)]))
-  (meta define (mark-region form expr) #'(begin))
+  (meta define (mark-region form inputs body) body)
   (define-syntax project-clip (syntax-rules () [(_ b) b]))
   (define-syntax bind-tree! (syntax-rules () [(_ . args) (void)]))
   (define-syntax bind-layout! (syntax-rules () [(_ . args) (void)])))
