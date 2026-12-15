@@ -13,6 +13,7 @@ typedef struct {
 static Custom custom[16];
 static MoiProgram panel;
 static SDL_Texture *backdrop;
+static float captured_sx, captured_sy;
 static bool capturing, ready, attempted;
 
 static void discard_backdrop(void) {
@@ -174,7 +175,11 @@ static bool capture_target(void) {
         }
     }
     if (!SDL_SetRenderTarget(renderer, backdrop)) return false;
-    if (SDL_SetRenderScale(renderer, sx, sy)) return true;
+    if (SDL_SetRenderScale(renderer, sx, sy)) {
+        captured_sx = sx;
+        captured_sy = sy;
+        return true;
+    }
     SDL_SetRenderTarget(renderer, NULL);
     return false;
 }
@@ -197,6 +202,19 @@ int moi_backdrop_end(void) {
     if (!capturing) return 1;
     capturing = false;
     ready = SDL_SetRenderTarget(renderer, NULL) && SDL_RenderTexture(renderer, backdrop, NULL, NULL);
+    return ready;
+}
+
+int moi_backdrop_reuse(void) {
+    int w, h;
+    float sx, sy;
+    SDL_RendererLogicalPresentation mode;
+    if (!backdrop || capturing || SDL_GetRenderTarget(renderer) ||
+        !SDL_GetRenderLogicalPresentation(renderer, NULL, NULL, &mode) ||
+        mode != SDL_LOGICAL_PRESENTATION_DISABLED ||
+        !SDL_GetRenderOutputSize(renderer, &w, &h) || w != backdrop->w || h != backdrop->h ||
+        !SDL_GetRenderScale(renderer, &sx, &sy) || sx != captured_sx || sy != captured_sy) return 0;
+    ready = SDL_RenderTexture(renderer, backdrop, NULL, NULL);
     return ready;
 }
 

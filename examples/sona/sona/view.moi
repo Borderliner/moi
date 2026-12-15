@@ -18,13 +18,13 @@
   (defview landscape [item sleeve]
     (layer 'landscape
       (fn [tree node w h]
-        (let ([area (bounds 0 0 w h)])
-          (canvas/backdrop #x0a1018
+        (let ([area (bounds 0 0 w h)]
+              [wash (if item.bundled? (art-path "wash" item) (and sleeve (cadr sleeve)))])
+          (canvas/backdrop #x0a1018 (list 'landscape wash w h)
             (fn []
-              (let ([wash (if item.bundled? (art-path "wash" item) (and sleeve (cadr sleeve)))])
-                (if wash
-                  (canvas/fitted-image wash area 'cover)
-                  (canvas/rectangle area (canvas/linear-gradient 'vertical #x33535c #x10202b))))
+              (if wash
+                (canvas/fitted-image wash area 'cover)
+                (canvas/rectangle area (canvas/linear-gradient 'vertical #x33535c #x10202b)))
               (canvas/rectangle area
                 (canvas/linear-gradient 'vertical '((0 #x1a0e19 .54) (.38 #x1b1118 .37)
                                                (.78 #x03121b .55) (1 #x02080e .76))))

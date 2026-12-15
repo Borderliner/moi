@@ -207,20 +207,31 @@
                               (pack (list (l:x box) (l:y box) (l:width box) (l:height box))))))
   (define start-layer (foreign-procedure "moi_backdrop_begin" (int) int))
   (define end-layer (foreign-procedure "moi_backdrop_end" () int))
+  (define reuse-layer (foreign-procedure "moi_backdrop_reuse" () int))
   (define panel (foreign-procedure "moi_panel" (u8* u8* int) int))
   (define capturing? (make-parameter #f))
-  (define (backdrop color thunk)
-    (when (capturing?) (error 'backdrop "cannot nest backdrop captures"))
-    (unless (procedure? thunk) (error 'backdrop "expected a drawing procedure"))
+  (define last-layer #f)
+  (define backdrop
+    (case-lambda
+      [(color thunk) (backdrop color #f thunk)]
+      [(color key thunk)
+       (when (capturing?) (error 'backdrop "cannot nest backdrop captures"))
+       (unless (procedure? thunk) (error 'backdrop "expected a drawing procedure"))
+       (let ([stamp (and key (list key (rgb color) (pack-state)))])
+         (if (and stamp (equal? stamp last-layer) (positive? (reuse-layer)))
+             'gpu
+             (capture-layer color stamp thunk)))]))
+  (define (capture-layer color stamp thunk)
     (let ([result 0])
       (parameterize ([capturing? #t])
         (dynamic-wind
           (lambda ()
+            (set! last-layer #f)
             (set! result (start-layer (rgb color)))
             (check 'backdrop result))
           thunk
           (lambda () (check 'backdrop (end-layer)))))
-      (if (= result 2) 'gpu 'fallback)))
+      (if (= result 2) (begin (set! last-layer stamp) 'gpu) 'fallback)))
   (define (draw-panel who b corner blur color)
     (unless (and (>= corner 0) (< 0 (abs blur) 1000001))
       (error who "expected a nonnegative corner radius and a positive blur"))
