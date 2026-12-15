@@ -49,6 +49,26 @@ The [synchronization probe](#reading-the-system-trace-and-gpu-probe) measured th
 
 In four separate A34 Perfetto traces, SurfaceFlinger latched all 838 numbered buffers observed at submission. Daybreak accounted for 206 on OpenGL ES and 203 on SDL GPU, Folio for 164 and Sona for 265. The traces lack per-buffer display deadlines for the SDL surface, so late frames and drops before submission remain possible. A single injected Daybreak tap per renderer took 22.85 and 12.36 ms from press dispatch to the first calendar present, respectively, or 10.32 and 7.61 ms from release dispatch.
 
+### Sona 0.5.2 on the Galaxy A34
+
+After moi 0.39.0, we measured the compact SDL GPU player on the same 120 Hz A34. The [release results](performance-sona-052.csv) compare Sona 0.5.1 on moi 0.39.0 with Sona 0.5.2 on this checkout. Frame times are medians across five runs. The sheet opens over a paused video. The scroll and flick tests use 432 in-memory tracks and a moving playhead.
+
+| Phase | Median frame, ms | p95 frame, ms | SurfaceFlinger buffers/s |
+| --- | ---: | ---: | ---: |
+| Open Library | 10.03 → 9.44 | 49.26 → 14.91 | 64.7 → 102.2 |
+| Dismiss Library | 10.16 → 9.21 | 15.26 → 18.68 | 85.6 → 86.3 |
+| Scroll titles | 16.90 → 7.96 | 24.49 → 10.24 | 56.2 → 120.0 |
+| Scroll queue | 16.78 → 7.74 | 24.34 → 9.47 | 55.7 → 114.0 |
+| Flick Library | 16.94 → 8.03 | 27.33 → 9.50 | 55.4 → 115.5 |
+
+The third opening frame used to measure and rasterize many labels at once. In a separate instrumented run, 14 measurements took 20 ms and rasterization took another 23 ms. Android now reuses text styles and handles simple lines directly. After the first present, compact Sona prepares at most two mounted painters per frame, then prepares the glass layer. Opening immediately can interrupt preparation. Reduced motion skips it. The slowest opening frame across all five runs fell from 53.39 to 17.27 ms. Median launch was 555 → 551 ms.
+
+The moving sheet still draws live. Once settled, it reuses a [transparent glass layer](canvas.md#backdrop-blur-glass-and-shadows) over the keyed landscape. The cache costs one RGBA texture, about 9.64 MiB at 1080 × 2340. Covered artwork and transport surfaces skip painting while their controls stay mounted.
+
+The last column uses separate Perfetto captures, one before and the median of three after. SurfaceFlinger latched all 1,202 numbered submissions in the three new traces. The queue ranged from 110.3 to 119.9 buffers/s. Short peaks and queuing can hide uneven pacing. The 8.33 ms target is still missed at p95, especially on dismissal, which regressed in this sample. These tests exclude decoding during scrolling, user album art and physical scanout deadlines.
+
+On the 60 Hz Windows machine, the five-run median for title scrolling was 16.61 → 16.69 ms. Library opening p95 was 17.62 → 17.53 ms. Median launch rose from 642 to 689 ms. The two sets ran at different times, so a matched startup comparison is still needed.
+
 ### Android window startup
 
 On Android 15 and later, an edge-to-edge surface can stay the size of the display in windowed mode. SDL 3.4.22 can request that initial mode again during OpenGL ES setup and wait up to 500 ms for a resize. The activity acknowledges duplicate requests until the first actual mode change, then forwards all style commands to SDL.
@@ -133,7 +153,7 @@ pwsh -NoProfile -File tests/renderer-summary.ps1 -Directory PHONE_PATH -Workload
 pwsh -NoProfile -File tests/renderer-summary.ps1 -Directory WINDOWS_PATH -Workloads
 ```
 
-The [A34](../tests/workloads/a34.json) and [Windows](../tests/workloads/windows.json) limits allow headroom above the measured medians, especially for variable launch and frame timings. The idle limit is five loop iterations per second. The p95 limits for Sona scrolling and swiping are 25 ms on Windows and 45 ms on the A34. These limits flag regressions on these machines. Smooth animation at the native display rate requires shorter frames. For other hardware omit `-Budget` first, then set limits from repeated measurements. Each budget entry needs at least three matching runs at the specified refresh rate. Use five or more for comparisons. `moi test` exercises the analysis on synthetic data without installing apps.
+The [A34](../tests/workloads/a34.json) and [Windows](../tests/workloads/windows.json) limits allow headroom above the measured medians, especially for variable launch and frame timings. The idle limit is five loop iterations per second. The p95 limits for Sona scrolling and swiping are 25 ms on Windows and 16 ms on the A34. The A34 also checks the median of the worst Library opening frames against 25 ms. These limits flag regressions on these machines. Smooth animation at the native display rate requires shorter frames. For other hardware omit `-Budget` first, then set limits from repeated measurements. Each budget entry needs at least three matching runs at the specified refresh rate. Use five or more for comparisons. `moi test` exercises the analysis on synthetic data without installing apps.
 
 ### What the scripts measure
 

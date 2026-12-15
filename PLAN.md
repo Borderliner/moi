@@ -393,7 +393,8 @@ Daybreak reached 357 ms on Windows and 645 ms on ARM64 with the faster renderer 
 ### Ongoing quality and compatibility
 
 - [ ] Reduce renderer setup and Chez startup toward the launch targets. Recheck Daybreak's slower Windows SDL GPU launch under matched load.
-- [ ] Investigate Sona's 49 ms p95 when opening the library on the A34. Reduce the 16.9 ms median scrolling frame toward the 8.33 ms display interval and measure presentation deadlines where supported.
+- [x] [Fix Sona's recurring Library hitch on the A34](docs/performance.md#sona-052-on-the-galaxy-a34). Opening p95 fell from 49.26 to 14.91 ms and median title scrolling reached 7.96 ms.
+- [ ] Improve Sona's sheet dismissal and tail frame times toward 8.33 ms. Check immediate opening, artwork-heavy libraries and active video decoding. Measure display deadlines where supported.
 - [ ] Reduce unchanged Android build time and repeat the [edit and rebuild comparisons](docs/build-speed.md#windows-and-android-build-times).
 
 - [ ] Exercise changes in [Daybreak](examples/daybreak), [Sona](examples/sona) and [Folio](examples/folio). Keep Folio's offline typography, folders, search, SQLite and navigation working as synchronization is explored.

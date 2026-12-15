@@ -1,5 +1,5 @@
 (library (sona collection)
-  (export shelf)
+  (export shelf prepare-shelf)
   (import
     moi/canvas
     moi/layout
@@ -231,6 +231,51 @@
           (at (- w 83) 46 83 44 (action d 'order "Edit" '(menu order) 'tracks #f))
           (view/spacer 'no-order)))))
 
+  (defn frost [day? w h mode]
+    (canvas/backdrop-layer (list 'shelf w h day? (view/transparency?)) mode
+      (fn [] (glass-surface day? w h 28 .89))))
+
+  ;; Only the controls mounted between the panel background and the end
+  ;; marker are candidates. Never enumerate tracks outside the lazy window.
+  (defn panel-painters [nodes end]
+    (let loop ([nodes nodes] [out '()])
+      (cond
+        [(or (null? nodes) (eq? end (car nodes))) (reverse out)]
+        [else
+          (let* ([n (car nodes)] [proc (or (view/node-painter n)
+                  (and (eq? (view/node-role n) 'field) view/default-paint))])
+            (loop (cdr nodes) (if proc (cons (cons proc n) out) out)))])))
+
+  ;; Warm two painters per frame after the first present. Re-read the live
+  ;; nodes each time so metadata updates never leave us painting stale rows.
+  (defview prepare-shelf [day? empty? x y w h]
+    (view/memo 'prepare-shelf (list x y w h day? empty?)
+      (fn []
+        (def cursor 0)
+        (def finished? #f)
+        (defn prepare-next [tree nodes end]
+          (let* ([all (panel-painters nodes end)] [count (length all)])
+            (if (< cursor count)
+              (let ([remaining (list-tail all cursor)])
+                (canvas/with ([opacity 0])
+                  (do ([xs remaining (cdr xs)] [n 0 (+ n 1)]) ((or (= n 2) (null? xs)))
+                    ((caar xs) tree (cdar xs))
+                    (set! cursor (+ cursor 1)))))
+              (begin
+                (canvas/with ([clip (bounds x y w h)] [translate x y])
+                  (frost day? w h 'prepare))
+                (set! finished? #t)))))
+        (layer 'prepare
+          (fn [tree end _width height]
+            (unless finished?
+              (let ([start (memp (fn [n] (eq? (view/node-key n) 'frost)) (view/nodes tree))])
+                (cond
+                  [(or (not start) (view/reduced-motion? tree)
+                      (< (layout/y (view/node-bounds (car start))) height))
+                    (set! finished? #t)]
+                  [(positive? (view/animation-time 'prepare-shelf))
+                    (prepare-next tree (cdr start) end)]))))))))
+
   (defview shelf [d w h]
     ;; Reuse the lazy source across playback ticks. The selected row reads
     ;; the current playhead directly from the stage when painting its bars.
@@ -248,7 +293,11 @@
         (for-each (fn [t] (hashtable-set! members t.source #t)) d.items))
       (view/stack 'shelf 'start 'start
         (view/gestures (fn [event] #f)
-          (layer 'frost (fn [tree node w h] (glass d w h 28 .89))))
+          (layer 'frost
+            (fn [tree node w h]
+              (if (= (track tree 'sheet) 1)
+                (frost (daylight? d) w h 'draw)
+                (glass d w h 28 .89)))))
         (at pad 13 (- width 94) 46 (tabs d (- width 94)))
         (at (- w pad 88) 14 44 44 (pin d))
         (at (- w pad 42) 14 44 44 (icon-button 'close "Close panel" '(back) 'close .85 (ink d) #f))

@@ -19,7 +19,7 @@
     (layer 'landscape
       (fn [tree node w h]
         (let ([area (bounds 0 0 w h)]
-              [wash (if item.bundled? (art-path "wash" item) (and sleeve (cadr sleeve)))])
+            [wash (if item.bundled? (art-path "wash" item) (and sleeve (cadr sleeve)))])
           (canvas/backdrop #x0a1018 (list 'landscape wash w h)
             (fn []
               (if wash
@@ -34,28 +34,28 @@
   (defview hero [d]
     (let ([item (current d)])
       (layer 'sleeve
-        (fn [tree node w h]
-          (let-values ([(size x disc-x r) (sleeve-layout w h (track tree 'start))])
-            (def cy (* .5 h))
-            (def y (- cy (* .5 size) 2))
-            (def spin (if (view/reduced-motion? tree) 0 (* d.position .7)))
-            (canvas/with ([opacity .68])
-              (canvas/shadow (bounds (- disc-x r) (+ (- cy r) 6) (* 2 r) (* 2 r)) r 14 #x050913))
-            (canvas/image "art/disc.png" (bounds (- disc-x r) (- cy r) (* 2 r) (* 2 r)))
-            (canvas/with ([translate disc-x cy] [rotate spin])
-              (canvas/with ([opacity .6])
-                (for-each
-                  (fn [angle]
-                    (canvas/with ([rotate angle])
-                      (tile (* .92 r) -1 (* .055 r) 2 1 (accent item))))
-                  '(0 .04 .08)))
-              (disk 0 0 (* .29 r) (accent item))
-              (disk 0 0 (* .035 r) #x17151e)
-              (disk 0 (* -.18 r) (* .028 r) #x17151e))
-            (canvas/with ([opacity .68])
-              (canvas/shadow (bounds (+ x 3) (+ y 5) size size) (* .056 size) 13 #x060713))
-            (veil .38 (- x 1) (- y 1) (+ size 2) (+ size 2) (* .058 size) white)
-            (artwork item x y size #f d.sleeve))))))
+        (player-painter d (fn [tree node w h]
+            (let-values ([(size x disc-x r) (sleeve-layout w h (track tree 'start))])
+              (def cy (* .5 h))
+              (def y (- cy (* .5 size) 2))
+              (def spin (if (view/reduced-motion? tree) 0 (* d.position .7)))
+              (canvas/with ([opacity .68])
+                (canvas/shadow (bounds (- disc-x r) (+ (- cy r) 6) (* 2 r) (* 2 r)) r 14 #x050913))
+              (canvas/image "art/disc.png" (bounds (- disc-x r) (- cy r) (* 2 r) (* 2 r)))
+              (canvas/with ([translate disc-x cy] [rotate spin])
+                (canvas/with ([opacity .6])
+                  (for-each
+                    (fn [angle]
+                      (canvas/with ([rotate angle])
+                        (tile (* .92 r) -1 (* .055 r) 2 1 (accent item))))
+                    '(0 .04 .08)))
+                (disk 0 0 (* .29 r) (accent item))
+                (disk 0 0 (* .035 r) #x17151e)
+                (disk 0 (* -.18 r) (* .028 r) #x17151e))
+              (canvas/with ([opacity .68])
+                (canvas/shadow (bounds (+ x 3) (+ y 5) size size) (* .056 size) 13 #x060713))
+              (veil .38 (- x 1) (- y 1) (+ size 2) (+ size 2) (* .058 size) white)
+              (artwork item x y size #f d.sleeve)))))))
 
   (defn windowed-frame [box notice]
     (let ([source (playback/video-size)] [matte #x07090c])
@@ -218,9 +218,11 @@
           (if d.id (landscape (current d) d.sleeve)
             (layer 'sky
               (fn [t n w h]
-                (tile 0 0 w h 0 (canvas/linear-gradient 'vertical #x352333 #x060e18))
-                (tile 0 0 w h 0 (canvas/radial-gradient .46 .32 .68
-                    '((0 #xff9e69 .48) (.6 #x91334f .13) (1 #x060a10 0)))))))
+                (canvas/backdrop #x060e18 (list 'sky w h)
+                  (fn []
+                    (tile 0 0 w h 0 (canvas/linear-gradient 'vertical #x352333 #x060e18))
+                    (tile 0 0 w h 0 (canvas/radial-gradient .46 .32 .68
+                        '((0 #xff9e69 .48) (.6 #x91334f .13) (1 #x060a10 0)))))))))
           (dawn)
           (cond [split?
               (if (> bar 70)
@@ -236,4 +238,7 @@
             (fn [tree node] (veil (* .45 (track tree 'sheet)) 0 0 sw sh 0 #x060911)))
           (if side?
             (side-sheet d.sheet px py sw pw ph (shelf d pw ph))
-            (library-sheet d.sheet px py sh pw ph (shelf d pw ph))))))))
+            (library-sheet d.sheet px py sh pw ph (shelf d pw ph)))
+          (if (or side? (eq? (machine-type) 'ta6nt))
+            (view/spacer 'no-preparation)
+            (prepare-shelf (daylight? d) (null? d.catalog) px py pw ph)))))))

@@ -5,7 +5,7 @@
     strong white muted accent tile
     disk label center fit veil
     glass artwork art-path ink soft
-    daylight? tint highlight)
+    daylight? tint highlight player-painter glass-surface)
   (import
     moi/canvas
     moi-icons:icons
@@ -35,6 +35,21 @@
   (defn paint [proc el]
     (view/paint-local [tree node w h] el (proc tree node w h)))
   (defview layer [key proc] (paint proc (view/spacer key)))
+  ;; The glass samples the landscape, independent of the player. Keep
+  ;; controls mounted, but skip large surfaces once the moving panel has
+  ;; completely covered them. Read its real bounds on every paint so a
+  ;; drag, resize or reversed transition reveals the player immediately.
+  (defn player-painter [d draw]
+    (defn covered? [tree node]
+      (and d.sheet (not d.pinned)
+        (let ([surface (find (fn [n] (eq? (view/node-key n) 'frost)) (view/nodes tree))])
+          (and surface
+            (let ([b (view/node-bounds node)] [s (view/node-bounds surface)])
+              (and (>= (layout/x b) (+ (layout/x s) 2))
+                (>= (layout/y b) (+ (layout/y s) 2))
+                (<= (+ (layout/x b) (layout/width b) 2) (+ (layout/x s) (layout/width s)))
+                (<= (+ (layout/y b) (layout/height b) 2) (+ (layout/y s) (layout/height s)))))))))
+    (fn [tree node w h] (unless (covered? tree node) (draw tree node w h))))
   (defview button [key name event proc]
     (paint proc (view/button key name event)))
   (defn focus? [t n] (and (view/focus-visible? t) (eq? n (view/focused t))))
@@ -67,13 +82,15 @@
             (canvas/svg (icons/path (if item.video? 'film 'music))
               (bounds 20 20 60 60) (accent item)))))))
   (defn glass [d w h r darkness]
+    (glass-surface (daylight? d) w h r darkness))
+  (defn glass-surface [day? w h r darkness]
     (let ([b (bounds 1 1 (- w 2) (- h 2))])
-      (unless (daylight? d)
+      (unless day?
         (canvas/with ([opacity .34]) (canvas/shadow (bounds 2 6 (- w 4) (- h 4)) r 22 #x020608)))
       (veil .4 0 0 w h r
         (canvas/linear-gradient 'vertical '((0 #xffffff .64) (.48 #xffffff .22) (1 #xffffff .36))))
       (if (view/transparency?)
-        (canvas/glass b (- r 1) 14 (if (daylight? d) #xfffcf6 #x10161c) (if (daylight? d) (max .85 darkness) darkness))
-        (canvas/rounded-rect b (- r 1) (if (daylight? d) #xfffcf6 #x172027)))
+        (canvas/glass b (- r 1) 14 (if day? #xfffcf6 #x10161c) (if day? (max .85 darkness) darkness))
+        (canvas/rounded-rect b (- r 1) (if day? #xfffcf6 #x172027)))
       (tile 1 1 (- w 2) (- h 2) (- r 1)
         (canvas/linear-gradient 'vertical '((0 #xffffff .11) (.48 #xffffff .035) (1 #x071423 .06)))))))

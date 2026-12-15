@@ -143,15 +143,15 @@
         [mid (+ y (* .5 (- h y 16)))] [col (highlight d)])
       (view/stack 'transport 'start 'start
         (paint
-          (fn [tree node w h]
-            (glass d w h 28 .42)
-            (paint-title d node s (- pad 1) (if compact 25 32) (max 30 (- inner 49)) title-size)
-            (label pad (if compact 47 59)
-              (fit (or d.notice s.artist) 15 regular (- inner 34)) 15 regular
-              (if d.notice col (soft d)))
-            (let* ([t (+ y 27)] [end (timecode (round d.duration))])
-              (label pad t (timecode (display-position d)) 12 medium (soft d))
-              (label (- w pad (text-width end 12 medium)) t end 12 medium (soft d))))
+          (player-painter d (fn [tree node w h]
+              (glass d w h 28 .42)
+              (paint-title d node s (- pad 1) (if compact 25 32) (max 30 (- inner 49)) title-size)
+              (label pad (if compact 47 59)
+                (fit (or d.notice s.artist) 15 regular (- inner 34)) 15 regular
+                (if d.notice col (soft d)))
+              (let* ([t (+ y 27)] [end (timecode (round d.duration))])
+                (label pad t (timecode (display-position d)) 12 medium (soft d))
+                (label (- w pad (text-width end 12 medium)) t end 12 medium (soft d)))))
           (view/size w h
             (view/label 'glass (format "~a, ~a" s.title (or d.notice s.artist)))))
         (at (- w pad 39) (if compact 12 20) 46 46
