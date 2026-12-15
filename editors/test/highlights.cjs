@@ -70,7 +70,7 @@ async function run() {
     }
 
     const args = ["count", "event"].map(s => [s, "variable.parameter", "variable"]);
-    for (const form of ["defevent", "defview", "defn"]) {
+    for (const form of ["defevent", "defview", "defmemo", "defn"]) {
         const roles = [[form, "keyword.declaration", "keyword"],
                        ["update", "entity.name.function", "function"], ...args];
         check("(" + form + " update [count event]\n  ...)", roles, "update");
@@ -78,6 +78,11 @@ async function run() {
               [...roles, ["send", "entity.name.function.call", "function"],
                ["next", "variable.other.readwrite", "variable"]], "update");
     }
+    for (const form of ["defsignal", "defcomputed"]) {
+        check("(" + form + " clicks 0)", [[form, "keyword.declaration", "keyword"],
+              ["clicks", "variable.other.constant", "variable"]], "clicks");
+    }
+    check("(defcomputed doubled (* 2 @clicks))", [["@clicks", "variable.other.readwrite", "variable"]], "doubled");
     check("(fn [count event] (list count event))", args);
     check("(defn read [(fields Task [title as label]) count] label)",
           [["label", "variable.parameter", "variable"], args[0]], "read");

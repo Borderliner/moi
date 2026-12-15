@@ -17,7 +17,7 @@
       "match": "(?<![\\w/])[-+]?\\b\\d+(?:\\.\\d+)?\\b"
     },
     {
-      "begin": "(?<=\\()\\s*(defn|defview|defevent|fn)(?=$|[\\s()\\[\\]\";])",
+      "begin": "(?<=\\()\\s*(defn|defview|defmemo|defevent|fn)(?=$|[\\s()\\[\\]\";])",
       "beginCaptures": {
         "1": {
           "name": "keyword.declaration.moi"
@@ -65,7 +65,7 @@
       ]
     },
     {
-      "begin": "(?<=\\()\\s*(def)(?=$|[\\s()\\[\\]\";])",
+      "begin": "(?<=\\()\\s*(def|defsignal|defcomputed)(?=$|[\\s()\\[\\]\";])",
       "beginCaptures": {
         "1": {
           "name": "keyword.declaration.moi"

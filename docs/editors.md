@@ -13,6 +13,12 @@ Open [the counter](../examples/minimal.moi) and check the language mode is
 chooses the colors. The same rules apply to `defn` and `defview`, even when
 the name and parameter list are on different lines.
 
+The 0.32.0 editor sources in this checkout also highlight `defmemo` as a
+function declaration and `defsignal` and `defcomputed` as value declarations.
+Use the matching SDK checkout for reactive syntax. In the
+[signal counter](../examples/signals.moi), go to the definition of `@caption`
+to see how the button caption is calculated.
+
 ## VS Code
 
 Download [moi-language-0.31.1.vsix](https://github.com/moi-meta/moi/releases/download/v0.39.0/moi-language-0.31.1.vsix). Choose **Extensions → … → Install from VSIX…**, or run the following command.
