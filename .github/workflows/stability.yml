@@ -58,7 +58,11 @@ jobs:
         run: |
           ./moi.cmd test
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          foreach ($case in 'language','lsp','build-cache','profile-regression','workload-regression') {
+          foreach ($case in 'runner','language','build-cache') {
+            ./moi.cmd test --suite $case
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          foreach ($case in 'lsp','profile-regression','workload-regression') {
             pwsh -NoProfile -File "tests/$case.ps1"
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }

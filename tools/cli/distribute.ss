@@ -59,7 +59,7 @@
   (run "tar.exe" "-xf" tar "-C" stage)
   (ensure (file? (path stage "csv10.4.1/build.bat")) "Unexpected Chez archive")
   (for-each add '("ta6nt/bin/ta6nt/scheme.exe" "ta6nt/bin/ta6nt/petite.exe"
-                  "ta6nt/bin/ta6nt/moi-host-2.dll" "ta6nt/bin/ta6nt/csv1041.dll"
+                  "ta6nt/bin/ta6nt/moi-host-3.dll" "ta6nt/bin/ta6nt/csv1041.dll"
                   "ta6nt/bin/ta6nt/csv1041.lib" "xc-tarm64le/s/xpatch" "xc-ta6le/s/xpatch"))
   (for-each (lambda (base)
     (for-each (lambda (name) (add (path base name)))

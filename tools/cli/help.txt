@@ -17,6 +17,7 @@ moi • Chez Scheme and SDL3
   moi info package[@version] [--target ...] [--registry file-or-https] [--json]
   moi add github:owner/package-name@1.2.3 --sha256 HEX
   moi check [project|entry.moi|entry.ss] [--target ...]
+  moi test --suite NAME [--target TARGET] [--serial DEVICE]
   moi test [project]
   moi update [--project MyApp] [--registry file-or-https]
   moi add package[@version] --dev   Pin for tests only

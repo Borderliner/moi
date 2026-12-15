@@ -28,6 +28,6 @@ try {
         if ($LASTEXITCODE) { throw 'Install Visual Studio with Desktop development with C++' }
     }
     $env:MOI_BRIDGE_SOURCE = "$PSScriptRoot\cli\host.c"
-    & cmd.exe /d /c 'call c\vs.bat x86_amd64 >nul && cd ta6nt\bin\ta6nt && cl /nologo /O2 /LD /I..\..\..\zlib "%MOI_BRIDGE_SOURCE%" ..\..\..\zlib\adler32.c ..\..\..\zlib\crc32.c ..\..\..\zlib\deflate.c ..\..\..\zlib\inflate.c ..\..\..\zlib\inftrees.c ..\..\..\zlib\inffast.c ..\..\..\zlib\trees.c ..\..\..\zlib\zutil.c bcrypt.lib /Fe:moi-host-2.dll'
+    & cmd.exe /d /c 'call c\vs.bat x86_amd64 >nul && cd ta6nt\bin\ta6nt && cl /nologo /O2 /LD /I..\..\..\zlib "%MOI_BRIDGE_SOURCE%" ..\..\..\zlib\adler32.c ..\..\..\zlib\crc32.c ..\..\..\zlib\deflate.c ..\..\..\zlib\inflate.c ..\..\..\zlib\inftrees.c ..\..\..\zlib\inffast.c ..\..\..\zlib\trees.c ..\..\..\zlib\zutil.c bcrypt.lib /Fe:moi-host-3.dll'
     if ($LASTEXITCODE) { throw 'Cannot build moi host adapter' }
 } finally { Pop-Location }

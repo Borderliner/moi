@@ -28,4 +28,4 @@ case $machine in
     ta6le) set -- -shared -fPIC -l:libcrypto.so.3 ;;
     *) set -- -dynamiclib ;;
 esac
-cc -O2 "$tools/cli/host.c" -o "$bin/moi-host-2.so" "$@" -lz
+cc -O2 "$tools/cli/host.c" -o "$bin/moi-host-3.so" "$@" -lz

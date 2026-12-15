@@ -11,7 +11,7 @@ case $(uname -s)-$(uname -m) in
 esac
 chez="$MOI_SDK/csv10.4.1/$machine"
 bin="$chez/bin/$machine"
-if [ ! -x "$bin/scheme" ] || [ ! -f "$bin/moi-host-2.so" ]; then
+if [ ! -x "$bin/scheme" ] || [ ! -f "$bin/moi-host-3.so" ]; then
     sh "$root/tools/bootstrap.sh" "$machine" >&2
 fi
 export SCHEMEHEAPDIRS="$chez/boot/$machine"

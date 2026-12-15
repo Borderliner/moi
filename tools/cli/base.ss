@@ -82,7 +82,7 @@
 (define bin (path chez machine-name "bin" machine-name))
 (define scheme (exe (path bin "scheme")))
 (define build (path root "build"))
-(define adapter (load-shared-object (path bin (if windows? "moi-host-2.dll" "moi-host-2.so"))))
+(define adapter (load-shared-object (path bin (if windows? "moi-host-3.dll" "moi-host-3.so"))))
 (define link? (if windows? (foreign-procedure "cli_link" (utf-8) boolean) file-symbolic-link?))
 (define (safe! p) (ensure (not (link? p)) "Refusing to follow a link at ~a" p) p)
 (define (mkdirs d)
@@ -160,7 +160,8 @@
   (ensure (for-all (lambda (s) (and (string? s) (not (find-at s "\x0;")))) argv) "Invalid process argument ~s" argv)
   (let ([job ((foreign-procedure "cli_spawn" (int u8* utf-8 utf-8 int) iptr)
               (length argv) (string->utf8 (cat (join argv "\x0;") "\x0;")) out
-              (if (null? options) "" (car options)) (if (memq 'hidden options) 1 0))])
+              (if (null? options) "" (car options))
+              (+ (if (memq 'hidden options) 1 0) (if (memq 'merged options) 2 0)))])
     (ensure (>= job 0) "Cannot start ~a" (car argv))
     job))
 (define wait-job (foreign-procedure "cli_wait" (iptr int) int))

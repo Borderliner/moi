@@ -25,7 +25,8 @@
       [(add update remove) (edit-pins (absolute (option 'project cwd)))]
       [(package publish) (if (or (eq? action 'publish) (equal? package-format "library"))
                              (publish src) (build-command src))]
-      [(check prepare test deps build run dev) (build-command src)]
+      [(test) (if (option 'suite) (load "tests/integration.ss") (build-command src))]
+      [(check prepare deps build run dev) (build-command src)]
       [(restart stop preview inspect repl profile)
        (if development? (build-command src) (inspect-command))]
       [else (fail "Unknown command ~a" action)])))

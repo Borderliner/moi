@@ -39,7 +39,10 @@ jobs:
           path: ~/.moi/sdk
           key: linux-desktop-24.04-v1-${{ hashFiles('tools/packages.json', 'tools/cli/host.c') }}
       - name: Build and exercise Linux releases
-        run: dbus-run-session -- xvfb-run -a bash tests/linux.sh
+        run: |
+          dbus-run-session -- xvfb-run -a bash tests/linux.sh
+          ./moi test --suite runner
+          ./moi test --suite language
       - name: Check that the toolchain finished building
         id: compiled
         if: "!cancelled() && steps.sdk.outputs.cache-hit != 'true'"

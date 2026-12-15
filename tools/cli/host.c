@@ -15,7 +15,7 @@ static wchar_t *wide(const char *text) {
     if (w) MultiByteToWideChar(CP_UTF8, 0, text, -1, w, n);
     return w;
 }
-API intptr_t cli_spawn(int argc, const char *args, const char *out, const char *in, int hidden) {
+API intptr_t cli_spawn(int argc, const char *args, const char *out, const char *in, int flags) {
     STARTUPINFOW si = { sizeof(si) };
     PROCESS_INFORMATION pi;
     SECURITY_ATTRIBUTES sa = { sizeof(sa), NULL, TRUE };
@@ -63,7 +63,8 @@ API intptr_t cli_spawn(int argc, const char *args, const char *out, const char *
         si.hStdError = GetStdHandle(STD_ERROR_HANDLE);
         si.hStdOutput = *out ? file : GetStdHandle(STD_OUTPUT_HANDLE);
     }
-    if (hidden) { si.dwFlags |= STARTF_USESHOWWINDOW; si.wShowWindow = SW_HIDE; }
+    if (*out && (flags & 2)) si.hStdError = file;
+    if (flags & 1) { si.dwFlags |= STARTF_USESHOWWINDOW; si.wShowWindow = SW_HIDE; }
     BOOL ok = (!*in || input != INVALID_HANDLE_VALUE) &&
               CreateProcessW(NULL, line, NULL, NULL, TRUE, 0, NULL, NULL, &si, &pi);
     free(line);
@@ -127,8 +128,7 @@ extern unsigned char *SHA256(const void *, size_t, unsigned char *);
 #endif
 API int cli_pid(intptr_t job) { return job; }
 API void cli_stop(intptr_t job) { kill(job, SIGTERM); }
-API intptr_t cli_spawn(int argc, char *args, const char *out, const char *in, int hidden) {
-    (void)hidden;
+API intptr_t cli_spawn(int argc, char *args, const char *out, const char *in, int flags) {
     pid_t pid;
     char **argv = calloc(argc + 1, sizeof(char *));
     if (!argv) return -1;
@@ -137,6 +137,7 @@ API intptr_t cli_spawn(int argc, char *args, const char *out, const char *in, in
     int err = posix_spawn_file_actions_init(&actions);
     if (err) { free(argv); return -1; }
     if (*out) err = posix_spawn_file_actions_addopen(&actions, 1, out, O_CREAT|O_TRUNC|O_WRONLY, 0600);
+    if (!err && *out && (flags & 2)) err = posix_spawn_file_actions_adddup2(&actions, 1, 2);
     if (!err && *in) err = posix_spawn_file_actions_addopen(&actions, 0, in, O_RDONLY, 0);
     if (!err) err = posix_spawnp(&pid, argv[0], &actions, NULL, argv, environ);
     posix_spawn_file_actions_destroy(&actions);
@@ -157,6 +158,24 @@ API intptr_t cli_lock(const char *path, int exclusive) {
 API void cli_unlock(intptr_t fd) { close(fd); }
 API int cli_digest(unsigned char *data, unsigned len, unsigned char *dest, int sha1) {
     return (sha1 ? SHA1(data, len, dest) : SHA256(data, len, dest)) != NULL;
+}
+#endif
+
+/* A portable way to test invalidation after edits with identical mtimes. */
+#ifdef _WIN32
+#include <sys/utime.h>
+API int cli_set_mtime(const char *file, int64_t seconds) {
+    wchar_t *path = wide(file);
+    struct __utimbuf64 times = {seconds, seconds};
+    int ok = path && _wutime64(path, &times) == 0;
+    free(path);
+    return ok;
+}
+#else
+#include <utime.h>
+API int cli_set_mtime(const char *file, int64_t seconds) {
+    struct utimbuf times = {seconds, seconds};
+    return utime(file, &times) == 0;
 }
 #endif
 

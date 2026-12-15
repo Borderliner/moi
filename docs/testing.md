@@ -12,6 +12,32 @@ Run `pwsh -File tests/package-assets.ps1 -Target windows` and repeat with `arm64
 
 Run `pwsh -File tests/ecosystem.ps1` on Windows to install the six independent packages, run a component test, build all three release targets without an index, inspect packaged SVGs and notices and launch the Windows ZIP. Use `-Registry https://moi-meta.github.io/moi-registry/registry-v1.json` for the live directory or `-Archives path/to/zips` for the same six local ZIPs. The [test project](../tests/ecosystem) includes both preview packages.
 
+## Integration runner
+
+Run `moi test` for the framework or `moi test path/to/app` for a project.
+From a checkout, use `./moi` on Unix or `.\moi.cmd` on Windows. Set up the
+target toolchain with `moi setup` first.
+
+```text
+moi test --suite list
+moi test --suite runner
+moi test --suite language
+moi test --suite build-cache
+```
+
+Each suite runs in a fresh Chez process. The runner gives each invocation its
+own directory under `build/scratch` and removes it on success or error.
+Child processes have a deadline. An unexpected exit reports the command and
+captured output. The runner self-test checks quoting, merged output, timeout
+and cleanup. The language suite checks source locations and diagnostics.
+The cache suite changes macro dependencies without changing timestamps,
+then exercises corrupt cache recovery.
+
+To add a suite, put a Chez script in `tests/integration/NAME.ss` and use the
+helpers in [integration.ss](../tests/integration.ss). Keep fixtures under
+`tmp` and exercise commands through `moi` or `bad`. A failing assertion
+must exit nonzero. Add the invocation to the relevant platform workflow.
+
 ## Host tests
 
 ```powershell
