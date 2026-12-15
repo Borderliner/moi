@@ -43,6 +43,7 @@ jobs:
           dbus-run-session -- xvfb-run -a bash tests/linux.sh
           ./moi test --suite runner
           ./moi test --suite language
+          ./moi test --suite lsp
       - name: Check that the toolchain finished building
         id: compiled
         if: "!cancelled() && steps.sdk.outputs.cache-hit != 'true'"

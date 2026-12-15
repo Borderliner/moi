@@ -10,7 +10,7 @@ Workloads and build-speed tests keep logs, traces and measurements in `build/wor
 
 Run `pwsh -File tests/package-assets.ps1 -Target windows` and repeat with `arm64-v8a` or `x86_64` to check namespaced assets, binary fidelity, decoder inclusion, rejected paths and unused pins in release artifacts.
 
-Run `pwsh -File tests/ecosystem.ps1` on Windows to install the six independent packages, run a component test, build all three release targets without an index, inspect packaged SVGs and notices and launch the Windows ZIP. Use `-Registry https://moi-meta.github.io/moi-registry/registry-v1.json` for the live directory or `-Archives path/to/zips` for the same six local ZIPs. The [test project](../tests/ecosystem) includes both preview packages.
+Run `moi test --suite ecosystem` on Windows to install the six independent packages, run a component test, build all three release targets without an index, inspect packaged SVGs and notices and launch the Windows ZIP. Use `--registry https://moi-meta.github.io/moi-registry/registry-v1.json` for the live directory or `--source path/to/zips` for the same six local ZIPs. The [test project](../tests/ecosystem) includes both preview packages.
 
 ## Integration runner
 
@@ -63,7 +63,7 @@ The [Stability workflow](../.github/workflows/stability.yml) runs the Windows pa
 | `pwsh -File tests/migrate.ps1` | Preview a legacy app, create and check a new copy, retain comments and assets, and flag ambiguous conversions. |
 | `pwsh -File tests/live.ps1 -Application` | Verify picking and source locations, preview isolation, slow motion, model and signal changes and HTML export. Check reload, REPL isolation, keyed focus, selection and motion through list edits. Add `-Target x86_64 -Serial emulator-5584` for Android. |
 | `./tests/access.ps1 -Sona -Background` | Playback, volume, favorites, filtering and media transitions in Sona. |
-| `pwsh -File tests/projects.ps1` | Generate a project in a path with spaces. Verify overwrite protection, app metadata and assets on Windows and Android. |
+| `moi test --suite projects` | Generate a project in a path with spaces. Verify overwrite protection, app metadata and assets on Windows and Android. |
 | `pwsh -File tests/canvas.ps1` | Check clipping, paths, gradients, PNGs, multilingual labels and a local Arial font. |
 | `pwsh -File tests/android-release.ps1` | Build a new project with and without a temporary key. Check APK and bundle signatures, versions and native symbols. Add `-Serial emulator-5584` for a launch test on moi16k. |
 | `pwsh -File tests/profile-compare.ps1 -Baseline before -Candidate after` | Compare matching [frame traces](profile.md#comparing-builds). The host suite checks this comparison with synthetic regressions. |
@@ -80,7 +80,7 @@ The [Stability workflow](../.github/workflows/stability.yml) runs the Windows pa
 | `pwsh -File tests/graphics.ps1 -Renderer gpu` | Check blur boundaries, shadow falloff, glass fallback, project shader variants and uniforms. Sample color stops, SVG, animated GIF, masks, blending and image transformations. Also run with `-Renderer software` on Windows and `-Target x86_64 -Serial emulator-5584` or `-Target arm64-v8a -Serial emulator-5584` on the dedicated 720 × 1280 emulator. |
 | `pwsh -File tests/renderers.ps1 -RequireGPU` | Check GPU image filters, simulated device loss and fallback. Omit `-RequireGPU` when testing on a host without a supported driver. |
 | `pwsh -File tests/live.ps1 -Target windows` | Test hot reload, REPL evaluation, inspection, error recovery, file locks and restart. |
-| `pwsh -File tests/windows.ps1` | Unpack the Windows ZIP, capture three software-rendered frames and check starter generation, mocked services and startup failures. |
+| `moi test --suite windows` | Unpack the Windows ZIP, capture three software-rendered frames and check starter generation, mocked services and startup failures. |
 
 The `python` commands in this guide use Python 3.11 or later. The [portable CLI](toolchain.md), application builds and Scheme tests run in Chez. Only the Windows integration harnesses below use PowerShell 7.
 
@@ -145,7 +145,7 @@ python tests/stability.py emulator-5584 arm64-v8a --pages 16384
 
 ## Editor packages
 
-The host suite runs [formatter and index tests](../tests/editor-tools.ss) and a [protocol integration test](../tests/lsp.ps1). See [building the clients](editors.md#building-the-clients) to package a VSIX and Zed development extension, run the VS Code test host and check live diagnostics in Zed.
+The host suite runs [formatter and index tests](../tests/editor-tools.ss) and a [protocol integration test](../tests/integration/lsp.ss). See [building the clients](editors.md#building-the-clients) to package a VSIX and Zed development extension, run the VS Code test host and check live diagnostics in Zed.
 
 The hover tests read each public library's export list, including nested libraries and renamed exports. They request help at call sites in both `.moi` and `.sls` buffers and check the signature, description, result and example. When adding an API, document it in [the editor reference](../tools/editor/help.ss) under its defining library. Use `@` in an example for the name at the cursor and `%` for a sibling's prefix. Every module that re-exports the binding must also export those siblings.
 
@@ -182,4 +182,4 @@ Run `tests/package-cli.ps1`, `moi tools test-cli` and `tests/package-author.ps1`
 
 For the real [Palette project](../examples/palette), run `tests/access.ps1 -Palette -Background` on Windows. Run `tests/palette.ps1 -Target arm64-v8a -Serial emulator-5580` on a dedicated moi emulator, adjusting the serial and ABI as needed. This test publishes the packages into a scratch project, installs and runs that app, selects a color and copies a hex value to the emulator clipboard. It removes its own app afterward.
 
-Run `pwsh -File tests/registry.ps1 -Target windows -Build` and repeat with `arm64-v8a` and `x86_64`. The suite installs all SDK catalog releases and creates a second local index with upgrades, invalid entries and deliberate conflicts. It builds a fresh app with registry access disabled before and after updates and removal. Omit `-Build` for a compile-only pass.
+Run `moi test --suite registry --target windows --build` and repeat with `arm64-v8a` and `x86_64`. The suite installs all SDK catalog releases and creates a second local index with upgrades, invalid entries and deliberate conflicts. It builds a fresh app with registry access disabled before and after updates and removal. Omit `--build` for a compile-only pass.

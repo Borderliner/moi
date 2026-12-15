@@ -51,6 +51,7 @@ jobs:
           ./moi tools test-cli
           ./moi test --suite runner
           ./moi test --suite language
+          ./moi test --suite lsp
           ls -l "$HOME/.moi/sdk/csv10.4.1/$CHEZ_MACHINE/boot/$CHEZ_MACHINE"
           test ! -d "$HOME/.moi/sdk/android"
           find "$HOME/.moi/sdk" -name '*.a' | head -40

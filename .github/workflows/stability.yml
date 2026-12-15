@@ -58,22 +58,22 @@ jobs:
         run: |
           ./moi.cmd test
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          foreach ($case in 'runner','language','build-cache') {
+          foreach ($case in 'runner','language','build-cache','lsp') {
             ./moi.cmd test --suite $case
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
-          foreach ($case in 'lsp','profile-regression','workload-regression') {
+          foreach ($case in 'profile-regression','workload-regression') {
             pwsh -NoProfile -File "tests/$case.ps1"
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
       - name: Verify the generated project on Windows and Android
-        run: pwsh -NoProfile -File tests/projects.ps1
+        run: ./moi.cmd test --suite projects
       - name: Check package discovery, updates, scope changes and conflict rollback
-        run: pwsh -NoProfile -File tests/registry.ps1
+        run: ./moi.cmd test --suite registry
       - name: Verify the optional packages in Windows and Android releases
-        run: pwsh -NoProfile -File tests/ecosystem.ps1
+        run: ./moi.cmd test --suite ecosystem
       - name: Test Windows bundle and Scheme services
-        run: pwsh -NoProfile -File tests/windows.ps1
+        run: ./moi.cmd test --suite windows
       - name: Build both ABIs and verify non-debuggable distribution APKs
         run: ./moi.cmd tools package-demo
       - name: Check mascot identity and release isolation on all three targets
