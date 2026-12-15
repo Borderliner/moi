@@ -1,10 +1,13 @@
 # Release notes
 
-## 0.40.0 · In development
+## 0.40.0 · Linux desktop preview, reactive declarations and build cleanup
 
-- The [Linux x64 preview](docs/linux.md) supports native Chez and SDL3 applications, live development, accessibility, native packages and playback providers. The checkout uses Android version code 44. The latest published SDK remains 0.39.0.
-- [Reactive declarations](docs/reactive.md) add `defsignal`, `defcomputed`, `defmemo` and tracked reads. Editor help follows the new forms.
+- The [Linux x64 preview](docs/linux.md) builds native Chez and SDL3 applications with live development, AT-SPI and native packages. Ubuntu and WSLg tests cover X11 and Wayland. Hardware performance, screen readers, input methods and scaling on a native desktop still need verification.
+- [Reactive declarations](docs/reactive.md) add `defsignal`, `defcomputed`, `defmemo` and tracked `@name` reads. [VS Code and Zed clients 0.32.0](docs/editors.md) highlight the new forms. Follow imports to their source and hover over native services, Scheme procedures and package functions for help.
+- Preview disk usage with [`moi clean --dry-run`](docs/projects.md#clean-build-outputs). Run `moi clean` to remove build intermediates, or add `--cache` to clear compiled objects too. The SDK keeps up to 16 recent linked programs per profile when idle. Workloads and packaging tools clean up their own temporary builds.
+- Sona reuses the Library backdrop and prepares its controls before opening. On a Galaxy A34, [Library opening p95](docs/performance.md#sona-052-on-the-galaxy-a34) fell from 49.26 to 14.91 ms in the Sona 0.5.2 release tests.
 - Sona 0.6.0 adds Linux desktop support. The [mpv 2.1.0 plugin](https://github.com/moi-meta/mpv/releases/tag/v2.1.0) uses mpv 0.41.0 across Windows, Linux and both Android ABIs. [HTTP and WebSockets](docs/async.md) use libsoup 3 on Linux.
+- Both Android ABIs use version name 0.40.0 and version code 44. The standard and legacy demo APKs retain their respective signing certificates for upgrades.
 
 ## 0.39.0 · Windows and Android performance
 

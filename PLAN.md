@@ -354,13 +354,13 @@ Future packages, scheduled separately from the platform roadmap
 
 Daybreak reached 357 ms on Windows and 645 ms on ARM64 with the faster renderer on each device. On the A34, narrowing Chez boot writes brought Sona's launch down to 555 ms. Batching GPU state changes and reusing filtered backdrops lifted title scrolling from 32.5 to 55.3 FPS. The traces accounted for every numbered buffer submitted but lacked per-frame display deadlines.
 
-### 0.40.0 · Linux desktop and reactive declarations
+### 0.40.0 · Linux desktop preview, reactive declarations and build cleanup
 
 - [x] Add `defsignal`, `defcomputed`, `defmemo` and tracked `@name` reads. Cover the [signal counter](examples/signals.moi) and Reading Log in the docs and both editor clients.
 - [x] Add a [Linux x64 desktop target](docs/linux.md) with a native Chez kernel, SDL3, Pango and AT-SPI. Keep the desktop toolchain independent of Android downloads.
 - [x] Run extracted Counter, Tasks and Characters releases on [Ubuntu 24.04](https://github.com/moi-meta/moi/actions/runs/49505529934). Check X11 input, Unicode text, AT-SPI actions, live changes, the REPL, SDL_GPU with software Vulkan and a first frame on headless Wayland. Verify packaged fonts with two typefaces from Daybreak.
 - [x] Run all three release apps under [WSLg](docs/linux.md#check-graphics-under-wslg) with Wayland and X11. Verify AT-SPI actions and check the active graphics device. Mesa's D3D12 driver used the Quadro P3200 for OpenGL. The default OpenGL and Vulkan paths used software rendering on the test machine.
-- [ ] Check a native Linux desktop. Measure hardware performance and verify screen readers, input methods and scaling.
+- [x] Add [`moi clean`](docs/projects.md#clean-build-outputs) with a size preview, target selection and explicit cache cleanup. Limit cached programs and discard temporary benchmark and packaging builds while preserving results.
 - [x] Run Daybreak and Sona from extracted Linux releases. Check pinned forms, icons and test packages, native playback providers, HTTP, WebSockets, metadata and embedded covers. Verify [mpv 2.1.0](https://github.com/moi-meta/mpv/releases/tag/v2.1.0) with upstream mpv 0.41.0 on Linux x64, Windows x64 and both Android ABIs.
 
 ### 0.41.0 · macOS desktop
@@ -407,6 +407,7 @@ Daybreak reached 357 ms on Windows and 645 ms on ARM64 with the faster renderer 
 
 ### Ongoing quality and compatibility
 
+- [ ] Check the Linux preview on a native desktop. Measure hardware performance and verify screen readers, input methods and scaling before promoting Linux support beyond preview.
 - [ ] Reduce renderer setup and Chez startup toward the launch targets. Recheck Daybreak's slower Windows SDL GPU launch under matched load.
 - [x] [Fix Sona's recurring Library hitch on the A34](docs/performance.md#sona-052-on-the-galaxy-a34). Opening p95 fell from 49.26 to 14.91 ms and median title scrolling reached 7.96 ms.
 - [ ] Improve Sona's sheet dismissal and tail frame times toward 8.33 ms. Check immediate opening, artwork-heavy libraries and active video decoding. Measure display deadlines where supported.

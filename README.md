@@ -2,9 +2,9 @@
   <a href="https://github.com/moi-meta"><img src="https://raw.githubusercontent.com/moi-meta/.github/main/profile/horizon.svg" width="100%" alt="moi — the mint pixel robot at sunrise over a mountain lake"></a>
 </p>
 
-**moi is a reactive UI framework built with Chez Scheme and SDL3.** Write your model, event handlers and views once in Scheme. The stable SDK targets Android and Windows. This checkout also includes a [Linux desktop preview](docs/linux.md).
+**moi is a reactive UI framework built with Chez Scheme and SDL3.** Write your model, event handlers and views once in Scheme. Build for Android and Windows, or try the [Linux desktop preview](docs/linux.md).
 
-[Install](#installation) · [Create a project](#create-a-project) · [VS Code and Zed](docs/editors.md) · [Live development](docs/development.md) · [Guides](#guides) · [Downloads](https://github.com/moi-meta/moi/releases/latest) · [Release notes for 0.39.0](CHANGELOG.md)
+[Install](#installation) · [Create a project](#create-a-project) · [VS Code and Zed](docs/editors.md) · [Live development](docs/development.md) · [Guides](#guides) · [Downloads](https://github.com/moi-meta/moi/releases/latest) · [Release notes for 0.40.0](CHANGELOG.md)
 
 <p align="center">
   <img src="docs/daybreak.png" width="240" alt="Daybreak task list at sunrise with a hot air balloon above the mountains">
@@ -140,7 +140,7 @@ Save it as `Count.moi` and run `moi check Count.moi`. Use `moi run Count.moi -Ta
 
 ### Update one part of a view
 
-With the SDK from this checkout, import `moi/reactive` alongside `moi/ui` and `moi/view`. The released 0.39.0 SDK uses the [explicit cell and builder APIs](https://github.com/moi-meta/moi/blob/v0.39.0/docs/reactive.md).
+With moi 0.40.0 or later, import `moi/reactive` alongside `moi/ui` and `moi/view`. Earlier SDKs use the [explicit cell and builder APIs](https://github.com/moi-meta/moi/blob/v0.39.0/docs/reactive.md).
 
 ```scheme
 (defsignal clicks 0)

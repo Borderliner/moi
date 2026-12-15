@@ -2,7 +2,7 @@
 
 [Explore packages](https://moi-meta.github.io/moi-registry/) or inspect the [SDK snapshot](registry-v1.json). The following releases support Windows x64, Android arm64-v8a and Android x86_64. The Linux x64 preview also supports moi-forms, moi-icons, moi-test and mpv. All nine packages have independent repositories and signed release checksums. The first six use the MIT license and require moi 0.34.0 or later in 0.x. The last three keep their original license terms.
 
-The live catalog requires a checkout with Linux target support (0.40.0 or later). SDKs through 0.39.0 should use their bundled catalog and leave `MOI_REGISTRY` unset.
+The live catalog requires moi 0.40.0 or later for Linux target support. SDKs through 0.39.0 should use their bundled catalog and leave `MOI_REGISTRY` unset.
 
 If you set `MOI_REGISTRY` or pass `--registry`, use `https://moi-meta.github.io/moi-registry/registry-v1.json` for the public catalog. Existing projects keep working with their original download URLs and checksums. GitHub redirects the six original package downloads to `moi-meta`.
 

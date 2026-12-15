@@ -1,6 +1,6 @@
 # Editing moi applications
 
-Install the [moi SDK](../README.md#installation) 0.38.0 or later for short imports. Open a new terminal and run `moi help` to check that the CLI is available. The [0.39.0 release](https://github.com/moi-meta/moi/releases/tag/v0.39.0) includes version 0.31.1 of both editor clients. Both use the same local language server. An Android device is optional.
+Install the [moi SDK](../README.md#installation) 0.38.0 or later for short imports. Open a new terminal and run `moi help` to check that the CLI is available. The [0.40.0 release](https://github.com/moi-meta/moi/releases/tag/v0.40.0) includes version 0.32.0 of both editor clients. Both use the same local language server. An Android device is optional.
 
 ## Highlighting moi declarations
 
@@ -13,25 +13,25 @@ Open [the counter](../examples/minimal.moi) and check the language mode is
 chooses the colors. The same rules apply to `defn` and `defview`, even when
 the name and parameter list are on different lines.
 
-The 0.32.0 editor sources in this checkout also highlight `defmemo` as a
+Both 0.32.0 editor clients highlight `defmemo` as a
 function declaration and `defsignal` and `defcomputed` as value declarations.
-Use the matching SDK checkout for reactive syntax. In the
+Use SDK 0.40.0 or later for reactive syntax. In the
 [signal counter](../examples/signals.moi), go to the definition of `@caption`
 to see how the button caption is calculated.
 
 ## VS Code
 
-Download [moi-language-0.31.1.vsix](https://github.com/moi-meta/moi/releases/download/v0.39.0/moi-language-0.31.1.vsix). Choose **Extensions → … → Install from VSIX…**, or run the following command.
+Download [moi-language-0.32.0.vsix](https://github.com/moi-meta/moi/releases/download/v0.40.0/moi-language-0.32.0.vsix). Choose **Extensions → … → Install from VSIX…**, or run the following command.
 
 ```sh
-code --install-extension moi-language-0.31.1.vsix
+code --install-extension moi-language-0.32.0.vsix
 ```
 
 Open a trusted folder containing a `.moi` file. To inspect generated code, put the cursor on a macro and run **moi: Show Macro Expansion**. VS Code opens it in a second editor. To change the launcher, set the user setting `moi.server.path` to an absolute path to the executable or `tools/moi.ps1`. Restart VS Code after changing PATH or the setting.
 
 ## Zed
 
-Download and extract [moi-zed-0.31.1.zip](https://github.com/moi-meta/moi/releases/download/v0.39.0/moi-zed-0.31.1.zip) into a directory you can keep. Install [Rust via rustup](https://rustup.rs/). In the command palette, run **zed: install dev extension** and select the inner directory containing `extension.toml`. In a checkout, select [editors/zed](../editors/zed) directly.
+Download and extract [moi-zed-0.32.0.zip](https://github.com/moi-meta/moi/releases/download/v0.40.0/moi-zed-0.32.0.zip) into a directory you can keep. Install [Rust via rustup](https://rustup.rs/). In the command palette, run **zed: install dev extension** and select the inner directory containing `extension.toml`. In a checkout, select [editors/zed](../editors/zed) directly.
 
 Zed builds a WebAssembly adapter and the pinned Tree-sitter Scheme grammar. The first build needs internet access. See [Zed's extension setup](https://zed.dev/docs/extensions/developing-extensions) for the Rust target and WASI SDK. Open a trusted project and choose a `.moi` file. The status bar should show **moi**. The extension also recognizes `.sls` dependencies.
 
