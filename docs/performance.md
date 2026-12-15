@@ -8,27 +8,38 @@ These are medians of five release runs per configuration, comparing 0.38.0 with 
 
 | App and renderer | Windows before → after | A34 before → after |
 | --- | ---: | ---: |
-| Daybreak · default | 423 → 357 ms | 1,673 → 1,073 ms |
-| Daybreak · SDL GPU | 707 → 734 ms | 1,141 → 981 ms |
-| Folio · default | 375 → 367 ms | 1,245 → 685 ms |
-| Sona · SDL GPU | 1,253 → 673 ms | 735 → 930 ms |
+| Daybreak · default | 423 → 357 ms | 1,673 → 645 ms |
+| Daybreak · SDL GPU | 707 → 734 ms | 1,141 → 818 ms |
+| Folio · default | 375 → 367 ms | 1,245 → 406 ms |
+| Sona · SDL GPU | 1,253 → 642 ms | 735 → 555 ms |
 
-The [Windows results](performance-039-windows.csv) use Direct3D 11 by default on a Xeon E-2176M and Quadro P3200 at 60 Hz. The [Android results](performance-039-a34.csv) use OpenGL ES by default on a Galaxy A34 running Android 16 at 120 Hz. Both files include the baseline, the updated runs and a separate diagnostic probe. Windows timing preceded the fixed-offset shader rewrite. Android timing includes it.
+The [Windows results](performance-039-windows.csv) use Direct3D 11 by default on a Xeon E-2176M and Quadro P3200 at 60 Hz. The [Android results](performance-039-a34.csv) use OpenGL ES by default on a Galaxy A34 running Android 16 at 120 Hz. Both files retain the initial performance pass (`updated`) and a separate diagnostic probe (`sync`). The `0.39.0` rows cover the final Android suite and Windows Sona. The Windows Daybreak and Folio figures come from the initial pass, before the final shader changes.
 
 The 200 ms Windows and 500 ms ARM64 launch goals remain open. On Windows, loading the preprocessed Chez boot images cut Daybreak's median Chez initialization from 63 to 20 ms with Direct3D 11. Renderer creation alone took 192 ms there and 496 ms with SDL GPU. Android keeps standard boot images. A cross-compiled VFASL trial failed before first present. With the new compression settings the Daybreak APK grew by about 52 KiB.
 
-Daybreak started slightly slower with SDL GPU on Windows. Sona's A34 launch also regressed, including an increase from 258 to 348 ms in Chez initialization. A concurrent build overlapped the Windows Sona baseline, so the apparent Windows speedup needs a quieter comparison. These measurements combine several changes and system load varies.
+In the initial pass, Sona regressed to 930 ms on the A34. Chez initialization took 348 ms, up from 258 ms. After [narrowing code page permission changes](#loading-chez-on-android), that stage took 112 ms and the full launch beat the baseline by 180 ms. The loader overhead predates 0.39.0. Scheduling varied between launches, so these runs cannot attribute the whole initial regression to one change. On Windows, Daybreak started slightly slower with SDL GPU and a concurrent build overlapped the Sona baseline.
 
 ### Sona over paused video
 
 | Active frame p95 | Windows before → after | A34 before → after |
 | --- | ---: | ---: |
-| Open library | 46.31 → 22.19 ms | 40.91 → 40.96 ms |
-| Dismiss library | 17.04 → 17.01 ms | 25.48 → 20.85 ms |
+| Open library | 46.31 → 17.62 ms | 40.91 → 49.26 ms |
+| Dismiss library | 17.04 → 17.03 ms | 25.48 → 15.26 ms |
+| Scroll titles | 17.47 → 17.52 ms | 33.31 → 24.49 ms |
+| Scroll queue | 17.10 → 17.17 ms | 32.24 → 24.34 ms |
+| Flick library | 18.83 → 17.10 ms | 32.49 → 27.33 ms |
 
-Sona can now reuse an unchanged [GPU backdrop](canvas.md#backdrop-blur-glass-and-shadows). The A34 still took a median 30.43 ms per frame scrolling 432 titles and 30.50 ms in the queue, versus 16.60 and 16.62 ms on Windows. The Android title p95 barely changed, from 33.31 to 32.72 ms. The next investigation should isolate drawing and GPU work inside the moving sheet.
+The A34 took 30.43 ms per frame scrolling 432 titles in the initial pass. The list already mounted only the visible rows and a buffer. Reusing the background still left a 13-sample glass filter running over each panel, and the renderer flushed queued draws before changing shared shader parameters. Keeping separate parameters for up to 16 queued effects brought the median to 21.60 ms in three diagnostic runs. Reusing a [filtered backdrop](canvas.md#backdrop-blur-glass-and-shadows) brought it to 16.90 ms over five runs. The queue took 16.78 ms. Windows reached 16.61 and 16.63 ms respectively.
 
-The [synchronization probe](#reading-the-system-trace-and-gpu-probe) measured three additional runs. Windows probe data predates backdrop reuse. Each column gives the median of independent p95 call times in milliseconds. Blocking for GPU idle changes the workload and includes display pacing.
+| A34 app frames per second | 0.38.0 | Initial pass | 0.39.0 |
+| --- | ---: | ---: | ---: |
+| Scroll titles | 32.5 | 32.5 | 55.3 |
+| Scroll queue | 33.1 | 33.0 | 54.6 |
+| Flick library | 33.5 | 33.3 | 54.7 |
+
+For each phase, divide the number of frames by the sum of their `gap` values in seconds, then take the median across five runs. This includes time between frames. The rates describe app cadence and cannot establish how many frames reached the display. The A34 still misses its 8.33 ms display interval. Opening the library improved from 16.06 to 10.03 ms at the median but regressed at p95. The third frame was the slowest in all five final runs.
+
+The [synchronization probe](#reading-the-system-trace-and-gpu-probe) measured three additional runs before the batching and blur changes. Windows probe data predates backdrop reuse. Each column gives the median of independent p95 call times in milliseconds. Blocking for GPU idle changes the workload and includes display pacing.
 
 | Probe | Draw | Flush | Present | Wait for GPU |
 | --- | ---: | ---: | ---: | ---: |
@@ -36,7 +47,7 @@ The [synchronization probe](#reading-the-system-trace-and-gpu-probe) measured th
 | A34 · open library | 48.41 | 0.76 | 6.33 | 19.24 |
 | A34 · scroll titles | 24.38 | 0.64 | 4.53 | 26.69 |
 
-In four separate A34 Perfetto traces, SurfaceFlinger latched all 801 numbered buffers observed at submission. Daybreak accounted for 212 on OpenGL ES and 204 on SDL GPU, Folio for 172 and Sona for 213. The traces lack per-buffer display deadlines for the SDL surface, so late frames and drops before submission remain possible. A single injected Daybreak tap per renderer took 17.93 and 17.37 ms from press dispatch to the first calendar present, respectively, or 10.23 and 11.42 ms from release dispatch.
+In four separate A34 Perfetto traces, SurfaceFlinger latched all 838 numbered buffers observed at submission. Daybreak accounted for 206 on OpenGL ES and 203 on SDL GPU, Folio for 164 and Sona for 265. The traces lack per-buffer display deadlines for the SDL surface, so late frames and drops before submission remain possible. A single injected Daybreak tap per renderer took 22.85 and 12.36 ms from press dispatch to the first calendar present, respectively, or 10.32 and 7.61 ms from release dispatch.
 
 ### Android window startup
 
@@ -77,7 +88,7 @@ Use `-SyncProbe -Runs 3` in place of `-CompareRenderers` to run Sona alone. The 
 
 ### Renderer selection
 
-On the Galaxy A34, Daybreak reached its first frame 92 ms sooner with SDL GPU and used 81 MiB more peak memory. On Windows, Direct3D 11 started sooner and had a slightly lower 95th percentile calendar frame time. **SDL GPU stays opt-in.** Measure the app on its target hardware before changing the default.
+On the Galaxy A34, Daybreak reached its first frame 173 ms sooner with OpenGL ES and used 78 MiB less peak memory than with SDL GPU. On Windows, Direct3D 11 started sooner and had a slightly lower 95th percentile calendar frame time. **SDL GPU stays opt-in.** Measure the app on its target hardware before changing the default.
 
 ### 0.30.0 results
 

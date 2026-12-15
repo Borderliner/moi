@@ -352,7 +352,7 @@ Future packages, scheduled separately from the platform roadmap
 - [x] Measure [idle energy on battery](docs/performance.md#idle-energy-on-battery) with longer, controlled runs.
 - [x] Profile whole-program compilation and Android packaging. Repeat [release builds, single edits and live save-to-paint measurements](docs/build-speed.md#windows-and-android-build-times).
 
-The launch targets remain open. Daybreak reached 357 ms on Windows and 981 ms on ARM64 with the faster renderer on each device. The A34 traces showed no missing buffer latches and lacked per-frame display deadlines.
+Daybreak reached 357 ms on Windows and 645 ms on ARM64 with the faster renderer on each device. On the A34, narrowing Chez boot writes brought Sona's launch down to 555 ms. Batching GPU state changes and reusing filtered backdrops lifted title scrolling from 32.5 to 55.3 FPS. The traces accounted for every numbered buffer submitted but lacked per-frame display deadlines.
 
 ### 0.40.0 · Trace a running UI element back to its source
 
@@ -392,8 +392,8 @@ The launch targets remain open. Daybreak reached 357 ms on Windows and 981 ms on
 
 ### Ongoing quality and compatibility
 
-- [ ] Reduce renderer setup and Chez startup toward the launch targets. Recheck Sona's slower A34 launch and Daybreak's slower Windows SDL GPU launch under matched load.
-- [ ] Reduce Sona's 30 ms median scrolling frame on the A34. Isolate the moving sheet's drawing and GPU work, then remeasure presentation deadlines where supported.
+- [ ] Reduce renderer setup and Chez startup toward the launch targets. Recheck Daybreak's slower Windows SDL GPU launch under matched load.
+- [ ] Investigate Sona's 49 ms p95 when opening the library on the A34. Reduce the 16.9 ms median scrolling frame toward the 8.33 ms display interval and measure presentation deadlines where supported.
 - [ ] Reduce unchanged Android build time and repeat the [edit and rebuild comparisons](docs/build-speed.md#windows-and-android-build-times).
 
 - [ ] Exercise changes in [Daybreak](examples/daybreak), [Sona](examples/sona) and [Folio](examples/folio). Keep Folio's offline typography, folders, search, SQLite and navigation working as synchronization is explored.
