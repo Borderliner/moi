@@ -74,6 +74,22 @@ Invoke-RegistryCli remove swatches --project $project
 if (!(Read-State).spectrum -or (Read-State).spectrum.indirect) { throw 'Lost direct dependency' }
 Invoke-RegistryCli remove spectrum --project $project
 
+# SDK pins that predate the registry carry only source, version and digest.
+$bundled = (Get-Content "$root/packages/registry-v1.json" -Raw | ConvertFrom-Json -AsHashtable).packages |
+    Where-Object { $_.source -ceq 'sdk:spectrum' -and $_.version -ceq '1.0.0' }
+$upgrade = New-RegistryFixture spectrum 1.1.0 @{}
+$original = Get-Content "$project/moi.json" -Raw | ConvertFrom-Json -AsHashtable
+$original.dependencies = @{spectrum=@{source='sdk:spectrum';version='1.0.0';sha256=$bundled.sha256}}
+$original | ConvertTo-Json -Depth 10 | Set-Content "$project/moi.json"
+$bundled.sha256 = 'a' * 64
+Write-Index @($bundled,$upgrade)
+Assert-RegistryFailure 'Immutable release' update --project $project --registry $location
+$bundled.sha256 = $original.dependencies.spectrum.sha256
+Write-Index @($bundled,$upgrade)
+Invoke-RegistryCli update --project $project --registry $location
+if ((Read-State).spectrum.version -cne '1.1.0') { throw 'Legacy SDK pin was skipped' }
+Invoke-RegistryCli remove spectrum --project $project
+
 $entries = @(
     New-RegistryFixture words 1.0.0 @{}
     New-RegistryFixture words 1.1.0 @{}
