@@ -17,7 +17,11 @@
   (newline)
   (flush-output-port))
 
-(defview page [state]
+(defview page [state screen safe]
   (view/paint paint (view/label :fonts "Packaged fonts")))
 
-(view/run #f (fn [state event] state) page)
+(defevent update [state event]
+  [(start) (canvas/window-size! 720 480) state]
+  [else state])
+
+(view/run-viewport #f update page)

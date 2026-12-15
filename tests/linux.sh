@@ -77,7 +77,12 @@ if [[ ${MOI_LINUX_VULKAN:-0} == 1 ]]; then
      grep -qi 'GPU driver vulkan' vulkan.log
      grep -q '^moi: graphics device .' vulkan.log
      test -s frame-0.png
-     mv frame-0.png vulkan.png)
+     mv frame-0.png vulkan.png
+     MOI_RENDERER=gpu SDL_GPU_DRIVER=vulkan timeout 25 "$work/fonts installed/fonts" --smoke 2>&1 | tee resized.log
+     grep -q "PASS Linux packaged font metrics" resized.log
+     # Check the big-endian PNG width after the hidden window changes size.
+     test "$(od -An -tu4 --endian=big -j16 -N4 frame-0.png)" -gt 360
+     mv frame-0.png resized.png)
     echo 'PASS Linux SDL_GPU Vulkan presentation'
 fi
 

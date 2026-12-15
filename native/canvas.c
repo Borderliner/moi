@@ -71,6 +71,9 @@ static int moi_window_size(int width, int height) {
         SDL_RenderClear(renderer);
         SDL_RenderPresent(renderer);
     }
+#ifdef MOI_LINUX
+    if (!moi_resize_capture()) return 0;
+#endif
     moi_canvas_resize();
     return 1;
 #else

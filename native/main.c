@@ -145,9 +145,29 @@ static void log_linux_display(void) {
     }
     if (adapter && *adapter) SDL_Log("moi: graphics device %s", adapter);
 }
+
+// A hidden Wayland surface can keep its original buffer after a resize.
+// Read back a texture at the requested size without mapping the test window.
+static SDL_Texture *capture;
+bool moi_resize_capture(void) {
+    if (!smoke) return true;
+    if (capture) {
+        SDL_SetRenderTarget(renderer, NULL);
+        SDL_DestroyTexture(capture);
+        capture = NULL;
+    }
+    int w, h;
+    SDL_SyncWindow(window);
+    if (!SDL_GetWindowSizeInPixels(window, &w, &h)) return false;
+    capture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_TARGET, w, h);
+    return capture && SDL_SetRenderTarget(renderer, capture);
+}
 #endif
 
 static int renderer_lost(void) {
+#ifdef MOI_LINUX
+    capture = NULL; // Destroyed with the renderer.
+#endif
 #ifdef MOI_CAMERA
     moi_camera_rebind(NULL);
 #endif
@@ -259,7 +279,13 @@ static void moi_present(void) {
         if (!pixels || !SDL_SavePNG(pixels, filename)) SDL_Log("Capture failed: %s", SDL_GetError());
         SDL_DestroySurface(pixels);
     }
+#ifdef MOI_LINUX
+    if (capture) SDL_SetRenderTarget(renderer, NULL);
+#endif
     bool ok = SDL_RenderPresent(renderer);
+#ifdef MOI_LINUX
+    if (capture) SDL_SetRenderTarget(renderer, capture);
+#endif
     moi_effects_end_frame(ok);
 #ifdef MOI_RENDER_BENCHMARK
     if (ok) profile_frame();
