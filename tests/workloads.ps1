@@ -248,12 +248,8 @@ function Invoke-AndroidWorkload($id, $name, $dir) {
     if ($name -eq 'daybreak') {
         Invoke-Device pull "/sdcard/Android/data/$id/files/calendar.png" "$dir/calendar.png"
     }
-    if ($SyncProbe) {
-        if (!($log -match 'WORKLOAD DONE')) { throw 'No completed GPU probe' }
-        Invoke-Device pull "/sdcard/Android/data/$id/files/frames.log" "$dir/frames.log"
-    } else {
-        $log | ForEach-Object { if ($_ -match 'WORKLOAD (.*)') { $Matches[1] } } | Set-Content "$dir/frames.log"
-    }
+    if (!($log -match 'WORKLOAD DONE')) { throw "No completed workload in $dir" }
+    Invoke-Device pull "/sdcard/Android/data/$id/files/frames.log" "$dir/frames.log"
     $mark = (Invoke-Device logcat -d -v epoch 'MoiTrial:I' '*:S' | Where-Object { $_ -match $marker })
     $first = ($log | Where-Object { $_ -match 'moi: first frame' } | Select-Object -First 1)
     if (!$mark -or !$first) { throw 'Missing launch or first present marker' }

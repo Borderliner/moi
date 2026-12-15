@@ -135,18 +135,17 @@ static void bench_emit(const char *line) {
         fprintf(file, "%s\n", line);
         fclose(file);
     }
-#elif defined(BENCH_SYNC)
-    // The extra per-frame diagnostics can overflow Android's log rate
-    // limit in the final burst. Store them in this test app's directory.
+#else
+    // Fast scrolling and GPU probes can both exceed logcat's burst limit.
+    // Keep the frame records local to the temporary app until collection.
     char file[1024];
     SDL_snprintf(file, sizeof(file), "%s/frames.log", SDL_GetAndroidExternalStoragePath());
     FILE *stream = fopen(file, SDL_strncmp(line, "START ", 6) ? "a" : "w");
     if (!stream) abort();
     fprintf(stream, "%s\n", line);
     fclose(stream);
-    if (!SDL_strncmp(line, "DONE ", 5)) SDL_Log("WORKLOAD %s", line);
-#else
-    SDL_Log("WORKLOAD %s", line);
+    if (!SDL_strncmp(line, "DONE ", 5) || !SDL_strncmp(line, "FRAME touch ", 12))
+        SDL_Log("WORKLOAD %s", line);
 #endif
 }
 static void bench_quit(void) {
