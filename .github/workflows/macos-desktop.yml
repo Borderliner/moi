@@ -1,0 +1,57 @@
+name: macOS desktop
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, codex/macos-desktop]
+    paths: ['native/**', 'tools/**', 'scheme/**', 'tests/macos*', '.github/workflows/macos-desktop.yml']
+  pull_request:
+    paths: ['native/**', 'tools/**', 'scheme/**', 'tests/macos*', '.github/workflows/macos-desktop.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            cpu: arm64
+            machine: tarm64osx
+          - os: macos-15-intel
+            cpu: x86_64
+            machine: ta6osx
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    env:
+      CMAKE_BUILD_PARALLEL_LEVEL: 4
+      EXPECTED_CPU: ${{ matrix.cpu }}
+      CHEZ_MACHINE: ${{ matrix.machine }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check native toolchain
+        run: |
+          test "$(uname -m)" = "$EXPECTED_CPU"
+          sw_vers
+          xcodebuild -version
+          cmake --version
+          command -v ninja || brew install ninja
+          pwsh -NoProfile -File tests/sdk-profiles.ps1
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v5.0.2
+        with:
+          path: ~/.moi/sdk
+          key: macos-desktop-v1-${{ matrix.os }}-${{ hashFiles('tools/packages.json', 'tools/macos-sdl.ps1') }}
+      - name: Prepare native Chez and SDL3 without Android
+        run: |
+          pwsh -NoProfile -File tools/setup.ps1 -Profile macos
+          time pwsh -NoProfile -File moi.ps1 prepare --host-only
+          time pwsh -NoProfile -File tools/macos-sdl.ps1
+          ls -l "$HOME/.moi/sdk/csv10.4.1/$CHEZ_MACHINE/boot/$CHEZ_MACHINE"
+          test ! -d "$HOME/.moi/sdk/android"
+          find "$HOME/.moi/sdk" -name '*.a' | head -40
+          xcrun --find metal || echo "Metal command-line tools unavailable"
+          system_profiler SPDisplaysDataType

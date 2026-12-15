@@ -8,6 +8,11 @@ foreach ($hostName in 'windows','macos-arm64','macos-x64','linux') {
         $all.path -contains 'android/emulator') { throw "Android selection for $hostName" }
 }
 $desktop = @(Get-MoiPackages windows $null windows)
+foreach ($arch in 'arm64','x64') {
+    $mac = @(Get-MoiPackages "macos-$arch" $null macos)
+    if ($mac.Count -ne 4 -or $mac.path -notcontains 'SDL3-3.4.22-macos' -or
+        $mac.path -match 'android|gradle|jdk') { throw "macOS $arch desktop dependencies" }
+}
 $linux = @(Get-MoiPackages linux $null linux)
 if ($linux.Count -ne 4 -or $linux.path -notcontains 'SDL3-3.4.22-linux' -or
     $linux.path -match 'android|gradle|jdk') { throw 'Linux desktop dependencies' }

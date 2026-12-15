@@ -15,8 +15,8 @@ function Get-MoiPackages($system, $emulator, $profile = 'all') {
         if ($package.system -and $package.system -notin $system,$system.Split('-')[0]) { continue }
         if ($emulator) {
             if ($package.group -notin 'emulator',$emulator) { continue }
-        } elseif ($profile -eq 'linux') {
-            if ($package.path -notin 'csv10.4.1','SDL3-3.4.22-linux','SDL3_image-3.4.10','sqlite-amalgamation-3550000') { continue }
+        } elseif ($profile -in 'linux','macos') {
+            if ($package.path -notin 'csv10.4.1',"SDL3-3.4.22-$profile",'SDL3_image-3.4.10','sqlite-amalgamation-3550000') { continue }
         } elseif ($package.group) { continue }
         elseif ($profile -eq 'host' -and $package.path -ne 'csv10.4.1') { continue }
         elseif ($profile -eq 'shaders' -and !$package.path.StartsWith('android/ndk/')) { continue }
