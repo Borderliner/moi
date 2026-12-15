@@ -140,6 +140,7 @@
       },
       "targets": [
         "windows-x64",
+        "linux-x64",
         "android-arm64-v8a",
         "android-x86_64"
       ],
@@ -200,6 +201,7 @@
       },
       "targets": [
         "windows-x64",
+        "linux-x64",
         "android-arm64-v8a",
         "android-x86_64"
       ],

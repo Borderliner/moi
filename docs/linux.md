@@ -35,6 +35,10 @@ The preview targets X11 and Wayland. Pango shapes text and maps caret positions,
 
 Use packages that explicitly support `linux-x64` when a pin has target restrictions. Native plugins, network transports and system playback are pending. Existing Windows and Android package constraints still apply. The Tasks example and generated starter need no packages.
 
+### Daybreak
+
+Build the planner with `pwsh ./moi.ps1 build examples/daybreak --target linux --release`. It uses the same pinned forms library and packaged fonts as the other targets. The first run creates a Daybreak directory under `$XDG_DATA_HOME/moi` or `~/.local/share/moi`. Set `DAYBREAK_DATA` to an existing scratch directory for isolated tests.
+
 ## Check graphics under WSLg
 
 Run the extracted app with `--smoke` to capture a few frames and print the active SDL video driver, renderer and graphics device when available. Run it in an empty directory because it writes `frame-0.png` and subsequent frames in the working directory.
