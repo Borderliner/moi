@@ -119,7 +119,7 @@ Import `(moi text)` to work with user-perceived characters. The functions take S
 (text-direction "۱. سلام")    ; rtl
 ```
 
-The tables implement [Unicode 17 extended grapheme boundaries](https://www.unicode.org/reports/tr29/tr29-47.html#Grapheme_Cluster_Boundaries). Regenerate them and the conformance cases with `pwsh -File tools/unicode.ps1`. The [Unicode data notice](../UNICODE-LICENSE.txt) ships in `NOTICES.txt`.
+The tables implement [Unicode 17 extended grapheme boundaries](https://www.unicode.org/reports/tr29/tr29-47.html#Grapheme_Cluster_Boundaries). Regenerate them and the conformance cases with `moi tools unicode`. The [Unicode data notice](../UNICODE-LICENSE.txt) ships in `NOTICES.txt`.
 
 ## Controls and editing
 
