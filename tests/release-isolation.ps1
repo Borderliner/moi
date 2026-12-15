@@ -74,12 +74,18 @@ foreach ($target in 'windows','x86_64','arm64-v8a') {
             }
         }
     } finally { $zip.Dispose() }
-    & $scheme --script tests/release-isolation.ss "$dir/dev.boot" "$dir/app.boot" "$dir/petite.boot"
+    $controls = @('dev')
+    $images = @("$dir/dev.boot")
+    if ($target -eq 'windows') {
+        $controls += 'native-dev'
+        $images += "$dir/native-dev.boot", '--native'
+    }
+    & $scheme --script tests/release-isolation.ss @images "$dir/app.boot" "$dir/petite.boot"
     if ($LASTEXITCODE) { throw "Could not decode $file" }
-    foreach ($name in 'dev','app','petite') {
+    foreach ($name in ($controls + @('app','petite'))) {
         $contents = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes("$dir/$name.boot.raw"))
         foreach ($probe in $probes) {
-            if ($contents.Contains($probe) -ne ($name -eq 'dev')) {
+            if ($contents.Contains($probe) -ne ($name -in $controls)) {
                 throw "Unexpected presence or absence of $probe in $target $name"
             }
         }

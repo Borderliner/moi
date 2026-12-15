@@ -138,7 +138,7 @@ To verify a downloaded release, place `moi-windows-x64.zip`, `moi-arm64-v8a.apk`
 pwsh -File tests/release-isolation.ps1 -Directory dist/v0.34.0
 ```
 
-This check compares the packaged boot images with fresh development builds. It checks that the mascot excludes the reload service, REPL compiler, picker, preview controls, frame tracing, native test fixtures, optional SQLite and media backends, and Android camera permission. Use the [release notes](../CHANGELOG.md) to choose between the two Android signing keys for demo upgrades. The demo keys are for testing. Use your own signing configuration for store distribution.
+This check compares the packaged boot images with fresh development builds. It decompresses the records without executing the downloaded Scheme code. On Windows, every probe must also match a development build converted to Chez's native VFASL format. The check verifies that the mascot excludes the reload service, REPL compiler, picker, preview controls, frame tracing, native test fixtures, optional SQLite and media backends, and Android camera permission. Use the [release notes](../CHANGELOG.md) to choose between the two Android signing keys for demo upgrades. The demo keys are for testing. Use your own signing configuration for store distribution.
 
 For performance work, see [Android startup and memory](performance.md) and [Daybreak renderer measurements](renderer.md).
 
