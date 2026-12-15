@@ -1,0 +1,22 @@
+(import
+  moi
+  moi/canvas
+  moi/layout)
+
+(defn draw [state]
+  (def gpu? (equal? (canvas/backend) "gpu"))
+  (def expected (if gpu? 'gpu 'fallback))
+  (def image (layout/bounds 20 24 96 96))
+  (def panel (layout/bounds 40 170 240 90))
+  (canvas/backdrop #x22324a
+    (fn []
+      (canvas/rectangle (layout/bounds 140 0 170 350) #x48d882)))
+  (assert (eq? expected (canvas/shadow panel 16 8 #x101822)))
+  (assert (eq? expected (canvas/glass panel 16 10 #xffffff .2)))
+  (assert (eq? (if gpu? 'gpu 'cpu) (canvas/image-effect "icon.png" image 'invert)))
+  (assert (eq? expected (canvas/shader-image "icon.png" (layout/bounds 180 24 96 96)
+                          "swap" '(1 1 1 1))))
+  (moi/log-line (format "PASS effects ~a" (canvas/backend))))
+
+(canvas/responsive!)
+(moi/run 0 (fn [state event] (+ state 1)) draw)

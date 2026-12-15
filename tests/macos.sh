@@ -18,8 +18,10 @@ for shader in image panel; do
     xcrun -sdk macosx metal -c "native/shaders/$shader.metal" -o "$work/$shader.air"
     xcrun -sdk macosx metallib "$work/$shader.air" -o "$work/$shader.metallib"
 done
-mkdir "$work/Counter/shaders"
-cp tests/shaders/swap.* "$work/Counter/shaders/"
+moi new "$work/Effects" -Id test.moi.effects
+cp tests/macos/effects.moi "$work/Effects/main.moi"
+cp assets/moi.png "$work/Effects/assets/icon.png"
+cp -R tests/shaders "$work/Effects/shaders"
 moi new "$work/Fonts" -Id test.moi.fonts
 sed 's/PASS Linux/PASS macOS/' tests/linux-fonts.moi > "$work/Fonts/main.moi"
 fonts=examples/daybreak/assets/fonts
@@ -59,7 +61,6 @@ release() {
 
 echo 'Counter first release'
 release "$work/Counter" org.moi.counter counter
-test -s "$work/counter installed/counter.app/Contents/Resources/content/shaders/swap.metallib"
 echo 'Counter unchanged'
 time moi build "$work/Counter" --release --target macos
 echo 'Counter edit'
@@ -82,11 +83,19 @@ shasum -a 256 "build/release/org.moi.scheme/moi-$version-macos-$arch.zip"
 release examples/tasks org.moi.examples.tasks Tasks
 release examples/characters org.moi.characters characters
 release "$work/Fonts" test.moi.fonts fonts
+release "$work/Effects" test.moi.effects effects
+test -s "$work/effects installed/effects.app/Contents/Resources/content/shaders/swap.metallib"
+grep -q 'PASS effects software' "$work/effects installed/effects.log"
 (cd "$work"
  unset SCHEMEHEAPDIRS MOI_SDK MOI_LIVE_DIR
- MOI_RENDERER=gpu SDL_GPU_DRIVER=metal "$work/Tasks installed/Tasks.app/Contents/MacOS/Tasks" --smoke 2>&1 | tee gpu.log
+ MOI_RENDERER=gpu SDL_GPU_DRIVER=metal "$work/effects installed/effects.app/Contents/MacOS/effects" --smoke 2>&1 | tee gpu.log
  grep -q 'first frame' gpu.log
- if ! grep -qi 'GPU driver metal' gpu.log; then
+ if grep -qi 'GPU driver metal' gpu.log; then
+     grep -q 'PASS effects gpu' gpu.log
+     test -s frame-0.png
+     cp frame-0.png "$root/build/metal.png"
+ else
+     if system_profiler SPDisplaysDataType | grep -q 'Metal Support: Metal'; then exit 1; fi
      grep -q 'GPU unavailable, falling back' gpu.log
      echo '::notice::No Metal device. Compiled shaders and exercised fallback rendering.'
  fi)
