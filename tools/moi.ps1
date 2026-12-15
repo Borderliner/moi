@@ -513,6 +513,7 @@ function Build-MoiAndroid {
         $task = ':app:assembleDebug'
         $packageFile = "$outputs/apk/debug/app-debug.apk"
     }
+    if ($Release -and $env:MOI_CACHE -ne 'off') { $options += '--configuration-cache' }
     Invoke-MoiTool $gradle -p "$root/android" @options $task --console=plain
     $zip = [IO.Compression.ZipFile]::OpenRead($packageFile)
     try {

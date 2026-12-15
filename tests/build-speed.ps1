@@ -47,6 +47,9 @@ try {
     $base = "$repo/build/release-$Target/assets/petite.boot"
     $petite = (Get-FileHash $base).Hash
     Measure-MoiCommand repeat $build
+    if ($Target -ne 'windows' -and !(Select-String -LiteralPath "$out/repeat.log" -SimpleMatch 'Configuration cache entry reused' -Quiet)) {
+        throw 'Unchanged Android configuration was not reused'
+    }
     if ((Get-FileHash $boot).Hash -ne $before -or !(Select-String -LiteralPath "$out/repeat.log" -SimpleMatch 'Reused Scheme boot files' -Quiet)) {
         throw 'No-change build did not reuse the original application'
     }

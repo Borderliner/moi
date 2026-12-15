@@ -39,7 +39,7 @@ function Test-Archive([string]$file, [string]$prefix) {
 Invoke-TestBuild new $project -Name 'First App' -Id $id
 $app = Get-Content "$project/moi.json" -Raw | ConvertFrom-Json -AsHashtable
 $app.version = '2.0.3'
-$app.versionCode = 117
+$app.versionCode = 116
 $app | ConvertTo-Json | Set-Content "$project/moi.json"
 Invoke-TestBuild build $project --release --target $Target
 if (!(Test-Path -LiteralPath "$base-unsigned.apk")) { throw 'Unsigned build missing' }
@@ -56,7 +56,14 @@ try {
     & $keytool -exportcert -alias test -keystore $env:MOI_KEYSTORE -storepass:env MOI_STORE_PASSWORD -file "$project/cert.der"
     if ($LASTEXITCODE) { throw 'Cannot read test certificate' }
     $digest = (Get-FileHash "$project/cert.der").Hash
+    # Same task graph and CLI flags, but changed external configuration.
+    $app.versionCode = 117
+    $app | ConvertTo-Json | Set-Content "$project/moi.json"
     Invoke-TestBuild build $project --release --target $Target
+    $badging = & "$android/build-tools/35.0.0/aapt" dump badging "$base.apk"
+    if ($LASTEXITCODE -or $badging[0] -notlike "*name='$id' versionCode='117'*") {
+        throw 'Stale package metadata after a versionCode change'
+    }
     $info = & $signer verify --print-certs "$base.apk"
     if ($LASTEXITCODE -or !($info -match $digest)) { throw 'Wrong APK certificate' }
     Test-Archive "$base.apk" ''

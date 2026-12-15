@@ -143,7 +143,8 @@ function Write-MoiAndroidResources($config, $directory) {
     if ($config.androidIcon) {
         [IO.File]::Copy($config.androidIcon, "$directory/res/mipmap/moi_project.png", $true)
     }
-    $metadata = @{ id=$config.id; name=$config.name; customIcon=[bool]$config.androidIcon; renderer=$config.renderer }
+    # Stable property order across pwsh processes keeps Gradle's content key stable.
+    $metadata = [ordered]@{ id=$config.id; name=$config.name; customIcon=[bool]$config.androidIcon; renderer=$config.renderer }
     if ($config.version) { $metadata.version = $config.version }
     if ($config.versionCode) { $metadata.versionCode = $config.versionCode }
     if ($config.linkScheme) {

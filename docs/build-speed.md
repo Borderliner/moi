@@ -35,6 +35,8 @@ The [host matrix](https://github.com/moi-meta/moi/actions/runs/49342876794) meas
 
 ## Design choices
 
+The Android release task graph uses Gradle's configuration cache. Project metadata and module declarations are tracked file inputs, so changing a package ID, version, renderer or native feature reconfigures the graph. The Android tools still check native dependencies and package contents. Signing remains a separate CLI step. Set `MOI_CACHE=off` to omit the CLI's configuration cache flag.
+
 Release builds use LZ4 for local objects and boot files. Windows converts the stripped images to Chez VFASL. Android keeps the standard cross-compiled FASL representation. The target's stripped Petite runtime is shared across entry edits. Its cache key includes the compiler, target, tool sources and original boot image. Each restore verifies the bytes. A damaged or missing runtime forces regeneration. With `MOI_BUILD_TRACE=1`, look for `Whole program` to separate linking time from the rest of the build.
 
 Chez reads the import graph because it already understands Scheme datums and the implicit moi prelude. The shell still handles bootstrapping, platform tools, SHA-256 checks and process launching. This lets a clean install start before Chez is available. The dependency planner never evaluates application forms. Native dependencies still go through archive verification, staging and the target build system. A warm Scheme cache cannot skip signing or introduce a development compiler into a release.

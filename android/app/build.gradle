@@ -11,12 +11,15 @@ def outputDir = rootProject.file("../build/${live ? 'dev-' : production ? 'relea
 def pluginDir = providers.gradleProperty('moiPlugins').getOrElse('false') == 'true' ? new File(outputDir, 'plugins') : null
 def assetsDir = new File(outputDir, 'assets')
 def modulesFile = new File(outputDir, 'modules.txt')
-def modules = modulesFile.exists() ? modulesFile.readLines('UTF-8') : []
+// Both files are generated outside Gradle. Declare their contents as
+// configuration inputs even when the previous build used the same target.
+def modules = providers.fileContents(layout.projectDirectory.file(modulesFile.absolutePath)).asText.getOrElse('').readLines()
 
 // Only opt in for a project build. A previous app must never brand the demo.
 def resourcesDir = new File(outputDir, 'resources')
 def custom = providers.gradleProperty('moiProject').getOrElse('false') == 'true'
-def metadata = custom ? new groovy.json.JsonSlurper().parse(new File(resourcesDir, 'app.json'), 'UTF-8') : null
+def metadata = custom ? new groovy.json.JsonSlurper().parseText(
+        providers.fileContents(layout.projectDirectory.file(new File(resourcesDir, 'app.json').absolutePath)).asText.get()) : null
 
 if (production && (!custom || live || serviceProbe)) throw new GradleException('Expected an isolated project release.')
 
