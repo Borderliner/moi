@@ -47,7 +47,7 @@ in Scheme. Check bindings and rerun tests before adopting a migration.
 The converter recognizes the [old and current UI import pairs](views.md).
 With only `(moi ui)` in a Scheme file, `ui/` selects the named-property API.
 For an older positional import, use `ui:` before migration or rename the
-library to `(moi container)` explicitly.
+library to `(moi view)` explicitly.
 
 Directory mode copies regular project files and assets and converts `.ss` and
 `.sls` sources outside `assets/`. It skips hidden paths, links, `dist/` and
@@ -75,11 +75,11 @@ Directory mode copies regular project files and assets and converts `.ss` and
 
 ```scheme
 (import
-  (prefix (moi container) container/)
-  (app model))
+  moi/view
+  (open app/model))
 (defview view [task]
-  (container/button task.id task.title (toggle-task task.id)))
-(container/run (make-Task) update view)
+  (view/button task.id task.title (toggle-task task.id)))
+(view/run (make-Task) update view)
 ```
 
 ## Imports

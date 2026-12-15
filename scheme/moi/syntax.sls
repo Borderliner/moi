@@ -2,7 +2,7 @@
   (export def defn fn doc bind if-let when-let -> ->> as->
           defstruct defmodel defview defevent)
   (import (chezscheme) (only (moi state) define-model event-case)
-          (only (moi container tree) define-component))
+          (only (moi view tree) define-component))
 
   ;; Properties follow lexical bindings across library boundaries and renames.
   ;; Reading documentation needs neither a runtime registry nor an eval.

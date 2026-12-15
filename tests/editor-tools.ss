@@ -88,8 +88,10 @@
       (read-buffer path "(library (swatches) (export ramp) (import (chezscheme)) (define (ramp h) h))")))
   (assert-resolved "examples/palette/main.moi" "ramp" expected "ramp")
   (hashtable-delete! opened path))
-(assert-resolved "examples/tasks/main.moi" "container/button" "scheme/moi/container/tree.sls" "button")
+(assert-resolved "examples/tasks/main.moi" "container/button" "scheme/moi/view/tree.sls" "button")
 (assert-resolved "examples/tasks/main.moi" "ui/button" "scheme/moi/ui.sls" "button")
+(assert-resolved "examples/minimal.moi" "view/run" "scheme/moi/view.sls" "run")
+(assert-resolved "examples/minimal.moi" "ui/button" "scheme/moi/ui.sls" "button")
 (define (check s) (diagnostics (read-buffer (path+ sdk-root "test.moi") s)))
 (assert (null? (check "(import) (defstruct Task [id]) (defn view [task] task.unknown)")))
 (assert (equal? "Task has no field missing"
@@ -135,7 +137,7 @@
               (for-each visit (buffer-forms b))
               (unless found? (error 'help "missing call in example" name example)))))))
     entries))
-(for-each check-help '((moi syntax) (moi ui) (moi container) (moi controls) (moi navigation ui)
+(for-each check-help '((moi syntax) (moi ui) (moi view) (moi container) (moi controls) (moi navigation ui)
                        (moi layout) (moi motion) (moi theme) (moi reactive) (moi state)
                        (moi) (moi draw) (moi device) (moi canvas) (moi navigation)))
 (let* ([container (exports-for sdk-root (module-path sdk-root '(moi container)))]

@@ -1,15 +1,15 @@
 (import
-  (prefix (moi ui) ui/)
-  (prefix (moi container) container/)
-  (prefix (moi theme) theme/)
-  (app model))
+  moi/ui
+  moi/view
+  moi/theme
+  app/model)
 
 ;; Choose theme/day or theme/high-contrast, or derive a custom theme.
 (def appearance theme/night)
 
 (defview view [count]
-  (container/themed appearance
-    (container/inset 'page :xl
+  (view/themed appearance
+    (view/inset 'page :xl
       (ui/column (options (key :counter) (gap :md) (align :center))
         (ui/spacer (key :top))
         (ui/text "Hello, moi!" (key :hello) (font-size :title))
@@ -18,4 +18,4 @@
         (ui/button "Reset" (key :reset) (disabled (zero? count)) (on-click '(reset)))
         (ui/spacer (key :bottom))))))
 
-(container/run initial update view)
+(view/run model/initial model/update view)

@@ -2,9 +2,9 @@
   (export search-field dropdown date-picker time-picker card grid split-view
           tabs navigation-bar drawer dialog bottom-sheet safe-content sheet-panel
           tooltip toast snackbar skeleton loading)
-  (import (chezscheme) (prefix (moi container tree) tree:) (prefix (moi layout) l:)
+  (import (chezscheme) (prefix (moi view tree) tree:) (prefix (moi layout) l:)
           (only (moi navigation ui) drawer dialog bottom-sheet)
-          (only (moi container tree) tooltip))
+          (only (moi view tree) tooltip))
 
   (define card
     (case-lambda

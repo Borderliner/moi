@@ -1,6 +1,6 @@
 (library (moi ui)
   (export card row column each component text spacer checkbox button icon-button field)
-  (import (chezscheme) (moi private instrument) (prefix (moi container tree) u:))
+  (import (chezscheme) (moi private instrument) (prefix (moi view tree) u:))
 
   ;; Keep property names contextual. Only the values enter the user's
   ;; expression environment. No dictionary or property parser at run time.

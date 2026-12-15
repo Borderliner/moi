@@ -1,6 +1,8 @@
-(import (chezscheme) (prefix (moi) moi:) (prefix (moi container) container/)
+(import (chezscheme) (prefix (moi) moi:) (prefix (moi view) view/)
         (prefix (moi ui) ui/)
         (prefix (moi ui tree) legacy-tree:)
+        (prefix (moi container) legacy-container:)
+        (prefix (moi container tree) legacy-container-tree:)
         (prefix (moi private language) app:)
         (prefix (moi canvas) c:) (prefix (moi android) android:)
         (moi storage) (prefix (moi files) fs:)
@@ -21,5 +23,5 @@
                           [(viewport) (view model screen safe)]
                           [(safe) (view model safe)]
                           [else (view model)])])
-      (container/reconcile! (container/make-tree) description (if (eq? mode 'viewport) screen safe)))))
+      (view/reconcile! (view/make-tree) description (if (eq? mode 'viewport) screen safe)))))
 (serve (or (getenv "MOI_LIVE_DIR") (string-append (preferences-directory "live") "moi-live")) check)

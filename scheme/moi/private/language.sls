@@ -1,7 +1,7 @@
 (library (moi private language)
   (export moi-source moi-form)
   (import (chezscheme) (moi fields) (only (moi state) define-model event-case)
-          (only (moi container tree) define-component))
+          (only (moi view tree) define-component))
 
   ;; Retain the reader's original annotations, including those on nested
   ;; identifiers. The staging file supplies bindings, never source text.

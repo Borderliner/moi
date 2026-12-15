@@ -19,7 +19,7 @@ try {
     }
     Invoke-MoiCheck fmt $project --check
     $starter = [IO.File]::ReadAllText("$project/main.moi")
-    foreach ($form in '(prefix (moi ui) ui/)', '(prefix (moi container) container/)', '(ui/button ', '(container/run ') {
+    foreach ($form in 'moi/ui', 'moi/view', 'app/model', '(ui/button ', '(view/run model/initial model/update ') {
         if (!$starter.Contains($form)) { throw "Missing application convention $form" }
     }
     foreach ($extension in 'moi','ss','scm','sps') {

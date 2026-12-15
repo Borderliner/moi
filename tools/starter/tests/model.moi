@@ -1,4 +1,4 @@
-(import (app model))
+(import (open app/model))
 
 (assert (= 1 (update initial '(increment))))
 (assert (= 0 (update initial '(increment unexpected))))

@@ -34,12 +34,12 @@ Cells belong to their creating thread. In a UI app, update them from the applica
 
 ## Memoized UI
 
-Return `(container/memo key inputs build)` where you would return an element. It defers a zero-argument builder until the component is mounted. A signal read by that builder invalidates the component independently of the surrounding view.
+Return `(view/memo key inputs build)` where you would return an element. It defers a zero-argument builder until the component is mounted. A signal read by that builder invalidates the component independently of the surrounding view.
 
 ```scheme
 (import
   (chezscheme)
-  (prefix (moi container) container/)
+  (prefix (moi view) view/)
   (prefix (moi reactive) r:))
 
 (define count (r:signal 0 'count))
@@ -49,19 +49,19 @@ Return `(container/memo key inputs build)` where you would return an element. It
   heading)
 
 (define (view heading)
-  (container/column 'page 12 'center
-    (container/label 'heading heading)
-    (container/memo 'counter '()
+  (view/column 'page 12 'center
+    (view/label 'heading heading)
+    (view/memo 'counter '()
       (lambda ()
-        (container/button 'tap (format "Count ~a" (r:get count)) '(increment))))))
+        (view/button 'tap (format "Count ~a" (r:get count)) '(increment))))))
 
-(container/run "Counter" update view)
+(view/run "Counter" update view)
 ```
 
 The button keeps the key `counter` and the action `(increment)`. A memo boundary adds no extra layout node. Use keys unique among siblings. A move within the same parent preserves the cache. Removing the component drops it. Hot reload also clears component caches so edited code takes effect.
 
 Use `inputs` for all model values, callbacks and other data captured by the builder that may change independently of signals. When the key, inputs and tracked reads are unchanged, the previous builder and its result stay in use. For example, pass `(list title selected?)` when both affect the component. Keep the inputs small and immutable.
 
-Reading a signal directly in the main view tracks it at the root. Place reads inside a memoized child to limit rebuilding. Builders for mounted `container/lazy-column` rows track signals automatically. Reuse the column description or memoize the column around its item inputs to keep row computations when the rest of the model changes.
+Reading a signal directly in the main view tracks it at the root. Place reads inside a memoized child to limit rebuilding. Builders for mounted `view/lazy-column` rows track signals automatically. Reuse the column description or memoize the column around its item inputs to keep row computations when the rest of the model changes.
 
 The runtime coalesces changes before the next frame and reconciles layout as needed. Siblings with unchanged descriptions and geometry keep their nodes. A changed size may still affect the surrounding layout. Custom painters run when the frame is drawn.

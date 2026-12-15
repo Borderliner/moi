@@ -37,10 +37,10 @@ Import `(moi navigation ui)` to compose a screen host, tab row or overlay. Rende
 ```scheme
 (import
   (chezscheme)
-  (prefix (moi container) container/)
+  (prefix (moi view) view/)
   (prefix (moi layout) l:)
   (prefix (moi navigation) nav:)
-  (prefix (moi navigation ui) view:))
+  (prefix (moi navigation ui) navigation-ui:))
 
 (define (update model event)
   (case (car event)
@@ -50,20 +50,20 @@ Import `(moi navigation ui)` to compose a screen host, tab row or overlay. Rende
 
 (define (render visit)
   (case (nav:name visit)
-    [(home) (container/button 'open "Read" '(open))]
-    [(detail) (container/label 'story "Swipe from the left edge to return")]))
+    [(home) (view/button 'open "Read" '(open))]
+    [(detail) (view/label 'story "Swipe from the left edge to return")]))
 
-(container/run-sized (nav:start (nav:screen 'home)) update
-  (lambda (model area) (view:host 'pages model (l:width area) render)))
+(view/run-sized (nav:start (nav:screen 'home)) update
+  (lambda (model area) (navigation-ui:host 'pages model (l:width area) render)))
 ```
 
-Return `(view:tabs key navigation label-procedure)` inside a screen to switch tabs. The procedure receives a tab symbol and returns its accessible label. Both the tab row and host send `navigation` events. Apply `nav:handle` to the navigation value in your update procedure. At the first root, Back is left to the platform.
+Return `(navigation-ui:tabs key navigation label-procedure)` inside a screen to switch tabs. The procedure receives a tab symbol and returns its accessible label. Both the tab row and host send `navigation` events. Apply `nav:handle` to the navigation value in your update procedure. At the first root, Back is left to the platform.
 
-The edge gesture starts within 18 logical units. It previews the previous screen without allowing interaction with it. Release after traveling one third of the width to return. Pass `'rtl` as the last argument to `host` to use the right edge. [Shared elements](motion.md#screen-entry-and-shared-elements) carry bounds between screens. Use `container/shared` on both controls.
+The edge gesture starts within 18 logical units. It previews the previous screen without allowing interaction with it. Release after traveling one third of the width to return. Pass `'rtl` as the last argument to `host` to use the right edge. [Shared elements](motion.md#screen-entry-and-shared-elements) carry bounds between screens. Use `view/shared` on both controls.
 
 ## Modal layers
 
-`(view:dialog key base content dismiss-message)` centers the content. `view:bottom-sheet` aligns it to the bottom. Set the panel size with `container/size` and wrap its controls in a themed surface. Use `#f` as content when closed so the base keeps its identity. While open, only the panel participates in keyboard and accessibility traversal. Tapping the dimmed background or pressing Back sends the dismiss message. Supply a visible close control as well.
+`(navigation-ui:dialog key base content dismiss-message)` centers the content. `navigation-ui:bottom-sheet` aligns it to the bottom. Set the panel size with `view/size` and wrap its controls in a themed surface. Use `#f` as content when closed so the base keeps its identity. While open, only the panel participates in keyboard and accessibility traversal. Tapping the dimmed background or pressing Back sends the dismiss message. Supply a visible close control as well.
 
 ### Platform delivery
 

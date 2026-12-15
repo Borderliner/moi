@@ -112,26 +112,26 @@ Open `frames.html` to [trace a rebuild](docs/development.md#trace-a-rebuild) fro
 
 ## A counter in moi
 
-The [single-file counter](examples/minimal.moi) shows the whole event path. The button sends `(increment)`, `update` returns the next count and `view` describes the interface for that count.
+The [single-file counter](examples/minimal.moi) shows the whole event path. The button sends `(increment)`, `update` returns the next count and `view` describes the interface for that count. Each [import](docs/language.md#imports) uses its last path segment as the namespace. Use `ui/` for controls and `view/` for composition and the application loop.
 
 ```scheme
 (import
-  (prefix (moi ui) ui/)
-  (prefix (moi container) container/))
+  moi/ui
+  moi/view)
 
 (defevent update [count event]
   [(increment) (+ count 1)]
   [else count])
 
 (defview view [count]
-  (container/inset :page 20
+  (view/inset :page 20
     (ui/column (options (gap :md))
       (ui/spacer (key :top))
       (ui/text (format "Count  ~a" count))
       (ui/button "Add one" (on-click '(increment)))
       (ui/spacer (key :bottom)))))
 
-(container/run 0 update view)
+(view/run 0 update view)
 ```
 
 Save it as `Count.moi` and run `moi check Count.moi`. Use `moi run Count.moi -Target windows` to open a desktop window or `moi build Count.moi` to make an Android APK. Standalone scripts share the mascot demo’s Android package ID.

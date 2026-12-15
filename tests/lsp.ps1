@@ -78,10 +78,10 @@ try {
     $null = Test-EditorRequest textDocument/hover 'x.oops'
     if ($reports[$uri][0].message -notmatch 'no field oops' -or
         $reports[$uri][0].range.start.character -ne $text.IndexOf('oops')) { throw 'Wrong field diagnostic' }
-    Set-EditorBuffer '(import (prefix (moi container) container/)) (container/row :r 8 :center (container/button :b "Save" (quote (save)))) (container/scroll-view :s body)'
-    $button = Test-EditorRequest textDocument/signatureHelp 'container/button '
-    $row = Test-EditorRequest textDocument/signatureHelp 'container/row '
-    $scroll = Test-EditorRequest textDocument/signatureHelp 'container/scroll-view '
+    Set-EditorBuffer '(import (prefix (moi view) view/)) (view/row :r 8 :center (view/button :b "Save" (quote (save)))) (view/scroll-view :s body)'
+    $button = Test-EditorRequest textDocument/signatureHelp 'view/button '
+    $row = Test-EditorRequest textDocument/signatureHelp 'view/row '
+    $scroll = Test-EditorRequest textDocument/signatureHelp 'view/scroll-view '
     if ($button.signatures[0].label -notmatch 'key name message' -or
         $row.signatures[0].label -notmatch 'key gap align .*children' -or $scroll.signatures.Count -ne 2) {
         throw 'Missing fixed, variadic or overloaded UI constructor signature'
@@ -112,12 +112,12 @@ try {
     if ($headerEdit.newText -cne $wanted) { throw 'Expected five exports and one import per line with CRLF' }
     Set-EditorBuffer $wanted
     if (Test-EditorRequest textDocument/formatting 'import') { throw 'Formatted headers produced further edits' }
-    Set-EditorBuffer '(import (prefix (rename (moi ui) (button save)) v/) (prefix (moi container) container/)) (v/save "OK" (on-click (quote (ok)))) (container/button :save "OK" (quote (ok)))'
+    Set-EditorBuffer '(import (prefix (rename (moi ui) (button save)) v/) (prefix (moi view) view/)) (v/save "OK" (on-click (quote (ok)))) (view/button :save "OK" (quote (ok)))'
     $named = (Test-EditorRequest textDocument/hover 'v/save').contents.value
-    $positional = (Test-EditorRequest textDocument/hover 'container/button').contents.value
+    $positional = (Test-EditorRequest textDocument/hover 'view/button').contents.value
     $sig = Test-EditorRequest textDocument/signatureHelp 'v/save "OK" '
     if ($named -notmatch 'v/save "Save"' -or $named -notmatch 'on-click message' -or
-        $positional -notmatch 'container/button key name message' -or $positional -match 'on-click' -or
+        $positional -notmatch 'view/button key name message' -or $positional -match 'on-click' -or
         $sig.activeParameter -ne 1 -or $sig.signatures[0].documentation.value -notmatch 'Returns') {
         throw "Wrong help for renamed views or positional controls. $named $positional"
     }

@@ -1,6 +1,6 @@
 (library (moi navigation ui)
   (export host tabs dialog bottom-sheet drawer)
-  (import (chezscheme) (prefix (moi container tree) tree:) (prefix (moi navigation) n:))
+  (import (chezscheme) (prefix (moi view tree) tree:) (prefix (moi navigation) n:))
 
   (define (event nav action data)
     (list 'navigation (n:id (n:current nav)) action data))

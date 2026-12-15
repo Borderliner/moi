@@ -1,17 +1,17 @@
 (import
-  (prefix (moi ui) ui/)
-  (prefix (moi container) container/))
+  moi/ui
+  moi/view)
 
 (defevent update [count event]
   [(increment) (+ count 1)]
   [else count])
 
 (defview view [count]
-  (container/inset :page 20
+  (view/inset :page 20
     (ui/column (options (gap :md))
       (ui/spacer (key :top))
       (ui/text (format "Count  ~a" count))
       (ui/button "Add one" (on-click '(increment)))
       (ui/spacer (key :bottom)))))
 
-(container/run 0 update view)
+(view/run 0 update view)

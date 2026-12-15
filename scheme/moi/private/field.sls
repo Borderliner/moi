@@ -1,6 +1,6 @@
 (library (moi private field)
   (export paint-field keyboard-area hit move action paint-menu)
-  (import (chezscheme) (moi container tree)
+  (import (chezscheme) (moi view tree)
           (prefix (moi private editor) e:) (prefix (moi private shaping) s:)
           (prefix (moi text) txt:) (prefix (moi theme) t:)
           (prefix (moi canvas) c:) (prefix (moi layout) l:))

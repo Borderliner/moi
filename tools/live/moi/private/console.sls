@@ -4,7 +4,7 @@
   (export observe! inspect-tree evaluate reset-console! pick! reset-inspector! capture? pick-event! sync-capture! paint!
           motion-time set-speed! preview! reset-preview! visual-snapshot selected-source)
   (import (chezscheme) (prefix (moi private trace) trace:) (moi private instrument) (prefix (moi theme) t:) (prefix (moi canvas) c:) (prefix (moi json) json:)
-          (prefix (moi reactive) r:) (prefix (moi container tree) tree:) (prefix (moi layout) l:))
+          (prefix (moi reactive) r:) (prefix (moi view tree) tree:) (prefix (moi layout) l:))
   (define tree #f)
   (include "scheme/moi/private/vocabulary.ss")
   (define raw-bindings #f)

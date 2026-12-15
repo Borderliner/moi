@@ -19,4 +19,4 @@
           node-enabled? node-selected? node-painter node-children
           transition enter-from slide shared offset animate animated animation-time marquee make-frame-painter advance! animating? reduced-motion? set-reduced-motion!
           autofocus on-submit on-back on-wheel back-message input!)
-  (import (moi container tree)))
+  (import (moi view tree)))

@@ -255,7 +255,7 @@ function Expand-MoiLibraries($project, $pins, $directory, $platform = $null) {
         # verified build copy. The published sources and pin stay immutable.
         if ($pin.source -ceq 'sdk:swatches' -and $pin.version -ceq '1.0.0') {
             $legacy = "$directory/swatches.sls"
-            [IO.File]::WriteAllText($legacy, [IO.File]::ReadAllText($legacy).Replace('(moi ui)', '(moi container)'))
+            [IO.File]::WriteAllText($legacy, [IO.File]::ReadAllText($legacy).Replace('(moi ui)', '(moi view)'))
         }
         if ($declared.Count -ne $spec.assets.Count -or ($spec.assets -and ($spec.assets | Where-Object { !$declared.Contains($_) }))) {
             throw "Missing or undeclared assets for $name"
