@@ -1,0 +1,6 @@
+(library (@name)
+  (export greeting)
+  (import (chezscheme)
+          (prefix (moi view) view/))
+  (define (greeting key name)
+    (view/label key (string-append "Hello, " name "!"))))

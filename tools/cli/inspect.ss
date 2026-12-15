@@ -1,0 +1,85 @@
+(define (write-profile s)
+  (define data (json:parse s))
+  (define samples (array data "samples"))
+  (define columns (array data "columns"))
+  (define dest (or output (path build "profiles" (cat target "-" (fresh) ".json"))))
+  (define (column key values)
+    (let ([tail (member key columns)])
+      (if tail (map (lambda (r) (vector-ref r (- (length columns) (length tail)))) values) '())))
+  (define (ms k) (/ (ref data k 0) 1000.0))
+  (ensure (and (eqv? (ref data "schema") 1) (pair? samples)) "No completed frames in this session.")
+  (save dest s)
+  (printf "Profile ~a | ~a frames | last ~a samples\n" target (ref data "frames") (length samples))
+  (printf "Startup   heap ready ~,1f ms   first frame ~,1f ms\n" (ms "heap_ready_us") (ms "first_frame_us"))
+  (printf "Memory    process peak ~,1f MiB   Chez ~,1f MiB   Chez peak ~,1f MiB\n"
+    (/ (ref data "process_peak_kib" 0) 1024.0) (/ (ref data "chez_bytes" 0) mib) (/ (ref data "chez_peak_bytes" 0) mib))
+  (printf "GC        ~a collections   ~,2f ms total\n" (ref data "gc_count") (ms "gc_us"))
+  (printf "Window    ~a view builds   ~a component builds   ~,2f ms max GC per interval\n"
+    (apply + (column "views" samples)) (apply + (column "components" samples)) (/ (apply max 0 (column "gc_us" samples)) 1000.0))
+  (printf "Milliseconds          p50        p95        max\n")
+  (for-each (lambda (k)
+    (let* ([values (list-sort < (column (cat k "_us")
+                       (if (equal? k "interval") (filter (lambda (r) (> (vector-ref r 0) 1)) samples) samples)))]
+           [percentile (lambda (p) (/ (list-ref values (- (ceiling (* p (length values))) 1)) 1000.0))])
+      (when (pair? values) (printf "~15a~10,3f ~10,3f ~10,3f\n" k (percentile 1/2) (percentile 95/100) (percentile 1)))))
+    '("frame" "interval" "update" "view" "layout" "semantics" "draw" "present"))
+  (printf "Trace ~a\n" dest))
+(define (repl!)
+  (define (evaluate s)
+    (let ([r (control (cat (if (option 'scheme) "scheme\n" "eval\n") s))])
+      (if (equal? r "Incomplete") #f (begin (printf "~a\n" (drop r 8)) #t))))
+  (if (option 'expression)
+      (ensure (evaluate (option 'expression)) "Incomplete Scheme expression.")
+      (begin
+        (printf "moi REPL (~a). Use model, dispatch! and (ui-tree). Type ,quit to leave the app running.\n" target)
+        (let loop ([buffer ""])
+          (display (if (equal? buffer "") "moi> " "... ") (current-error-port)) (flush-output-port (current-error-port))
+          (let ([line (get-line (current-input-port))])
+            (cond [(or (eof-object? line) (equal? (trim line) ",quit")) (void)]
+                  [(equal? (trim line) ",cancel") (loop "")]
+                  [else (let ([s (cat buffer line "\n")])
+                    (loop (if (guard (e [else (display-condition e) (newline) #t]) (evaluate s)) "" s)))]))))))
+(define (goto!)
+  (let loop ([start (real-time)])
+    (let ([selection (json:parse (control "selection"))])
+      (if (eq? #t (ref selection "picking"))
+          (begin (when (> (- (real-time) start) 60000) (control "reset-inspector") (fail "Selection timed out."))
+                 (pause 250) (loop start))
+          (let* ([field (string-downcase (option 'site "source"))] [dest (ref selection field)]
+                 [file (and (json:object? dest) (ref dest "file"))] [editor (option 'editor)])
+            (ensure (and file (file? file) (member (ext file) '("moi" "sls" "ss"))
+                         (for-all (lambda (k) (let ([x (ref dest k)]) (and (fixnum? x) (> x 0)))) '("line" "column")))
+                    "No mapped ~a for this selection. Try inspect --json." field)
+            (let ([location (format "~a:~a:~a" file (ref dest "line") (ref dest "column"))])
+              (printf "~a\n" location)
+              (when editor
+                (spawn (if (string-ci=? editor "code")
+                    (list (if windows? (path (getenv "LOCALAPPDATA") "Programs/Microsoft VS Code/Code.exe") "code") "--goto" location)
+                    (list (exe "zed") location)) ""))))))))
+(define (preview-command)
+  (let ([options (filter (lambda (k) (option k)) '(expression width height radius font-size theme disabled selected restore))])
+    (cat "preview\n" (json:stringify (apply obj
+      (map (lambda (k)
+        (cons (if (eq? k 'font-size) "fontSize" (symbol->string k))
+              (case k [(width height radius font-size) (string->number (option k))]
+                    [(theme) (string-downcase (option k))] [else (option k)]))) options))))))
+(define (inspect-command)
+  (define (send s) (printf "~a\n" (control s)))
+  (cond [(eq? action 'repl) (repl!)]
+        [(eq? action 'profile) (write-profile (control "profile"))]
+        [(eq? action 'preview) (send (if (option 'reset) "close-preview" (preview-command)))]
+        [(not (eq? action 'inspect)) (send (symbol->string action))]
+        [(or output (option 'json))
+         (ensure (not (or (exists option '(pick editor site reset speed)) (and output (option 'json))))
+                 "Use --json or --output on its own with inspect.")
+         (if output
+             (begin
+               (ensure (string-ci=? (ext output) "html") "Choose an .html file for the inspector report.")
+               (save output (replace (replace (text "tools/live/inspector.html") "__MOI_TARGET__" target)
+                                     "__MOI_SNAPSHOT__" (base64 (string->utf8 (control "visual")))))
+               (printf "Inspector report ~a\n" output))
+             (send "visual"))]
+        [(option 'speed) (send (cat "speed\n" (json:stringify (string->number (option 'speed)))))]
+        [(option 'reset) (send "reset-inspector")]
+        [else (when (option 'pick) (send "pick"))
+              (cond [(or (option 'editor) (option 'site)) (goto!)] [(not (option 'pick)) (send "inspect")])]))

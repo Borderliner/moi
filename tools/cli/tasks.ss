@@ -1,0 +1,6 @@
+;; Repository tasks are explicit so project files can never register commands.
+(define (invoke . args) (apply run scheme "--script" (path root "tools/moi.ss") args))
+(case (and input (string->symbol input))
+  [(test-plugin test-provider test-network test-tar) (load "tests/desktop-probes.ss")]
+  [(test-cli) (run scheme "--libdirs" "scheme" "--script" "tests/toolchain.ss")]
+  [else (fail "Unknown SDK task ~a" input)])

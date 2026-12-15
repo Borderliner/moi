@@ -1,7 +1,7 @@
 (import (chezscheme))
 (include "tools/package-imports.ss")
 (include "tools/compile-settings.ss")
-(define unit (getenv "MOI_COMPILE_UNIT"))
+(define unit (let ([s (getenv "MOI_COMPILE_UNIT")]) (and s (not (string=? s "")) s)))
 (define scratch (if unit (path-parent unit) work))
 (define entry (or unit (application-entry source work)))
 ;; Keep the conventional boot format for cross-compiled Android kernels.

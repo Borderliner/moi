@@ -1,0 +1,7 @@
+#include "moi_plugin.h"
+
+static void start(SDL_Window *window) {
+    (void)window;
+    moi_plugin_bind("@symbol_platform_name", (void *)SDL_GetPlatform);
+}
+const MoiPluginV1 moi_@symbol_plugin = { .init = start };

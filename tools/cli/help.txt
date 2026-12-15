@@ -1,0 +1,38 @@
+moi • Chez Scheme and SDL3
+
+  moi setup [--host-only | --target windows|linux|macos|arm64-v8a|x86_64]
+  moi doctor [--host-only | --target windows|linux|macos|arm64-v8a|x86_64]
+  moi prepare [--host-only | --target windows|linux|macos|arm64-v8a|x86_64] [--release]
+  moi clean [--dry-run] [--cache] [--target windows|linux|macos|arm64-v8a|x86_64]
+  moi new Counter [--name "Tap Counter"] [--id com.example.counter]
+  moi new counter.moi
+  moi migrate project-or-file [--output new-path]
+  moi lsp
+  moi fmt [project|file.moi] [--check]
+  moi lint [project|file.moi] [--check]
+  moi new package-name --kind scheme|ui|native
+  moi publish package-name [--output directory]
+  moi search [query] [--target ...] [--registry file-or-https] [--json]
+  moi info package[@version] [--target ...] [--registry file-or-https] [--json]
+  moi add github:owner/package-name@1.2.3 --sha256 HEX
+  moi check [project|entry.moi|entry.ss] [--target ...]
+  moi test [project]
+  moi update [--project MyApp] [--registry file-or-https]
+  moi add package[@version] --dev   Pin for tests only
+  moi add|update package[@version]|path/to/library.zip|https://... [--project MyApp] [--sha256 HEX] [--registry file-or-https] [--target ...]
+  moi remove library [--project MyApp]
+  moi deps MyApp
+  moi package MyLibrary --format library
+  moi build [project|entry.moi|entry.ss] [--target windows|linux|macos|arm64-v8a|x86_64] [--renderer default|gpu|software]
+  moi build MyApp --release [--target windows|linux|macos|arm64-v8a|x86_64]
+  moi package MyApp --format aab [--target arm64-v8a|x86_64]
+  moi run [project|entry.moi|entry.ss] [--target ...] [--renderer ...] [--serial DEVICE_ID]
+  moi dev [project|entry.moi|entry.ss] [--target ...] [--renderer ...] [--serial DEVICE_ID]
+  moi profile [project|entry.moi|entry.ss] [--target ...] [--seconds 5] [--output trace.json]
+  moi restart|stop [--target ...]
+  moi inspect [--target ...] [--pick [--editor code|zed] [--site call|definition|painter] | --json | --output report.html | --speed 0.25 | --reset]
+  moi preview [--target ...] [--expression FORM] [--width N --height N --theme day|night|high-contrast]
+                    [--radius N --font-size N --disabled --selected | --restore | --reset]
+  moi repl [--target ...] [--expression '(+ 1 2)'] [--scheme]
+
+The default target is arm64-v8a. Omit the entry file for the mascot demo.

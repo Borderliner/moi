@@ -1,0 +1,5 @@
+(library (@name)
+  (export greeting)
+  (import (chezscheme))
+  (define (greeting name)
+    (string-append "Hello, " name "!")))
