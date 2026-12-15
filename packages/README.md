@@ -1,6 +1,8 @@
 # moi package directory
 
-[Explore packages](https://moi-meta.github.io/moi-registry/) or inspect the [SDK snapshot](registry-v1.json). The following releases support Windows x64, Android arm64-v8a and Android x86_64. All nine packages have independent repositories and signed release checksums. The first six use the MIT license and require moi 0.34.0 or later in 0.x. The last three keep their original license terms.
+[Explore packages](https://moi-meta.github.io/moi-registry/) or inspect the [SDK snapshot](registry-v1.json). The following releases support Windows x64, Android arm64-v8a and Android x86_64. The Linux x64 preview also supports moi-forms, moi-icons, moi-test and mpv. All nine packages have independent repositories and signed release checksums. The first six use the MIT license and require moi 0.34.0 or later in 0.x. The last three keep their original license terms.
+
+The live catalog requires a checkout with Linux target support (0.40.0 or later). SDKs through 0.39.0 should use their bundled catalog and leave `MOI_REGISTRY` unset.
 
 If you set `MOI_REGISTRY` or pass `--registry`, use `https://moi-meta.github.io/moi-registry/registry-v1.json` for the public catalog. Existing projects keep working with their original download URLs and checksums. GitHub redirects the six original package downloads to `moi-meta`.
 
@@ -12,7 +14,7 @@ If you set `MOI_REGISTRY` or pass `--registry`, use `https://moi-meta.github.io/
 | [moi-test 0.1.0](https://github.com/moi-meta/moi-test/tree/v0.1.0) | Component input and RGBA comparisons | Host tests | [Button test](../tests/ecosystem/check.moi) |
 | [moi-charts 0.1.0-preview.1](https://github.com/moi-meta/moi-charts/tree/v0.1.0-preview.1) | Animated bars and lines | Canvas | [Report](../tests/ecosystem/main.moi) |
 | [moi-markdown 0.1.0-preview.1](https://github.com/moi-meta/moi-markdown/tree/v0.1.0-preview.1) | Headings, paragraphs, lists and fenced code | UI tree | [Report](../tests/ecosystem/main.moi) |
-| [mpv 2.0.0](https://github.com/moi-meta/mpv/tree/v2.0.0) | Music, video, audio tracks and subtitles via libmpv | moi 0.36.0 or later in 0.x, native ABI 1 | [Sona](../examples/sona) |
+| [mpv 2.1.0](https://github.com/moi-meta/mpv/tree/v2.1.0) | Music, video, audio tracks and subtitles via libmpv 0.41.0 on Windows, Linux and Android | moi 0.40.0 or later in 0.x, native ABI 1 | [Sona](../examples/sona) |
 | [spectrum 1.0.1](https://github.com/moi-meta/spectrum/tree/v1.0.1) | Convert HSV to packed RGB | moi 0.24.0 or later in 0.x, native ABI 1 | [Palette](../examples/palette) |
 | [swatches 2.0.0](https://github.com/moi-meta/swatches/tree/v2.0.0) | Five-shade ramps and accessible color buttons | moi 0.35.0 or later in 0.x, spectrum 1.0.1 | [Palette](../examples/palette) |
 
@@ -59,7 +61,7 @@ The SDK retains the original [Spectrum](spectrum/1.0.0), [Swatches](swatches/1.0
 
 The [0.24.0 release](https://github.com/moi-meta/moi/releases/tag/v0.24.0) also provides independently downloadable ZIPs. Use the signed release checksums for those archives. The SDK pins use the [canonical source digest](../docs/libraries.md#migrating-media-projects), which differs from a ZIP digest.
 
-Read the terms for [mpv](https://github.com/moi-meta/mpv/blob/v2.0.0/LICENSE), [Spectrum](https://github.com/moi-meta/spectrum/blob/v1.0.1/LICENSE) and [Swatches](https://github.com/moi-meta/swatches/blob/v2.0.0/LICENSE). Media builds also carry third-party notices and terms. A registry listing makes no grant of rights.
+Read the terms for [mpv](https://github.com/moi-meta/mpv/blob/v2.1.0/LICENSE), [Spectrum](https://github.com/moi-meta/spectrum/blob/v1.0.1/LICENSE) and [Swatches](https://github.com/moi-meta/swatches/blob/v2.0.0/LICENSE). Media builds also carry third-party notices and terms. A registry listing makes no grant of rights.
 
 See [Authoring](../docs/plugins.md) and [Contributing and running a registry](CONTRIBUTING.md).
 

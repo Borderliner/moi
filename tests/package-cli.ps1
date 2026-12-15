@@ -52,8 +52,9 @@ try {
     }
     Invoke-PackageCli update mpv
     $media = (Get-Content moi.json -Raw | ConvertFrom-Json).dependencies.mpv
-    if ($media.source -cne 'https://github.com/moi-meta/mpv/releases/download/v2.0.0/mpv-2.0.0.zip' -or
-        $media.version -cne '2.0.0') { throw 'Playback provider upgrade failed' }
+    if ($media.source -cne 'https://github.com/moi-meta/mpv/releases/download/v2.1.0/mpv-2.1.0.zip' -or
+        $media.version -cne '2.1.0' -or 'linux-x64' -notin $media.constraints.targets) { throw 'Playback provider upgrade failed' }
+    Invoke-PackageCli deps . --target linux
     Invoke-PackageCli remove mpv
     if ((Get-Content moi.json -Raw | ConvertFrom-Json).dependencies) { throw 'Pin still present' }
 } finally { Pop-Location }

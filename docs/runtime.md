@@ -169,7 +169,7 @@ Use `moi/ui` for controls with named properties and `moi/view` for the applicati
 | Scroll a long label | [`view/marquee`](motion.md#scrolling-a-title) uses the paint clock only while text overflows and motion is allowed. | Measurement, clipping, typography and the reduced-motion fallback |
 | Interpret pointer gestures | Match [`view/gestures` messages](ui.md#pointer-gestures-and-tests) with `event-case`. | Double-tap timing, drag thresholds and the action assigned to each region |
 
-[Packages](libraries.md) can provide Scheme libraries and optional native plugins. Importing the helpers above does not select a media backend. A project that imports `(moi playback)` gets platform playback. Run `moi add mpv` and import `(mpv)` to include libmpv.
+[Packages](libraries.md) can provide Scheme libraries and optional native plugins. Importing the helpers above does not select a media backend. A project that imports `(moi playback)` gets platform playback on Windows and Android. Linux requires a playback provider. Run `moi add mpv` and import `(mpv)` to include libmpv.
 
 ### Core procedures
 

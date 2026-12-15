@@ -3,6 +3,27 @@
   "packages": [
     {
       "name": "mpv",
+      "version": "2.1.0",
+      "summary": "Local music and video playback with libmpv, track selection and subtitles.",
+      "license": "LicenseRef-moi (all rights reserved) and separate upstream terms",
+      "repository": "https://github.com/moi-meta/mpv",
+      "documentation": "https://github.com/moi-meta/mpv/blob/v2.1.0/README.md",
+      "source": "https://github.com/moi-meta/mpv/releases/download/v2.1.0/mpv-2.1.0.zip",
+      "sha256": "30e678efd657e8529cc9e085c1cebb892e97701c38593d9783471001268a5a78",
+      "sdk": {
+        "min": "0.40.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "windows-x64",
+        "linux-x64",
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
+    },
+    {
+      "name": "mpv",
       "version": "2.0.0",
       "summary": "Local music and video playback with libmpv, track selection and subtitles.",
       "license": "LicenseRef-moi (all rights reserved) and separate upstream terms",
@@ -181,6 +202,7 @@
       },
       "targets": [
         "windows-x64",
+        "linux-x64",
         "android-arm64-v8a",
         "android-x86_64"
       ],

@@ -18,7 +18,7 @@
               (document-source! (path+ bundled (string-append file ".sls")) rows))))))
     package-catalog))
 
-(document-package! "mpv" '("1.0.0" "2.0.0")
+(document-package! "mpv" '("1.0.0" "2.0.0" "2.1.0")
  '((player-keys! "Enable mpv keyboard input during fullscreen playback. Disable it when returning to app shortcuts."
     "No useful value." "(@ #t)")
    (player-action "Poll the next player action that the application should handle."
