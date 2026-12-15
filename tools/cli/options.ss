@@ -2,7 +2,7 @@
 (define commands '(help tools emulator setup doctor prepare clean new migrate fmt lint lsp publish search info check
                   build package deps add update remove run test dev profile restart stop inspect preview repl))
 (define flags '(build check dry-run cache dev json release host-only pick reset disabled selected restore scheme checkout publish warm-framework legacy prepare-only headless))
-(define values-needed '(suite registry kind project sha256 format target renderer seconds output serial name site
+(define values-needed '(baseline candidate metric percentile max-ratio pattern hertz budget suite registry kind project sha256 format target renderer seconds output serial name site
                         editor expression speed width height theme radius font-size id source repository version))
 (define (key-name name)
   (define k (string->symbol (string-downcase name)))
@@ -58,7 +58,8 @@
   (for-each (lambda (rule)
     (when (option (car rule))
       (ensure (memq action (cdr rule)) "Use --~a with ~a." (car rule) (cdr rule))))
-    '((suite test) (build test) (headless emulator) (prepare-only emulator) (check fmt lint) (scheme repl) (dev add) (kind new) (name new) (id new)
+    '((suite test) (baseline test) (candidate test) (metric test) (percentile test) (max-ratio test) (pattern test) (hertz test) (budget test)
+      (build test) (headless emulator) (prepare-only emulator) (check fmt lint) (scheme repl) (dev add) (kind new) (name new) (id new)
       (json inspect search info) (registry search info add update test) (sha256 add update)
       (project add remove update tools) (source tools test) (repository tools) (version tools) (publish tools) (checkout tools) (legacy tools) (warm-framework tools) (format package) (host-only setup doctor prepare) (release build prepare package)))
   (ensure (not (and requested (option 'host-only))) "Choose either --target or --host-only.")

@@ -1,0 +1,30 @@
+(load "tests/metrics.ss")
+(define before (read-json (metric-path 'baseline)))
+(define after (read-json (metric-path 'candidate)))
+(for-each (lambda (k) (ensure (and (ref before k) (equal? (ref before k) (ref after k))) "Incompatible ~a" k))
+          '("profile" "android" "abi" "page_bytes"))
+(define (samples report)
+  (map (lambda (r)
+    (let ([h (ref r "heap_ms")] [t (ref r "to_heap_ms")] [f (ref r "first_frame_ms")])
+      (ensure (and (valid-number? h) (valid-number? t) (<= h t)
+                   (or (not f) (eq? f 'null) (and (valid-number? f) (>= f t)))) "Invalid launch timestamps")
+      (with r "before_chez_ms" (- t h)))) (array report "samples")))
+(define old (samples before))
+(define new (samples after))
+(ensure (and (>= (length old) 5) (= (length old) (length new))) "Need equal sample counts of at least five")
+(define (measure key report rows)
+  (if (equal? key "apk_bytes")
+      (let ([n (ref report key)]) (ensure (and (valid-number? n) (> n 0)) "Invalid APK size") n)
+      (median (map (lambda (r) (measurement (ref r key) key)) rows))))
+(define failures
+  (filter (lambda (k)
+    ;; Before 0.1.2 there was no first-frame marker.
+    (and (or (not (equal? k "first_frame_ms")) (exists (lambda (r) (number? (ref r k))) old))
+         (let* ([a (measure k before old)] [b (measure k after new)]
+                [margin (cond [(equal? k "apk_bytes") (* a .05)]
+                              [(equal? k "pss_kib") (max 2048 (* a .10))]
+                              [else (max 100 (* a .25))])])
+           (printf "~a  ~a -> ~a\n" k a b)
+           (> b (+ a margin)))))
+    '("apk_bytes" "pss_kib" "android_ms" "before_chez_ms" "heap_ms" "to_heap_ms" "first_frame_ms")))
+(ensure (null? failures) "Regression in ~a" (join failures ", "))

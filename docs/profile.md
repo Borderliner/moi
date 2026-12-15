@@ -41,7 +41,7 @@ The [changing label test](../tests/profile.ss) updates a number 40 times, keeps 
 foreach ($n in 1..3) {
     ./moi.ps1 profile tests/profile.ss --target windows --seconds 3 --output "after/text-$n.json"
 }
-./tests/profile-compare.ps1 -Baseline before -Candidate after -Pattern 'text-*.json' -Metric draw_us
+moi test --suite profile-compare --baseline before --candidate after --pattern 'text-*.json' --metric draw_us
 ```
 
 The comparison takes the median of at least three runs per side. By default it checks each run’s 95th percentile and fails above 1.25 times the baseline. Change `-Percentile` or `-MaxRatio` to set a different test budget. `-Metric first_frame_us` and `-Metric process_peak_kib` compare the whole-run readings directly. The script assumes comparable workloads. Use a single case per pattern.

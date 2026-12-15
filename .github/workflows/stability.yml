@@ -48,8 +48,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Test performance comparison thresholds
-        run: pwsh -NoProfile -File tests/performance-regression.ps1
       - name: Install pinned build dependencies
         run: ./moi.cmd setup
       - name: Check the toolchain
@@ -58,12 +56,8 @@ jobs:
         run: |
           ./moi.cmd test
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          foreach ($case in 'runner','language','build-cache','lsp') {
+          foreach ($case in 'runner','language','build-cache','lsp','performance-regression','profile-regression','workload-regression','idle-regression') {
             ./moi.cmd test --suite $case
-            if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          }
-          foreach ($case in 'profile-regression','workload-regression') {
-            pwsh -NoProfile -File "tests/$case.ps1"
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
       - name: Verify the generated project on Windows and Android

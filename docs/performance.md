@@ -96,7 +96,7 @@ On the unplugged A34, one temporary release build alternated between the origina
 
 Wait calls fell by about 80%. Display, radio and background activity contribute to the power readings. One trial cannot establish a battery-life improvement for the app.
 
-Run `pwsh -NoProfile -File tests/workloads.ps1 -Target arm64-v8a -Serial DEVICE -Battery`. Unplug when prompted, leave the app untouched in front and reconnect after the completion message. The activity keeps its own window awake. Run `tests/idle-summary.ps1 PATH/idle.csv` on the saved samples. The test removes its package after reconnecting.
+Run `pwsh -NoProfile -File tests/workloads.ps1 -Target arm64-v8a -Serial DEVICE -Battery`. Unplug when prompted, leave the app untouched in front and reconnect after the completion message. The activity keeps its own window awake. Run `moi test --suite idle-summary --source PATH/idle.csv` on the saved samples. The test removes its package after reconnecting.
 
 ### Reading the system trace and GPU probe
 
@@ -147,8 +147,8 @@ pwsh -NoProfile -File tests/workloads.ps1 -Target windows -CompareRenderers
 Each command prints a directory under `build/workloads`. Substitute the corresponding paths below. Android reports its refresh period through SurfaceFlinger. Set `-Hertz` to the actual desktop refresh rate on Windows.
 
 ```powershell
-./tests/workload-summary.ps1 -Directory PHONE_PATH -Budget tests/workloads/a34.json -OutFile build/phone.csv
-./tests/workload-summary.ps1 -Directory WINDOWS_PATH -Hertz 60 -Budget tests/workloads/windows.json -OutFile build/windows.csv
+moi test --suite workload-summary --source PHONE_PATH --budget tests/workloads/a34.json --output build/phone.csv
+moi test --suite workload-summary --source WINDOWS_PATH --hertz 60 --budget tests/workloads/windows.json --output build/windows.csv
 pwsh -NoProfile -File tests/renderer-summary.ps1 -Directory PHONE_PATH -Workloads
 pwsh -NoProfile -File tests/renderer-summary.ps1 -Directory WINDOWS_PATH -Workloads
 ```
@@ -180,7 +180,7 @@ Start a [dedicated emulator](testing.md#android-emulators) and let it finish boo
 $device = @{ Serial = 'emulator-5582'; Abi = 'arm64-v8a' }
 ./tests/performance.ps1 @device -ApkDir build/before -OutFile build/before.json
 ./tests/performance.ps1 @device -ApkDir build/after -OutFile build/after.json
-./tests/compare-performance.ps1 -Baseline build/before.json -Candidate build/after.json
+moi test --suite compare-performance --baseline build/before.json --candidate build/after.json
 ```
 
 Start with the earlier build and upgrade in place. Android can reject a downgrade once a non-debuggable APK is installed. Use a fresh test emulator in that case. Use `build` for comparisons between development builds.
@@ -200,7 +200,7 @@ The comparison checks the profile, ABI, Android version and page size. Use at le
 
 The ARM64 APK runs natively on ARM64 phones. An x86-64 emulator with ARM translation is useful for compatibility testing. Its memory and launch costs include the translator.
 
-The hosted workflow runs `tests/performance-regression.ps1` with synthetic reports to check the thresholds, missing frame markers and invalid timestamps. Real device measurements run separately. Keep the samples and APK hashes for each release so that later builds can be compared on the same hardware.
+The hosted workflow runs `moi test --suite performance-regression` with synthetic reports to check the thresholds, missing frame markers and invalid timestamps. Real device measurements run separately. Keep the samples and APK hashes for each release so that later builds can be compared on the same hardware.
 
 ## Petite boot experiment for 0.1.3
 
