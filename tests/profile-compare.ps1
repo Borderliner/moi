@@ -5,7 +5,11 @@ param([Parameter(Mandatory)][string]$Baseline, [Parameter(Mandatory)][string]$Ca
       [ValidateRange(1,100)][int]$Percentile=95,
       [ValidateRange(1.0,100.0)][double]$MaxRatio=1.25, [string]$Pattern='*.json')
 $ErrorActionPreference = 'Stop'
-. "$PSScriptRoot/../tools/profile.ps1"
+function Get-MoiPercentile([long[]]$Values, [double]$Fraction) {
+    if (!$Values.Count) { return 0 }
+    [Array]::Sort($Values)
+    $Values[[int][Math]::Ceiling($Values.Length * $Fraction) - 1]
+}
 function Get-MoiTraceMetric($directory) {
     $values = @(foreach ($path in (Get-ChildItem -LiteralPath $directory -File -Filter $Pattern | Sort-Object Name)) {
         $trace = Get-Content -LiteralPath $path.FullName -Raw | ConvertFrom-Json

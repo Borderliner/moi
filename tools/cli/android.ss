@@ -87,14 +87,16 @@
     (for-each (lambda (n)
       (ensure (assoc (cat prefix "lib/" target "/" n) index) "Missing ~a for ~a" n target))
       (append '("libmain.so" "libSDL3.so") (names (path plugins "runtime" target))))))
+(define (gradle . args)
+  (apply run java "-Xmx64m" "-Xms64m" "-Dorg.gradle.appname=gradle" "-classpath"
+         (path sdk "gradle-8.11.1/lib/gradle-gradle-cli-main-8.11.1.jar") "org.gradle.launcher.GradleMain"
+         "-p" (path root "android") args))
 (define (build-android)
   (let* ([content (content! assets)] [permissions? (android-resources!)]
          [task (cond [bundle? ":app:bundleRelease"] [release? ":app:assembleRelease"] [else ":app:assembleDebug"])]
          [file (path outputs (cond [bundle? "bundle/release/app-release.aab"]
                                    [release? "apk/release/app-release-unsigned.apk"] [else "apk/debug/app-debug.apk"]))])
-    (apply run java "-Xmx64m" "-Xms64m" "-Dorg.gradle.appname=gradle" "-classpath"
-           (path sdk "gradle-8.11.1/lib/gradle-gradle-cli-main-8.11.1.jar") "org.gradle.launcher.GradleMain"
-           "-p" (path root "android") (cat "-Pabi=" target) (cat "-PmoiRenderer=" (renderer))
+    (apply gradle (cat "-Pabi=" target) (cat "-PmoiRenderer=" (renderer))
            (cat "-PmoiBenchmark=" (on-off? (enabled? "MOI_RENDER_BENCHMARK")))
            (append (opt development? "-PmoiLive=true") (opt (enabled? "MOI_SERVICE_PROBE") "-PmoiServiceProbe=ON")
                    (opt project "-PmoiProject=true") (opt (file? (path plugins "permissions.txt")) "-PmoiPlugins=true")

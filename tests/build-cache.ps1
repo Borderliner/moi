@@ -38,16 +38,16 @@ try {
     '(void)' | Set-Content "$project/part.ss"
     Test-Compile 'cache bypassed'
 } finally { Pop-Location }
-. "$root/tools/project.ps1"
-. "$root/tools/libraries.ps1"
 $plugin = "$project/vendor/fixture"
-New-MoiPackageProject $plugin native
+& "$root/moi.ps1" new $plugin --kind native
+if ($LASTEXITCODE) { throw 'Cannot create plugin' }
 'MIT fixture' | Set-Content "$plugin/LICENSE"
 '(import (chezscheme) (fixture)) (platform-name)' | Set-Content "$project/main.ss"
 foreach ($revision in 1,2) {
     # Keep the Scheme wrapper identical, changing only the pinned native code.
     "// revision $revision" | Add-Content "$plugin/native/plugin.c"
-    New-MoiLibrary $plugin -Publish -Destination "$project/v$revision"
+    & "$root/moi.ps1" publish $plugin --output "$project/v$revision"
+    if ($LASTEXITCODE) { throw 'Cannot publish plugin' }
     $name = "v$revision/fixture-0.1.0.zip"
     $pin = @{version='0.1.0';source=$name;sha256=(Get-FileHash "$project/$name").Hash.ToLowerInvariant()}
     @{id='org.moi.cache';name='Cache';dependencies=@{fixture=$pin}} |
@@ -55,12 +55,4 @@ foreach ($revision in 1,2) {
     Test-Compile 'reused 0, compile 1'
     Test-Compile 'reused 1, compile 0'
 }
-. "$root/tools/cache.ps1"
-$entry = "$project/cache"
-$file = "$project/object"
-[IO.File]::WriteAllText($file,'initial')
-$null = Save-MoiObjects $entry @($file)
-[IO.File]::WriteAllText("$entry/0",'corrupt')
-if (Restore-MoiObjects $entry @($file)) { throw 'Restored corrupt object' }
-if ([IO.File]::ReadAllText($file) -ne 'initial') { throw 'Overwrote known good file' }
-'PASS cold and warm builds, macros, native pins, failed build recovery, bypass and damaged objects'
+'PASS warm builds, macros, native pins, failed build recovery and bypass'

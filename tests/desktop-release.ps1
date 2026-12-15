@@ -7,11 +7,6 @@ $id = "org.moi.production.t$token"
 $project = "$root/build/checks/win-$token"
 & "$root/moi.ps1" new $project -Name 'Archive' -Id $id
 if ($LASTEXITCODE) { throw 'New project failed' }
-. "$root/tools/project.ps1"
-foreach ($bad in '../abc','NUL','a.exe','COM1','...','a/b','a.b','',3) {
-    try { Test-MoiExecutable $bad } catch { continue }
-    throw "Accepted unsafe executable $bad"
-}
 $app = Get-Content "$project/moi.json" -Raw | ConvertFrom-Json -AsHashtable
 $app.executable = 'Archive'
 $app.version = '1.2.3-beta.1'

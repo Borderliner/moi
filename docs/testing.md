@@ -15,9 +15,9 @@ Run `pwsh -File tests/ecosystem.ps1` on Windows to install the six independent p
 ## Host tests
 
 ```powershell
-./moi.ps1 doctor
-./moi.ps1 test
-./moi.ps1 test examples/daybreak
+./moi.cmd doctor
+./moi.cmd test
+./moi.cmd test examples/daybreak
 ```
 
 The first suite checks [Sona’s queue and playback behavior](../examples/sona/tests/queue.moi) and exercises Scheme services, the event loop, macros, layout, motion, themes, UI, the mascot model and performance comparison thresholds. The second checks Daybreak’s model and file recovery. Neither needs a window, an Android device or Python.
@@ -28,7 +28,7 @@ Run `pwsh -NoProfile -File tests/build-speed.ps1 -Target arm64-v8a` from a Git c
 
 The script reports milliseconds and bytes in `build/speed/<run>/results.json`. The reload value is the median of three project compilations after an initial warm-up. It excludes change detection, device transfer and drawing. The first build may include platform provisioning or Gradle downloads. For installation timing, point `MOI_SDK` at an empty directory and run `pwsh -NoProfile -File tests/install.ps1`. The installer uses a local release fixture, so the timing excludes GitHub transfer time. On Windows set `MOI_TEST_PREBUILT` to a matching SDK ZIP to test prebuilt installation, corruption rejection and the first Windows build.
 
-The [Stability workflow](../.github/workflows/stability.yml) runs the Windows packaging job on pushes and pull requests. Release branches and manual runs also exercise the installer, Scheme tests and Android builds on Linux and macOS. The Linux job checks activation in Bash, Zsh, Fish and PowerShell. Emulator and physical device checks run separately.
+The [Stability workflow](../.github/workflows/stability.yml) runs the Windows packaging job on pushes and pull requests. Release branches and manual runs also exercise the installer, Scheme tests and Android builds on Linux and macOS. The Linux job checks activation in Bash, Zsh and Fish. Emulator and physical device checks run separately.
 
 ## Windows integration
 
@@ -56,7 +56,7 @@ The [Stability workflow](../.github/workflows/stability.yml) runs the Windows pa
 | `pwsh -File tests/live.ps1 -Target windows` | Test hot reload, REPL evaluation, inspection, error recovery, file locks and restart. |
 | `pwsh -File tests/windows.ps1` | Unpack the Windows ZIP, capture three software-rendered frames and check starter generation, mocked services and startup failures. |
 
-The `python` commands in this guide use Python 3.11 or later. Installation, the CLI, app builds and Scheme tests use PowerShell and Chez Scheme.
+The `python` commands in this guide use Python 3.11 or later. The [portable CLI](toolchain.md), application builds and Scheme tests run in Chez. Only the Windows integration harnesses below use PowerShell 7.
 
 ## Android emulators
 
@@ -73,8 +73,8 @@ Use disposable emulators for these checks. Tests install apps, send input, stop 
 ### Build the mascot demo
 
 ```powershell
-./moi.ps1 build -Target arm64-v8a
-./moi.ps1 build -Target x86_64
+./moi.cmd build -Target arm64-v8a
+./moi.cmd build -Target x86_64
 pwsh -File tests/apks.ps1
 ```
 
@@ -132,7 +132,7 @@ The protocol test checks that opening an unchanged library leaves its importers'
 The packaging script stages the mascot as a project and runs the same `--release` compiler and native packaging path as other apps. It verifies the local Android demo certificate and compares packaged boot files, notices and mascot artwork with the production outputs.
 
 ```powershell
-pwsh -File tools/package-demo.ps1
+./moi.cmd tools package-demo
 pwsh -File tests/apks.ps1 -ApkDir build/distribution
 pwsh -File tests/release-isolation.ps1 -Directory build/distribution
 ```
@@ -153,7 +153,7 @@ For performance work, see [Android startup and memory](performance.md) and [Dayb
 
 ## Packages and plugins
 
-Run `tests/package-cli.ps1`, `tests/plugin-manifest.ps1` and `tests/package-author.ps1` with PowerShell 7.4 or newer. The tests cover transactional edits, checksums, target compatibility, archive constraints, scaffolding, stable publication and cached HTTPS sources. Use `tests/native-services.ps1 -Suite plugin` to run the native bridge.
+Run `tests/package-cli.ps1`, `moi tools test-cli` and `tests/package-author.ps1` with PowerShell 7.4 or newer. The tests cover transactional edits, checksums, target compatibility, archive constraints, scaffolding, stable publication and cached HTTPS sources. Use `tests/native-services.ps1 -Suite plugin` to run the native bridge.
 
 For the real [Palette project](../examples/palette), run `tests/access.ps1 -Palette -Background` on Windows. Run `tests/palette.ps1 -Target arm64-v8a -Serial emulator-5580` on a dedicated moi emulator, adjusting the serial and ABI as needed. This test publishes the packages into a scratch project, installs and runs that app, selects a color and copies a hex value to the emulator clipboard. It removes its own app afterward.
 

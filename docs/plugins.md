@@ -55,7 +55,7 @@ and a trailing underscore for resource names. Supported folders include
 `raw` (txt, json, bin, wav), `drawable` (xml, png, webp), `layout` and
 `xml` (XML files). Resource qualifiers and values files are outside this format.
 
-The [target validator](../tools/native-packages.ps1) lists the accepted
+The [target validator](../tools/cli/plugins.ss) lists the accepted
 system libraries. Each input must exist, match its platform and be declared
 by at least one target. Only inputs for the selected target of an imported
 plugin reach the app. Duplicate Java paths and conflicting resources fail
@@ -119,8 +119,8 @@ and legacy bindings for published packages.
 A package can have its own public repository, version history and issue tracker. Name the repository after its namespace and publish from a signed, annotated `v<version>` tag. From a moi checkout, these commands first rebuild the signed source locally, then publish after you have tested that ZIP and pushed the same tag.
 
 ```powershell
-./tools/release-package.ps1 -Path ../measurements -Repository owner/measurements -Version 0.1.0
-./tools/release-package.ps1 -Path ../measurements -Repository owner/measurements -Version 0.1.0 -Publish
+moi tools release-package --project ../measurements --repository owner/measurements --version 0.1.0
+moi tools release-package --project ../measurements --repository owner/measurements --version 0.1.0 --publish
 ```
 
 The second command needs GitHub CLI access and the publisher's GPG key. It checks the remote tag object, signs the checksum, uploads a draft, compares all three uploaded digests, publishes it and repeats the checks. Prerelease versions are marked as previews. A failed upload may leave a draft for review. Published assets are never replaced. Verify the signature with a trusted publisher key and compare the ZIP digest before installation.

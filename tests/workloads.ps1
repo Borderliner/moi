@@ -273,7 +273,7 @@ function Invoke-DesktopWorkload($exe, $name, $dir) {
     } finally { if (!$p.HasExited) { $p.Kill() } }
 }
 
-. "$root/tools/clean.ps1"
+. "$root/tests/fixtures.ps1"
 Invoke-MoiScratch {
     param($scratch)
     $copy = "$scratch/sdk"

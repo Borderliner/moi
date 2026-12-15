@@ -29,4 +29,4 @@ if __name__ == "__main__":
                 args.append(value)
         else:
             args.append(arg)
-    sys.exit(subprocess.call(["pwsh", "-NoProfile", "-File", ROOT / "tools/moi.ps1", *args]))
+    sys.exit(subprocess.call([ROOT / ("moi.cmd" if os.name == "nt" else "moi"), *args]))

@@ -5,7 +5,7 @@ param([ValidateSet('windows','arm64-v8a','x86_64')][string]$Target='arm64-v8a',
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 $root = Split-Path $PSScriptRoot
-. "$root/tools/host.ps1"
+. "$root/tests/fixtures.ps1"
 $profileInfo = Get-MoiHostProfile
 $machine = $profileInfo.machine
 if (!$IsWindows -and $Target -eq 'windows') { throw 'Use an Android target on this host.' }
@@ -16,7 +16,6 @@ foreach ($name in 'MOI_KEYSTORE','MOI_KEY_ALIAS','MOI_STORE_PASSWORD','MOI_KEY_P
 }
 $out = "$root/build/speed/$([guid]::NewGuid().ToString('N').Substring(0,8))"
 $null = [IO.Directory]::CreateDirectory($out)
-. "$root/tools/clean.ps1"
 Invoke-MoiScratch {
     param($scratch)
     $repo = "$scratch/source"

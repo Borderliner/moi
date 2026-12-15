@@ -1,7 +1,6 @@
-"""Compatibility entry point for the PowerShell installer."""
-from pathlib import Path
-import subprocess
-import sys
+"""Forward legacy invocations to the SDK launcher."""
+from moi import ROOT, os, subprocess, sys
 
 if __name__ == "__main__":
-    sys.exit(subprocess.call(["pwsh", "-NoProfile", "-File", Path(__file__).with_suffix(".ps1")]))
+    cli = ROOT / ("moi.cmd" if os.name == "nt" else "moi")
+    sys.exit(subprocess.call([cli, "setup", *sys.argv[1:]]))

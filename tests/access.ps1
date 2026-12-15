@@ -11,7 +11,7 @@ try {
     $project = "$root/examples/$sample"
     if ($player) {
         # Only the accessibility fixture starts with a populated library.
-        . "$root/tools/clean.ps1"
+        . "$root/tests/fixtures.ps1"
         Invoke-MoiScratch {
             param($fixture)
             $null = [IO.Directory]::CreateDirectory("$fixture/tests")

@@ -39,6 +39,8 @@
         (write-json file (obj '("name" . "Test") '("id" . "org.moi.test") (cons "versionCode" v)))
         (reject! (lambda () (read-config d)))) '("1" 0 1.5 2100000001)))))))
 (test "bounded archives, duplicates and integrity" (lambda ()
+  (reject! (lambda () (check-package (list (cons "src/../../oops.sls" #vu8())) #f)))
+  (reject! (lambda () (destination "evil" "src/../../oops.sls")))
   (let ([items (list (cons "a.sls" (string->utf8 "one")) (cons "b.sls" #vu8()))])
     (for-each (lambda (pack?)
       (let* ([b (make-zip items pack?)] [index (zip-index b)])
@@ -48,6 +50,35 @@
         (bytevector-u8-set! b 35 0)
         (reject! (lambda () (zip-read b (car index) 3))))) '(#f #t))
     (reject! (lambda () (zip-index (make-zip (append items items) #f)))))))
+(test "offline archive integrity and native input ownership" (lambda ()
+  (scratch (under root "build/scratch") (lambda (d)
+    (let* ([file (path d "mock.zip")] [url "https://example.invalid/mock.zip"]
+           [raw (make-zip (list (cons "a.h" #vu8(42)) (cons "other" #vu8(1))) #t)]
+           [sha (digest raw)] [java "android/java/demo/plugin/Bridge.java"]
+           [android (obj (cons "sources" (vector java)))]
+           [base (obj '("abi" . 1) (cons "sdk" (obj '("min" . "0.22.0") '("before" . "1.0.0"))))]
+           [target (lambda (k t) (with base "targets" (obj (cons k t))))]
+           [spec (lambda (n) (obj (cons "name" n) '("version" . "1.0.0")
+                            (cons "native" (target "android-x86_64" android))))])
+      (save file raw)
+      (assert (equal? raw (verified-download url file sha 4096)))
+      (save file "damaged")
+      (reject! (lambda () (verified-download url file sha 4096)))
+      (for-each (lambda (n) (write-json (path d (cat n ".moi-package.json")) (spec n))) '("first" "second"))
+      (plugin-set! d '("first") "android-x86_64")
+      (reject! (lambda () (plugin-set! d '("first" "second") "android-x86_64")))
+      (reject! (lambda () (inventory! (spec "first") '() #f)))
+      (let ([entry (lambda (decl) (list (cons (cat "native/" java) (string->utf8 decl))))])
+        (inventory! (spec "first") (entry "package demo.plugin;") #f)
+        (reject! (lambda () (inventory! (spec "first") (entry "package java.lang;") #f))))
+      (for-each (lambda (items)
+        (reject! (lambda () (native-spec! (target "windows-x64" (obj (cons "systemLibraries" items)))))))
+        '(#("log") #("winmm" "winmm") #("shell32;d3d11") #("../shell32") #("USER32")))
+      (for-each (lambda (k)
+        (native-spec! (target k (obj '("sources" . #("macos/platform.m")) '("systemLibraries" . #("iconv")))))
+        (for-each (lambda (t) (reject! (lambda () (native-spec! (target k t)))))
+          (list android (obj '("systemLibraries" . #("winmm"))) (obj '("links" . #("libmagic.so"))))))
+        '("macos-arm64" "macos-x64")))))))
 (test "native plugin paths, target constraints, permissions and ABI" (lambda ()
   (let* ([ts (obj (cons "windows-x64" empty))]
          [n (obj '("abi" . 1) (cons "sdk" (obj '("min" . "0.22.0") '("before" . "1.0.0")))

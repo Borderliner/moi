@@ -11,7 +11,7 @@ if ($BuildOnly -and $Suite -ne 'plugin') { throw 'BuildOnly checks the plugin re
 $root = Split-Path $PSScriptRoot
 $results = Join-Path $root "build/native-tests/$Suite-$Target-$([guid]::NewGuid().ToString('N'))"
 $null = [IO.Directory]::CreateDirectory($results)
-. "$root/tools/clean.ps1"
+. "$root/tests/fixtures.ps1"
 Invoke-MoiScratch {
     param($work)
     Copy-Item "$PSScriptRoot/services/probe.sls" $work
@@ -138,7 +138,6 @@ public final class Bridge {
         throw "Failed to build $results"
     }
     if ($Target -eq 'macos') {
-        . "$root/tools/host.ps1"
         $system = (Get-MoiHostProfile).system
         $bundle = "$root/build/release/$id/$Suite-0.1.0-$system.zip"
         & ditto -x -k $bundle $work

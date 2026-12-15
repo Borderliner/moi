@@ -44,7 +44,10 @@
          (drop file 4)]))
 (define (check-package entries publish?)
   (define names (map car entries))
-  (define s (read-spec (cdr (assoc "moi-package.json" entries))))
+  (define manifest (assoc "moi-package.json" entries))
+  (define s (begin
+              (ensure manifest "Missing moi-package.json, cannot verify package namespace")
+              (read-spec (cdr manifest))))
   (define name (ref s "name"))
   (distinct! names)
   (for-each (lambda (file) (destination name file)) names)

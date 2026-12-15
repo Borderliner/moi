@@ -1,6 +1,7 @@
 moi • Chez Scheme and SDL3
 
   moi setup [--host-only | --target windows|linux|macos|arm64-v8a|x86_64]
+  moi emulator x86_64|arm64-v8a|16k [--prepare-only] [--headless] (Windows)
   moi doctor [--host-only | --target windows|linux|macos|arm64-v8a|x86_64]
   moi prepare [--host-only | --target windows|linux|macos|arm64-v8a|x86_64] [--release]
   moi clean [--dry-run] [--cache] [--target windows|linux|macos|arm64-v8a|x86_64]

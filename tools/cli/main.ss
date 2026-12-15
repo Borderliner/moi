@@ -10,6 +10,7 @@
             [else #f]))
     (configure!)
     (case action
+      [(emulator) (load "tools/cli/emulator.ss")]
       [(tools) (load "tools/cli/tasks.ss")]
       [(help) (display (text "tools/cli/help.txt"))]
       [(setup) (install! profile) (printf "Ready ~a\n" sdk)]

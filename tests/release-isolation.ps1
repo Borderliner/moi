@@ -4,14 +4,13 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $release = (Resolve-Path -LiteralPath $Directory).Path
 Set-Location -LiteralPath $root
-. "$root/tools/host.ps1"
+. "$root/tests/fixtures.ps1"
 $hostMachine = (Get-MoiHostProfile).machine
 $sdk = if ($env:MOI_SDK) { $env:MOI_SDK } else { "$HOME/.moi/sdk" }
 $chez = "$sdk/csv10.4.1"
 $scheme = "$chez/$hostMachine/bin/$hostMachine/scheme"
 if ($IsWindows) { $scheme += '.exe' }
 $probes = 'MOI_LIVE_DIR','initial.so','moi-live','unable to locate expanded library file','No mounted UI tree.','Pick a control','Picked #~a','expected a string, symbol or integer key','Preview requires a mounted UI tree.','Motion speed updated.','update_us','dispatch!','ui-graph','process_peak_kib','Reactive dependencies (cumulative build time)'
-. "$root/tools/clean.ps1"
 Invoke-MoiScratch {
     param($work)
     foreach ($target in 'windows','x86_64','arm64-v8a') {

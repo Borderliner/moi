@@ -14,7 +14,7 @@ Run `moi build Counter --release --target macos` on a Mac. The ZIP under `build/
 
 ## Linux x64 preview
 
-Run `pwsh ./moi.ps1 build Counter --release --target linux` from the checkout on Linux. Distribute the resulting `build/release/<id>/<executable>-<version>-linux-x64.tar.gz`. Extract it with `tar -xzf` to preserve the executable bit and keep the boot files, notices and content next to the executable. Check the [Linux runtime requirements](linux.md#release-builds) on a clean destination.
+Run `./moi build Counter --release --target linux` from the checkout on Linux. Distribute the resulting `build/release/<id>/<executable>-<version>-linux-x64.tar.gz`. Extract it with `tar -xzf` to preserve the executable bit and keep the boot files, notices and content next to the executable. Check the [Linux runtime requirements](linux.md#release-builds) on a clean destination.
 
 ## Android
 

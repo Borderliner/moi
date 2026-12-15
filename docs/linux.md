@@ -4,26 +4,26 @@ Build native Linux x64 applications from a checkout on Ubuntu 24.04 or inside WS
 
 ## Build a first app
 
-Install PowerShell 7.4 or newer and the following development packages.
+Install these development packages on Ubuntu 24.04.
 
 ```sh
 sudo apt-get update
-sudo apt-get install build-essential cmake ninja-build pkg-config curl unzip zlib1g-dev liblz4-dev \
+sudo apt-get install build-essential cmake ninja-build pkg-config curl unzip zlib1g-dev libssl-dev liblz4-dev \
   libpango1.0-dev libatk-bridge2.0-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
   libxfixes-dev libxi-dev libxss-dev libxtst-dev libwayland-dev libxkbcommon-dev libdecor-0-dev \
   libdrm-dev libgbm-dev libegl-dev libgl-dev libasound2-dev libpulse-dev glslc fonts-dejavu-core
-pwsh ./moi.ps1 setup --target linux
-pwsh ./moi.ps1 doctor --target linux
-pwsh ./moi.ps1 new Counter
-pwsh ./moi.ps1 run Counter --target linux
+./moi setup --target linux
+./moi doctor --target linux
+./moi new Counter
+./moi run Counter --target linux
 ```
 
-The first build compiles the pinned SDL3 source and Chez Scheme for Linux. The Android SDK is unnecessary for this target. Foreground builds take the current project or a single source file. To develop interactively, run `pwsh ./moi.ps1 dev Counter --target linux` and use `pwsh ./moi.ps1 repl --target linux` in another terminal. Use `stop --target linux` to end the session.
+The first build compiles the pinned SDL3 source and Chez Scheme for Linux. The Android SDK is unnecessary for this target. Foreground builds take the current project or a single source file. To develop interactively, run `./moi dev Counter --target linux` and use `./moi repl --target linux` in another terminal. Use `stop --target linux` to end the session.
 
 ## Release builds
 
 ```sh
-pwsh ./moi.ps1 build examples/tasks --target linux --release
+./moi build examples/tasks --target linux --release
 mkdir -p build/installed
 tar -xzf build/release/org.moi.examples.tasks/Tasks-0.1.0-linux-x64.tar.gz -C build/installed
 ./build/installed/Tasks
@@ -37,7 +37,7 @@ Use packages that explicitly support `linux-x64` when a pin has target restricti
 
 ### Daybreak
 
-Build the planner with `pwsh ./moi.ps1 build examples/daybreak --target linux --release`. It uses the same pinned forms library and packaged fonts as the other targets. The first run creates a Daybreak directory under `$XDG_DATA_HOME/moi` or `~/.local/share/moi`. Set `DAYBREAK_DATA` to an existing scratch directory for isolated tests.
+Build the planner with `./moi build examples/daybreak --target linux --release`. It uses the same pinned forms library and packaged fonts as the other targets. The first run creates a Daybreak directory under `$XDG_DATA_HOME/moi` or `~/.local/share/moi`. Set `DAYBREAK_DATA` to an existing scratch directory for isolated tests.
 
 ## HTTP and WebSockets
 

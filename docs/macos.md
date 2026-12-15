@@ -1,13 +1,13 @@
 # macOS desktop
 
-Use a native Apple silicon or Intel Mac with Xcode command line tools, PowerShell 7.4+, CMake and Ninja. The CI matrix uses macOS 15. Run a native shell and PowerShell of the same architecture. Each build uses the host Chez compiler and produces a single-architecture binary.
+Use a native Apple silicon or Intel Mac with Xcode command line tools, CMake and Ninja. The CI matrix uses macOS 15. Run a native shell for your architecture. Each build uses the host Chez compiler and produces a single-architecture binary.
 
 ```bash
-pwsh -File moi.ps1 setup --target macos
-pwsh -File moi.ps1 doctor --target macos
-pwsh -File moi.ps1 new Counter -Id org.example.counter
-pwsh -File moi.ps1 run Counter --target macos
-pwsh -File moi.ps1 build Counter --target macos --release
+./moi setup --target macos
+./moi doctor --target macos
+./moi new Counter -Id org.example.counter
+./moi run Counter --target macos
+./moi build Counter --target macos --release
 ```
 
 The desktop toolchain builds pinned SDL3 and Chez from source on first use without downloading Android tools. The release ZIP is in `build/release/org.example.counter/`. Extract it with Finder or `ditto -x -k` to preserve the app bundle. The archive suffix is `macos-arm64` or `macos-x64`.

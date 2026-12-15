@@ -51,9 +51,17 @@ jobs:
       - name: Test performance comparison thresholds
         run: pwsh -NoProfile -File tests/performance-regression.ps1
       - name: Install pinned build dependencies
-        run: ./moi.ps1 setup
+        run: ./moi.cmd setup
       - name: Check the toolchain
-        run: ./moi.ps1 doctor
+        run: ./moi.cmd doctor
+      - name: Check Scheme tooling, cache, editor and performance regressions
+        run: |
+          ./moi.cmd test
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          foreach ($case in 'language','lsp','build-cache','profile-regression','workload-regression') {
+            pwsh -NoProfile -File "tests/$case.ps1"
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
       - name: Verify the generated project on Windows and Android
         run: pwsh -NoProfile -File tests/projects.ps1
       - name: Check package discovery, updates, scope changes and conflict rollback
@@ -63,13 +71,16 @@ jobs:
       - name: Test Windows bundle and Scheme services
         run: pwsh -NoProfile -File tests/windows.ps1
       - name: Build both ABIs and verify non-debuggable distribution APKs
-        run: pwsh -NoProfile -File tools/package-demo.ps1
+        run: |
+          ./moi.cmd tools package-demo
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          pwsh -NoProfile -File tests/apks.ps1 -ApkDir build/distribution
       - name: Check mascot identity and release isolation on all three targets
         run: pwsh -NoProfile -File tests/release-isolation.ps1 -Directory build/distribution
       - name: Build and verify both development APKs and 16 KiB alignment
         run: |
           foreach ($abi in 'arm64-v8a','x86_64') {
-            ./moi.ps1 build --target $abi
+            ./moi.cmd build --target $abi
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
           pwsh -NoProfile -File tests/apks.ps1

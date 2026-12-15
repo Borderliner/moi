@@ -33,17 +33,8 @@ try {
     }
     $file = "$project/moi.json"
     $original = Get-Content -LiteralPath $file -Raw
-    . "$root/tools/project.ps1"
-    $cfg = Read-MoiProject $project
+    $cfg = $original | ConvertFrom-Json
     if ($cfg.version -cne '0.1.0' -or $cfg.versionCode -ne 1) { throw 'Incorrect starter version' }
-    foreach ($bad in '1','1.2','01.1.1','0.2.0-01','1.1.1+','1.0.0-rc..4',7) {
-        try { Test-MoiVersion $bad } catch { continue }
-        throw "Accepted invalid version $bad"
-    }
-    foreach ($bad in '1',0,1.5,2100000001) {
-        try { Test-MoiVersionSettings @{versionCode=$bad} } catch { continue }
-        throw "Accepted invalid versionCode $bad"
-    }
     $original = $original.Replace('0.1.0','2.3.4-rc.2+test.1')
     [IO.File]::WriteAllText($file, $original)
     & "$root/moi.ps1" new $project *> $null

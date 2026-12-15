@@ -2,7 +2,7 @@
 # Keep the fixture library objects warm across rejected forms.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
-. "$root/tools/host.ps1"
+. "$root/tests/fixtures.ps1"
 $machine = (Get-MoiHostProfile).machine
 $sdk = if ($env:MOI_SDK) { $env:MOI_SDK } else { "$HOME/.moi/sdk" }
 $scheme = "$sdk/csv10.4.1/$machine/bin/$machine/scheme"

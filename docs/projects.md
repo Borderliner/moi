@@ -67,7 +67,7 @@ Older projects inherit the framework value for each omitted version setting. Whe
 | `moi build Counter --release --target windows` | Create a GUI executable and a portable [release archive](distribution.md). |
 | `moi run Counter -Serial DEVICE_ID` | Build, install and launch on an authorized ARM64 device. |
 | `moi run Counter -Target x86_64 -Serial EMULATOR_ID` | Build, install and launch on an x86-64 emulator. |
-| `pwsh ./moi.ps1 run Counter --target linux` | Run the [Linux x64 desktop preview](linux.md) from a source checkout. |
+| `./moi run Counter --target linux` | Run the [Linux x64 desktop preview](linux.md) from a source checkout. |
 | `moi run Counter --target macos` | Run on a Mac with the native Intel or Apple silicon toolchain. |
 | `moi build Counter --target macos --release` | Package a [macOS app](macos.md) with its private resources and an ad-hoc signature. |
 | `moi run Counter -Target windows` | Build and open the desktop app on Windows x64. |
@@ -102,7 +102,7 @@ The CLI creates debuggable APKs for development. Android requires the same signi
 
 ## Clean build outputs
 
-Run these commands from any directory. They operate on the SDK that provided the command. From a checkout, use `pwsh ./moi.ps1 clean`. All projects using that SDK version share these build directories.
+Run these commands from any directory. They operate on the SDK that provided the command. From a checkout, use `./moi clean`. All projects using that SDK version share these build directories.
 
 ```sh
 moi clean --dry-run
@@ -121,7 +121,7 @@ Keep personal files outside the intermediate directories. Cleanup leaves `build/
 
 ## SDK locations
 
-The [installer](../install.ps1) reads the latest stable GitHub release, checks the SHA-256 digest of `moi-source.zip` against its release manifest and installs the matching SDK sources. [Setup](../tools/setup.ps1) checks downloaded dependency archives against [pinned digests](../tools/packages.json) and reuses existing installation directories.
+The [installer](../install.ps1) reads the latest stable GitHub release, checks the SHA-256 digest of `moi-source.zip` against its release manifest and installs the matching SDK sources. [Setup](../tools/cli/sdk.ss) checks downloaded dependency archives against [pinned digests](../tools/packages.json) and reuses existing installation directories.
 
 | Location | Contents |
 | --- | --- |
@@ -133,28 +133,28 @@ Rerun the [installation command](../README.md#installation) to upgrade the launc
 
 Set `MOI_VERSION` to a stable version such as `0.34.0` before running the installer to select an exact release. Fresh Windows x64 installs use `moi-sdk-windows-x64.zip` when listed in the release checksums. The installer checks the SHA-256 digest before extraction. It includes the pinned Chez source, Windows compiler, Android cross-compilers and common release libraries for all three targets. Existing Chez installations stay in place. To compile from source, choose an empty `MOI_SDK` directory and set `MOI_FROM_SOURCE=1`. Linux and macOS build Chez from source.
 
-To warm common libraries from a checkout, run `moi prepare --release --target arm64-v8a`. The [Windows SDK packer](../tools/package-sdk.ps1) runs this step against a clean source release for each target, using a prepared SDK and its verified Chez source archive.
+To warm common libraries from a checkout, run `moi prepare --release --target arm64-v8a`. The [Windows SDK packer](../tools/cli/distribute.ss) runs this step against a clean source release for each target, using a prepared SDK and its verified Chez source archive.
 
 ### Pin a project to an SDK
 
-Commit a file named `.moi-version` alongside `moi.json` containing one stable version, for example `0.34.0`. This is separate from the application version. When you pass the project to the installed CLI, it selects that version from the local SDK directory. If it is missing, set `MOI_VERSION` and run the installer once. A source checkout checks the pin and reports a mismatch. Projects without a pin use the active SDK. The editor language server uses the SDK that started it.
+Commit a file named `.moi-version` alongside `moi.json` containing one stable version, for example `0.43.0`. This is separate from the application version. When you pass the project to the installed CLI, it selects that version from the local SDK directory. The portable CLI selects SDKs from 0.43.0 onward. For earlier projects, use the matching checkout. If a compatible SDK is missing, set `MOI_VERSION` and run the installer once. A source checkout checks the pin and reports a mismatch. Projects without a pin use the active SDK. The editor language server uses the SDK that started it.
 
 ## Building from source
 
-Use a checkout when modifying moi or running its integration tests. Install the [host prerequisites](../README.md#installation) and PowerShell 7. Run the following in PowerShell from the repository root.
+Use a checkout when modifying moi or running its integration tests. Install the [host prerequisites](../README.md#installation) and run the following from the repository root on Windows.
 
 ```powershell
-./moi.ps1 setup
-./moi.ps1 doctor
-./moi.ps1 test
-./moi.ps1 build examples/daybreak -Target arm64-v8a
+./moi.cmd setup
+./moi.cmd doctor
+./moi.cmd test
+./moi.cmd build examples/daybreak -Target arm64-v8a
 ```
 
-From Bash or Zsh, use `pwsh -NoProfile -File ./moi.ps1` in place of `./moi.ps1`. The checkout uses the same `MOI_SDK` override and default toolchain location. Use `setup --host-only` and `prepare --host-only` for a minimal source installation, `setup --target windows`, `setup --target linux` or `setup --target macos` for native desktop tools or `setup` for all dependencies. Check a specific target with `doctor --target windows` or `doctor --target arm64-v8a`. The first build fetches missing target tools, including the NDK if a Windows project uses fragment shaders. Gradle also downloads dependencies on its first run.
+On Linux and macOS, use `./moi` in place of `./moi.cmd`. The checkout uses the same `MOI_SDK` override and default toolchain location. Use `setup --host-only` and `prepare --host-only` for a minimal source installation, `setup --target windows`, `setup --target linux` or `setup --target macos` for native desktop tools or `setup` for all dependencies. Check a specific target with `doctor --target windows` or `doctor --target arm64-v8a`. The first build fetches missing target tools, including the NDK if a Windows project uses fragment shaders. Gradle also downloads dependencies on its first run.
 
-For older scripts, `python tools/setup.py` and `python tools/moi.py` forward to PowerShell 7. The SDK installer, CLI and application builds work without Python.
+For older scripts, `python tools/setup.py` and `python tools/moi.py` forward to the Chez CLI. The SDK installer, CLI and application builds work without Python.
 
-The [host profiles](../tools/host.ps1) select Windows x64, Linux x64, macOS x64 or macOS arm64 packages. The current toolchain includes Chez Scheme 10.4.1, SDL 3.4.22 and SQLite 3.55.0. Android uses Corretto JDK 17, Gradle 8.11.1, Android Gradle Plugin 8.9.2, SDK 35, NDK r28c and CMake 3.22.1.
+The [host profiles](../tools/cli/sdk.ss) select Windows x64, Linux x64, macOS x64 or macOS arm64 packages. The current toolchain includes Chez Scheme 10.4.1, SDL 3.4.22 and SQLite 3.55.0. Android uses Corretto JDK 17, Gradle 8.11.1, Android Gradle Plugin 8.9.2, SDK 35, NDK r28c and CMake 3.22.1.
 
 ## Incremental builds
 
@@ -166,7 +166,7 @@ For Windows, Ninja checks whether the existing native executable is current befo
 
 ## How builds work
 
-1. The [CLI](../tools/moi.ps1) prepares Chez on the host. For Android it also generates a cross-compiler and target headers.
+1. The [CLI](../tools/moi.ss) prepares Chez on the host. For Android it also generates a cross-compiler and target headers.
 2. For `build` and `run`, [whole-program compilation](../tools/compile.ss) links the app and its Scheme libraries into a target-specific `app.boot`. The package includes `petite.boot`. Only [live development](development.md) needs the full Chez compiler in the app.
 3. [CMake](../native/CMakeLists.txt) builds the Android kernel from the matching Chez source or links the Chez DLL on Windows. The [native entry point](../native/main.c) registers foreign procedures, loads the boot files and starts Scheme on the SDL thread.
 4. The [event loop](runtime.md) applies updates and effects. The [UI library](ui.md) reconciles keyed controls and draws the current view. Device calls use [platform services](services.md) behind Scheme procedures.

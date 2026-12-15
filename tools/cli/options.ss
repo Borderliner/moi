@@ -1,12 +1,12 @@
 ;; Accept both documented GNU spellings and existing -Target/-HostOnly clients.
-(define commands '(help tools setup doctor prepare clean new migrate fmt lint lsp publish search info check
+(define commands '(help tools emulator setup doctor prepare clean new migrate fmt lint lsp publish search info check
                   build package deps add update remove run test dev profile restart stop inspect preview repl))
-(define flags '(check dry-run cache dev json release host-only pick reset disabled selected restore scheme))
+(define flags '(check dry-run cache dev json release host-only pick reset disabled selected restore scheme checkout publish prepare-only headless))
 (define values-needed '(registry kind project sha256 format target renderer seconds output serial name site
-                        editor expression speed width height theme radius font-size id))
+                        editor expression speed width height theme radius font-size id source repository version))
 (define (key-name name)
   (define k (string->symbol (string-downcase name)))
-  (case k [(hostonly) 'host-only] [(dryrun) 'dry-run] [(fontsize) 'font-size]
+  (case k [(prepareonly) 'prepare-only] [(hostonly) 'host-only] [(dryrun) 'dry-run] [(fontsize) 'font-size]
           [(projectpath) 'project] [(rawscheme) 'scheme] [else k]))
 (define opts
   (let loop ([args (command-line-arguments)] [pos '()] [acc '()])
@@ -58,9 +58,9 @@
   (for-each (lambda (rule)
     (when (option (car rule))
       (ensure (memq action (cdr rule)) "Use --~a with ~a." (car rule) (cdr rule))))
-    '((check fmt lint) (scheme repl) (dev add) (kind new) (name new) (id new)
+    '((headless emulator) (prepare-only emulator) (check fmt lint) (scheme repl) (dev add) (kind new) (name new) (id new)
       (json inspect search info) (registry search info add update) (sha256 add update)
-      (project add remove update) (format package) (host-only setup doctor prepare) (release build prepare package)))
+      (project add remove update tools) (source tools) (repository tools) (version tools) (publish tools) (checkout tools) (format package) (host-only setup doctor prepare) (release build prepare package)))
   (ensure (not (and requested (option 'host-only))) "Choose either --target or --host-only.")
   (when (eq? action 'package)
     (ensure (and package-format (or (not desktop?) (equal? package-format "library")))
