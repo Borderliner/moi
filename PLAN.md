@@ -377,9 +377,9 @@ Daybreak reached 357 ms on Windows and 645 ms on ARM64 with the faster renderer 
 
 ### 0.43.0 · Portable tooling in Chez Scheme
 
-- [ ] Run the same Chez CLI on Windows, Linux and macOS. Reserve native shell scripts for bootstrapping the pinned compiler and thin launchers. Never install PowerShell on Unix or require Bash on Windows.
-- [ ] Move project creation, configuration, SDK selection, package verification, compilation, caching, cleanup, tests, live tools and release builds into Scheme. Pass arguments directly to platform compilers, signing tools and device utilities.
-- [ ] Exercise checkout and installed commands, both editor integrations, offline packages and release builds with no cross-platform shell dependency. Keep the installation guides and CI in sync.
+- [x] Run the same Chez CLI on Windows, Linux and macOS. Reserve native shell scripts for bootstrapping the pinned compiler and thin launchers. Never install PowerShell on Unix or require Bash on Windows.
+- [x] Move project creation, configuration, SDK selection, package verification, compilation, caching, cleanup, tests, live tools and release builds into Scheme. Pass arguments directly to platform compilers, signing tools and device utilities.
+- [x] Exercise checkout and installed commands, both editor integrations, offline packages and release builds with no cross-platform shell dependency. Keep the installation guides and CI in sync.
 
 ### 0.44.0 · Redefine a function in a running app
 
