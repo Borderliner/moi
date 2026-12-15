@@ -20,7 +20,10 @@ function Build-MoiLinux {
     }
     Initialize-MoiLinuxSDL
     Write-MoiDesktopTitle $config "$work/resources"
+    $pluginDir = if (Test-Path -LiteralPath "$work/plugins/packages.txt") { "$work/plugins" } else { '' }
+    $probe = if ($env:MOI_SERVICE_PROBE -eq '1') { 'ON' } else { 'OFF' }
     $options = @("-DCHEZ_ROOT=$chez", "-DSDL3_DIR=$sdk/linux-x64/SDL3-3.4.22/lib/cmake/SDL3",
+        "-DMOI_PLUGIN_DIR=$pluginDir", "-DMOI_SERVICE_PROBE=$probe",
         "-DMOI_RENDERER=$Renderer", "-DMOI_DEVELOPMENT=$development", "-DMOI_PRODUCTION=$Release")
     foreach ($module in 'camera','gamepad','images','database') {
         $enabled = $modules -contains $module -or ($development -and $module -in 'camera','gamepad')
@@ -31,6 +34,13 @@ function Build-MoiLinux {
     $files = 'app.boot','petite.boot','NOTICES.txt'
     foreach ($file in $files) { [IO.File]::Copy("$assets/$file", "$native/$file", $true) }
     $files += @(Copy-MoiContent 'native')
+    if ([IO.Directory]::Exists("$work/plugins/runtime/linux")) {
+        $null = [IO.Directory]::CreateDirectory("$native/lib")
+        foreach ($lib in Get-ChildItem -LiteralPath "$work/plugins/runtime/linux" -File) {
+            [IO.File]::Copy($lib.FullName, "$native/lib/$($lib.Name)", $true)
+            $files += "lib/$($lib.Name)"
+        }
+    }
     if ($development) { return }
     if ($Release) {
         $exe = if ($config.executable) { $config.executable } else { $config.id.Split('.')[-1] }

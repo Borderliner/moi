@@ -1,6 +1,6 @@
 #Requires -Version 7.0
 param(
-    [ValidateSet('windows','arm64-v8a','x86_64')][string]$Target = 'windows',
+    [ValidateSet('windows','linux','arm64-v8a','x86_64')][string]$Target = 'windows',
     [string]$Serial,
     [int]$Port,
     [switch]$BuildOnly,
@@ -57,7 +57,7 @@ if ($Suite -eq 'provider') {
 }
 if ($Suite -eq 'plugin') {
     $package = "$work/fixture"
-    foreach ($dir in 'src','native/windows','native/android/java/demo/plugin','native/android/res/raw') {
+    foreach ($dir in 'src','native/windows','native/linux','native/android/java/demo/plugin','native/android/res/raw') {
         $null = [IO.Directory]::CreateDirectory("$package/$dir")
     }
     $bridge = @{sources=@('android/java/demo/plugin/Bridge.java','android/res/raw/test_plugin_message.txt')
@@ -68,6 +68,7 @@ if ($Suite -eq 'plugin') {
         native=@{
             abi=1; sdk=@{min='0.22.0';before='1.0.0'}
             targets=@{'windows-x64'=@{sources=@('windows/platform.cpp');systemLibraries=@('winmm')}
+                      'linux-x64'=@{systemLibraries=@('m')}
                       'android-arm64-v8a'=$bridge;'android-x86_64'=$bridge}
             permissions=@('android.permission.VIBRATE')
         }
@@ -92,6 +93,7 @@ extern "C" int add_two(int n) {
     return n + 2;
 }
 '@ | Set-Content "$package/native/windows/platform.cpp"
+    'int add_two(int n) { return n + 2; }' | Set-Content "$package/native/linux/platform.c"
     @'
 #include <android/log.h>
 int add_two(int n) {
@@ -112,7 +114,9 @@ public final class Bridge {
     if ($LASTEXITCODE) { throw 'Failed to install native fixture' }
 }
 $flags = @()
-if ($BuildOnly) {
+if ($Target -eq 'linux') {
+    $flags += '--release'
+} elseif ($BuildOnly) {
     $flags += '--release'
     $env:MOI_KEY_ALIAS = $env:MOI_KEYSTORE = $env:MOI_STORE_PASSWORD = $env:MOI_KEY_PASSWORD = $null
 }
@@ -120,6 +124,25 @@ if ($BuildOnly) {
 if ($LASTEXITCODE) {
     Get-Content "$work/build.log" -Tail 16 | Out-Host
     throw "Failed to build $work"
+}
+if ($Target -eq 'linux') {
+    $bundle = "$root/build/release/$id/$Suite-0.1.0-linux-x64.tar.gz"
+    & tar -xzf $bundle -C $work
+    if ($LASTEXITCODE) { throw "Cannot extract $bundle" }
+    if ($BuildOnly) {
+        if (!(Test-Path "$root/build/release-linux/plugins/test-plugin/platform.c")) {
+            throw 'Missing Linux plugin inputs'
+        }
+        "PASS plugin release inputs on $Target"
+        return
+    }
+    Push-Location $work
+    try {
+        $result = & timeout 40 "./$Suite" --smoke 2>&1 | Out-String
+        if ($LASTEXITCODE -or $result -notmatch 'PASS native services') { throw "Probe failed in $work. $result" }
+    } finally { Pop-Location }
+    "PASS $Suite on Linux x64"
+    return
 }
 if ($BuildOnly) {
     $plugins = "$root/build/release-$Target/plugins"

@@ -12,7 +12,7 @@ Each directory has `moi-package.json`, `src/<name>.sls`, `README.md` and a place
 
 ## Native interface
 
-Read [moi_plugin.h](../native/moi_plugin.h) and the [manifest reference](libraries.md). Target ABI 1, set your minimum and exclusive upper SDK bounds, then list each tested target. Put portable C11 sources in `native/`, Windows files in `native/windows/` and Android files in `native/android/`. Use different file names across the selected set. Declare any headers or shared libraries in [archive maps](libraries.md#pinned-native-archives).
+Read [moi_plugin.h](../native/moi_plugin.h) and the [manifest reference](libraries.md). Target ABI 1, set your minimum and exclusive upper SDK bounds, then list each tested target. Put portable C11 sources in `native/`, Linux files in `native/linux/`, Windows files in `native/windows/` and Android files in `native/android/`. Use different file names across the selected set. Declare any headers or shared libraries in [archive maps](libraries.md#pinned-native-archives).
 
 ### Platform sources
 
@@ -22,6 +22,9 @@ version accordingly. This example shows the `targets` object for `host-info`.
 
 ```json
 {
+  "linux-x64": {
+    "systemLibraries": ["m"]
+  },
   "windows-x64": {
     "sources": ["windows/platform.cpp"],
     "systemLibraries": ["winmm"]

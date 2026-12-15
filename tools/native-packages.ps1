@@ -13,7 +13,6 @@ function Test-MoiNativeSpec($spec) {
     if ($n.abi -isnot [long] -or $n.abi -ne 1) { throw "$($spec.name) requires unsupported native ABI. Expected 1." }
     if ($n.targets -isnot [Collections.IDictionary]) { throw 'Expected a native target map' }
     Test-MoiBounds $n.sdk @($n.targets.psbase.Keys)
-    if ($n.targets.Contains('linux-x64')) { throw 'Linux native plugins are not supported yet.' }
     if (!(Test-MoiCompatible $n $null)) {
         throw "$($spec.name) requires moi >= $($n.sdk.min) and < $($n.sdk.before), found $(Get-MoiSdkVersion)"
     }
@@ -36,7 +35,7 @@ function Test-MoiNativePath($file) {
         foreach ($part in $file.Split('/')) { Test-MoiExecutable ([IO.Path]::GetFileNameWithoutExtension($part)) }
         return
     }
-    if ($file -cnotmatch '^native/(?:windows/|android/)?[a-z][a-z0-9_-]*\.(?:c|h)\z') {
+    if ($file -cnotmatch '^native/(?:(?:windows|linux|android)/)?[a-z][a-z0-9_-]*\.(?:c|h)\z') {
         throw "Unsupported native source $file"
     }
     Test-MoiExecutable ([IO.Path]::GetFileNameWithoutExtension($file))
@@ -47,6 +46,8 @@ function Test-MoiTargetInputs($target,$key) {
     $allowed = if ($windows) {
         'advapi32','bcrypt','comdlg32','crypt32','d3d11','dwmapi','dxgi','gdi32','hid','ole32','oleaut32',
         'propsys','setupapi','shell32','shlwapi','user32','uuid','windowsapp','winhttp','winmm','ws2_32'
+    } elseif ($key -eq 'linux-x64') {
+        'dl','m','pthread','rt','z'
     } else {
         'aaudio','android','camera2ndk','dl','EGL','GLESv2','GLESv3','jnigraphics','log','m','mediandk','OpenSLES','vulkan','z'
     }
@@ -61,7 +62,7 @@ function Test-MoiTargetInputs($target,$key) {
                 if ($item -cnotin $allowed) { throw "Unsupported system library $item for $key" }
             } else {
                 Test-MoiNativePath "native/$item"
-                if (($windows -and $item -cnotmatch '^windows/.*\.(cpp|hpp)\z') -or
+                if ($key -eq 'linux-x64' -or ($windows -and $item -cnotmatch '^windows/.*\.(cpp|hpp)\z') -or
                     (!$windows -and $item -cnotmatch '^android/(java|res)/')) {
                     throw "Unsupported source $item for $key"
                 }
@@ -156,7 +157,7 @@ function Write-MoiPlugins($work, $directory, $target) {
     $names = @(Get-Content -LiteralPath "$work/modules.txt" | Where-Object { $_.StartsWith('plugin:') } |
         ForEach-Object { $_.Substring(7) } | Sort-Object -Unique)
     if (!$names.Count) { return }
-    $platform = if ($target -eq 'windows') { 'windows' } else { 'android' }
+    $platform = if ($target -in 'windows','linux') { $target } else { 'android' }
     $key = Get-MoiPluginTarget $target
     Test-MoiPluginSet $directory $names $key
     $permissions = @()

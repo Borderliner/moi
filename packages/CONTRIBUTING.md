@@ -19,7 +19,7 @@ Use `{"schema": 1, "packages": [...]}`. Each entry contains all fields shown in 
 | `summary`, `license` | Short, plain description and license identifier or terms. |
 | `documentation`, `repository` | HTTPS links for users and reviewers. |
 | `sdk` | Numeric `min` inclusive and `before` exclusive. Both are three-component versions. |
-| `targets` | Nonempty subset of `windows-x64`, `android-arm64-v8a`, `android-x86_64`. |
+| `targets` | Nonempty subset of `windows-x64`, `linux-x64`, `android-arm64-v8a`, `android-x86_64`. |
 | `requires` | Map of exact dependency versions matching the manifest, or `{}`. Include all dependencies in the same index. |
 | `source`, `sha256` | HTTPS ZIP and lowercase SHA-256 of that file. A local index can use an adjacent `name-version.zip`. Bundled sources use `sdk:name` and the SDK source digest. |
 

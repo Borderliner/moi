@@ -80,7 +80,7 @@ A package can expose a Scheme interface backed by C. Keep bindings under `src/` 
   "native": {
     "abi": 1,
     "sdk": { "min": "0.23.0", "before": "1.0.0" },
-    "targets": { "windows-x64": {}, "android-arm64-v8a": {}, "android-x86_64": {} },
+    "targets": { "windows-x64": {}, "linux-x64": {}, "android-arm64-v8a": {}, "android-x86_64": {} },
     "permissions": []
   }
 }
@@ -90,13 +90,15 @@ The SDK range has an inclusive lower bound and an exclusive upper bound. Only li
 
 See [platform sources](plugins.md#platform-sources) for Windows C++, Android Java and resource files, and system libraries.
 
-Put shared C11 source and header files directly in `native/`, with optional platform files in `native/windows/` and `native/android/`. Use distinct lowercase file names. Include `moi_plugin.h` and define a `const MoiPluginV1 moi_sample_plugin` descriptor. Replace hyphens in the package name with underscores. In `init`, use `moi_plugin_bind` to register package-prefixed foreign procedures. The [header](../native/moi_plugin.h) defines optional foreground, SDL event, redraw, draw, reset and shutdown hooks. The [integration test](../tests/native-services.ps1) creates a plugin from scratch.
+Put shared C11 source and header files directly in `native/`, with optional platform files in `native/windows/`, `native/linux/` and `native/android/`. Use distinct lowercase file names. Include `moi_plugin.h` and define a `const MoiPluginV1 moi_sample_plugin` descriptor. Replace hyphens in the package name with underscores. In `init`, use `moi_plugin_bind` to register package-prefixed foreign procedures. The [header](../native/moi_plugin.h) defines optional foreground, SDL event, redraw, draw, reset and shutdown hooks. The [integration test](../tests/native-services.ps1) creates a plugin from scratch.
 
 An import of a library in the package's namespace activates its native code. An unused pin does not activate the plugin. Restart `moi dev` after changing the native dependency set. Run `moi deps MyApp --target windows` or select an Android ABI to check target support.
 
 ### Pinned native archives
 
-A native manifest may add `shared` archives and per-target `archives`. Each is an array of objects with `url` (HTTPS ZIP, or 7z on Windows), `sha256` and `files`. Map literal archive members to `include/path/name.h`, `notice/name.txt` or, for target-specific binaries, `runtime/name.dll` on Windows and `runtime/libname.so` on Android. Keep headers private to the package. Put any additional attribution and distribution terms in `LICENSE`. The build includes selected notices in `NOTICES.txt`.
+A native manifest may add `shared` archives and per-target `archives`. Each is an array of objects with `url` (HTTPS ZIP, 7z on Windows or tar.gz on Linux), `sha256` and `files`. Map literal archive members to `include/path/name.h`, `notice/name.txt` or, for target-specific binaries, `runtime/name.dll` on Windows and `runtime/libname.so` on Android. Keep headers private to the package. Put any additional attribution and distribution terms in `LICENSE`. The build includes selected notices in `NOTICES.txt`.
+
+Linux targets can map a regular file to `runtime/libexample.so.2` and list `"links": ["libexample.so.2"]`. Match the ELF SONAME. The executable loads these libraries from its adjacent `lib/` directory. Only explicitly mapped files are extracted. Archive symlinks are rejected for selected members.
 
 Windows targets can specify `"exports": {"example.dll": ["example_init"]}` to link C imports with delay loading. Android targets can specify `"links": ["libexample.so"]`. Declare every runtime dependency that needs to ship, including libraries loaded indirectly. The CLI rejects conflicting names and checks binary architectures. Only imported plugins fetch archives for a build. Downloads are limited to 256 MiB and checked by digest on every use under `moi-cache/artifacts`. No package-supplied install commands run. Review native code and its dependencies as carefully as your own code.
 

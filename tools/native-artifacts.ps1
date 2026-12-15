@@ -1,6 +1,7 @@
 # Select members explicitly. Archive paths are never used as output paths.
 function Test-MoiArtifacts($native,$key,$target) {
     $win = $key -eq 'windows-x64'
+    $linuxTarget = $key -eq 'linux-x64'
     Test-MoiMap $target @('archives','links','exports','sources','systemLibraries') "native target $key"
     Test-MoiTargetInputs $target $key
     $destinations = @{}
@@ -10,23 +11,25 @@ function Test-MoiArtifacts($native,$key,$target) {
         if ($group[$list] -isnot [array]) { throw "Use an array for $list" }
         foreach ($archive in $group[$list]) {
             Test-MoiMap $archive @('url','sha256','files') 'native archive'
-            if ($archive.url -isnot [string] -or $archive.url -cnotmatch '^https://[^\s?#]+[.](zip|7z)\z' -or
+            if ($archive.url -isnot [string] -or $archive.url -cnotmatch '^https://[^\s?#]+[.](zip|7z|tar\.gz)\z' -or
                 $archive.sha256 -isnot [string] -or $archive.sha256 -notmatch '^[a-f0-9]{64}\z' -or
                 $archive.files -isnot [Collections.IDictionary] -or !$archive.files.psbase.Count) {
                 throw 'Expected an HTTPS archive, SHA-256 and member map'
             }
             if ($archive.url.EndsWith('.7z') -and !$win) { throw '7z requires a Windows target' }
+            if ($archive.url.EndsWith('.tar.gz') -and !$linuxTarget) { throw 'tar.gz requires a Linux target' }
             foreach ($member in $archive.files.psbase.Keys) {
                 $out = $archive.files[$member]
                 if ($member -cnotmatch '^(?:[A-Za-z0-9_][A-Za-z0-9.#+_-]*/)*[A-Za-z0-9_][A-Za-z0-9.#+_-]*\z' -or
-                    $out -isnot [string] -or $out -cnotmatch '^(?:include/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\.h|notice/[A-Za-z0-9_-]+\.txt|runtime/[A-Za-z0-9_+.-]+\.(?:dll|so))\z') {
+                    $out -isnot [string] -or $out -cnotmatch '^(?:include/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\.h|notice/[A-Za-z0-9_-]+\.txt|runtime/[A-Za-z0-9_+.-]+\.(?:dll|so(?:\.\d+)*))\z') {
                     throw "Invalid native member or destination $member -> $out"
                 }
                 if ($out.StartsWith('runtime/')) {
                     $lib = $out.Substring(8)
                     if ($list -eq 'shared' -or $lib -in 'SDL3.dll','csv1041.dll','libSDL3.so','libmain.so' -or
                         ($win -and $lib -cnotmatch '^[A-Za-z][A-Za-z0-9_+-]*\.dll\z') -or
-                        (!$win -and $lib -cnotmatch '^lib[A-Za-z0-9_+-]+\.so\z')) {
+                        ($linuxTarget -and ($lib -cnotmatch '^lib[A-Za-z0-9_+-]+\.so(?:\.[0-9]+)*\z' -or $lib -match '^lib(SDL3|main)\.so\.')) -or
+                        (!$win -and !$linuxTarget -and $lib -cnotmatch '^lib[A-Za-z0-9_+-]+\.so\z')) {
                         throw "Invalid or reserved library $lib for $key"
                     }
                 }
@@ -38,7 +41,7 @@ function Test-MoiArtifacts($native,$key,$target) {
             }
         }
     }
-    if ($target.Contains('links') -and ($win -or $target.links -isnot [array])) { throw 'Use an Android links array' }
+    if ($target.Contains('links') -and ($win -or $target.links -isnot [array])) { throw 'Use an Android or Linux links array' }
     $linked = @{}
     foreach ($lib in $target.links) {
         if ($lib -isnot [string] -or $linked.Contains($lib)) { throw "Invalid or duplicate link $lib" }
@@ -102,6 +105,31 @@ function Copy-MoiBoundedStream($inputStream,$dest,$max) {
 
 function Expand-MoiArtifact($archive,$dir,$runtime,$target) {
     $file = Get-MoiArtifact $archive
+    if ($archive.url.EndsWith('.tar.gz')) {
+        $inputFile = [IO.File]::OpenRead($file)
+        $gzip = [IO.Compression.GZipStream]::new($inputFile, 'Decompress')
+        $reader = [System.Formats.Tar.TarReader]::new($gzip)
+        $found = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+        try {
+            # Only stream regular members into validated destinations. Never extract archive paths or links.
+            while ($entry = $reader.GetNextEntry()) {
+                if ($entry.Name -cnotin $archive.files.psbase.Keys) { continue }
+                $relative = $archive.files[$entry.Name]
+                $binary = $relative.StartsWith('runtime/')
+                $limit = if ($binary) { 256MB } else { 8MB }
+                if ($entry.EntryType -notin 'RegularFile','V7RegularFile' -or $entry.Length -gt $limit -or !$found.Add($entry.Name)) {
+                    throw "Invalid or duplicate native member $($entry.Name)"
+                }
+                $dst = if ($binary) { "$runtime/$($relative.Substring(8))" } else { "$dir/$relative" }
+                $null = [IO.Directory]::CreateDirectory((Split-Path $dst))
+                Copy-MoiBoundedStream $entry.DataStream $dst $entry.Length
+                if ((Get-Item -LiteralPath $dst).Length -ne $entry.Length) { throw "Truncated member $($entry.Name)" }
+                if ($binary) { Test-MoiLibraryMachine $dst $target }
+            }
+            if ($found.Count -ne $archive.files.psbase.Count) { throw 'Missing native archive member' }
+        } finally { $reader.Dispose(); $gzip.Dispose(); $inputFile.Dispose() }
+        return
+    }
     $zip = $null
     if ($archive.url.EndsWith('.zip')) { $zip = [IO.Compression.ZipFile]::OpenRead($file) }
     try {
