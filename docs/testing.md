@@ -75,10 +75,10 @@ Use disposable emulators for these checks. Tests install apps, send input, stop 
 ```powershell
 ./moi.cmd build -Target arm64-v8a
 ./moi.cmd build -Target x86_64
-pwsh -File tests/apks.ps1
+./moi.cmd tools verify-apks
 ```
 
-The PowerShell APK test checks both signatures, package identity, boot images, ABI and 16 KiB ZIP and ELF alignment. Rebuild the demo after tests that package a different app. The two demo APKs share the same application ID, so install one at a time.
+The Chez APK test checks both signatures, package identity, boot images, ABI and 16 KiB ZIP and ELF alignment. Rebuild the demo after tests that package a different app. The two demo APKs share the same application ID, so install one at a time.
 
 ### Launch and lifecycle
 
@@ -133,18 +133,17 @@ The packaging script stages the mascot as a project and runs the same `--release
 
 ```powershell
 ./moi.cmd tools package-demo
-pwsh -File tests/apks.ps1 -ApkDir build/distribution
-pwsh -File tests/release-isolation.ps1 -Directory build/distribution
+./moi.cmd tools verify-demo --source build/distribution
 ```
 
-For the older signing key, use `pwsh -File tests/apks.ps1 -ApkDir dist/v0.34.0 -Legacy` with the two downloaded legacy APKs. Packaging and APK verification require no Python.
+For the older signing key, use `moi tools verify-apks --source dist/v0.43.0 --legacy` with the two downloaded legacy APKs. Packaging and APK verification require no Python.
 
 Stage the Windows ZIP and both APKs from `build/distribution/`. Other Windows builds can overwrite the convenience copy in `build/`. Pass `--apk-dir build/distribution` to `tests/android.py` or `tests/stability.py` to run the exact distribution builds. Android may reject a downgrade or an upgrade signed with another key. Use a fresh test AVD for incompatible installations.
 
-To verify a downloaded release, place `moi-windows-x64.zip`, `moi-arm64-v8a.apk` and `moi-x86_64.apk` together in a directory such as `dist/v0.34.0`. Run this from the matching checkout after preparing the two Android targets.
+To verify a downloaded release, place `moi-windows-x64.zip`, `moi-arm64-v8a.apk` and `moi-x86_64.apk` together in a directory such as `dist/v0.43.0`. Run this from the matching checkout after preparing the two Android targets.
 
 ```powershell
-pwsh -File tests/release-isolation.ps1 -Directory dist/v0.34.0
+moi tools verify-demo --source dist/v0.43.0
 ```
 
 This check compares the packaged boot images with fresh development builds. It decompresses the records without executing the downloaded Scheme code. On Windows, every probe must also match a development build converted to Chez's native VFASL format. The check verifies that the mascot excludes the reload service, REPL compiler, picker, preview controls, frame tracing, native test fixtures, optional SQLite and media backends, and Android camera permission. Use the [release notes](../CHANGELOG.md) to choose between the two Android signing keys for demo upgrades. The demo keys are for testing. Use your own signing configuration for store distribution.

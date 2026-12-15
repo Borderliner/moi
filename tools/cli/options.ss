@@ -1,7 +1,7 @@
 ;; Accept both documented GNU spellings and existing -Target/-HostOnly clients.
 (define commands '(help tools emulator setup doctor prepare clean new migrate fmt lint lsp publish search info check
                   build package deps add update remove run test dev profile restart stop inspect preview repl))
-(define flags '(check dry-run cache dev json release host-only pick reset disabled selected restore scheme checkout publish prepare-only headless))
+(define flags '(check dry-run cache dev json release host-only pick reset disabled selected restore scheme checkout publish legacy prepare-only headless))
 (define values-needed '(registry kind project sha256 format target renderer seconds output serial name site
                         editor expression speed width height theme radius font-size id source repository version))
 (define (key-name name)
@@ -60,7 +60,7 @@
       (ensure (memq action (cdr rule)) "Use --~a with ~a." (car rule) (cdr rule))))
     '((headless emulator) (prepare-only emulator) (check fmt lint) (scheme repl) (dev add) (kind new) (name new) (id new)
       (json inspect search info) (registry search info add update) (sha256 add update)
-      (project add remove update tools) (source tools) (repository tools) (version tools) (publish tools) (checkout tools) (format package) (host-only setup doctor prepare) (release build prepare package)))
+      (project add remove update tools) (source tools) (repository tools) (version tools) (publish tools) (checkout tools) (legacy tools) (format package) (host-only setup doctor prepare) (release build prepare package)))
   (ensure (not (and requested (option 'host-only))) "Choose either --target or --host-only.")
   (when (eq? action 'package)
     (ensure (and package-format (or (not desktop?) (equal? package-format "library")))

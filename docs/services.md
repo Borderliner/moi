@@ -180,4 +180,4 @@ foreach ($suite in 'files','database','camera','peripherals') {
 
 All four suites passed on Windows x64, Android 15 x86_64 and Android 15 ARM64 via the emulator's translation layer. The Android emulator used 16 KiB pages. The Windows camera and gamepad tests used synthetic input. The Android camera used emulated devices. Controller tests used SDL virtual hardware. The accelerometer, gyroscope and battery tests checked emulator readings. The haptic check exercises the callback only. Physical camera quality, controller rumble and vibration still need hardware to evaluate.
 
-`tests/release-isolation.ps1` checks the mascot demo for test-only native functions, development services, the optional SQLite engine and the Android camera permission. Use a directory containing the Windows demo ZIP and both Android APKs.
+`tests/distribution.ss` checks the mascot demo for test-only native functions, development services, the optional SQLite engine and the Android camera permission. Use a directory containing the Windows demo ZIP and both Android APKs.
