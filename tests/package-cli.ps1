@@ -47,9 +47,13 @@ try {
     Invoke-PackageCli deps . --target windows
     $state = Get-Content moi.json -Raw | ConvertFrom-Json
     if ($state.dependencies.mpv.source -ne 'sdk:mpv' -or
-        $state.dependencies.mpv.sha256 -ne (Get-Content "$root/examples/sona/moi.json" -Raw | ConvertFrom-Json).dependencies.mpv.sha256) {
+        $state.dependencies.mpv.sha256 -ne '19696ff2196913bfc7631577a4f8b66a45c33aa0b4d6a9a294d99fbfae9d69e5') {
         throw 'SDK package pin mismatch'
     }
+    Invoke-PackageCli update mpv
+    $media = (Get-Content moi.json -Raw | ConvertFrom-Json).dependencies.mpv
+    if ($media.source -cne 'https://github.com/moi-meta/mpv/releases/download/v2.0.0/mpv-2.0.0.zip' -or
+        $media.version -cne '2.0.0') { throw 'Playback provider upgrade failed' }
     Invoke-PackageCli remove mpv
     if ((Get-Content moi.json -Raw | ConvertFrom-Json).dependencies) { throw 'Pin still present' }
 } finally { Pop-Location }

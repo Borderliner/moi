@@ -57,14 +57,22 @@ foreach ($entry in (Get-Content "$root/packages/registry-v1.json" -Raw | Convert
     if (Read-State) { throw 'SDK catalog installation left orphan pins' }
 }
 $hits = Invoke-RegistryCli search color --target $Target --json | ConvertFrom-Json
-if ($hits.Count -ne 2) { throw 'Incorrect SDK discovery' }
+if (($hits | ForEach-Object { "$($_.name)@$($_.version)" }) -join ',' -cne
+    'spectrum@1.0.1,spectrum@1.0.0,swatches@2.0.0,swatches@1.0.0') { throw 'Incorrect SDK discovery' }
 $detail = Invoke-RegistryCli info swatches@1.0.0 --json | ConvertFrom-Json
 if ($detail.requires.spectrum -ne '1.0.0') { throw 'Missing SDK requirement' }
-Invoke-RegistryCli add swatches --project $project --target $Target
-if (!(Read-State).spectrum.indirect) { throw 'Missing automatic native dependency' }
+Invoke-RegistryCli add swatches@1.0.0 --project $project --target $Target
 $starter = [IO.File]::ReadAllBytes("$project/main.moi")
 try {
     Copy-Item -LiteralPath "$root/examples/palette/main.moi" -Destination "$project/main.moi" -Force
+    Build-Offline 'main.moi'
+    if ((Read-State).spectrum.source -cne 'sdk:spectrum') { throw 'Build changed a legacy pin' }
+    Invoke-RegistryCli update swatches --project $project --target $Target
+    $pins = Read-State
+    if (!$pins.spectrum.indirect -or $pins.spectrum.version -cne '1.0.1' -or
+        $pins.swatches.version -cne '2.0.0' -or $pins.swatches.source -notlike 'https://github.com/moi-meta/swatches/*') {
+        throw 'Swatches and its native dependency must upgrade together'
+    }
     Build-Offline 'main.moi'
 } finally {
     [IO.File]::WriteAllBytes("$project/main.moi", $starter)

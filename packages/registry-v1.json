@@ -3,6 +3,68 @@
   "packages": [
     {
       "name": "mpv",
+      "version": "2.0.0",
+      "summary": "Local music and video playback with libmpv, track selection and subtitles.",
+      "license": "LicenseRef-moi (all rights reserved) and separate upstream terms",
+      "repository": "https://github.com/moi-meta/mpv",
+      "documentation": "https://github.com/moi-meta/mpv/blob/v2.0.0/README.md",
+      "source": "https://github.com/moi-meta/mpv/releases/download/v2.0.0/mpv-2.0.0.zip",
+      "sha256": "47d7f55bde466b08f62b8a4410a5ebe89bc04323219437874ea432f8e90f4e40",
+      "sdk": {
+        "min": "0.36.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "windows-x64",
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
+    },
+    {
+      "name": "spectrum",
+      "version": "1.0.1",
+      "summary": "Native HSV to RGB color conversion without external libraries.",
+      "license": "LicenseRef-moi (all rights reserved)",
+      "repository": "https://github.com/moi-meta/spectrum",
+      "documentation": "https://github.com/moi-meta/spectrum/blob/v1.0.1/README.md",
+      "source": "https://github.com/moi-meta/spectrum/releases/download/v1.0.1/spectrum-1.0.1.zip",
+      "sha256": "b63183c399d5d0a493e9178230e13d4c0f6a7d6a389d08545baadee27d471fac",
+      "sdk": {
+        "min": "0.24.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "windows-x64",
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
+    },
+    {
+      "name": "swatches",
+      "version": "2.0.0",
+      "summary": "Accessible color buttons and five-shade ramps for moi UI.",
+      "license": "LicenseRef-moi (all rights reserved)",
+      "repository": "https://github.com/moi-meta/swatches",
+      "documentation": "https://github.com/moi-meta/swatches/blob/v2.0.0/README.md",
+      "source": "https://github.com/moi-meta/swatches/releases/download/v2.0.0/swatches-2.0.0.zip",
+      "sha256": "d2785f7d429fb4b36fd86b388ba77836e74951441d09f490fb142facec2fc7ea",
+      "sdk": {
+        "min": "0.35.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "windows-x64",
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {
+        "spectrum": "1.0.1"
+      }
+    },
+    {
+      "name": "mpv",
       "version": "1.0.0",
       "summary": "Local music and video playback with libmpv, track selection and subtitles.",
       "license": "LicenseRef-moi (all rights reserved) and separate upstream terms",

@@ -102,9 +102,9 @@ Windows targets can specify `"exports": {"example.dll": ["example_init"]}` to li
 
 ## Migrating media projects
 
-In moi 0.23.0, libmpv becomes an optional, independently versioned [plugin](../packages/mpv/1.0.0). Run `moi add mpv@1.0.0` inside the project, replace `(prefix (moi cinema) v:)` with `(prefix (mpv) v:)`, keep `(moi playback)`, and restart development. Existing calls through `v:` work as before. [Sona](../examples/sona) imports the plugin as `(prefix (mpv) v/)` in its `.moi` modules.
+The [mpv package](https://github.com/moi-meta/mpv) provides libmpv playback. Version 2 requires SDK 0.36.0 or later in 0.x and is listed in the 0.37.0 catalog. Run `moi add mpv@2.0.0` for a new project or `moi update mpv@2.0.0` to migrate a pinned installation. Keep `(moi playback)` and import `(prefix (mpv) mpv/)` as in [Sona](../examples/sona). Projects still using `(moi cinema)` should replace that import and update the prefix at call sites. Restart the development host after changing native packages.
 
-The SDK includes the small plugin sources. A `sdk:mpv` pin records the exact package version and the SHA-256 of a UTF-8 index containing one `path sha256` line per packaged file in ordinal path order, with lowercase hex and LF endings. Native archives are separate downloads. The first build fetches only the headers and selected ABI. Only one plugin may declare `"role": "playback"`. Its descriptor supplies [command, display and close callbacks](../native/moi_playback.h) and its Scheme bindings must import `(moi playback)`.
+New releases pin the SHA-256 of the GitHub release ZIP. The SDK keeps the [1.0.0 sources](../packages/mpv/1.0.0) for existing projects. A `sdk:mpv` pin records the exact package version and the SHA-256 of a UTF-8 index containing one `path sha256` line per packaged file in ordinal path order, with lowercase hex and LF endings. Native archives are separate downloads. The first build fetches only the headers and selected ABI. Only one plugin may declare `"role": "playback"`. Its descriptor supplies [command, display and close callbacks](../native/moi_playback.h) and its Scheme bindings must import `(moi playback)`.
 
 To return to system playback, remove calls to the plugin, drop the `(mpv)` import, run `moi remove mpv` and rebuild. Platform codecs and available features vary by device.
 
