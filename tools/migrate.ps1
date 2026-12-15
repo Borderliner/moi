@@ -1,12 +1,12 @@
 # Always preview first. A conversion writes a sibling copy, never the source.
 function Invoke-MoiMigration($path, $destination) {
     $PSNativeCommandUseErrorActionPreference = $false
-    if (!$path -or !(Test-Path -LiteralPath $path)) { throw 'Pass a Scheme file or project directory to migrate.' }
+    if (!$path -or !(Test-Path -LiteralPath $path)) { throw 'Pass a .moi or Scheme file or project directory to migrate.' }
     $item = Get-Item -LiteralPath $path
     if ($destination -and (Test-Path -LiteralPath $destination)) { throw "Already exists, leaving it untouched. $destination" }
     $single = !$item.PSIsContainer
     if ($single) {
-        if ($item.Extension -notin '.ss','.sls','.sps','.scm') { throw 'Expected a Scheme source file.' }
+        if ($item.Extension -notin '.moi','.ss','.sls','.sps','.scm') { throw 'Expected a .moi or Scheme source file.' }
         if ($destination -and [IO.Path]::GetExtension($destination) -cne '.moi') { throw 'Choose a .moi output file.' }
         $files = @($item)
     } else {
@@ -23,7 +23,7 @@ function Invoke-MoiMigration($path, $destination) {
     $targets = @{}
     foreach ($file in $files) {
         $relative = if ($single) { $file.Name } else { [IO.Path]::GetRelativePath($path,$file.FullName) }
-        $convert = $single -or ($file.Extension -in '.sls','.ss' -and $relative -notmatch '^assets[\\/]')
+        $convert = $single -or ($file.Extension -in '.moi','.sls','.ss' -and $relative -notmatch '^assets[\\/]')
         if ($convert) {
             & $scheme --script tools/migrate.ss $file.FullName
             if ($LASTEXITCODE -eq 2) { $review = $true }

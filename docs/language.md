@@ -49,8 +49,14 @@ With only `(moi ui)` in a Scheme file, `ui/` selects the named-property API.
 For an older positional import, use `ui:` before migration or rename the
 library to `(moi view)` explicitly.
 
-Directory mode copies regular project files and assets and converts `.ss` and
-`.sls` sources outside `assets/`. It skips hidden paths, links, `dist/` and
+For existing `.moi` files, run `moi migrate main.moi --output updated.moi`.
+The converter shortens imports, expands one-letter prefixes to the library
+name and updates references. For example, `(prefix (moi theme) t/)` becomes
+`moi/theme` and `t/day` becomes `theme/day`. Direct imports become explicit
+`open` forms. Resolve any duplicate namespaces with a descriptive alias.
+
+Directory mode copies regular project files and assets and converts `.moi`,
+`.ss` and `.sls` sources outside `assets/`. It skips hidden paths, links, `dist/` and
 `build/`. Check any external dependencies relative to the new location.
 
 ## A complete program

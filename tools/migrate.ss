@@ -1,8 +1,10 @@
 ;; Plan edits in Chez character offsets. Only replace tokens or known
 ;; punctuation, so comments, strings and formatting survive migration.
 (import (chezscheme))
+(include "scheme/moi/private/vocabulary.ss")
 (define args (command-line-arguments))
 (define file (car args))
+(define application? (string-ci=? (path-extension file) "moi"))
 (define output (and (pair? (cdr args)) (cadr args)))
 (define text (call-with-input-file file get-string-all))
 (define (start a) (source-object-bfp (annotation-source a)))
@@ -30,53 +32,80 @@
 (define (prefix? s prefix)
   (and (>= (string-length s) (string-length prefix))
        (string=? prefix (substring s 0 (string-length prefix)))))
-(define (namespace id)
-  (let* ([s (symbol->string (raw id))]
-         [n (string-length s)]
+(define (path-name lib)
+  (apply string-append (symbol->string (car lib))
+    (map (lambda (part) (string-append "/" (symbol->string part))) (cdr lib))))
+(define (simple-library? lib)
+  (and (list? lib) (pair? lib) (for-all symbol? lib)
+       (not (memq (car lib) '(only open except for prefix rename rnrs scheme library)))))
+(define (target-library lib id libraries)
+  (cond
+    [(equal? lib '(moi views)) '(moi ui)]
+    [(equal? lib '(moi container)) '(moi view)]
+    [(equal? lib '(moi container tree)) '(moi view tree)]
+    ;; Before moi/ui owned named properties, it hosted the view tree.
+    [(and (equal? lib '(moi ui))
+          (or (member '(moi views) libraries)
+              (and (not (member '(moi container) libraries))
+                   (not (member '(moi view) libraries))
+                   (memq id '(host/ ui: ui::)))))
+     '(moi view)]
+    [else lib]))
+(define (qualified spec lib id libraries)
+  (let* ([target (target-library lib id libraries)]
+         [leaf (symbol->string (car (reverse target)))]
+         [s (symbol->string id)] [n (string-length s)]
          [suffix (cond [(and (>= n 2) (string=? (substring s (- n 2) n) "::")) 2]
-                       [(and (> n 0) (char=? (string-ref s (- n 1)) #\:)) 1]
+                       [(and (> n 0) (memv (string-ref s (- n 1)) '(#\: #\/))) 1]
                        [else 0])])
+    (when (member lib '((moi) (moi ui) (moi container) (moi view) (moi state) (moi model)))
+      (set! framework-prefixes (cons s framework-prefixes)))
     (cond
-      [(> suffix 0)
-       (let ([new (string-append (substring s 0 (- n suffix)) "/")])
-         (set! prefixes (cons (cons s new) prefixes))
-         (edit id new))]
-      [(or (= n 0) (not (char=? (string-ref s (- n 1)) #\/)))
-       (review id "choose a namespace ending in /")])))
+      [(or (= suffix 0) (= suffix n))
+       (review spec "choose a namespace ending in /") #f]
+      [else
+       (let* ([old (substring s 0 (- n suffix))]
+              [alias (if (or (= (string-length old) 1)
+                             (and (equal? target '(moi view)) (member old '("container" "host" "ui"))))
+                         leaf old)]
+              [new (string-append alias "/")])
+         (unless (string=? s new)
+           (set! prefixes (cons (cons s new) prefixes)))
+         (string->symbol
+           (if (string=? leaf alias) (path-name target)
+               (string-append (path-name target) ":" alias))))])))
 (define (header spec libraries)
-  (let ([s (raw spec)])
-    (cond
-      [(member s '((chezscheme) (moi syntax)))
-       (if (exists (lambda (c) (memv c '(#\; #\#))) (string->list (substring text (start spec) (end spec))))
-           (review spec "move the comments before removing this prelude import")
-           (begin (report spec "remove implicit ~s" s) (remove-token spec)))]
-      [(and (list? s) (= (length s) 3) (eq? (car s) 'prefix) (symbol? (caddr s)))
-       (if (member (cadr s) '((chezscheme) (moi syntax)))
-           (review spec "replace the prefixed prelude import manually")
-           (begin
-             (when (member (cadr s) '((moi) (moi ui) (moi container) (moi container tree) (moi state) (moi model)))
-               (set! framework-prefixes (cons (symbol->string (caddr s)) framework-prefixes)))
-             ;; In the old pair, (moi views) owned the named properties.
-             ;; The current pair already uses (moi ui) for these.
-             (let* ([lib (cadr s)] [id (caddr (parts spec))]
-                    [target (cond [(equal? lib '(moi ui))
-                                   (if (or (member '(moi views) libraries)
-                                           (and (not (member '(moi container) libraries))
-                                                (not (eq? (raw id) 'ui/))))
-                                       "container" "ui")]
-                                  [(equal? lib '(moi container)) "container"]
-                                  [(equal? lib '(moi views)) "ui"]
-                                  [else #f])])
-               (if target
-                   (let ([new (string-append target "/")])
-                     (unless (eq? (cadr lib) (string->symbol target))
-                       (edit (cadr (parts (cadr (parts spec)))) target))
-                     (unless (string=? (symbol->string (raw id)) new)
-                       (set! prefixes (cons (cons (symbol->string (raw id)) new) prefixes))
-                       (edit id new)))
-                   (namespace id)))))]
-      [(and (pair? s) (memq (car s) '(only except for rename rnrs scheme)))
-       (review spec "check selected or renamed imports and their bindings")])))
+  (let* ([s (raw spec)]
+         [next
+          (cond
+            [(member s '((chezscheme) (moi syntax))) #f]
+            [(and (list? s) (= (length s) 3) (eq? (car s) 'prefix)
+                  (simple-library? (cadr s)) (symbol? (caddr s)))
+             (qualified spec (cadr s) (caddr s) libraries)]
+            [(and (list? s) (pair? s) (eq? (car s) 'only) (pair? (cdr s))
+                  (simple-library? (cadr s)))
+             (cons 'only (cons (string->symbol (path-name (target-library (cadr s) #f libraries))) (cddr s)))]
+            [(simple-library? s)
+             (list 'open (string->symbol (path-name (target-library s #f libraries))))]
+            [else
+             (unless application? (review spec "check selected or renamed imports and their bindings"))
+             s])])
+    (unless (equal? s next)
+      (cond
+        [(exists (lambda (c) (memv c '(#\; #\#)))
+                 (string->list (substring text (start spec) (end spec))))
+         (review spec "move the comments outside this import before converting")]
+        [next (edit spec (format "~s" next))]
+        [else (report spec "remove implicit ~s" s) (remove-token spec)]))
+    next))
+(define (imports a)
+  (let* ([libraries (map (lambda (s)
+                           (if (and (pair? s) (eq? (car s) 'prefix) (pair? (cdr s))) (cadr s) s))
+                         (cdr (raw a)))]
+         [new (map (lambda (spec) (header spec libraries)) (cdr (parts a)))])
+    (guard (e [(message-condition? e)
+               (review a (apply format (condition-message e) (condition-irritants e)))])
+      (application-imports file (filter values new)))))
 (define (renamed id)
   (let* ([s (symbol->string id)]
          [entry (find (lambda (p) (prefix? s (car p))) prefixes)])
@@ -140,10 +169,7 @@
            [(memq tag '(quasiquote syntax quasisyntax define-syntax define-record-type module alias include))
             (review a (format "check ~a manually or keep it in a Scheme library" tag))]
            [(and (eq? tag 'import) (pair? (cdr xs)))
-            (let ([libraries (map (lambda (s)
-                                    (if (and (pair? s) (eq? (car s) 'prefix) (pair? (cdr s))) (cadr s) s))
-                                  (cdr x))])
-              (for-each (lambda (spec) (header spec libraries)) (cdr xs)))]
+            (imports a)]
            [(and (eq? tag 'library) (>= (length xs) 4) (pair? (cadr x)))
             (for-each walk (cdddr xs))]
            [(memq tag '(define define-component))
@@ -173,7 +199,33 @@
             (loop next (cons x items)))))))
 (unless (and (pair? forms) (pair? (raw (car forms))) (memq (car (raw (car forms))) '(library import)))
   (printf "~a:1:1  REVIEW  add an explicit import header~%" file) (exit 2))
-(for-each walk forms)
+;; Application declarations and field patterns are already in moi syntax.
+;; Only references to renamed namespaces should change in their bodies.
+(define (references a depth)
+  (let ([x (raw a)])
+    (cond
+      [(and (symbol? x) (= depth 0))
+       (let ([new (renamed x)]) (when new (replace (start a) (end a) new)))]
+      [(pair? x)
+       (cond
+         [(and (= depth 0) (memq (car x) '(quote syntax))) (void)]
+         [(not (list? x)) (review a "check references in dotted data")]
+         [else
+          (let ([next (case (car x)
+                        [(quasiquote) (+ depth 1)]
+                        [(unquote unquote-splicing) (max 0 (- depth 1))]
+                        [else depth])])
+            (for-each (lambda (item) (references item next)) (parts a)))])])))
+(define (migrate-application)
+  (let* ([first (car forms)] [library? (eq? (car (raw first)) 'library)]
+         [program (if library? (cdddr (parts first)) forms)])
+    (unless (and (pair? program) (pair? (raw (car program))) (eq? (car (raw (car program))) 'import))
+      (review first "expected an import header") (exit 2))
+    (imports (car program))
+    (unless (null? prefixes)
+      (when library? (references (caddr (parts first)) 0))
+      (for-each (lambda (item) (references item 0)) (cdr program)))))
+(if application? (migrate-application) (for-each walk forms))
 (when review? (exit 2))
 (define (before? x y)
   ;; In (define (f) ...), insert the opening [ before replacing the

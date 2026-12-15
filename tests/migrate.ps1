@@ -29,6 +29,13 @@ try {
 (assert (= 4 ((case-lambda [() 0] [(x) (+ x 1)]) ((lambda (v) v) n))))
 '@ | Set-Content "$source/tests/model.ss"
     'not Scheme' | Set-Content "$source/assets/payload.ss"
+    @'
+(library (colors)
+  (export palette)
+  (import (prefix (moi theme) t/) (prefix (moi canvas) draw/))
+  ;; t/day stays in comments, strings and quoted data.
+  (def palette (list t/day draw/rectangle "t/day" 't/day)))
+'@ | Set-Content "$source/colors.moi"
     $digest = (Get-FileHash "$source/main.ss").Hash
     $preview = Invoke-MigrationCli migrate $source | Out-String
     if ($preview -notmatch 'defview' -or $preview -notmatch 'defevent' -or (Test-Path "$source/main.moi")) {
@@ -37,13 +44,24 @@ try {
     Invoke-MigrationCli migrate $source --output $dest
     $out = [IO.File]::ReadAllText("$dest/main.moi")
     if ((Get-FileHash "$source/main.ss").Hash -ne $digest -or
-        !$out.Contains('(prefix (moi container) container/)') -or !$out.Contains('(container/run ') -or
+        !$out.Contains('(import moi/view (open counter))') -or !$out.Contains('(view/run ') -or
         !(Test-Path "$dest/assets/payload.ss") -or $out -cnotmatch 'é ui:label' -or
         $out -cnotmatch 'including \(define\) and ui:label') {
         throw 'Migration changed the original, an asset, a string or a comment'
     }
     Invoke-MigrationCli test $dest
     Invoke-MigrationCli check $dest
+    $colors = Get-Content "$dest/colors.moi" -Raw
+    if (!$colors.Contains('(import moi/theme moi/canvas:draw)') -or
+        !$colors.Contains('(list theme/day draw/rectangle "t/day" ''t/day)') -or
+        !$colors.Contains(';; t/day stays')) { throw $colors }
+    Invoke-MigrationCli migrate "$dest/colors.moi" --output "$work/again.moi"
+    if ((Get-Content "$work/again.moi" -Raw) -cne $colors) { throw 'Repeated migration changed the file' }
+    '(import (prefix (app theme) t/) moi/theme)' | Set-Content "$work/conflict.moi"
+    $conflict = & "$root/moi.ps1" migrate "$work/conflict.moi" --output "$work/conflict-out.moi" 2>&1 | Out-String
+    if (!$LASTEXITCODE -or $conflict -notmatch 'duplicate namespace' -or (Test-Path "$work/conflict-out.moi")) {
+        throw "Expected a namespace conflict. $conflict"
+    }
     foreach ($pair in @(
         '(prefix (moi views) ui/) (prefix (moi ui) host/)',
         '(prefix (moi ui) ui/) (prefix (moi container) container/)')) {
@@ -53,8 +71,8 @@ try {
             Set-Content "$work/$stem.ss"
         Invoke-MigrationCli migrate "$work/$stem.ss" --output "$work/$stem.moi"
         $result = Get-Content "$work/$stem.moi" -Raw
-        if (!$result.Contains('(prefix (moi ui) ui/) (prefix (moi container) container/)') -or
-            !$result.Contains('(container/run ') -or !$result.Contains('(ui/text ')) { throw $result }
+        if (!$result.Contains('(import moi/ui moi/view)') -or
+            !$result.Contains('(view/run ') -or !$result.Contains('(ui/text ')) { throw $result }
         Invoke-MigrationCli check "$work/$stem.moi"
     }
     & "$root/moi.ps1" migrate $source --output $dest *> $null
