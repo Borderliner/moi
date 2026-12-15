@@ -223,7 +223,15 @@ Use `(view/inert #t content)` behind a modal sheet. It keeps the original appear
 
 For custom button painters, show the keyboard focus cue when both `(view/focus-visible? tree)` and `(eq? node (view/focused tree))` hold. A pointer press clears the cue. Text fields can still show the cursor whenever they have focus.
 
-`(view/run-sized initial update view)` calls `(view model safe-area)` again when the available bounds change, including software keyboard changes. It also accepts the optional error handler supported by `view/run`.
+Choose one entry point for the root of your application. Each accepts the initial model, update handler, view function and an optional error handler. The choice determines the view's arguments and where moi lays out its root.
+
+| Entry point | View parameters | Root area |
+| --- | --- | --- |
+| `view/run` | `[model]` | Safe area, with automatic layout |
+| `view/run-sized` | `[model safe]` | Safe area, with bounds available for responsive layout |
+| `view/run-viewport` | `[model screen safe]` | Entire screen, including space behind system bars |
+
+`view/run-sized` and `view/run-viewport` rebuild the root when the available bounds change, including software keyboard changes. To give a child independent reactive updates, use [`view/memo`](reactive.md#memoized-ui) inside any of these roots.
 
 Use `(view/run-viewport initial update view)` for artwork that extends under the system bars. It calls `(view model viewport safe-area)` and lays out the root across the entire viewport. Both rectangles use logical coordinates. Draw backgrounds and overlays to the edges and keep interactive content clear of cutouts, gesture regions and the keyboard. Painters entirely outside the viewport are skipped.
 

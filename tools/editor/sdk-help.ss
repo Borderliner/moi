@@ -68,13 +68,13 @@
     "A tint opacity, falling back to 1 for a solid surface." "(@ %day accelerated? allow-glass?)")))
 
 (document! "private/reactive"
- '((signal "Store an initial value in a writable cell. Optionally supply a string or symbol for inspection."
-    "A signal owned by the current thread." "(def count (@ 0 :count))")
+ '((signal "Create a writable cell once outside the view. Give it an optional inspector name. Update it in an event handler. Read it inside a view/memo builder to rebuild just that component."
+    "A signal owned by the current thread." "(def clicks (@ 0 :clicks))\n(%update! clicks add1)\n(%get clicks)  ; 1")
    (computed "Derive a value with a zero-argument function. Read inputs with `get`. The cached result is refreshed on demand when its inputs change."
     "A read-only computed cell." "(def twice (@ (fn [] (* 2 (%get count))) :twice))")
    (signal? "Test whether the value is a writable signal." "A boolean." "(@ count)")
    (computed? "Test whether the value is a computed cell." "A boolean." "(@ twice)")
-   (get "Read a signal or computed cell. Inside a computation this registers a dependency." "The cell's current value." "(@ count)")
+   (get "Subscribe the current computation to a signal or computed cell. In the root view this tracks the whole view. Inside view/memo it tracks that subtree. Use peek for an untracked read." "The cell's current value." "(@ clicks)")
    (peek "Read a cell without adding a dependency to the enclosing computation." "The cell's current value." "(@ count)")
    (set-value! "Write to a signal. Equal values do not trigger watchers. Avoid writes while computing a derived value."
     "No useful value. Updates the signal." "(@ count 4)")

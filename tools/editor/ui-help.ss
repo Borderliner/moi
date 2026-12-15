@@ -43,8 +43,8 @@
     "Registers the application entry point. The host owns the event loop." "(@ initial update view)")
    (run-sized "Like `run`, but the view takes the model and the safe layout rectangle. Rebuilds when the available area changes."
     "Registers a size-aware UI application." "(@ initial update (fn [model safe] (page model safe)))")
-   (run-viewport "Pass the model, full screen bounds and safe bounds to the view. Draw backgrounds edge to edge and place controls inside the safe area."
-    "Registers a viewport-aware UI application." "(@ initial update (fn [model screen safe] (page model screen safe)))")
+   (run-viewport "Start an edge-to-edge app. The view receives [model screen safe] in logical coordinates. Draw across screen and keep controls inside safe. Use run-sized when the whole layout should stay inside safe."
+    "Registers the root view and event handler. The host owns the event loop." "(@ initial update (fn [model screen safe] (page model screen safe)))")
    (system-bars! "Set status and navigation icon contrast independently. Use `#t` for dark icons on a light background."
     "No useful value. Updates platform UI." "(@ #t #t)")
    (paint-local (("[tree node width height]" "element" "body ..."))
@@ -111,8 +111,8 @@
    (define-component (("(name args ...)" "body ..."))
     "Define a Scheme component with optional trailing `[name default]` arguments. In a .moi file use `defview`."
     "A procedure that returns one element." "(@ (title value) (%label 'heading value))")
-   (memo "Reuse a keyed subtree while the inputs are equal. The zero-argument builder runs again when its tracked dependencies change."
-    "A deferred component element." "(@ :header title (fn [] (%label :heading title)))")
+   (memo "Give a subtree its own reactive dependencies. Read signals inside the builder. Pass changing non-signal values in inputs, or '() for none. The mounted subtree is reused until its inputs or tracked values change."
+    "A deferred UI element with the supplied key. Use reactive/computed for a derived value." "(@ :counter '()\n  (fn [] (%label :value (number->string (reactive/get clicks)))))")
    (keyed "Set a stable sibling identity. Use a string, symbol or exact integer. Preserve it when reordering a list."
     "The element with a new key." "(@ task.id (task-card task))")
    (themed "Apply a theme to an element and its descendants. Nested theme overrides remain local to their subtrees."

@@ -169,6 +169,12 @@ try {
     $greeting = (Test-EditorRequest textDocument/hover 'suppress-greeting').contents.value
     if ($greeting -notmatch 'suppress-greeting\)' -or $greeting -notmatch 'suppress-greeting flag' -or
         $greeting -notmatch 'banner' -or $greeting -notmatch 'Example') { throw "Missing Chez parameter. $greeting" }
+    Set-EditorBuffer '(import moi/reactive moi/view) (def clicks (reactive/signal 0)) (view/memo :count clicks build) (view/run-viewport initial update page)'
+    if ((Test-EditorRequest textDocument/hover 'reactive/signal').contents.value -notmatch 'reactive/update! clicks' -or
+        (Test-EditorRequest textDocument/hover 'view/memo').contents.value -notmatch 'reactive/get clicks' -or
+        (Test-EditorRequest textDocument/hover 'view/run-viewport').contents.value -notmatch 'model screen safe') {
+        throw 'Missing signal, component or root layout guidance'
+    }
     Set-EditorBuffer '(import) (defn scale "Adjust a quantity." case [[x] x] [[x y] (* x y)]) (scale 2 3)'
     $function = (Test-EditorRequest textDocument/hover 'scale').contents.value
     if ($function -notmatch 'scale x\)' -or $function -notmatch 'scale x y' -or

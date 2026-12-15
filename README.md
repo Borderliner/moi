@@ -136,6 +136,10 @@ The [single-file counter](examples/minimal.moi) shows the whole event path. The 
 
 Save it as `Count.moi` and run `moi check Count.moi`. Use `moi run Count.moi -Target windows` to open a desktop window or `moi build Count.moi` to make an Android APK. Standalone scripts share the mascot demo’s Android package ID.
 
+### Update one part of a view
+
+Import `moi/reactive` and create a signal once with `(def clicks (reactive/signal 0 :clicks))`. In the event handler, call `(reactive/update! clicks add1)`. Read the value **inside** a `view/memo` builder to subscribe that subtree. The [signal counter](examples/signals.moi) shows the whole app. The [reactivity guide](docs/reactive.md) explains what rebuilds and when to use a computed value.
+
 ## Guides
 
 | Topic | What you can do |
