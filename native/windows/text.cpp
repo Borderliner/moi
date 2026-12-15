@@ -134,15 +134,16 @@ HRESULT shape(const char *utf8, const char *file, int size, int weight, SDL_Surf
         }
         return S_OK;
     }
+    // Fitting a long label needs its metrics, never a bitmap of that size.
+    if (dimensions) {
+        dimensions[0] = SDL_ceilf(m.widthIncludingTrailingWhitespace) + 2*pad;
+        dimensions[1] = SDL_ceilf(m.height) + 2*pad;
+        return S_OK;
+    }
     if (m.widthIncludingTrailingWhitespace > 8192 || m.height > 4096) return E_INVALIDARG;
     int w = (int)SDL_ceilf(m.widthIncludingTrailingWhitespace) + 2*pad;
     int h = (int)SDL_ceilf(m.height) + 2*pad;
     if (w*h > 2097152) return E_INVALIDARG;
-    if (dimensions) {
-        dimensions[0] = w;
-        dimensions[1] = h;
-        return S_OK;
-    }
 
     auto &wic = context->wic;
     auto &d2d = context->d2d;

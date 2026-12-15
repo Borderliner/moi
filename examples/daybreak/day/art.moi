@@ -54,21 +54,17 @@
       (list 'color 'outline (mix (line n) (muted n) .2))))
   (def flow (m/spring 3.2 .88))
   (def pop (m/spring 4 .54))
-  (defn track [tree name] (ui/animated (car (ui/nodes tree)) name))
-  (defview at [x y w h el] (ui/offset x y (ui/size w h el)))
+  (def track ui/root-animation)
+  (def at ui/at)
   ;; The painter knows the visible shape. Keep the larger hit target invisible.
   (defn feedback [tree node base tint]
-    (cond [(eq? node (ui/pressed tree)) (mix base tint .23)]
-      [(and (ui/focus-visible? tree) (eq? node (ui/focused tree))) (mix base tint .28)]
-      [(eq? node (ui/hovered tree)) (mix base tint .11)]
+    (case (ui/interaction tree node)
+      [(pressed) (mix base tint .23)]
+      [(focus) (mix base tint .28)]
+      [(hover) (mix base tint .11)]
       [else base]))
   (defview widget [draw el]
-    (ui/paint
-      (fn [tree node]
-        (let ([b (ui/node-bounds node)])
-          (c/translate (l/x b) (l/y b)
-            (fn [] (draw tree node (l/width b) (l/height b) (track tree 'night))))))
-      el))
+    (ui/paint-local [tree node w h] el (draw tree node w h (track tree 'night))))
   (defview layer [key draw] (widget draw (ui/spacer key)))
   (defview tap [key name event draw] (widget draw (ui/button key name event)))
 
@@ -77,13 +73,7 @@
     (c/label x (- y (half (l/height (c/measure-text size str font)))) size color str font))
   (defn center [x y str size font color]
     (text (- x (half (measure str size font))) y str size font color))
-  (defn fit-text [str size font available]
-    (if (<= (measure str size font) available) str
-      (let search ([lo 0] [hi (string-length str)])
-        (let* ([k (div (+ lo hi) 2)] [part (string-append (substring str 0 k) "…")])
-          (cond [(= lo k) part]
-            [(<= (measure part size font) available) (search k hi)]
-            [else (search lo k)])))))
+  (def fit-text c/fit-text)
   (defn tile [x y w h r color]
     (when (and (> w 0) (> h 0)) (c/rounded-rect (l/bounds x y w h) r color)))
   (defn dot [x y r color] (tile (- x r) (- y r) (* 2 r) (* 2 r) r color))

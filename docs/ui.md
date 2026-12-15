@@ -75,6 +75,32 @@ The last argument is the row height in logical units, defaulting to 56. The key 
 - In headless tests, read `(ui:scroll-position node)` and `(ui:scroll-limit node)`. Use `(ui:scroll-to! tree node offset)` or `(ui:scroll-by! tree node delta)` on a mounted viewport. Look up the current node again after the visible range changes.
 - `ui:node-bounds` gives the full, translated rectangle. `ui:node-visible-bounds` intersects it with all enclosing scroll viewports. Painting, hit testing and accessibility use the clipped area. Only visible controls, labels and scrollable viewports appear in `ui:semantics`.
 
+## Drawing a control in local coordinates
+
+Use a start-aligned stack and `ui/at` to position a control. The offset is
+relative to its normal layout position. `ui/paint-local` moves the drawing
+origin to its top left for the duration of the body. The control keeps its
+key, hit target, keyboard handling and accessible name.
+
+```scheme
+(ui/at 16 24 180 44
+  (ui/paint-local [tree node w h] (ui/button 'open title '(open))
+    (let ([color (case (ui/interaction tree node)
+                   [(pressed focus hover) #x64d6b3] [else #xffffff])])
+      (c/label 8 10 16 color (c/fit-text title 16 #f (- w 16))))))
+```
+
+`ui/interaction` returns the dominant state in priority order, `disabled`,
+`pressed`, keyboard `focus`, `hover` or `idle`. Use `(ui/root-animation tree 'night)`
+to sample a channel defined with `ui/animate` on the root. Local painting
+doesn't clip shadows or strokes. Add a canvas clip when you need one.
+
+`(c/fit-text text size font width)` accepts a final optional font weight.
+It preserves the full string when it fits, otherwise it removes whole
+grapheme clusters and adds an ellipsis. It returns an empty string when
+there is no room for the ellipsis. Keep the original text in the model
+and in accessible names.
+
 ## Headless inspection
 
 Use `(ui:make-tree)` for a new independent tree and `(ui:reconcile! tree (view model) bounds)` to update it. `(ui:nodes tree)` lists nodes in paint order. `(ui:semantics tree)` lists labels and controls in reading order. Inspect them with `node-id`, `node-key`, `node-role`, `node-name`, `node-value`, `node-bounds`, `node-enabled?` and `node-selected?`. Disabled containers disable their descendants. The tree owns interaction state. The application owns the values displayed by fields and checkboxes.

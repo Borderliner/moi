@@ -12,7 +12,7 @@
           themed type-style surface node-theme node-type node-finish
           keyed typography corner-radius checkmark icon-button
           node-font-size node-font-weight node-text-color node-radius node-icon
-          disabled inert selected paint gestures focus-visible?
+          disabled inert selected paint gestures focus-visible? at interaction root-animation
           make-tree reconcile! nodes semantics focused hovered pressed composition cursor
           node-id node-key node-role node-name node-value node-bounds
           node-enabled? node-selected? node-painter node-children
@@ -201,6 +201,7 @@
       (error 'shared "expected a string, symbol or integer identity" key))
     (with el 'shared key))
   (define (offset dx dy el) (with el 'offset (cons dx dy)))
+  (define (at x y width height el) (offset x y (size width height el)))
   (define (animate name goal curve el)
     (check-curve 'animate curve)
     (unless (symbol? name) (error 'animate "expected a channel name" name))
@@ -384,6 +385,9 @@
     (let ([entry (assq name (node-channels n))])
       (unless entry (error 'animated "unknown channel" name))
       (m:value (cdr entry))))
+  (define (root-animation tree name)
+    (unless (tree-root tree) (error 'root-animation "empty tree" name))
+    (animated (tree-root tree) name))
   (define (element-type el)
     (option el 'type (if (eq? (element-kind el) 'label) 'body 'control)))
   (define (node-type n) (element-type (node-el n)))
@@ -446,6 +450,14 @@
       (nodes tree))
     (reverse cells))
   (define (focus-visible? tree) (and (tree-focus tree) (tree-keyboard? tree)))
+  (define (interaction tree n)
+    (let ([id (node-id n)] [capture (tree-capture tree)])
+      (cond [(not (node-enabled? n)) 'disabled]
+            [(node-inert? n) 'idle]
+            [(and capture (not (cadddr capture)) (eqv? id (car capture))) 'pressed]
+            [(and (focus-visible? tree) (eqv? id (tree-focus tree))) 'focus]
+            [(eqv? id (tree-hover tree)) 'hover]
+            [else 'idle])))
   (define nodes tree-flat)
   (define (cursor tree) (e:cursor (tree-editor tree)))
   (define (composition tree)

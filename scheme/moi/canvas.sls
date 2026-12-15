@@ -4,8 +4,9 @@
           backdrop backdrop-blur glass shadow
           rectangle rounded-rect linear-gradient radial-gradient sweep-gradient fill-path
           asset-bytes make-bitmap bitmap? image image-size image-region fitted-image masked-image shader-image image-effect svg animation-info animated-image camera-preview
-          label measure-text)
-  (import (chezscheme) (only (moi private instrument) project-clip) (prefix (moi layout) l:))
+          label measure-text fit-text)
+  (import (chezscheme) (only (moi private instrument) project-clip) (prefix (moi layout) l:)
+          (only (moi text) grapheme-breaks))
 
   (define enable (foreign-procedure "moi_responsive" () int))
   (define resize-window (foreign-procedure "moi_window_size" (int int) int))
@@ -346,6 +347,26 @@
       [(size text font weight)
        (measure 'measure-text
          (lambda (out) (text-size text (font-name font) (label-size size text) (font-weight weight) out)))]))
+  (define fit-text
+    (case-lambda
+      [(text size font width) (fit-text text size font width 'normal)]
+      [(text size font width weight)
+       (define (fits? s) (<= (l:width (measure-text size s font weight)) width))
+       (cond
+         [(or (<= width 0) (string=? text "")) ""]
+         [(and (<= (string-length text) 8192) (fits? text)) text]
+         [(not (fits? "…")) ""]
+         [else
+          ;; Treat the last boundary as exclusive. Even at the label limit
+          ;; reserve one scalar for the ellipsis and never split a cluster.
+          (let ([ends (list->vector
+                        (grapheme-breaks (if (> (string-length text) 8192)
+                                             (substring text 0 8192) text)))])
+            (let search ([lo 0] [hi (- (vector-length ends) 1)] [best "…"])
+              (if (<= (- hi lo) 1) best
+                  (let* ([mid (div (+ lo hi) 2)]
+                         [s (string-append (substring text 0 (vector-ref ends mid)) "…")])
+                    (if (fits? s) (search mid hi s) (search lo mid best))))))])]))
   (define label
     (case-lambda
       [(x y size color text) (label x y size color text #f)]

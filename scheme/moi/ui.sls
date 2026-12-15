@@ -8,6 +8,7 @@
           text-area input-mode validation-error direction selection selected-text
           node-input-mode node-error node-multiline? node-direction
           disabled inert selected paint gestures focus-visible? default-paint
+          at paint-local interaction root-animation
           transition enter-from slide shared offset animate animated animation-time marquee advance! animating? reduced-motion? set-reduced-motion!
           reduce-motion? transparency?
           themed type-style surface node-theme node-type node-finish
@@ -22,6 +23,18 @@
           (prefix (moi private field) f:) (prefix (moi clipboard) clip:)
           (only (moi private native) clear pointer-x pointer-y)
           (prefix (moi layout) l:) (prefix (moi canvas) c:) (prefix (moi theme) t:))
+
+  (define-syntax paint-local
+    (syntax-rules ()
+      [(_ (tree node width height) element body0 body ...)
+       (paint
+         (lambda (tree node)
+           (let ([box (node-bounds node)])
+             (c:translate (l:x box) (l:y box)
+               (lambda ()
+                 (let ([width (l:width box)] [height (l:height box)])
+                   body0 body ...)))))
+         element)]))
 
   (define frame-interval (foreign-procedure "moi_ui_interval" () double))
   (define bars (foreign-procedure "moi_ui_bars" (int) void))

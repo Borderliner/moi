@@ -35,7 +35,7 @@ static bool shape(const char *text, const char *font, int pixels, int weight,
         jint dims[2];
         (*env)->GetIntArrayRegion(env, data, 0, 2, dims);
         int w = dims[0], h = dims[1];
-        if (w > 0 && h > 0 && w <= 2097152/h) {
+        if (w > 0 && h > 0 && (out || w <= 2097152/h)) {
             if (out) {
                 out[0] = w;
                 out[1] = h;

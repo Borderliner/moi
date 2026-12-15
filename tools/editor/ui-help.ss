@@ -9,6 +9,9 @@
     "Registers a viewport-aware UI application." "(@ initial update (fn [model screen safe] (page model screen safe)))")
    (system-bars! "Set status and navigation icon contrast independently. Use `#t` for dark icons on a light background."
     "No useful value. Updates platform UI." "(@ #t #t)")
+   (paint-local (("[tree node width height]" "element" "body ..."))
+    "Paint from the top left of a mounted element. The body runs at draw time and the underlying control handles input."
+    "The element with a local painter." "(@ [tree node w h] control (draw tree node w h))")
    (default-paint "Call the standard renderer from a custom painter with the current tree and node. Draw your overlay afterward."
     "No useful value. Draws the control." "(@ tree node)")
    (reduce-motion? (() ("flag")) "Read or override the application's preference. System reduced motion also takes precedence."
@@ -35,6 +38,8 @@
     "A radio button element." "(@ :day \"Day\" day? '(select day) :theme)")
    (slider "Set a value within the inclusive range `low` to `high`. Use a positive step. The change procedure builds an event from the new number."
     "A slider element." "(@ :level \"Volume\" 65 0 100 1\n   (fn [n] (list 'volume n)))")
+   (slider-preview "Send preview events while the thumb moves and a single change event on release."
+    "A slider with a separate preview callback." "(@ (fn [x] (list 'preview x)) volume-slider)")
    (progress-bar "Show a named fraction from 0 to 1. Use `0.5` for halfway."
     "A read-only progress indicator." "(@ :sync \"Syncing\" 0.5)")
    (choice "Show the selected text and a boolean open state. Activation sends the supplied toggle message."
@@ -86,6 +91,12 @@
     "The element with interaction suspended or restored." "(@ dialog-open? page)")
    (selected "Show a selected appearance according to a boolean in your model."
     "The element with selection styling." "(@ active? tab)")
+   (at "Size an element and offset it relative to its layout position. Use a start-aligned stack for absolute coordinates."
+    "A positioned element." "(@ 16 24 96 44 control)")
+   (interaction "Read the dominant interaction state for a mounted node. Keyboard focus takes precedence over hover."
+    "One of disabled, pressed, focus, hover or idle." "(@ tree node)")
+   (root-animation "Read the current value of a named animation channel attached to the root element."
+    "A number." "(@ tree 'night)")
    (paint "Replace a control's drawing with a procedure taking the mounted tree and node. Call `default-paint` to include the built-in appearance."
     "The element with its painter installed." "(@ (fn [tree node] (%default-paint tree node)) control)")
    (gestures "Receive a gesture list for drag, drag-end, long press, tap or cancellation. The handler returns an application event or `#f`."

@@ -221,11 +221,10 @@ public final class MoiActivity extends SDLActivity {
         StaticLayout layout = shapeLine(text, font, pixels, weight);
         int line = layout.getWidth();
         int pad = 1 + pixels / 8;
-        if (line > 8192 || layout.getHeight() > 4096) return null;
         int w = line + 2 * pad;
         int h = layout.getHeight() + 2 * pad;
-        if (w * h > 2097152) return null;
         if (measureOnly) return new int[]{w, h};
+        if (line > 8192 || layout.getHeight() > 4096 || w * h > 2097152) return null;
         Bitmap image = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         try {
             Canvas canvas = new Canvas(image);

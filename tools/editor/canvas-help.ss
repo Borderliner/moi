@@ -72,5 +72,7 @@
    (camera-preview "Draw the active camera preview in the given rectangle." "Whether a frame was drawn." "(@ area)")
    (label "Draw a string at x and y using a size, RGB color and optional font asset. For the default font use `#f`. Weights include `:normal`, `:medium`, `:semibold` and `:bold`."
     "No useful value. Draws the text." "(@ 16 24 20 #xffffff \"Today\" #f :medium)")
+   (fit-text "Fit one line to a width using the chosen font and optional weight. Shorten it at a grapheme boundary and append an ellipsis if needed."
+    "The fitted string, or an empty string if even the ellipsis would overflow." "(@ title 16 #f 180)")
    (measure-text "Measure a string with the size, optional font path and weight you will use to draw it."
     "A layout rectangle at the origin." "(@ 20 \"Today\" #f :medium)")))
