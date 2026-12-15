@@ -1,6 +1,9 @@
 Texture2D source : register(t0, space2);
 SamplerState sampling : register(s0, space2);
 cbuffer Panel : register(b0, space3) { float4 panel; float4 region; };
+float3 samplePair(float2 center, float2 delta) {
+    return source.Sample(sampling, center + delta).rgb + source.Sample(sampling, center - delta).rgb;
+}
 float4 main(float4 color : TEXCOORD0, float2 uv : TEXCOORD1) : SV_Target {
     // Negative spread describes the padding around a shadow. Glass draws
     // inside its original rectangle, with a soft edge one logical unit wide.
@@ -13,15 +16,15 @@ float4 main(float4 color : TEXCOORD0, float2 uv : TEXCOORD1) : SV_Target {
     if (panel.w > 0.0) {
         float2 center = region.xy + uv * region.zw;
         float2 stepSize = region.zw * panel.w / panel.xy;
-        // Two staggered rings around the sample. Weights sum to one.
+        // Opposite pairs on the same six-point rings, at radii 0.4 and 0.85.
+        // Static offsets avoid a per-pixel loop and trigonometry in SPIR-V.
         float3 sum = source.Sample(sampling, center).rgb * 0.16;
-        [unroll] for (int i = 0; i < 6; ++i) {
-            float angle = float(i) * 1.04719755;
-            float2 inner = float2(cos(angle), sin(angle)) * 0.4;
-            float2 outer = float2(cos(angle + 0.52359878), sin(angle + 0.52359878)) * 0.85;
-            sum += source.Sample(sampling, center + stepSize * inner).rgb * 0.09;
-            sum += source.Sample(sampling, center + stepSize * outer).rgb * 0.05;
-        }
+        sum += samplePair(center, stepSize * float2(0.4, 0.0)) * 0.09;
+        sum += samplePair(center, stepSize * float2(0.2, 0.34641016)) * 0.09;
+        sum += samplePair(center, stepSize * float2(-0.2, 0.34641016)) * 0.09;
+        sum += samplePair(center, stepSize * float2(0.73612159, 0.425)) * 0.05;
+        sum += samplePair(center, stepSize * float2(0.0, 0.85)) * 0.05;
+        sum += samplePair(center, stepSize * float2(-0.73612159, 0.425)) * 0.05;
         rgb *= sum;
     }
     return float4(rgb, color.a * coverage);

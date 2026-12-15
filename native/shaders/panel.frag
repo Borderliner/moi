@@ -4,6 +4,9 @@ layout(location = 1) in vec2 uv;
 layout(location = 0) out vec4 result;
 layout(set = 2, binding = 0) uniform sampler2D source;
 layout(set = 3, binding = 0, std140) uniform Panel { vec4 panel; vec4 region; };
+vec3 samplePair(vec2 center, vec2 delta) {
+    return texture(source, center + delta).rgb + texture(source, center - delta).rgb;
+}
 void main() {
     // Negative spread describes the padding around a shadow. Glass draws
     // inside its original rectangle, with a soft edge one logical unit wide.
@@ -16,15 +19,15 @@ void main() {
     if (panel.w > 0.0) {
         vec2 center = region.xy + uv * region.zw;
         vec2 stepSize = region.zw * panel.w / panel.xy;
-        // Two staggered rings around the sample. Weights sum to one.
+        // Opposite pairs on the same six-point rings, at radii 0.4 and 0.85.
+        // Static offsets avoid a per-pixel loop and trigonometry in SPIR-V.
         vec3 sum = texture(source, center).rgb * 0.16;
-        for (int i = 0; i < 6; ++i) {
-            float angle = float(i) * 1.04719755;
-            vec2 inner = vec2(cos(angle), sin(angle)) * 0.4;
-            vec2 outer = vec2(cos(angle + 0.52359878), sin(angle + 0.52359878)) * 0.85;
-            sum += texture(source, center + stepSize * inner).rgb * 0.09;
-            sum += texture(source, center + stepSize * outer).rgb * 0.05;
-        }
+        sum += samplePair(center, stepSize * vec2(0.4, 0.0)) * 0.09;
+        sum += samplePair(center, stepSize * vec2(0.2, 0.34641016)) * 0.09;
+        sum += samplePair(center, stepSize * vec2(-0.2, 0.34641016)) * 0.09;
+        sum += samplePair(center, stepSize * vec2(0.73612159, 0.425)) * 0.05;
+        sum += samplePair(center, stepSize * vec2(0.0, 0.85)) * 0.05;
+        sum += samplePair(center, stepSize * vec2(-0.73612159, 0.425)) * 0.05;
         rgb *= sum;
     }
     result = vec4(rgb, color.a * coverage);
