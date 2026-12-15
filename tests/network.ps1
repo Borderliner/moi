@@ -1,6 +1,6 @@
 #Requires -Version 7.0
 param(
-    [ValidateSet('windows','arm64-v8a','x86_64')][string]$Target = 'windows',
+    [ValidateSet('windows','linux','arm64-v8a','x86_64')][string]$Target = 'windows',
     [string]$Serial
 )
 $ErrorActionPreference = 'Stop'
@@ -9,7 +9,7 @@ $server = [MoiLoopback]::new()
 $port = "tcp:$($server.Port)"
 $mapped = $false
 try {
-    if ($Target -ne 'windows') {
+    if ($Target -notin 'windows','linux') {
         $sdk = if ($env:MOI_SDK) { $env:MOI_SDK } else { "$HOME/.moi/sdk" }
         $adb = "$sdk/android/platform-tools/adb"
         if ($IsWindows) { $adb += '.exe' }

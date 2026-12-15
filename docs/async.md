@@ -133,7 +133,7 @@ Use `http:fetch` with the same arguments after the key inside an existing worker
 
 Use HTTPS with percent-encoded URLs. Credentials in the URL and fragments are rejected. Only `127.0.0.1` and `localhost` accept cleartext. On Android these refer to the device itself. The client uses platform trust checks, leaves redirects to the caller and does not persist cookies. Avoid passing credentials to a redirect target without checking its origin.
 
-Scheme validates requests, schedules work and decodes JSON. The HTTP transport uses WinHTTP on Windows and OkHttp 5.3.2 on Android. Importing the transport adds the Android Internet permission and resolves the client through Gradle on the first build. Restart `moi dev` after adding the first network import to an Android app. Using `(moi json)` alone adds no network dependency.
+Scheme validates requests, schedules work and decodes JSON. The HTTP transport uses WinHTTP on Windows, [libsoup 3 on Linux](linux.md#http-and-websockets) and OkHttp 5.3.2 on Android. Importing the transport adds the Android Internet permission and resolves the client through Gradle on the first build. Restart `moi dev` after adding the first network import to an Android app. Using `(moi json)` alone adds no network dependency.
 
 ## WebSockets
 
@@ -155,4 +155,4 @@ Scheme validates requests, schedules work and decodes JSON. The HTTP transport u
 - Pass a string or bytevector to `send!`. Read complete messages in order with `receive!`. A close frame produces an EOF object. An I/O error or timeout raises a condition.
 - Keep both procedures inside the callback and on its thread. A connection occupies one worker. Cancellation takes effect between operations. Set the timeout to bound a blocked receive.
 - For streams, accumulate required messages in the worker and return the result. Progress events can coalesce. Use them for snapshots or counts.
-- On Android, OkHttp delivers whole messages. The inbox accepts up to 32 waiting messages with a combined size up to the configured limit. Overflow ends the connection. The limit applies after OkHttp has assembled a message, so it cannot bound the transport’s peak allocation. Windows checks the limit while reassembling fragments.
+- On Linux and Android the inbox accepts up to 32 waiting messages with a combined size up to the configured limit. Overflow ends the connection. The limit applies after libsoup or OkHttp has assembled a message, so it cannot bound the transport’s peak allocation. Windows checks the limit while reassembling fragments.

@@ -18,9 +18,6 @@ function Build-MoiLinux {
     if ($modules -contains 'playback' -and ![IO.File]::Exists("$work/plugins/playback.txt")) {
         throw 'Linux playback requires a playback provider. Add mpv and import it in your app.'
     }
-    if ($modules -contains 'network') {
-        throw 'Linux network transports are unavailable.'
-    }
     Initialize-MoiLinuxSDL
     Write-MoiDesktopTitle $config "$work/resources"
     $pluginDir = if (Test-Path -LiteralPath "$work/plugins/packages.txt") { "$work/plugins" } else { '' }
@@ -28,7 +25,7 @@ function Build-MoiLinux {
     $options = @("-DCHEZ_ROOT=$chez", "-DSDL3_DIR=$sdk/linux-x64/SDL3-3.4.22/lib/cmake/SDL3",
         "-DMOI_PLUGIN_DIR=$pluginDir", "-DMOI_SERVICE_PROBE=$probe",
         "-DMOI_RENDERER=$Renderer", "-DMOI_DEVELOPMENT=$development", "-DMOI_PRODUCTION=$Release")
-    foreach ($module in 'camera','gamepad','images','database','playback') {
+    foreach ($module in 'camera','gamepad','images','database','playback','network') {
         $enabled = $modules -contains $module -or ($development -and $module -in 'camera','gamepad')
         $options += "-DMOI_$($module.ToUpperInvariant())=$enabled"
     }

@@ -33,11 +33,15 @@ Keep the executable, boot files, notices and optional `content/` together. The e
 
 The preview targets X11 and Wayland. Pango shapes text and maps caret positions, and AT-SPI exposes controls through the session bus. Test hardware acceleration, screen readers and input methods on a real Linux desktop before distribution. WSLg and virtual displays do not reproduce every desktop environment.
 
-Use packages that explicitly support `linux-x64` when a pin has target restrictions. Native plugins can ship shared libraries in `lib/` next to the executable. Network transports are pending. Existing Windows and Android package constraints still apply. The Tasks example and generated starter need no packages.
+Use packages that explicitly support `linux-x64` when a pin has target restrictions. Native plugins can ship shared libraries in `lib/` next to the executable. Existing Windows and Android package constraints still apply. The Tasks example and generated starter need no packages.
 
 ### Daybreak
 
 Build the planner with `pwsh ./moi.ps1 build examples/daybreak --target linux --release`. It uses the same pinned forms library and packaged fonts as the other targets. The first run creates a Daybreak directory under `$XDG_DATA_HOME/moi` or `~/.local/share/moi`. Set `DAYBREAK_DATA` to an existing scratch directory for isolated tests.
+
+## HTTP and WebSockets
+
+Install `libsoup-3.0-dev` and `glib-networking` for projects using `moi/http` or `moi/websocket`. Include the system TLS backend and trusted certificates on the destination. Each connection runs on its owning worker. [Request limits and URL restrictions](async.md) also apply on Linux. Run `pwsh tests/network.ps1 -Target linux` to test a release build against a local server.
 
 ## Media playback
 
