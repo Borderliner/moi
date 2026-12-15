@@ -239,6 +239,6 @@
           (if side?
             (side-sheet d.sheet px py sw pw ph (shelf d pw ph))
             (library-sheet d.sheet px py sh pw ph (shelf d pw ph)))
-          (if (or side? (eq? (machine-type) 'ta6nt))
+          (if (or side? (not (playback/document-provider?)))
             (view/spacer 'no-preparation)
             (prepare-shelf (daylight? d) (null? d.catalog) px py pw ph)))))))

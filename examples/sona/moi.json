@@ -1,24 +1,25 @@
 {
   "name": "Sona",
   "id": "org.moi.sona",
-  "version": "0.5.2",
-  "versionCode": 10,
+  "version": "0.6.0",
+  "versionCode": 11,
   "executable": "Sona",
   "renderer": "gpu",
   "androidIcon": "icon.png",
   "windowsIcon": "icon.ico",
   "dependencies": {
     "mpv": {
-      "version": "2.0.0",
-      "source": "https://github.com/moi-meta/mpv/releases/download/v2.0.0/mpv-2.0.0.zip",
-      "sha256": "47d7f55bde466b08f62b8a4410a5ebe89bc04323219437874ea432f8e90f4e40",
+      "version": "2.1.0",
+      "source": "https://github.com/moi-meta/mpv/releases/download/v2.1.0/mpv-2.1.0.zip",
+      "sha256": "30e678efd657e8529cc9e085c1cebb892e97701c38593d9783471001268a5a78",
       "constraints": {
         "sdk": {
-          "min": "0.36.0",
+          "min": "0.40.0",
           "before": "1.0.0"
         },
         "targets": [
           "windows-x64",
+          "linux-x64",
           "android-arm64-v8a",
           "android-x86_64"
         ]
@@ -35,6 +36,7 @@
         },
         "targets": [
           "windows-x64",
+          "linux-x64",
           "android-arm64-v8a",
           "android-x86_64"
         ]

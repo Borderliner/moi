@@ -1,10 +1,12 @@
 # Sona
 
-A local music and video player for Windows and Android, built with moi, Chez Scheme and SDL3. Use **Choose folder** to index a collection or **Open files** for immediate playback. The screenshots are wide and compact Windows previews with the [test media](tests/media), which stays out of app builds.
+A local music and video player for Windows, Linux and Android, built with moi, Chez Scheme and SDL3. Use **Choose folder** to index a collection or **Open files** for immediate playback. The screenshots are wide and compact Windows previews with the [test media](tests/media), which stays out of app builds.
 
 ![Sona with the library pinned beside the player and two items queued](../../docs/sona-windows.png)
 
 ## Try it
+
+On Linux x64 install the [desktop](../../docs/linux.md#build-a-first-app), [network](../../docs/linux.md#http-and-websockets) and [playback](../../docs/linux.md#media-playback) dependencies. Run `pwsh ./moi.ps1 build examples/sona --target linux --release` and extract the archive under `build/release/org.moi.sona/`. Keep the `lib/` directory beside `Sona`. The app loads its bundled mpv engine when a file opens.
 
 Use the CLI from the same checkout as Sona. Run these commands from the repository root in PowerShell.
 
@@ -29,7 +31,7 @@ Extract the entire Windows ZIP and run `Sona.exe`. Android release builds need [
 - Search titles, artists and albums. Select an artist or album to explore its tracks, use the heart for favorites, or switch to Videos. Sona uses system metadata with filename and artist/album folder fallbacks. Scans skip unreadable subfolders, stop at 10,000 media files and limit thumbnails to the first 48. Playback requests full artwork independently.
 - Tap a track to play it now. A new track goes immediately after the current one. **+** appends a song, artist or album without interrupting playback. **Queue all** adds the visible results. An empty queue cues the first addition paused. Each path appears once. A checkmark means the item is already queued. Tap it or the three dots for more actions.
 - **Queue** shows playback order. Add files, move or remove individual tracks, sort, keep only the current track, or jump back to an indexed artist or album. Play next and sorting turn shuffle off. Removing a playing track advances to the following one. Removing the last track stops playback. Queue edits never delete files or remove them from Library.
-- **Queue → Playlists** opens an M3U or M3U8 file as a replacement music queue. Save exports local songs in queue order, excluding videos. Windows uses relative paths for songs beside the playlist. Android document URIs depend on provider access. Grant the containing folder before loading relative entries.
+- **Queue → Playlists** opens an M3U or M3U8 file as a replacement music queue. Save exports local songs in queue order, excluding videos. Windows and Linux use relative paths for songs beside the playlist. Android document URIs depend on provider access. Grant the containing folder before loading relative entries.
 - Both tabs share a panel that slides in from the right on desktop and up from the bottom on phones. Pin it to browse alongside the player, or close it for the full player area. A paused video keeps its frame behind the moving sheet. Fullscreen hides even a pinned panel.
 - On compact Android screens Sona prepares the first visible controls over several frames after launch. This uses the rows already mounted by the lazy list and does no extra folder scan. When the sheet stops moving, Sona reuses the glass background as the rows scroll. See the [release measurements](../../docs/performance.md#sona-052-on-the-galaxy-a34).
 - Next follows the queue even when the library is filtered. Previous restarts a playing track after three seconds. Shuffle remembers the last 64 selections. Repeat cycles through off, all and one.
@@ -78,7 +80,7 @@ Downloads use the account’s quota. Sona stores downloaded subtitles locally an
 
 Start at [main.moi](main.moi). The [model](sona/model.moi) uses `defstruct` for tracks and `defmodel` for the queue and playback state. Follow `defevent` handlers in [app.moi](sona/app.moi) and `defview` components in [view.moi](sona/view.moi) to see how [the application language](../../docs/language.md) connects input to the screen.
 
-The [application](sona/app.moi) controls [native playback](../../docs/services.md#audio-and-video) and resolves Android document names on a worker. Sona requests SDL_GPU on Windows and Android, with the [standard renderer fallback](../../docs/renderer.md) if unavailable. Sona pins the [mpv 2.0.0 playback provider](https://github.com/moi-meta/mpv/tree/v2.0.0) for media, including MKV with DTS audio. The first build fetches the provider and its verified libmpv runtime for the selected target. Sona uses the filename and requests the file’s cover or video thumbnail in the background. The library stores small thumbnails. Only the current item needs a large sleeve and a reduced image for the glass backdrop. A music or video symbol identifies files without usable artwork.
+The [application](sona/app.moi) controls [native playback](../../docs/services.md#audio-and-video) and resolves Android document names on a worker. Sona requests SDL_GPU on Windows, Linux and Android, with the [standard renderer fallback](../../docs/renderer.md) if unavailable. Sona pins the [mpv 2.1.0 playback provider](https://github.com/moi-meta/mpv/tree/v2.1.0) for media, including MKV with DTS audio. The first build fetches the provider and its verified libmpv runtime for the selected target. Sona uses the filename and requests the file’s cover or video thumbnail in the background. The library stores small thumbnails. Only the current item needs a large sleeve and a reduced image for the glass backdrop. A music or video symbol identifies files without usable artwork.
 
 The update uses [`extend-effects`](../../docs/runtime.md#composing-updates) to preserve commands from playback and file selection while scheduling dialog and keyboard timers. [`perform-when`](../../docs/async.md#conditional-work) replaces the cover request on a track switch and cancels it when no artwork is needed. Dismissing the playlist dialog cancels any pending import.
 

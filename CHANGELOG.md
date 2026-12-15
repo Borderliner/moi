@@ -4,6 +4,7 @@
 
 - The [Linux x64 preview](docs/linux.md) supports native Chez and SDL3 applications, live development, accessibility, native packages and playback providers. The checkout uses Android version code 44. The latest published SDK remains 0.39.0.
 - [Reactive declarations](docs/reactive.md) add `defsignal`, `defcomputed`, `defmemo` and tracked reads. Editor help follows the new forms.
+- Sona 0.6.0 adds Linux desktop support. The [mpv 2.1.0 plugin](https://github.com/moi-meta/mpv/releases/tag/v2.1.0) uses mpv 0.41.0 across Windows, Linux and both Android ABIs. [HTTP and WebSockets](docs/async.md) use libsoup 3 on Linux.
 
 ## 0.39.0 · Windows and Android performance
 

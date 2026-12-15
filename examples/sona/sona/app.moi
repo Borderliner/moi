@@ -262,7 +262,7 @@
   (defevent step [d event]
     [(start)
       (canvas/window-size! 1040 762)
-      (let ([s (browse (restore d))] [pending (and (not (eq? (machine-type) 'ta6nt)) (playback/directory-selection))])
+      (let ([s (browse (restore d))] [pending (and (playback/document-provider?) (playback/directory-selection))])
         (moi/extend-effects
           [next (if-let [item (current s)]
               (as-> s state (show-item state item #f) (open-item state) (watch d state))

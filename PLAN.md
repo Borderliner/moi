@@ -361,7 +361,7 @@ Daybreak reached 357 ms on Windows and 645 ms on ARM64 with the faster renderer 
 - [x] Run extracted Counter, Tasks and Characters releases on [Ubuntu 24.04](https://github.com/moi-meta/moi/actions/runs/49505529934). Check X11 input, Unicode text, AT-SPI actions, live changes, the REPL, SDL_GPU with software Vulkan and a first frame on headless Wayland. Verify packaged fonts with two typefaces from Daybreak.
 - [x] Run all three release apps under [WSLg](docs/linux.md#check-graphics-under-wslg) with Wayland and X11. Verify AT-SPI actions and check the active graphics device. Mesa's D3D12 driver used the Quadro P3200 for OpenGL. The default OpenGL and Vulkan paths used software rendering on the test machine.
 - [ ] Check a native Linux desktop. Measure hardware performance and verify screen readers, input methods and scaling.
-- [ ] Extend the package and service matrix. Keep unsupported targets explicit and test real package pins before advertising compatibility.
+- [x] Run Daybreak and Sona from extracted Linux releases. Check pinned forms, icons and test packages, native playback providers, HTTP, WebSockets, metadata and embedded covers. Verify [mpv 2.1.0](https://github.com/moi-meta/mpv/releases/tag/v2.1.0) with upstream mpv 0.41.0 on Linux x64, Windows x64 and both Android ABIs.
 
 ### 0.41.0 · macOS desktop
 

@@ -2,13 +2,14 @@
   (export menu)
   (import
     moi/view
+    moi/playback
     moi/canvas
     moi/layout
     (open sona/model)
     (open sona/catalog)
     (open sona/art)
     (open sona/icons))
-  (def android? (not (eq? (machine-type) 'ta6nt)))
+  (def android? (playback/document-provider?))
   (defn option [title action selected?]
     (list title action selected?))
   (defn folder-option []
