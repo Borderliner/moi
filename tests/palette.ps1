@@ -53,12 +53,11 @@ try {
     $config.id = $id
     $config.Remove('dependencies')
     [IO.File]::WriteAllText("$project/moi.json", ($config | ConvertTo-Json))
-    foreach ($name in 'spectrum','swatches') {
-        & "$root/moi.ps1" publish "$root/packages/$name/1.0.0" --output "$project/vendor"
-        if ($LASTEXITCODE) { throw 'Package validation failed' }
-        & "$root/moi.ps1" add "$project/vendor/$name-1.0.0.zip" --project $project
-        if ($LASTEXITCODE) { throw 'Package installation failed' }
-    }
+    & "$root/moi.ps1" add swatches@2.0.0 --project $project --target $Target
+    if ($LASTEXITCODE) { throw 'Swatches installation failed' }
+    $pins = (Get-Content "$project/moi.json" -Raw | ConvertFrom-Json).dependencies
+    if ($pins.spectrum.version -ne '1.0.1' -or !$pins.spectrum.indirect) { throw 'Missing transitive Spectrum pin' }
+    $env:MOI_REGISTRY = "$project/absent.json"
     & "$root/moi.ps1" build $project -Target $Target
     if ($LASTEXITCODE) { throw 'Palette build failed' }
     if (((Invoke-PaletteAdb install "$root/build/moi-$Target.apk") -join ' ') -notmatch 'Success') { throw 'Install failed' }

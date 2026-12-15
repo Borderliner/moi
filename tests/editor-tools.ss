@@ -69,7 +69,17 @@
     (assert (equal? token (id (decl-token d))))))
 (assert-resolved "tests/language/main.moi" "store/sample.owner.name" "tests/language/shop.moi" "name")
 (assert-resolved "tests/language/main.moi" "twice" "tests/language/sample.sls" "twice")
-(assert-resolved "examples/palette/main.moi" "ramp" "packages/swatches/1.0.0/src/swatches.sls" "ramp")
+;; A fresh checkout has no downloaded packages. Exercise the same editor
+;; path with an open Scheme buffer until the verified source is available.
+(let* ([manifest (json:parse (source-text "examples/palette/moi.json"))]
+       [pin (json:ref (json:ref manifest "dependencies") "swatches")]
+       [expected (string-append "build/editor-packages/" (json:ref pin "sha256") "/swatches.sls")]
+       [path (path+ sdk-root expected)])
+  (unless (file-regular? path)
+    (hashtable-set! opened path
+      (read-buffer path "(library (swatches) (export ramp) (import (chezscheme)) (define (ramp h) h))")))
+  (assert-resolved "examples/palette/main.moi" "ramp" expected "ramp")
+  (hashtable-delete! opened path))
 (assert-resolved "examples/tasks/main.moi" "container/button" "scheme/moi/container/tree.sls" "button")
 (assert-resolved "examples/tasks/main.moi" "ui/button" "scheme/moi/ui.sls" "button")
 (define (check s) (diagnostics (read-buffer (path+ sdk-root "test.moi") s)))
