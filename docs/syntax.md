@@ -119,8 +119,8 @@ These macros are available through `(moi syntax)` in Scheme and automatically in
 
 `defsignal` evaluates its initial value once per declaration. `defcomputed` wraps its expression in a zero-argument function. Both bind ordinary cells named after their declarations. `defmemo` uses the parameter rules of `defview`. Its body runs when mounted and must return an element. It tracks reactive reads and compares the resolved arguments, including defaults, with `equal?`. Pass changing values as arguments. A mutable variable captured from outside the body cannot invalidate the view on its own.
 
-The view's default key is its name. For siblings, use distinct keys, for example `(view/keyed 'left (badge "Left"))` and `(view/keyed 'right (badge "Right"))`. Use `view/memo` directly to specify a custom input set. See [the signal counter](../examples/signals.moi).
+The view's default key is its name. For siblings, use distinct keys, for example `(view/keyed 'left (badge "Left"))` and `(view/keyed 'right (badge "Right"))`. Use `view/memo` directly to specify a custom input set. In `.moi`, shorten `(reactive/get clicks)` to `@clicks`. See [the signal counter](../examples/signals.moi).
 
-[Sona](../examples/sona) uses these forms in [application modules](language.md). See the [track model](../examples/sona/sona/model.moi), [event handlers](../examples/sona/sona/app.moi) and [player views](../examples/sona/sona/view.moi).
+[Sona](../examples/sona) demonstrates models, events and views in [application modules](language.md). See the [track model](../examples/sona/sona/model.moi), [event handlers](../examples/sona/sona/app.moi) and [player views](../examples/sona/sona/view.moi).
 
 [The native comparison](../tests/animation.ss) runs both reducers and reconciles the view. [The host tests](../tests/bindings.ss) cover patterns, shadowing and expansion errors.

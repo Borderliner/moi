@@ -282,10 +282,20 @@
                [(and d (decl-value d))
                 (inferred (append xs (bindings (decl-source d))) (decl-value d) (+ 1 depth))]
                [else #f]))))
-(define (receiver xs path suggest?)
+(define (cell-read? b name)
+  (and (starts? name "@") (equal? (path-extension (buffer-path b)) "moi")))
+(define (read-name name read?)
+  (if read? (substring name 1 (string-length name)) name))
+(define (receiver xs path suggest? read?)
   (let* ([name (car path)] [d (lookup xs name)]
-         [direct (and d (decl-value d)
-                      (inferred (append xs (bindings (decl-source d))) (decl-value d) 0))]
+         ;; A signal's initial value is a navigation hint. A later write
+         ;; can replace it with a different type, so skip diagnostics.
+         [value (and d (if read?
+                           (and suggest? (memq (head (decl-form d)) '(defsignal defcomputed))
+                                (car (last-pair (children (decl-form d)))))
+                           (decl-value d)))]
+         [direct (and value
+                      (inferred (append xs (bindings (decl-source d))) value 0))]
          ;; A matching parameter name is a hint for completion and navigation
          ;; only. It never makes a missing field a compile-time error.
          [hint (and suggest? d (decl-source d) (not (decl-value d))
@@ -303,11 +313,11 @@
                                         (nth (children (find (lambda (x) (eq? key (nth (children x) 0)))
                                                          (cddr (children (decl-form type))))) 1))])
                         (loop (inferred (append xs (bindings (decl-source type))) value 0) (cdr more))))))))))
-(define (resolve xs name)
+(define (resolve xs name read?)
   (or (lookup xs name)
       (let ([path (reverse (split-dots name))])
         (and (pair? (cdr path))
-             (field-entry (receiver xs (reverse (cdr path)) #t) (car path))))))
+             (field-entry (receiver xs (reverse (cdr path)) #t read?) (car path))))))
 
 (define (walk-identifiers b proc)
   (define (walk a stack)
@@ -325,7 +335,7 @@
         (let* ([s (id a)] [parts (reverse (split-dots s))])
           (when (and (pair? (cdr parts)) (not (starts? s ":")) (not (member "" parts)))
             (let* ([xs (append (locals b stack (start a)) (bindings b))]
-                   [type (receiver xs (reverse (cdr parts)) #f)])
+                   [type (receiver xs (reverse (cdr parts)) #f #f)])
               (when (and type (not (field-entry type (car parts))))
                 (set! result
                   (cons (make-issue (- (end a) (string-length (car parts))) (end a)

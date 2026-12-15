@@ -181,6 +181,16 @@ try {
         (Test-EditorRequest textDocument/definition 'title').range.start.character -ne $text.IndexOf('title')) {
         throw 'Missing signal, computed or memoized declaration details'
     }
+    Set-EditorBuffer '(import shop) (defsignal clicks "Taps." 0) (defcomputed twice (* 2 @clicks)) (list @twice @shop/selected.owner.name @cli)'
+    $clickRefs = @(Test-EditorRequest textDocument/references '@clicks' -1)
+    $clickItem = Test-EditorRequest textDocument/completion '@cli' | Where-Object label -eq 'clicks'
+    if ((Test-EditorRequest textDocument/hover '@clicks' -1).contents.value -notmatch 'Taps' -or
+        (Test-EditorRequest textDocument/definition '@twice' -1).range.start.character -ne $text.IndexOf('twice') -or
+        (Test-EditorRequest textDocument/definition 'owner.name' -1).uri -notmatch '/shop.moi$' -or
+        $clickRefs.Count -ne 2 -or $clickRefs[1].range.start.character -ne $text.LastIndexOf('clicks') -or
+        $clickItem.textEdit.range.start.character -ne ($text.LastIndexOf('@cli') + 1)) {
+        throw 'Missing signal read navigation, references or completion'
+    }
     Set-EditorBuffer '(import moi/reactive moi/view) (def clicks (reactive/signal 0)) (view/memo :count clicks build) (view/run-viewport initial update page)'
     if ((Test-EditorRequest textDocument/hover 'reactive/signal').contents.value -notmatch 'reactive/update! clicks' -or
         (Test-EditorRequest textDocument/hover 'view/memo').contents.value -notmatch 'reactive/get clicks' -or

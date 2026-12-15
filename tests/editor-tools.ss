@@ -84,11 +84,13 @@
         (error 'examples "invalid example or unstable formatting" path))))
   (source-files "examples" '("moi")))
 (define (assert-resolved file key expected token)
-  (let* ([b (get-buffer (path+ sdk-root file))] [d (resolve (bindings b) key)])
+  (let* ([b (get-buffer (path+ sdk-root file))] [read? (cell-read? b key)]
+         [d (resolve (bindings b) (read-name key read?) read?)])
     (assert d)
     (assert (equal? (path+ sdk-root expected) (buffer-path (decl-source d))))
     (assert (equal? token (id (decl-token d))))))
 (assert-resolved "tests/language/main.moi" "store/sample.owner.name" "tests/language/shop.moi" "name")
+(assert-resolved "tests/language/main.moi" "@products/selected.owner.name" "tests/language/shop.moi" "name")
 (assert-resolved "tests/language/main.moi" "twice" "tests/language/sample.sls" "twice")
 (let* ([b (get-buffer (path+ sdk-root "examples/sona/sona/collection.moi"))]
        [at (lookup (bindings b) "at")])

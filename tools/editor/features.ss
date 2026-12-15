@@ -35,8 +35,8 @@
       (if (or (= i (cdr p)) (char=? (string-ref s i) #\.))
           (substring s (car p) i) (loop (+ i 1))))))
 (define (target b pos)
-  (let* ([xs (at-bindings b pos)] [name (word b pos)])
-    (or (resolve xs name)
+  (let* ([xs (at-bindings b pos)] [name (word b pos)] [read? (cell-read? b name)])
+    (or (resolve xs (read-name name read?) read?)
         (let ([path (ancestors b pos)])
           (find (lambda (d) (memq (decl-token d) path))
                 (map cdr xs))))))
@@ -80,8 +80,8 @@
       [(and (eq? (head v) 'fn) (string? inner)) inner]
       [(eq? (head f) 'defview) "Returns a UI element."]
       [(eq? (head f) 'defmemo) "Returns a memoized view. Arguments and tracked reads determine when its builder runs."]
-      [(eq? (head f) 'defsignal) "Writable signal. Read with `reactive/get` and update with `reactive/set-value!` or `reactive/update!`."]
-      [(eq? (head f) 'defcomputed) "Read-only computed cell. Read with `reactive/get` to track the derived value."]
+      [(eq? (head f) 'defsignal) "Writable signal. Read with `@name` in .moi or `reactive/get`. Update with `reactive/set-value!` or `reactive/update!`."]
+      [(eq? (head f) 'defcomputed) "Read-only computed cell. Read with `@name` in .moi or `reactive/get` to track the derived value."]
       [(eq? (head f) 'defevent) "Handles a message and returns the next model, optionally with effects."]
       [else ""])))
 (define (arglists d)
@@ -224,7 +224,8 @@
 (define (completions b pos)
   (define bounds (token-bounds b pos))
   (define fragment (substring (buffer-text b) (car bounds) pos))
-  (define parts (reverse (split-dots fragment)))
+  (define read? (cell-read? b fragment))
+  (define parts (reverse (split-dots (read-name fragment read?))))
   (define prefix (car parts))
   (define forms (ancestors b pos))
   (define form (nth forms 1))
@@ -232,7 +233,7 @@
     (if (and form (eq? (car forms) (nth (children form) 0)))
         (header-options b form) '()))
   (define xs (at-bindings b pos))
-  (define type (and (pair? (cdr parts)) (receiver xs (reverse (cdr parts)) #t)))
+  (define type (and (pair? (cdr parts)) (receiver xs (reverse (cdr parts)) #t read?)))
   (define seen (make-hashtable string-hash string=?))
   (define range (span b (- pos (string-length prefix)) (cdr bounds)))
   (define (item name kind info doc)
@@ -270,14 +271,15 @@
     (define key (id (decl-token d)))
     (walk-identifiers buf
       (lambda (a stack)
-        (let* ([name (id a)] [parts (reverse (split-dots name))])
+        (let* ([read? (cell-read? buf (id a))] [name (read-name (id a) read?)]
+               [parts (reverse (split-dots name))])
           (when (and (not (and (eq? buf (decl-source d)) (= (start a) (start (decl-token d)))))
                      (or (member name names) (member key parts) (member (car (reverse parts)) names)))
             (let ([scope (append (locals buf stack (start a)) xs)])
-              (let loop ([path (reverse parts)] [text ""] [at (start a)])
+              (let loop ([path (reverse parts)] [text ""] [at (+ (start a) (if read? 1 0))])
                 (when (pair? path)
                   (let* ([part (car path)] [here (string-append text part)] [to (+ at (string-length part))])
-                    (when (same-decl? d (resolve scope here))
+                    (when (same-decl? d (resolve scope here read?))
                       (set! hits (cons (location buf at to) hits)))
                     (loop (cdr path) (string-append here ".") (+ to 1)))))))))))
   (when d

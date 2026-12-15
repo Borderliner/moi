@@ -136,7 +136,8 @@ The application prelude supplies ordinary Chez expressions, data and procedures 
 | Model with defaults | `(defmodel Count [n 0])` | `define-model` |
 | Keyed view | `(defview title [s] ...)` | `define-component` |
 | Writable signal | `(defsignal clicks 0)` | `(define clicks (reactive/signal 0 'clicks))` |
-| Derived cell | `(defcomputed twice (* 2 (reactive/get clicks)))` | `(define twice (reactive/computed (lambda () (* 2 (reactive/get clicks))) 'twice))` |
+| Read a cell | `@clicks` | `(reactive/get clicks)` |
+| Derived cell | `(defcomputed twice (* 2 @clicks))` | `(define twice (reactive/computed (lambda () (* 2 (reactive/get clicks))) 'twice))` |
 | Memoized view | `(defmemo badge [title] ...)` | `define-component` with `view/memo` |
 | Message reducer | `(defevent step [s msg] ...)` | Function wrapping `event-case` |
 
@@ -145,6 +146,10 @@ The right-hand spellings in application code are errors even in nested bodies, u
 `def`, `defn` and `fn` accept a docstring before the value or parameters. Use `(doc name)` on a binding. Use `case` for distinct arities and `& rest` for a final variadic pattern. Thread values through `->`, `->>` or `as->`. `if-let` and `when-let` destructure only the truthy branch. [Model updates](runtime.md#immutable-models) name changed slots and return a new value. The original stays valid. A handler takes state and a message, matches the tag and payload length, and ends with `[else ...]`. Return a state or state with effects. A button carries its message to the event loop.
 
 Use [reactive declarations](reactive.md) to give a component its own tracked reads. `defsignal`, `defcomputed` and `defmemo` accept an optional docstring after the name. A computed expression runs on demand. A memoized view uses its arguments as inputs and its name as the default key.
+
+In `.moi`, a leading `@` on a name reads a cell and subscribes the current computation. Pass the cell itself to operations such as `(reactive/update! clicks add1)` or `(reactive/peek clicks)`. With an imported cell, `@shop/selected.owner.name` reads `shop/selected` first and then follows the fields. Use `(reactive/get (choose-cell mode))` for a cell returned by an expression.
+
+Reserve the leading `@` for reads when naming bindings. Quoted symbols such as `'@clicks` remain data. Inside quasiquote, `,@` still introduces splicing, so use `,(reactive/get clicks)` to insert a single value. Scheme files keep their standard reader and use `reactive/get`.
 
 ## Fields and patterns
 

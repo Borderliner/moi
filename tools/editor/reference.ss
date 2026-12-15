@@ -58,10 +58,10 @@
     "Define a component. Put required arguments before optional `[name default]` arguments. Return one element from the body."
     "A procedure that produces a UI element." "(@ title [task]\n  (ui/text task.title))")
    (defsignal (("name" "initial") ("name" "docstring" "initial"))
-    "Create a writable signal once. The declaration name labels it in the inspector. Use reactive/update! or reactive/set-value! in event handlers."
+    "Create a writable signal once. Read its value with `@clicks` in .moi. Pass the cell itself to reactive/update! or reactive/set-value! in event handlers."
     "A named signal cell." "(@ clicks 0)\n(reactive/update! clicks add1)")
    (defcomputed (("name" "expression") ("name" "docstring" "expression"))
-    "Delay an expression until its value is read. Track the cells it reads and cache the result until an input changes."
+    "Delay an expression until its value is read. Track the cells it reads and cache the result until an input changes. In .moi, `@clicks` is short for `(reactive/get clicks)`."
     "A read-only computed cell." "(@ doubled (* 2 (reactive/get clicks)))")
    (defmemo (("name" "[parameters ...]" "body ...") ("name" "docstring" "[parameters ...]" "body ..."))
     "Define a memoized view. Arguments are explicit inputs and reactive reads in the body are tracked. The default key is the name. Use view/keyed for repeated siblings."

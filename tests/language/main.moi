@@ -2,11 +2,22 @@
   (prefix (rename (shop) (current sample)) store/)
   (only sample make-point twice)
   (open consumer)
+  moi/reactive
   shop
   shop:products)
 (assert (eq? shop/current products/current))
 (assert (= 9 products/current.price))
 (defstruct Point [x y])
+(defsignal point (Point 2 3))
+(defcomputed sum (+ @point.x @point.y))
+(assert (= @sum 5 (reactive/get sum)))
+(reactive/set-value! point (Point 4 5))
+(assert (= @sum 9))
+(assert (= 4 (let ([get #f]) @point.x)))
+(assert (= 7 (let ([point (reactive/signal 7)]) @point)))
+(assert (equal? @products/selected.owner.name "Mona"))
+(assert (equal? '@point.x (string->symbol "@point.x")))
+(assert (equal? `(@sum ,(+ 0 @sum)) (list '@sum 9)))
 (defn distance [start end]
   (let ([dx (- end.x start.x)] [dy (- end.y start.y)])
     (sqrt (+ (* dx dx) (* dy dy)))))

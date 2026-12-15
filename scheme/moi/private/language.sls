@@ -1,7 +1,7 @@
 (library (moi private language)
   (export moi-source moi-form)
   (import (chezscheme) (moi fields) (only (moi state) define-model event-case)
-          (only (moi view tree) define-component))
+          (only (moi view tree) define-component) (only (moi reactive) get))
 
   ;; Retain the reader's original annotations, including those on nested
   ;; identifiers. The staging file supplies bindings, never source text.
@@ -66,22 +66,24 @@
       (define (identifier id)
         (define text (symbol->string (syntax->datum id)))
         (define n (string-length text))
+        (define read? (and (> n 1) (char=? (string-ref text 0) #\@)))
         (define (part start end)
           (when (= start end) (fail id "expected a name on both sides of ."))
           (datum->syntax id (string->symbol (substring text start end))))
         (check! id)
         (if (and (> n 1) (char=? (string-ref text 0) #\:))
             #`(quote #,(part 1 n))
-            (let loop ([i 0] [start 0] [receiver #f])
+            (let loop ([i 0] [start (if read? 1 0)] [receiver #f])
               (cond
                 [(and (< i n) (not (char=? (string-ref text i) #\.)))
                  (loop (+ i 1) start receiver)]
-                [(and (= i n) (not receiver)) id]
+                [(and (= i n) (not receiver) (not read?)) id]
                 [else
                  (let* ([name (part start i)]
                         [read (if receiver
                                   #`(field-ref #,receiver '#,name #,(location id))
-                                  (begin (check! name) name))])
+                                  (begin (check! name)
+                                         (if read? #`(get #,name) name)))])
                    (if (= i n) read (loop (+ i 1) (+ i 1) read)))]))))
       (define (walk x depth)
         (define (each xs d)
