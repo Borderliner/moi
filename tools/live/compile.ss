@@ -26,7 +26,7 @@
   (reverse (cons (file entry) paths)))
 (unless (string=? patch "host") (load patch))
 (parameterize ([compile-file-message #f] [compile-imported-libraries #t]
-               [fasl-compressed #t] [compress-format 'gzip])
+               [fasl-compressed #t] [compress-format 'lz4] [compress-level 'minimum])
   (if (string=? source "host")
       (parameterize ([library-directories (list (cons "tools/live" cache) (cons "scheme" cache))])
         (compile-program "tools/live/host.ss" (file "host.so"))

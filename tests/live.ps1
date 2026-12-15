@@ -5,7 +5,8 @@ param(
     [switch]$Library,
     [switch]$Network,
     [switch]$Application,
-    [switch]$Cinema
+    [switch]$Cinema,
+    [switch]$MeasurePaint
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
@@ -137,6 +138,23 @@ try {
         $app = Get-Process -Id $Matches[1]
     } else { $original = Invoke-TestDevice shell pidof $id }
     Wait-LiveTest 'initial view' { (Get-LiveReport) -match '^First 0 ' }
+    if ($MeasurePaint) {
+        $entry = if ($Application) { "$project/main.moi" } else { "$project/main.ss" }
+        $originalText = [IO.File]::ReadAllText($entry)
+        $samples = foreach ($n in 1..5) {
+            $label = "Trial$n"
+            $source = $originalText.Replace('First', $label)
+            $clock = [Diagnostics.Stopwatch]::StartNew()
+            [IO.File]::WriteAllText($entry, $source)
+            while ((Get-LiveReport) -notmatch "^$label 0 ") {
+                if ($watcher.HasExited -or $clock.Elapsed.TotalSeconds -gt 15) { throw "No paint for $label in $work" }
+                Start-Sleep -Milliseconds 5
+            }
+            $clock.ElapsedMilliseconds
+        }
+        "Save to painter (ms) $samples. Median $(($samples | Sort-Object)[2])"
+        return
+    }
     if (!$desktop) {
         $permissions = Invoke-TestDevice shell dumpsys package $id
         if ([bool]($permissions -match 'android.permission.INTERNET') -ne $Network.IsPresent) {

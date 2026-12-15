@@ -248,10 +248,13 @@ function Start-MoiDevelopment {
             try {
                 $next = Get-MoiRevision
                 if ($revision -eq $next) { continue }
-                Start-Sleep -Milliseconds 120
+                # Coalesce editor writes briefly. Compilation itself spans
+                # larger multi-file saves, so recheck before swapping code.
+                Start-Sleep -Milliseconds 40
                 if ($next -ne (Get-MoiRevision)) { continue }
                 $revision = $next
                 Build-MoiUpdate 'update.so'
+                if ($revision -ne (Get-MoiRevision)) { $revision = $null; continue }
                 Invoke-MoiRequest 'reload'
             } catch { Write-Warning "Reload failed. $_" }
         }
