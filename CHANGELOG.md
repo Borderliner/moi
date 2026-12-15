@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.39.0 · Windows and Android performance
+
+- On a Galaxy A34, Sona went from 32.5 to 55.3 FPS scrolling 432 titles over paused video. Queue scrolling reached 54.6 FPS. Opening the library still has a slow third frame and its p95 rose from 40.91 to 49.26 ms. See the [five-run comparison and traces](docs/performance.md#sona-over-paused-video).
+- Use `(canvas/backdrop color key draw)` with an immutable key to [reuse a static background](docs/canvas.md#backdrop-blur-glass-and-shadows). SDL GPU batches panel state changes and can reuse a large blur as glass moves. The two-argument form still draws every time.
+- Android avoids a redundant window resize wait and limits code page permission changes when loading Chez. Compared with 0.38.0, median [launch to first present](docs/performance.md#launch-and-frame-times) fell from 735 to 555 ms for Sona and from 1,673 to 645 ms for Daybreak with OpenGL ES on the A34. Windows releases use preprocessed Chez boot images.
+- Passive apps can wait up to 500 ms between idle polls. Input, timers and Android deep links can wake the loop sooner. The [unplugged trial](docs/performance.md#idle-energy-on-battery) measured about 80% fewer wait calls.
+- Builds reuse the stripped Petite runtime, verified Windows archives and Android Gradle configuration. Windows live reload reached the running painter in 438 ms, down from 536 ms. [Edit builds](docs/build-speed.md#windows-and-android-build-times) improved on both targets. Unchanged Android builds were slightly slower.
+- The standard and legacy demo APKs retain their respective signing keys. Both ABIs use version name 0.39.0 and version code 43. The VS Code and Zed clients remain at 0.31.1.
+
 ## 0.38.0 · Readable imports
 
 - [Short imports](docs/language.md#imports) in `.moi` files give `moi/canvas` the namespace `canvas/`. Use `moi-forms:forms` for an alias, `(only app/model update)` for selected names or `(open app/model)` for direct access to every export.
