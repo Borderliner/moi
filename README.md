@@ -2,7 +2,7 @@
 
 **moi is a reactive UI framework for Android and Windows built with Chez Scheme and SDL3.** Write your model, event handlers and views once in Scheme. moi manages the window, input, rendering and packaging for both platforms.
 
-[Install](#installation) · [Create a project](#create-a-project) · [VS Code and Zed](docs/editors.md) · [Live development](docs/development.md) · [Guides](#guides) · [Downloads](https://github.com/Borderliner/moi/releases/latest) · [Release notes for 0.34.0](CHANGELOG.md)
+[Install](#installation) · [Create a project](#create-a-project) · [VS Code and Zed](docs/editors.md) · [Live development](docs/development.md) · [Guides](#guides) · [Downloads](https://github.com/moi-meta/moi/releases/latest) · [Release notes for 0.34.0](CHANGELOG.md)
 
 <p align="center">
   <img src="docs/daybreak.png" width="240" alt="Daybreak task list at sunrise with a hot air balloon above the mountains">
@@ -24,19 +24,19 @@ The installer verifies the latest stable SDK and prepares Chez Scheme for editin
 **Windows PowerShell 5.1 or PowerShell 7**
 
 ```powershell
-irm https://raw.githubusercontent.com/Borderliner/moi/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/moi-meta/moi/main/install.ps1 | iex
 ```
 
 **Bash or Zsh on Linux and macOS**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Borderliner/moi/main/install.sh | bash && . "$HOME/.moi/env"
+curl -fsSL https://raw.githubusercontent.com/moi-meta/moi/main/install.sh | bash && . "$HOME/.moi/env"
 ```
 
 **Fish on Linux and macOS**
 
 ```fish
-curl -fsSL https://raw.githubusercontent.com/Borderliner/moi/main/install.sh | bash && source "$HOME/.moi/env.fish"
+curl -fsSL https://raw.githubusercontent.com/moi-meta/moi/main/install.sh | bash && source "$HOME/.moi/env.fish"
 ```
 
 The [PowerShell](install.ps1) and [Bash](install.sh) installers put the SDK in `$HOME/.moi/sdk` and the launcher in `$HOME/.moi/bin`. The commands above activate `moi` in the current shell and configure future sessions. Rerun the same command to upgrade. To reuse an SDK directory, [set `MOI_SDK`](docs/projects.md#sdk-locations) before installing.
@@ -64,7 +64,7 @@ For Android, enable USB debugging on the phone or start an emulator. Replace the
 
 ## Packages
 
-Start with the included catalog or browse the [live package explorer](https://borderliner.github.io/moi-registry/). Packages download when explicitly added or when restoring a project that uses them. A default app needs no package service.
+Start with the included catalog or browse the [live package explorer](https://moi-meta.github.io/moi-registry/). Packages download when explicitly added or when restoring a project that uses them. A default app needs no package service.
 
 ```sh
 moi search color
@@ -74,7 +74,7 @@ moi add swatches --project Counter
 
 Import `(swatches)` to use the controls. The CLI pins the UI library and its Spectrum dependency in `moi.json`. Commit this file to keep builds reproducible. Use `moi update swatches` inside the project to request an upgrade, or `moi update` to upgrade stable registry dependencies together. Install test libraries with `moi add moi-test --dev`.
 
-[Browse packages](https://borderliner.github.io/moi-registry/) · [SDK snapshot](packages/README.md) · [Publish your own](docs/plugins.md) · [Run an independent registry](packages/CONTRIBUTING.md)
+[Browse packages](https://moi-meta.github.io/moi-registry/) · [SDK snapshot](packages/README.md) · [Publish your own](docs/plugins.md) · [Run an independent registry](packages/CONTRIBUTING.md)
 
 ## Build a release
 
@@ -169,7 +169,7 @@ All examples use the [`.moi` application language](docs/language.md). Start with
 - [Sona](examples/sona) · Browse a local media folder, build a queue and pin the library beside your music or video. Switch between light and dark glass controls. The player uses [moi application modules](examples/sona/sona/app.moi) and the optional mpv package.
 - [Studio](examples/studio.moi) · Plan a rehearsal with a calendar, room grid and responsive split view.
 - [Reading log](examples/reading.moi) · Switch themes and track pages or minutes with keyboard, touch and accessibility actions.
-- [Mascot demo](examples/hello.moi) · Drag the robot, switch themes and watch live sensor readings. [Download the Windows and Android builds](https://github.com/Borderliner/moi/releases/latest) or [compare the three themes](docs/themes.md#try-the-mascot-demo).
+- [Mascot demo](examples/hello.moi) · Drag the robot, switch themes and watch live sensor readings. [Download the Windows and Android builds](https://github.com/moi-meta/moi/releases/latest) or [compare the three themes](docs/themes.md#try-the-mascot-demo).
 - [Folio](examples/folio) · Edit and search a local SQLite notebook, move notes between folders and restore a draft after restarting.
 - [Characters](examples/characters) · Compare graphemes and Unicode code points as you type. See how a timer, a cancellable worker, a sliding result and a scrolling label fit together.
 - [Text editor](examples/editor.moi) · Try multiline Persian and Arabic input, selection, validation and password masking.

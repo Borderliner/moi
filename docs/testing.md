@@ -8,7 +8,7 @@ For [release performance checks](performance.md#release-workloads), use the dedi
 
 Run `pwsh -File tests/package-assets.ps1 -Target windows` and repeat with `arm64-v8a` or `x86_64` to check namespaced assets, binary fidelity, decoder inclusion, rejected paths and unused pins in release artifacts.
 
-Run `pwsh -File tests/ecosystem.ps1` on Windows to install the six independent packages, run a component test, build all three release targets without an index, inspect packaged SVGs and notices and launch the Windows ZIP. Use `-Registry https://borderliner.github.io/moi-registry/registry-v1.json` for the live directory or `-Archives path/to/zips` for the same six local ZIPs. The [test project](../tests/ecosystem) includes both preview packages.
+Run `pwsh -File tests/ecosystem.ps1` on Windows to install the six independent packages, run a component test, build all three release targets without an index, inspect packaged SVGs and notices and launch the Windows ZIP. Use `-Registry https://moi-meta.github.io/moi-registry/registry-v1.json` for the live directory or `-Archives path/to/zips` for the same six local ZIPs. The [test project](../tests/ecosystem) includes both preview packages.
 
 ## Host tests
 

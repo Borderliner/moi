@@ -4,12 +4,12 @@
     $ProgressPreference = 'SilentlyContinue'
     $version = $env:MOI_VERSION
     if (!$version) {
-        $latest = Invoke-RestMethod -Uri 'https://api.github.com/repos/Borderliner/moi/releases/latest'
+        $latest = Invoke-RestMethod -Uri 'https://api.github.com/repos/moi-meta/moi/releases/latest'
         if ($latest.tag_name -notmatch '^v(\d+\.\d+\.\d+)\z') { throw 'Expected a stable moi release.' }
         $version = $Matches[1]
     }
     if ($version -notmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\z') { throw 'Set MOI_VERSION to a stable version such as 0.33.0.' }
-    $release = "https://github.com/Borderliner/moi/releases/download/v$version"
+    $release = "https://github.com/moi-meta/moi/releases/download/v$version"
     $windows = $env:OS -eq 'Windows_NT'
     $sdk = if ($env:MOI_SDK) { $env:MOI_SDK } else { "$HOME/.moi/sdk" }
     $sdk = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($sdk)

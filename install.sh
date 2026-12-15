@@ -44,7 +44,7 @@ install_moi() (
         fi
         export PATH="$runtime:$PATH"
     fi
-    curl -fsSL --retry 3 https://raw.githubusercontent.com/Borderliner/moi/main/install.ps1 -o "$tmp/install.ps1"
+    curl -fsSL --retry 3 https://raw.githubusercontent.com/moi-meta/moi/main/install.ps1 -o "$tmp/install.ps1"
     pwsh -NoLogo -NoProfile -File "$tmp/install.ps1" </dev/null
 )
 

@@ -66,7 +66,7 @@ The runner builds all variants with `-Release` in a temporary SDK copy. A small 
 
 Use PowerShell 7 on Windows from the repository root. The following tests measure the mascot demo. For the Daybreak calendar and editor, use the [renderer comparison](renderer.md).
 
-Start a [dedicated emulator](testing.md#android-emulators) and let it finish booting. Use the same device, ABI, Android build and system load for both runs. The example uses the Android 11 `moiarm` profile. Place two successive non-debuggable demo builds signed with the same key in `build/before/` and `build/after/`. Each directory should contain `moi-arm64-v8a.apk`. For example, use the standard ARM64 demos from [0.11.0](https://github.com/Borderliner/moi/releases/tag/v0.11.0) and [0.11.1](https://github.com/Borderliner/moi/releases/tag/v0.11.1).
+Start a [dedicated emulator](testing.md#android-emulators) and let it finish booting. Use the same device, ABI, Android build and system load for both runs. The example uses the Android 11 `moiarm` profile. Place two successive non-debuggable demo builds signed with the same key in `build/before/` and `build/after/`. Each directory should contain `moi-arm64-v8a.apk`. For example, use the standard ARM64 demos from [0.11.0](https://github.com/moi-meta/moi/releases/tag/v0.11.0) and [0.11.1](https://github.com/moi-meta/moi/releases/tag/v0.11.1).
 
 ```powershell
 $device = @{ Serial = 'emulator-5582'; Abi = 'arm64-v8a' }

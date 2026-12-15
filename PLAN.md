@@ -319,7 +319,7 @@ Follow-up measurements
 - [x] Deliver [moi-icons, moi-forms, moi-i18n and moi-test](packages/README.md) through the public package interface. Use them in Sona, Daybreak and Folio. Exercise all six independent packages in the [release fixture](tests/ecosystem.ps1).
 - [x] Distribute [declared package assets](docs/libraries.md#package-assets) under package namespaces. Exclude unused assets and test-only dependencies from applications. Validate batch updates and offline builds.
 - [x] Publish charts and Markdown as explicit previews. Use existing canvas drawing and UI tree primitives. Keep the existing image decoder, texture cache, mpv playback and glass rendering available through their current interfaces.
-- [x] Publish a searchable [package explorer](https://borderliner.github.io/moi-registry/) and [independent static registry](https://github.com/Borderliner/moi-registry) on GitHub Pages. Publish versioned, checksummed ZIPs on GitHub Releases. Support contributions from independent authors.
+- [x] Publish a searchable [package explorer](https://moi-meta.github.io/moi-registry/) and [independent static registry](https://github.com/moi-meta/moi-registry) on GitHub Pages. Publish versioned, checksummed ZIPs on GitHub Releases. Support contributions from independent authors.
 
 Future packages, scheduled separately from the platform roadmap
 

@@ -21,7 +21,7 @@ $hadAndroid = [IO.Directory]::Exists("$env:MOI_SDK/android/ndk")
 $installer = Get-Content -Raw -LiteralPath "$repo/install.ps1"
 $version = '4.3.2'
 function Invoke-RestMethod($Uri) {
-    if ($Uri -ne 'https://api.github.com/repos/Borderliner/moi/releases/latest') { throw "Unexpected URL $Uri" }
+    if ($Uri -ne 'https://api.github.com/repos/moi-meta/moi/releases/latest') { throw "Unexpected URL $Uri" }
     @{tag_name="v$script:version"}
 }
 $fixture = Join-Path $env:MOI_SDK 'test release'
@@ -31,7 +31,7 @@ if ($LASTEXITCODE) { throw 'git archive failed.' }
 function Invoke-WebRequest([switch]$UseBasicParsing, $Uri, $OutFile) {
     $file = Split-Path $Uri -Leaf
     if ($file -notin 'SHA256SUMS.txt','moi-source.zip','moi-sdk-windows-x64.zip' -or
-        $Uri -ne "https://github.com/Borderliner/moi/releases/download/v$version/$file") { throw "Unexpected URL $Uri" }
+        $Uri -ne "https://github.com/moi-meta/moi/releases/download/v$version/$file") { throw "Unexpected URL $Uri" }
     Copy-Item -LiteralPath "$fixture/$file" -Destination $OutFile
 }
 

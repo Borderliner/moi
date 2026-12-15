@@ -4,7 +4,7 @@ The maintainer confirmed the demo, vibration and sensors worked on a physical ph
 
 ## 0.5.0 and 0.6.0 on Android 11 and 15
 
-The [0.6.0 checks archive](https://github.com/Borderliner/moi/releases/download/v0.6.0/moi-checks.zip) includes the raw reports, package digests, screenshots and logs. These are medians of cold process launches. First frame measures elapsed time from the launch marker to the first successful SDL presentation. PSS is the process's proportional set size one second after detecting that frame. Both emulators ran x86-64 directly and ARM64 through translation.
+The [0.6.0 checks archive](https://github.com/moi-meta/moi/releases/download/v0.6.0/moi-checks.zip) includes the raw reports, package digests, screenshots and logs. These are medians of cold process launches. First frame measures elapsed time from the launch marker to the first successful SDL presentation. PSS is the process's proportional set size one second after detecting that frame. Both emulators ran x86-64 directly and ARM64 through translation.
 
 | Android | ABI | Launches per build | 0.5.0 first frame | 0.6.0 first frame | 0.5.0 PSS | 0.6.0 PSS |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -26,7 +26,7 @@ On each Android version, both APKs completed three cold launches, two taps, five
 
 ## 0.4.0 and 0.5.0 on Android 11 and 15
 
-The [0.5.0 checks archive](https://github.com/Borderliner/moi/releases/download/v0.5.0/moi-checks.zip) includes the raw samples, package hashes, screenshots and logs. Each entry is the median of five cold process launches. The emulators ran x86-64 directly and ARM64 through translation. First frame measures elapsed time from the launch marker to the first successful SDL presentation. PSS is the process's proportional set size one second after detecting that frame.
+The [0.5.0 checks archive](https://github.com/moi-meta/moi/releases/download/v0.5.0/moi-checks.zip) includes the raw samples, package hashes, screenshots and logs. Each entry is the median of five cold process launches. The emulators ran x86-64 directly and ARM64 through translation. First frame measures elapsed time from the launch marker to the first successful SDL presentation. PSS is the process's proportional set size one second after detecting that frame.
 
 | Android | ABI | 0.4.0 first frame | 0.5.0 first frame | 0.4.0 PSS | 0.5.0 PSS |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -45,7 +45,7 @@ Each Android version and ABI completed three launches, five pause/resume cycles,
 
 ## 0.3.0 and 0.4.0 on Android 11 and 15
 
-The [0.4.0 checks archive](https://github.com/Borderliner/moi/releases/download/v0.4.0/moi-checks.zip) contains the launch samples, APK hashes, screenshots and test reports. Each cell below shows the median of five cold process launches on a dedicated emulator. First frame measures elapsed time from the launch marker through the first successful SDL presentation. PSS is the process's proportional set size one second after detecting that frame. Both emulators are x86-64 and use translation for ARM64.
+The [0.4.0 checks archive](https://github.com/moi-meta/moi/releases/download/v0.4.0/moi-checks.zip) contains the launch samples, APK hashes, screenshots and test reports. Each cell below shows the median of five cold process launches on a dedicated emulator. First frame measures elapsed time from the launch marker through the first successful SDL presentation. PSS is the process's proportional set size one second after detecting that frame. Both emulators are x86-64 and use translation for ARM64.
 
 | Android | ABI | 0.3.0 first frame | 0.4.0 first frame | 0.3.0 PSS | 0.4.0 PSS |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -62,7 +62,7 @@ The [form](../examples/form.moi) tests used a separate process on Windows and a 
 
 ## 0.2.0 and 0.3.0 on Android 11 and 15
 
-The [0.3.0 checks archive](https://github.com/Borderliner/moi/releases/download/v0.3.0/moi-checks.zip) contains the APK hashes, samples, screenshots and logs. Each result below is the median of five cold process launches on a dedicated x86-64 emulator. The Android 11 image used 4 KiB pages. The Android 15 image reported 16 KiB pages. Both used translation to run ARM64 code. First frame measures elapsed time from the launch marker through SDL presentation. PSS is the process's proportional set size one second after first frame detection.
+The [0.3.0 checks archive](https://github.com/moi-meta/moi/releases/download/v0.3.0/moi-checks.zip) contains the APK hashes, samples, screenshots and logs. Each result below is the median of five cold process launches on a dedicated x86-64 emulator. The Android 11 image used 4 KiB pages. The Android 15 image reported 16 KiB pages. Both used translation to run ARM64 code. First frame measures elapsed time from the launch marker through SDL presentation. PSS is the process's proportional set size one second after first frame detection.
 
 | Android | ABI | 0.2.0 first frame | 0.3.0 first frame | 0.2.0 PSS | 0.3.0 PSS |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -81,7 +81,7 @@ The Windows demo ran with Direct3D 11 and SDL software rendering. The software-r
 
 ## 0.1.3 and 0.2.0 on Android 11 and 15
 
-Each row compares the signed 0.1.3 and 0.2.0 APKs using the [archived measurements](https://github.com/Borderliner/moi/releases/download/v0.2.0/moi-checks.zip) on the same x86-64 emulator. ARM64 ran through translation. Values are medians. First frame measures elapsed milliseconds from the launch marker through the first successful SDL presentation. PSS is the process's proportional set size in MiB one second after detecting that frame. Each APK ran five times per configuration, with seven runs in the repeat.
+Each row compares the signed 0.1.3 and 0.2.0 APKs using the [archived measurements](https://github.com/moi-meta/moi/releases/download/v0.2.0/moi-checks.zip) on the same x86-64 emulator. ARM64 ran through translation. Values are medians. First frame measures elapsed milliseconds from the launch marker through the first successful SDL presentation. PSS is the process's proportional set size in MiB one second after detecting that frame. Each APK ran five times per configuration, with seven runs in the repeat.
 
 | Android | ABI | 0.1.3 first frame | 0.2.0 first frame | 0.1.3 PSS | 0.2.0 PSS |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -108,7 +108,7 @@ The [performance checks](performance.md) ran five cold process launches per sign
 | 15 · 16 KiB | x86-64 | 3,712 ms | 1,672 ms | 48.0 MiB | 34.9 MiB |
 | 15 · 16 KiB | ARM64 translated | 3,582 ms | 2,257 ms | 124.7 MiB | 112.4 MiB |
 
-All four comparisons passed the regression thresholds. Android 15 showed the largest drop in time before Chez started. The window change applies only to Android 15 and later. Both Android versions used the new non-debuggable demo APKs. Host load, warm caches and ARM translation affect the results. The [release checks](https://github.com/Borderliner/moi/releases/download/v0.1.3/moi-checks.zip) include the samples and APK hashes.
+All four comparisons passed the regression thresholds. Android 15 showed the largest drop in time before Chez started. The window change applies only to Android 15 and later. Both Android versions used the new non-debuggable demo APKs. Host load, warm caches and ARM translation affect the results. The [release checks](https://github.com/moi-meta/moi/releases/download/v0.1.3/moi-checks.zip) include the samples and APK hashes.
 
 Both APKs passed three cold launches and five pause/resume cycles on each emulator. On Android 15, both also recovered after Android reclaimed the background process. The new process accepted a tap, opened Motion and returned to Hello.
 
@@ -148,7 +148,7 @@ The Android 15 Google APIs image reported 16,384 bytes through `getconf PAGE_SIZ
 - **Permission dialogs.** On Android 11 and 15, a separate x86-64 test package requested physical activity permission without reading any activity data. Scheme received exactly one callback per completed request. Denial and grant agreed with the OS state. A repeat request returned the existing grant. Terminating the caller mid-dialog and relaunching produced no stale callback. The test dismissed a leftover Android 11 system prompt before continuing. The demo retained its original manifest.
 - **Diagnostics.** With an empty `petite.boot`, the archived Windows bundle returned status 1 and logged a generic missing-assets message with no detail. The shared loader now identifies the file and distinguishes unreadable and empty assets. Windows regression tests checked a missing `app.boot`, an empty `petite.boot` and an exception in the draw callback. Each returned status 1. The Android test package logged the deliberate draw exception once on each of Android 11 and 15.
 - **Rebuilt demo.** After the loader change, both Android architectures passed three cold launches and five Home/resume cycles per image. The tap count survived every resume. Each run opened Motion and returned to Hello. The Windows ZIP passed the three-frame smoke test, starter generation and mocked service checks.
-- **Build checks.** The [GitHub Actions workflow](../.github/workflows/stability.yml) passed `actionlint` and the [hosted v0.1.1 run](https://github.com/Borderliner/moi/actions/runs/49018091331). All six build and verification steps also passed locally for 0.1.2.
+- **Build checks.** The [GitHub Actions workflow](../.github/workflows/stability.yml) passed `actionlint` and the [hosted v0.1.1 run](https://github.com/moi-meta/moi/actions/runs/49018091331). All six build and verification steps also passed locally for 0.1.2.
 
 ## Repeat the checks
 

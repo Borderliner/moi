@@ -2,7 +2,7 @@
 
 ## 0.34.0 · Optional packages and discovery
 
-- Search the [package explorer](https://borderliner.github.io/moi-registry/) for nine releases. GitHub Pages serves a static index and package authors publish their own ZIPs on GitHub Releases. The SDK includes a snapshot. Choose the [live registry](https://borderliner.github.io/moi-registry/registry-v1.json) with `--registry` or `MOI_REGISTRY`.
+- Search the [package explorer](https://moi-meta.github.io/moi-registry/) for nine releases. GitHub Pages serves a static index and package authors publish their own ZIPs on GitHub Releases. The SDK includes a snapshot. Choose the [live registry](https://moi-meta.github.io/moi-registry/registry-v1.json) with `--registry` or `MOI_REGISTRY`.
 - Install `moi-icons`, `moi-forms`, `moi-i18n` and `moi-test` at 0.1.0. Sona uses reusable SVG masks, Daybreak validates titles and tests taps, and Folio can switch between English and Persian. The [package guide](packages/README.md) covers the experimental charts and Markdown packages at 0.1.0-preview.1. Request previews by exact version.
 - [Package assets](docs/libraries.md#package-assets) include fonts, images, audio and data. Only imported package namespaces contribute assets to app bundles. Use `moi add moi-test --dev` for test-only dependencies. Run `moi update` to upgrade eligible registry pins together. Cached builds need no running registry.
 - [Publish from a signed tag](docs/plugins.md#signed-github-releases) with the GitHub release helper. It checks the remote tag and the uploaded files before publishing. The registry checks archive digests, identities and compatibility.
@@ -27,7 +27,7 @@
 
 ## 0.31.0 · Editor support and diagnostics
 
-- Install the [VS Code extension](https://github.com/Borderliner/moi/releases/download/v0.31.0/moi-language-0.31.0.vsix) or extract the [Zed development extension](https://github.com/Borderliner/moi/releases/download/v0.31.0/moi-zed-0.31.0.zip). The [editor guide](docs/editors.md) walks through installation and a round trip from a moi view to its Scheme implementation.
+- Install the [VS Code extension](https://github.com/moi-meta/moi/releases/download/v0.31.0/moi-language-0.31.0.vsix) or extract the [Zed development extension](https://github.com/moi-meta/moi/releases/download/v0.31.0/moi-zed-0.31.0.zip). The [editor guide](docs/editors.md) walks through installation and a round trip from a moi view to its Scheme implementation.
 - Both clients use [`moi lsp`](docs/language.md#language-server) for completion, go-to-definition, references, docstrings, signature help, live diagnostics, SDK macro previews and document formatting. The Chez server follows import prefixes, renames, re-exports and installed packages.
 - Type `task.` to complete a known record or model. The server distinguishes a missing field from a receiver whose type is unknown. It also checks field names in imported destructuring patterns.
 - Run [`moi fmt` and `moi lint`](docs/language.md#format-and-lint) with `--check` in CI. Editor checks keep project code unevaluated. Run `moi check` for full compilation with application macros.
@@ -54,7 +54,7 @@
 - `moi new Counter` now generates [application modules and a headless test](docs/projects.md). **Generator change** for scripts that edit starter files. Use `main.moi`, `app/model.moi` and `tests/model.moi`. Existing projects keep their Scheme entry points.
 - Preview a [migration](docs/language.md#migrate-a-scheme-app) with `moi migrate Counter`. Write a separate copy with `--output CounterMoi`. The converter flags ambiguous cases for review.
 - [Hot reload and the application REPL](docs/development.md#repl-and-inspector) share language checks. Use `moi repl --scheme` for the separate framework console.
-- [Mona](https://github.com/Borderliner/moi/tree/v0.28.0/examples/mona) now uses application modules and dotted fields. It shares the same optional mpv dependency and playback tests with [Sona](examples/sona).
+- [Mona](https://github.com/moi-meta/moi/tree/v0.28.0/examples/mona) now uses application modules and dotted fields. It shares the same optional mpv dependency and playback tests with [Sona](examples/sona).
 - Android version code advances to 32. Use the standard mascot demo for a new installation or the matching `moi-legacy-*.apk` for a legacy upgrade.
 
 ## 0.27.0 · Unified application language
@@ -72,7 +72,7 @@
 
 ## 0.25.0 · Package discovery and registries
 
-- Browse the [package directory](https://github.com/Borderliner/moi/tree/v0.25.0/packages), run `moi search color` or inspect `moi info swatches --json`. Search and installation support a target filter and an [independent registry](https://github.com/Borderliner/moi/blob/v0.25.0/packages/CONTRIBUTING.md).
+- Browse the [package directory](https://github.com/moi-meta/moi/tree/v0.25.0/packages), run `moi search color` or inspect `moi info swatches --json`. Search and installation support a target filter and an [independent registry](https://github.com/moi-meta/moi/blob/v0.25.0/packages/CONTRIBUTING.md).
 - `moi add swatches` resolves Spectrum automatically. Add an exact version with `moi add swatches@1.0.0`. Commit `moi.json` to preserve the entire graph and digests. Normal builds use the locked versions without querying a registry.
 - `moi update name` checks compatibility and updates indirect requirements. Conflicts, cycles or changed release hashes leave the project file untouched. `moi remove name` drops unused indirect pins.
 - The release includes the schema 1 index as `registry-v1.json`. The [authoring guide](docs/plugins.md) covers independent package publishing.
@@ -88,7 +88,7 @@
 ## 0.23.0 · Native packages and optional playback
 
 - Add, update and remove [pinned packages](docs/libraries.md) from the CLI. Native plugins declare their SDK range, ABI, permissions, source files and runtime dependencies. Builds verify hashes, select the current target and include notices.
-- **Migration for movie apps.** Run `moi add mpv@1.0.0` and change `(moi cinema)` imports to `(mpv)`. Keep `(moi playback)` for the basic player. [Sona](examples/sona) and [Mona](https://github.com/Borderliner/moi/tree/v0.23.0/examples/mona) now use the same separately versioned plugin.
+- **Migration for movie apps.** Run `moi add mpv@1.0.0` and change `(moi cinema)` imports to `(mpv)`. Keep `(moi playback)` for the basic player. [Sona](examples/sona) and [Mona](https://github.com/moi-meta/moi/tree/v0.23.0/examples/mona) now use the same separately versioned plugin.
 - Live development and regular builds select plugins by import. Unrelated projects skip the codec downloads and binaries.
 - Android version code advances to 27. Use the standard mascot demo for a new installation or the matching `moi-legacy-*.apk` for a legacy upgrade.
 
@@ -96,7 +96,7 @@
 
 - Import [`(moi syntax)`](docs/syntax.md) to use `def`, `defn`, `fn`, nested patterns and pipelines. `doc` reads documentation from a binding in the REPL. The standard Chez reader and existing imports are unchanged.
 - Define immutable records, models, event handlers and keyed views with `defstruct`, `defmodel`, `defevent` and `defview`. Use an explicit `case` for multiple arities and `fields` for lexical field bindings. [Compare the two styles](docs/syntax.md#one-reducer-two-spellings).
-- Try [Mona](https://github.com/Borderliner/moi/tree/v0.22.0/examples/mona), a standalone rewrite of [Sona](examples/sona) with its own app ID and preferences. Both players use SDL_GPU and optional libmpv. Open local media or an M3U playlist to get started.
+- Try [Mona](https://github.com/moi-meta/moi/tree/v0.22.0/examples/mona), a standalone rewrite of [Sona](examples/sona) with its own app ID and preferences. Both players use SDL_GPU and optional libmpv. Open local media or an M3U playlist to get started.
 - Android version code advances to 26. Install the standard mascot demo for a new installation or use the matching `moi-legacy-*.apk` to upgrade an existing legacy installation.
 
 ## 0.21.0 · Reusable UI and effect helpers
@@ -137,7 +137,7 @@
 ## 0.17.0 · Components
 
 - [Controls](docs/controls.md) add switches, grouped radio buttons, sliders, dropdowns, search and date and time pickers. Custom painters retain keyboard, pointer and accessibility behavior.
-- [Reading log](https://github.com/Borderliner/moi/blob/v0.17.0/examples/reading.ss) combines signals with theme switching, range controls and progress. [Studio](https://github.com/Borderliner/moi/blob/v0.17.0/examples/studio.ss) demonstrates responsive grids, split views, cards, drawers, navigation and undo.
+- [Reading log](https://github.com/moi-meta/moi/blob/v0.17.0/examples/reading.ss) combines signals with theme switching, range controls and progress. [Studio](https://github.com/moi-meta/moi/blob/v0.17.0/examples/studio.ss) demonstrates responsive grids, split views, cards, drawers, navigation and undo.
 - Sheets can extend behind system bars while keeping controls inside safe bounds. The Android emulator test checks the rendered backdrop as well as native roles.
 - Folio uses the new search field, loading placeholders and edge-to-edge sheets. Tooltips, toasts and snackbars are available in `(moi controls)`.
 - Choose the standard mascot APK for a new installation. Continue with the matching `moi-legacy-*.apk` if you previously installed the legacy demo.
@@ -174,14 +174,14 @@
 
 - [Text areas and fields](docs/ui.md#text-editing) support touch placement, selection handles, a clipboard menu, keyboard shortcuts, undo and redo. Use `ui:input-mode` for password, email and number keyboards and `ui:validation-error` for an accessible error.
 - Edit whole graphemes, including combining marks and emoji sequences. `(moi text)` uses Unicode 17 boundaries. Windows and Android supply visual caret positions for mixed-direction text.
-- Apply `ui:direction` to mirror rows and alignment. Try the [editor example](https://github.com/Borderliner/moi/blob/v0.13.0/examples/editor.ss) with Persian and Arabic. Scroll views reveal the active field when the keyboard opens.
+- Apply `ui:direction` to mirror rows and alignment. Try the [editor example](https://github.com/moi-meta/moi/blob/v0.13.0/examples/editor.ss) with Persian and Arabic. Scroll views reveal the active field when the keyboard opens.
 - Choose the standard mascot APK for a new installation. Continue with the matching `moi-legacy-*.apk` if you previously installed the legacy demo.
 - Android version code advances to 17.
 
 ## 0.12.0 · Scrolling and virtualized lists
 
 - [Scroll views and lazy columns](docs/ui.md#scrolling-and-virtualized-lists) support drag, fling, elastic edges, reduced motion, wheel input and keyboard traversal. Nested viewports share clipping with hit testing and accessibility.
-- Use `ui:scroll-to` or `ui:scroll-by` with a revision to request a position once. The [10,000-row list](https://github.com/Borderliner/moi/blob/v0.12.0/examples/list.ss) builds only visible rows and a two-row buffer on each side.
+- Use `ui:scroll-to` or `ui:scroll-by` with a revision to request a position once. The [10,000-row list](https://github.com/moi-meta/moi/blob/v0.12.0/examples/list.ss) builds only visible rows and a two-row buffer on each side.
 - [Daybreak](examples/daybreak) now follows the finger, preserves position through the task editor and reveals saved tasks. Existing task files remain compatible.
 - The package verifier runs in PowerShell. The Python command remains available for older scripts.
 - Choose the standard mascot APK for a new installation. Continue with the matching `moi-legacy-*.apk` if you previously installed the legacy demo.
@@ -247,7 +247,7 @@ The Android demo keeps `org.moi.scheme` and advances to version code 10. Daybrea
 - [`(moi theme)`](docs/themes.md) provides immutable Night, Day and High Contrast presets. Derive custom colors, typography, spacing, radii, surfaces and motion curves. Check token contrast without SDL.
 - Apply `ui:themed` to a whole view or a subtree. Switching themes preserves the identities, focus, text composition and pointer capture of surviving controls. `ui:type-style` selects a type role. Layout accepts spacing tokens and motion modifiers accept named curves.
 - Wrap content in a solid or glass `ui:surface`. Glass uses an accelerated tint and rim, with opaque fallbacks for software rendering, a disabled transparency preference, High Contrast and inadequate estimated contrast. Backdrop blur remains future work.
-- Switch themes above the robot or run the [Theme studio](https://github.com/Borderliner/moi/blob/v0.6.0/examples/themes.ss) to try a custom type scale and shape changes. New projects expose a theme in `main.ss`.
+- Switch themes above the robot or run the [Theme studio](https://github.com/moi-meta/moi/blob/v0.6.0/examples/themes.ss) to try a custom type scale and shape changes. New projects expose a theme in `main.ss`.
 
 ### Upgrading from 0.5.0
 
@@ -273,7 +273,7 @@ No breaking API changes. Existing elements keep their immediate layout behavior 
 - [`(moi ui)`](docs/ui.md) adds keyed, composable views, buttons, labels, checkboxes and single-line fields. Your update function still owns the model. Reordering siblings preserves the identity and focus of surviving controls.
 - Use touch, mouse, Tab, Shift+Tab, Enter and Space for interaction. Gesture handlers receive taps, long presses, drags and cancellations. Custom painters can replace a control's drawing while keeping its input and semantics.
 - Android exposes virtual accessibility nodes. Windows exposes Microsoft Active Accessibility children. Both can request focus and activation. The Android UI accommodates the reported software keyboard area.
-- [`(moi ui tree)`](scheme/moi/ui/tree.sls) runs without SDL for headless tests. The generated counter and mascot demo use declarative views. Try the [editable form](https://github.com/Borderliner/moi/blob/v0.4.0/examples/form.ss) with `./moi.ps1 run examples/form.ss -Target windows`.
+- [`(moi ui tree)`](scheme/moi/ui/tree.sls) runs without SDL for headless tests. The generated counter and mascot demo use declarative views. Try the [editable form](https://github.com/moi-meta/moi/blob/v0.4.0/examples/form.ss) with `./moi.ps1 run examples/form.ss -Target windows`.
 
 ### Upgrading from 0.3.0
 
@@ -303,7 +303,7 @@ The Android demo keeps `org.moi.scheme` and the same development signing key. Ve
 - Chez libraries replace source concatenation. The host links the app and its imported libraries into one boot file. Import `(prefix (moi) moi:)` and, for permissions, `(prefix (moi android) android:)`.
 - [The reactive runtime](docs/runtime.md) keeps one model per app. Updates receive lifecycle, input, timer and application events. Effects queue messages. Views redraw when the model changes or SDL needs the frame restored.
 - One-shot and recurring timers report elapsed active time and pause in the background. The error hook receives the phase, event and original Scheme condition.
-- Android and Windows use separate adapters. The [demo](https://github.com/Borderliner/moi/blob/v0.2.0/examples/hello.ss) and generated counter use the new model API.
+- Android and Windows use separate adapters. The [demo](https://github.com/moi-meta/moi/blob/v0.2.0/examples/hello.ss) and generated counter use the new model API.
 
 ### Developer tools
 

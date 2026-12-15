@@ -4,7 +4,7 @@ version = "0.31.0"
 schema_version = 1
 authors = ["Mohammadreza Hajianpour"]
 description = "moi syntax, navigation and diagnostics using the moi SDK."
-repository = "https://github.com/Borderliner/moi"
+repository = "https://github.com/moi-meta/moi"
 languages = ["languages/moi"]
 
 [grammars.scheme]

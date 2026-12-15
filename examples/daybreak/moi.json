@@ -6,7 +6,7 @@
   "dependencies": {
     "moi-forms": {
       "version": "0.1.0",
-      "source": "https://github.com/Borderliner/moi-forms/releases/download/v0.1.0/moi-forms-0.1.0.zip",
+      "source": "https://github.com/moi-meta/moi-forms/releases/download/v0.1.0/moi-forms-0.1.0.zip",
       "sha256": "5897c6ade160025c46780350fbba2d6baba6ccad3adb1c386946036751f1d35e",
       "constraints": {
         "sdk": {
@@ -22,7 +22,7 @@
     },
     "moi-test": {
       "version": "0.1.0",
-      "source": "https://github.com/Borderliner/moi-test/releases/download/v0.1.0/moi-test-0.1.0.zip",
+      "source": "https://github.com/moi-meta/moi-test/releases/download/v0.1.0/moi-test-0.1.0.zip",
       "sha256": "5d909449be8bfdc3578918cc66a08f187668ffa0f899ab60c658c3f367b4c0cc",
       "constraints": {
         "sdk": {

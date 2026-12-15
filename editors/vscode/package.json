@@ -8,7 +8,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Borderliner/moi.git",
+    "url": "https://github.com/moi-meta/moi.git",
     "directory": "editors/vscode"
   },
   "engines": {

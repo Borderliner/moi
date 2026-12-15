@@ -52,7 +52,7 @@ A package can have its own public repository, version history and issue tracker.
 
 The second command needs GitHub CLI access and the publisher's GPG key. It checks the remote tag object, signs the checksum, uploads a draft, compares all three uploaded digests, publishes it and repeats the checks. Prerelease versions are marked as previews. A failed upload may leave a draft for review. Published assets are never replaced. Verify the signature with a trusted publisher key and compare the ZIP digest before installation.
 
-Declare [package assets](libraries.md#package-assets) explicitly and test each target. To list a release, submit its immutable URL, digest, documentation, targets and license to the [public catalog](https://github.com/Borderliner/moi-registry#contribute). You can also distribute it directly.
+Declare [package assets](libraries.md#package-assets) explicitly and test each target. To list a release, submit its immutable URL, digest, documentation, targets and license to the [public catalog](https://github.com/moi-meta/moi-registry#contribute). You can also distribute it directly.
 
 ## Publishing independently
 

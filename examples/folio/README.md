@@ -2,7 +2,7 @@
 
 An offline notebook for Windows and Android. The library groups notes in Studio, Travel and Home. Search matches titles and bodies across all three folders. Open a note, edit its title or body and use the folder button to move it. Save commits the note and its return destination in one SQLite transaction.
 
-Choose **فا** or **EN** in the header to change the interface language for the current session. [moi-i18n](https://github.com/Borderliner/moi-i18n) translates messages and mirrors toolbar and folder choices. Note text and stored folder identifiers stay unchanged.
+Choose **فا** or **EN** in the header to change the interface language for the current session. [moi-i18n](https://github.com/moi-meta/moi-i18n) translates messages and mirrors toolbar and folder choices. Note text and stored folder identifiers stay unchanged.
 
 From the repository root, run `./moi.ps1 run examples/folio -Target windows` or `./moi.ps1 build examples/folio -Target arm64-v8a`. Run `./moi.ps1 test examples/folio` for the model tests.
 

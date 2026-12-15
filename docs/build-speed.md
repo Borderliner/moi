@@ -24,7 +24,7 @@ After initializing the live host, the median time to compile an update was 234 m
 
 ## Hosted Android builds
 
-The [host matrix](https://github.com/Borderliner/moi/actions/runs/49342876794) measures one ARM64 release build per machine, including first-use Android downloads. It also checks the installer with a local source release and builds the host compiler from source. Hardware and download conditions differ from the Windows run.
+The [host matrix](https://github.com/moi-meta/moi/actions/runs/49342876794) measures one ARM64 release build per machine, including first-use Android downloads. It also checks the installer with a local source release and builds the host compiler from source. Hardware and download conditions differ from the Windows run.
 
 | Host | Install | Host and framework | First build | Change a label | Rebuild unchanged | Live update compilation |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |

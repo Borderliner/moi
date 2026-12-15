@@ -15,7 +15,7 @@
     },
     "moi-icons": {
       "version": "0.1.0",
-      "source": "https://github.com/Borderliner/moi-icons/releases/download/v0.1.0/moi-icons-0.1.0.zip",
+      "source": "https://github.com/moi-meta/moi-icons/releases/download/v0.1.0/moi-icons-0.1.0.zip",
       "sha256": "1b47e465a6b08d7e1f7e9f93fdf049bd96ad9eb5042a659fa4aff398a64d2f9b",
       "constraints": {
         "sdk": {
