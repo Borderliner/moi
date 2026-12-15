@@ -2,6 +2,42 @@
 
 ## Release workloads
 
+### Launch and frame times
+
+These are medians of five release runs per configuration, comparing 0.38.0 with the performance changes for 0.39.0. Each launch starts a new process. Filesystem caches can stay warm. On Windows the clock stops when the first rendered window is shown. On Android it stops at the first successful SDL present. Both sets passed the [workload budgets](#reproduce-the-comparison).
+
+| App and renderer | Windows before → after | A34 before → after |
+| --- | ---: | ---: |
+| Daybreak · default | 423 → 357 ms | 1,673 → 1,073 ms |
+| Daybreak · SDL GPU | 707 → 734 ms | 1,141 → 981 ms |
+| Folio · default | 375 → 367 ms | 1,245 → 685 ms |
+| Sona · SDL GPU | 1,253 → 673 ms | 735 → 930 ms |
+
+The [Windows results](performance-039-windows.csv) use Direct3D 11 by default on a Xeon E-2176M and Quadro P3200 at 60 Hz. The [Android results](performance-039-a34.csv) use OpenGL ES by default on a Galaxy A34 running Android 16 at 120 Hz. Both files include the baseline, the updated runs and a separate diagnostic probe. Windows timing preceded the fixed-offset shader rewrite. Android timing includes it.
+
+The 200 ms Windows and 500 ms ARM64 launch goals remain open. On Windows, loading the preprocessed Chez boot images cut Daybreak's median Chez initialization from 63 to 20 ms with Direct3D 11. Renderer creation alone took 192 ms there and 496 ms with SDL GPU. Android keeps standard boot images. A cross-compiled VFASL trial failed before first present. With the new compression settings the Daybreak APK grew by about 52 KiB.
+
+Daybreak started slightly slower with SDL GPU on Windows. Sona's A34 launch also regressed, including an increase from 258 to 348 ms in Chez initialization. A concurrent build overlapped the Windows Sona baseline, so the apparent Windows speedup needs a quieter comparison. These measurements combine several changes and system load varies.
+
+### Sona over paused video
+
+| Active frame p95 | Windows before → after | A34 before → after |
+| --- | ---: | ---: |
+| Open library | 46.31 → 22.19 ms | 40.91 → 40.96 ms |
+| Dismiss library | 17.04 → 17.01 ms | 25.48 → 20.85 ms |
+
+Sona can now reuse an unchanged [GPU backdrop](canvas.md#backdrop-blur-glass-and-shadows). The A34 still took a median 30.43 ms per frame scrolling 432 titles and 30.50 ms in the queue, versus 16.60 and 16.62 ms on Windows. The Android title p95 barely changed, from 33.31 to 32.72 ms. The next investigation should isolate drawing and GPU work inside the moving sheet.
+
+The [synchronization probe](#reading-the-system-trace-and-gpu-probe) measured three additional runs. Windows probe data predates backdrop reuse. Each column gives the median of independent p95 call times in milliseconds. Blocking for GPU idle changes the workload and includes display pacing.
+
+| Probe | Draw | Flush | Present | Wait for GPU |
+| --- | ---: | ---: | ---: | ---: |
+| Windows · open library | 14.98 | 0.93 | 0.77 | 15.47 |
+| A34 · open library | 48.41 | 0.76 | 6.33 | 19.24 |
+| A34 · scroll titles | 24.38 | 0.64 | 4.53 | 26.69 |
+
+In four separate A34 Perfetto traces, SurfaceFlinger latched all 801 numbered buffers observed at submission. Daybreak accounted for 212 on OpenGL ES and 204 on SDL GPU, Folio for 172 and Sona for 213. The traces lack per-buffer display deadlines for the SDL surface, so late frames and drops before submission remain possible. A single injected Daybreak tap per renderer took 17.93 and 17.37 ms from press dispatch to the first calendar present, respectively, or 10.23 and 11.42 ms from release dispatch.
+
 ### Android window startup
 
 On Android 15 and later, an edge-to-edge surface can stay the size of the display in windowed mode. SDL 3.4.22 can request that initial mode again during OpenGL ES setup and wait up to 500 ms for a resize. The activity acknowledges duplicate requests until the first actual mode change, then forwards all style commands to SDL.
@@ -35,7 +71,7 @@ Use `-SyncProbe -Runs 3` in place of `-CompareRenderers` to run Sona alone. The 
 
 ### Renderer selection
 
-On the Galaxy A34, Daybreak reached its first frame 481 ms sooner with SDL GPU and used 78.5 MiB more peak memory. On Windows, Direct3D 11 started sooner and had a lower 95th percentile frame time. **SDL GPU stays opt-in.** Measure the app on its target hardware before changing the default.
+On the Galaxy A34, Daybreak reached its first frame 92 ms sooner with SDL GPU and used 81 MiB more peak memory. On Windows, Direct3D 11 started sooner and had a slightly lower 95th percentile calendar frame time. **SDL GPU stays opt-in.** Measure the app on its target hardware before changing the default.
 
 ### 0.30.0 results
 
@@ -60,7 +96,7 @@ The tentative first-frame goals of 500 ms on ARM64 and 200 ms on Windows remain 
 - **Folio** uses the default renderer. Compared with three earlier A34 runs before the optimizations, search allocations fell from 214.1 to 140.6 KiB per frame (34%) and from 25.0 to 16.9 MiB/s. Search now compares case-folded text without allocating a substring at each position.
 - **Sona** uses SDL GPU. Over 90% of measured library frames on the A34 exceeded 12.5 ms. At p95, drawing took 30.6 ms while opening and presentation took 24.4 ms while closing. The median collection count was zero in both phases. Rendering the sheet over paused video remains the main animation issue.
 - **Idle Daybreak** went from about 81 loop iterations per second in the three earlier runs to 10.5 on the phone and 9.7 on Windows. The new runs include a synthetic SDL event during a four-second rest. With the default renderer, the loop picked it up in 0.39 ms on Android and 0.19 ms on Windows. The first redraw took 11.53 ms and 1.59 ms from injection, respectively.
-- **Power** remains unquantified. The short CPU samples were noisy. The USB-powered phone's two whole-device charge readings 1.75 seconds apart were equal within each trial. Measuring energy savings needs longer controlled runs on battery or an external power meter.
+- **Power** could not be quantified in 0.30.0. The USB-powered phone's two whole-device charge readings 1.75 seconds apart were equal within each trial. See the [later unplugged trial](#idle-energy-on-battery).
 
 ### Reproduce the comparison
 
@@ -80,7 +116,7 @@ pwsh -NoProfile -File tests/renderer-summary.ps1 -Directory PHONE_PATH -Workload
 pwsh -NoProfile -File tests/renderer-summary.ps1 -Directory WINDOWS_PATH -Workloads
 ```
 
-The [A34](../tests/workloads/a34.json) and [Windows](../tests/workloads/windows.json) limits allow headroom above the measured medians, especially for variable launch and frame timings. They flag regressions on these machines. For other hardware omit `-Budget` first, then set limits from repeated measurements. Each budget entry needs at least three matching runs at the specified refresh rate. Use five or more for comparisons. `moi test` exercises the analysis on synthetic data without installing apps.
+The [A34](../tests/workloads/a34.json) and [Windows](../tests/workloads/windows.json) limits allow headroom above the measured medians, especially for variable launch and frame timings. The idle limit is five loop iterations per second. The p95 limits for Sona scrolling and swiping are 25 ms on Windows and 45 ms on the A34. These limits flag regressions on these machines. Smooth animation at the native display rate requires shorter frames. For other hardware omit `-Budget` first, then set limits from repeated measurements. Each budget entry needs at least three matching runs at the specified refresh rate. Use five or more for comparisons. `moi test` exercises the analysis on synthetic data without installing apps.
 
 ### What the scripts measure
 

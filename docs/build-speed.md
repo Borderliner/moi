@@ -2,7 +2,20 @@
 
 These December 2026 measurements use the generated Counter project. Larger applications and cold dependency downloads can take longer. See [running the benchmark](testing.md#measuring-build-speed) and [cache controls](projects.md#incremental-builds).
 
-## Release builds on Windows x64
+## Windows and Android build times
+
+The performance work for 0.39.0 used a Windows x64 Xeon E-2176M, a prepared SDK and warm Gradle dependencies. The table shows medians of three paired trials per target. Each trial ran a fresh PowerShell process for a new button label, then another for identical input. The order of the two source snapshots reversed in the middle trial. All 34 Scheme libraries were reusable on edits. The Windows build produced a portable ZIP and the Android build produced an unsigned ARM64 APK.
+
+| Counter | Windows 0.38.0 | Windows updated | Android 0.38.0 | Android updated |
+| --- | ---: | ---: | ---: | ---: |
+| Change a label | 4.15 s | 3.52 s | 9.47 s | 8.08 s |
+| Rebuild unchanged | 2.27 s | 1.76 s | 5.90 s | 6.12 s |
+
+Whole-program compilation took a median 891 ms on Windows and 802 ms for ARM64 after an edit. Gradle reused its configuration in all three Android edits and reported 3–4 seconds per invocation. Unchanged Android builds ran slightly slower in these pairs. The goal of a half-second unchanged build remains open, as do the two-second Windows and five-second Android edit goals. System load varied. A separate clean checkout of the updated sources took 15.44 s and 25.91 s for the first Windows and Android builds, then 1.70 s and 5.22 s for unchanged builds.
+
+For development, a Windows save reached the running painter in a median 438 ms, down from 536 ms over five saves using SDL's dummy driver. These timings include the watcher, compilation and reload, and exclude display scanout. In separate three-edit compiler-only runs, Windows went from 249 to 178 ms and Android ARM64 from 236 to 245 ms. Android device transfer and drawing are outside that measurement.
+
+## 0.33 release builds on Windows x64
 
 The comparison used a Xeon E-2176M with separate source snapshots from before the change (`6a383e7`) and with the new cache (`57567b8`). Both used the same prepared SDK, warm Gradle dependencies and the same release commands through `moi.ps1`. Android timings cover unsigned ARM64 APKs. Windows timings include portable ZIP packaging. The first build used an empty project build directory and no prewarmed framework artifacts. It was measured once for each snapshot, so treat differences in that row with caution.
 
@@ -22,7 +35,7 @@ Run `pwsh -NoProfile -File tests/live.ps1 -Application -MeasurePaint` to time fi
 
 With downloads already local, the previous installer spent 479 seconds preparing both Android targets from source. Those tools occupied 3.09 GiB excluding the download cache. A fresh Windows installation from the prebuilt release fixture took 5.31 seconds and occupied 78.5 MiB for Chez and the framework before any app builds. The installs perform different work. Platform dependencies move to the first build, and the prebuilt archive includes a host compiler, both cross-compilers and 22 common release libraries per target. The first installed Windows counter reused 21 of its 33 libraries. These figures exclude GitHub download time and PowerShell installation.
 
-After initializing the live host, the median time to compile an update was 234 ms for Windows and 258 ms for Android ARM64 over three edits. A separate Windows test measured 488 ms from saving the view to the updated painter reporting its label, over five edits with the SDL dummy video driver. This includes file watching and the running application's reload protocol. It does not measure display latency or Android device transfer time.
+In 0.33, after initializing the live host, the median time to compile an update was 234 ms for Windows and 258 ms for Android ARM64 over three edits. A separate Windows test measured 488 ms from saving the view to the updated painter reporting its label, over five edits with the SDL dummy video driver.
 
 ## Hosted Android builds
 

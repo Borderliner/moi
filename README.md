@@ -160,7 +160,7 @@ Save it as `Count.moi` and run `moi check Count.moi`. Use `moi run Count.moi -Ta
 | [Background work and networking](docs/async.md) | Run cancellable jobs, move SQLite off the UI thread, parse JSON and use HTTP or WebSockets. |
 | [Native services](docs/services.md) | Play audio and video, store files, migrate SQLite databases, capture photos and read gamepads, clipboard data and sensors. |
 
-SDL GPU is opt-in. Try `moi build Counter -Renderer gpu`. In [release tests](docs/performance.md#release-workloads), Daybreak started 481 ms sooner with SDL GPU on a Galaxy A34 and used 78.5 MiB more peak memory. Direct3D 11 started sooner on the Windows test machine. The report also covers Folio search and Sona’s library over paused video.
+SDL GPU is opt-in. Try `moi build Counter -Renderer gpu`. In [release tests](docs/performance.md#launch-and-frame-times), Daybreak started 92 ms sooner with SDL GPU on a Galaxy A34 and used 81 MiB more peak memory. Direct3D 11 started sooner on the Windows test machine. The report also covers Folio search and Sona’s library over paused video.
 
 ## Examples
 

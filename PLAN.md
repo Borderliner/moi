@@ -347,10 +347,12 @@ Future packages, scheduled separately from the platform roadmap
 
 ### 0.39.0 · Windows and Android performance
 
-- [ ] Measure process launch through the first visible frame on Windows and first present on ARM64. Investigate the 200 ms and 500 ms goals respectively.
-- [ ] Separate submission and synchronization costs in Sona over paused video. Check compositor drops and input latency in a system trace.
+- [x] Measure [launch through the first visible window on Windows and first present on ARM64](docs/performance.md#launch-and-frame-times). Investigate the 200 ms and 500 ms goals respectively.
+- [x] Separate [submission and synchronization costs in Sona](docs/performance.md#sona-over-paused-video) over paused video. Check compositor buffer latches and input latency in a system trace.
 - [x] Measure [idle energy on battery](docs/performance.md#idle-energy-on-battery) with longer, controlled runs.
-- [ ] Profile whole-program compilation and Android packaging. Repeat release builds, single edits and live save-to-paint measurements.
+- [x] Profile whole-program compilation and Android packaging. Repeat [release builds, single edits and live save-to-paint measurements](docs/build-speed.md#windows-and-android-build-times).
+
+The launch targets remain open. Daybreak reached 357 ms on Windows and 981 ms on ARM64 with the faster renderer on each device. The A34 traces showed no missing buffer latches and lacked per-frame display deadlines.
 
 ### 0.40.0 · Trace a running UI element back to its source
 
@@ -389,6 +391,10 @@ Future packages, scheduled separately from the platform roadmap
 - [ ] Complete the full workflow on Windows and Android. Select a control, edit its behavior, rewind an event, tune its animation and build the app. Launch the release without an SDK or development host and verify the saved behavior survives a cold start.
 
 ### Ongoing quality and compatibility
+
+- [ ] Reduce renderer setup and Chez startup toward the launch targets. Recheck Sona's slower A34 launch and Daybreak's slower Windows SDL GPU launch under matched load.
+- [ ] Reduce Sona's 30 ms median scrolling frame on the A34. Isolate the moving sheet's drawing and GPU work, then remeasure presentation deadlines where supported.
+- [ ] Reduce unchanged Android build time and repeat the [edit and rebuild comparisons](docs/build-speed.md#windows-and-android-build-times).
 
 - [ ] Exercise changes in [Daybreak](examples/daybreak), [Sona](examples/sona) and [Folio](examples/folio). Keep Folio's offline typography, folders, search, SQLite and navigation working as synchronization is explored.
 - [ ] Run package discovery, installation, upgrades, conflict rollback, offline builds and removal in CI. Check the [MIT notice](LICENSE) and separate dependency notices in packaged apps.
