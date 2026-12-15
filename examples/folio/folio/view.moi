@@ -97,6 +97,8 @@
         (view/size #f #f (view/type-style 'body
             (view/on-submit '(save)
               (view/text-area 'body (message m.locale 'body) (body row) (fn [v] (list 'field 3 v)))))))))
+  ;;; Build the notebook root for the current model, viewport and safe area.
+  ;;; **Example**  `(view model screen safe)`
   (defview view [m screen area]
     (defn render [visit]
       (if (eq? 'note (navigation/name visit)) (editor m visit) (library-view m visit)))

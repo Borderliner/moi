@@ -34,10 +34,14 @@
     [picker #f] [panel #f] [message #f]
     [history '()] [playing-video #f] [sleeve #f] [scrub #f] [seek-until 0])
 
+  ;;; Return the scrub preview position when dragging, otherwise the playback position in seconds.
+  ;;; **Example**  `(display-position player)`
   (defn display-position [d] (or d.scrub d.position))
 
   ;; The rectangular decoder output stays entirely inside a 16-unit
   ;; rounded frame. Six units clear the diagonal even at fractional DPI.
+  ;;; Fit video inside the available space. Return x, y, width, height and padding as five values.
+  ;;; **Example**  `(video-frame 800 600 1920 1080)`
   (defn video-frame [w h vw vh]
     (let* ([pad (if (< (min w h) 36) 0 6)]
         [inner-w (- w (* 2 pad))] [inner-h (- h (* 2 pad))]
@@ -46,18 +50,26 @@
       (values (* .5 (- w width)) (* .5 (- h height)) width height pad)))
 
   ;; Size for the fully extended record, then center the visible pair.
+  ;;; Return sleeve size, sleeve x, disc center x and disc radius for the animation progress.
+  ;;; **Example**  `(sleeve-layout 360 490 0.5)`
   (defn sleeve-layout [w h progress]
     (let* ([reach (+ .775 (* .070 (min 1 (max 0 progress))))]
         [size (max 1 (min (/ (- w 12) (+ .845 .467)) (- h 34)))]
         [x (* .5 (- w (* size (+ reach .467))))])
       (values size x (+ x (* size reach)) (* size .467))))
 
+  ;;; Check for a previous tap on the same side within 0.32 seconds.
+  ;;; **Example**  `(double-tap? previous 'left now)`
   (defn double-tap? [previous side now]
     (and previous (eq? side (car previous)) (<= 0 (- now (cdr previous)) .32)))
+  ;;; Return the playback position ten seconds earlier or later, clamped to the media duration.
+  ;;; **Example**  `(seek-offset player 'right)`
   (defn seek-offset [d side]
     (max 0 (min d.duration (+ d.position (if (eq? side 'left) -10 10)))))
   ;; Drag messages contain total displacement. Hold the original level and
   ;; the original half of the video even when the finger crosses the center.
+  ;;; Return a deck with brightness adjusted on the left or volume on the right, clamped to 0–1.
+  ;;; **Example**  `(adjust-video player 'right 0.05 'wheel)`
   (defn adjust-video [d side change kind]
     (let* ([left? (eq? side 'left)]
         [initial (if left? d.light (if d.muted 0 d.gain))]
@@ -67,20 +79,31 @@
             [hud (format "~a  ~a%" (if left? "Brightness" "Volume") (exact (round (* 100 value))))])])
       (if left? (deck-update state [light value])
         (deck-update state [gain value] [muted #f]))))
+  ;;; Format a playback position in seconds for the time display. **Example**  `(timecode 125)`
   (defn timecode [seconds]
     (defn two [n] (if (< n 10) (format "0~a" n) (number->string n)))
     (let* ([n (max 0 (exact (floor seconds)))] [m (div n 60)] [s (two (mod n 60))])
       (if (< m 60) (format "~a:~a" m s)
         (format "~a:~a:~a" (div m 60) (two (mod m 60)) s))))
-  (defn current "Find the selected track in the full queue." [(fields deck items id)]
+  (defn current
+    "Return the selected track or #f if absent. **Example**  `(current player)`"
+    [(fields deck items id)]
     (find (fn [(fields Track source)] (equal? source id)) items))
+  ;;; Check whether the track's source is among the deck's favorites.
+  ;;; **Example**  `(liked? player item)`
   (defn liked? [(fields deck likes) (fields Track source)]
     (and (member source likes) #t))
+  ;;; Report whether playback is active or set to start automatically.
+  ;;; **Example**  `(playing? player)`
   (defn playing? [(fields deck auto status)]
     (or auto (eq? status 'playing)))
-  (defn local-music "Tracks eligible for M3U export." [(fields deck items)]
+  (defn local-music
+    "Return the queue entries eligible for M3U export. **Example**  `(local-music player)`"
+    [(fields deck items)]
     (filter (fn [(fields Track bundled? video?)] (not (or bundled? video?))) items))
 
+  ;;; Return queue tracks matching the active music, video or liked filter.
+  ;;; **Example**  `(collection player)`
   (defn collection [d]
     (bind ([(fields deck items [filter as tab]) d])
       (case tab
@@ -88,9 +111,13 @@
         [(video) (filter Track-video? items)]
         [(liked) (filter (fn [item] (liked? d item)) items)]
         [else items])))
+  ;;; Return a deck with the current source added to or removed from favorites.
+  ;;; **Example**  `(toggle-like player)`
   (defn toggle-like [d]
     (bind ([(fields deck id likes) d])
       (deck-update d [likes (if (member id likes) (remove id likes) (cons id likes))])))
+  ;;; Return a deck with this track selected and autoplay set by the final flag.
+  ;;; **Example**  `(show-item player item #t)`
   (defn show-item [d (fields Track source video? seconds) auto?]
     (deck-update d [id source] [position 0] [duration seconds] [scrub #f] [seek-until 0]
       [sleeve (and (equal? d.id source) d.sleeve)]
@@ -98,24 +125,34 @@
       [panel #f] [message #f] [results '()] [attached #f]
       [tap #f] [drag #f] [chrome #t] [hud #f]
       [sheet d.pinned] [notice #f] [full (and d.full video?)]))
+  ;;; Return a deck updated with the current media duration in seconds and detected video flag.
+  ;;; **Example**  `(learn-format player 240 #f)`
   (defn learn-format [d seconds video?]
     (bind ([old (current d)]
         [(fields Track source title artist art bundled?) old]
         [item (Track source title artist art video? seconds bundled? old.album)])
       (deck-update d [duration seconds] [playing-video video?]
         [items (substq item old d.items)])))
+  ;;; Return the next repeat mode in the cycle from off to all to one.
+  ;;; **Example**  `(cycle-loop 'all)`
   (defn cycle-loop [loop]
     (case loop [(off) 'all] [(all) 'one] [else 'off]))
+  ;;; Return the next playback rate in the player's speed cycle. **Example**  `(next-speed 1.25)`
   (defn next-speed [speed]
     (cond [(= speed 1) 1.25] [(= speed 1.25) 1.5] [(= speed 1.5) 2]
       [(= speed 2) .75] [else 1]))
 
   ;; Browsing is independent of play order, even during automatic advance.
+  ;;; Return the track at a signed offset, wrapping around a nonempty queue.
+  ;;; **Example**  `(adjacent player -1)`
   (defn adjacent [d offset]
     (let* ([items d.items] [item (current d)]
         [index (- (length items) (length (memq item items)))])
       (list-ref items (mod (+ index offset) (length items)))))
-  (defn sequence-step "Choose the next track, respecting repeat at natural end of playback." case
+  (defn sequence-step
+    "Return the next deck or #f at the end. Pass #t for automatic advance with repeat rules.
+
+**Example**  `(sequence-step player 1 #t)`" case
     [(d direction) (sequence-step d direction #f)]
     [(d direction automatic?)
       (let* ([item (current d)] [items d.items]
@@ -149,6 +186,8 @@
                         (integer->char (bytevector-u8-ref src (+ i 2)))) 16))])
               (bytevector-u8-set! dst j (or code b))
               (loop (+ i (if code 3 1)) (+ j 1))))))))
+  ;;; Build a track from a path or document URI and an optional display name.
+  ;;; **Example**  `(import-item path #f)`
   (defn import-item [path display-name]
     (let* ([decoded (or display-name
             (if (and (>= (string-length path) 10) (string=? (substring path 0 10) "content://"))
@@ -168,6 +207,8 @@
         (if ext (string-append "Local file  ·  " (string-upcase ext)) "Local file")
         #f movie 0 #f "Unknown album")))
   ;; Keep playback, focus and metadata intact when a document provider replies.
+  ;;; Return a deck with track names updated from a source-to-name association list.
+  ;;; **Example**  `(apply-names player names)`
   (defn apply-names [d names]
     (defn rename [item]
       (let ([entry (assoc item.source names)])
@@ -178,6 +219,8 @@
               item.seconds #f item.album))
           item)))
     (deck-update d [items (map rename d.items)]))
+  ;;; Return a deck with available cover images applied to matching tracks.
+  ;;; **Example**  `(apply-covers player covers)`
   (defn apply-covers [d covers]
     (defn with-cover [item]
       (bind ([(fields Track source title artist video? seconds bundled?) item])
@@ -186,9 +229,13 @@
           item)))
     (deck-update d [items (map with-cover d.items)]
       [catalog (if d.folder d.catalog (map with-cover d.catalog))]))
+  ;;; Install loaded sleeve images only if their path is still selected. Return the resulting deck.
+  ;;; **Example**  `(apply-sleeve player path images)`
   (defn apply-sleeve [d path images]
     (if (equal? path d.id) (deck-update d [sleeve images]) d))
 
+  ;;; Move distinct paths to the front of the queue and return a deck ready to play the first.
+  ;;; **Example**  `(add-sources player paths)`
   (defn add-sources [d paths]
     (if (null? paths) d
       (let* ([unique (fold-right (fn [p out] (cons p (remove p out))) '() paths)]

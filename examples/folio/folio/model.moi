@@ -7,20 +7,29 @@
     body)
   (import moi/navigation)
 
+  ;;; Names of the folders available when editing a note. **Example**  `(car folders)`
   (def folders '("Studio" "Travel" "Home"))
+  ;;; Return the ID stored in a note row. **Example**  `(note-id note)`
   (defn note-id [item] (vector-ref item 0))
+  ;;; Return the folder name stored in a note row. **Example**  `(folder note)`
   (defn folder [item] (vector-ref item 1))
+  ;;; Return the title stored in a note row. **Example**  `(title note)`
   (defn title [item] (vector-ref item 2))
+  ;;; Return the body text stored in a note row. **Example**  `(body note)`
   (defn body [item] (vector-ref item 3))
   (defn home [] (navigation/start (navigation/screen 'library #f "All") (navigation/screen 'search #f "")))
   (defmodel book [path (home)] [items '()] [overlay #f] [warning #f]
     [pending #f] [link #f] [locale 'en])
+  ;;; The empty notebook with library and search tabs. **Example**  `(current initial)`
   (def initial (make-book))
   (def navigation book-path)
   (def notes book-items)
   (def layer book-overlay)
   (def notice book-warning)
+  ;;; Return the active navigation visit. **Example**  `(current model)`
   (defn current [m] (navigation/current m.path))
+  ;;; Return the state of the current visit, such as the note being edited.
+  ;;; **Example**  `(draft model)`
   (defn draft [m] (navigation/state (current m)))
   (defn lookup [rows key] (find (fn [item] (equal? (note-id item) key)) rows))
   (defn valid? [rows page]
@@ -33,16 +42,27 @@
             (or (not (note-id v)) (lookup rows (note-id v)))
             (member (folder v) folders) (string? (title v)) (string? (body v)))]
         [else #f])))
+  ;;; Return a notebook with stored rows and the valid parts of a navigation snapshot.
+  ;;; **Example**  `(loaded rows #f)`
   (defn loaded [rows snapshot]
     (book-update initial [items rows]
       [path (navigation/restore (home) snapshot (fn [page] (valid? rows page)))]))
   (def pending book-pending)
+  ;;; Return the notebook with the given pending operation. **Example**  `(busy model :saving)`
   (defn busy [m status] (book-update m [pending status]))
+  ;;; Return the loaded notebook after applying any deferred deep link.
+  ;;; **Example**  `(finish-load model loaded-book)`
   (defn finish-load [m result]
     (if m.link (change result m.link) result))
+  ;;; Return the notebook with a warning and no pending operation.
+  ;;; **Example**  `(fail model "Save failed")`
   (defn fail [m text] (book-update m [warning text] [pending #f]))
+  ;;; Return to the previous screen with refreshed rows after a successful save.
+  ;;; **Example**  `(committed model rows)`
   (defn committed [m rows]
     (book-update m [items rows] [path (navigation/back m.path)] [overlay #f] [warning #f]))
+  ;;; Check whether the current visit edits a note with a nonblank title.
+  ;;; **Example**  `(can-save? model)`
   (defn can-save? [m]
     (and (eq? (navigation/name (current m)) 'note)
       (exists (fn [c] (not (char-whitespace? c))) (string->list (title (draft m))))))
@@ -59,6 +79,8 @@
                 [(char=? (string-ref s (+ i j)) (string-ref needle j))
                   (match (+ j 1))]
                 [else (scan (+ i 1))])))))))
+  ;;; Return the notes matching a library folder or search visit.
+  ;;; **Example**  `(visible model (current model))`
   (defn visible [m page]
     (let* ([value (navigation/state page)] [search? (eq? 'search (navigation/name page))]
         [query (and search? (string-foldcase value))])
@@ -72,6 +94,8 @@
       (and (eq? (navigation/name (current m)) 'note)
         (if (note-id s) (not (equal? s (lookup m.items (note-id s))))
           (or (not (string=? "" (title s))) (not (string=? "" (body s))))))))
+  ;;; Apply a user or navigation event and return the next notebook state.
+  ;;; **Example**  `(change model event)`
   (defn change [m event]
     (def path m.path)
     (def v (draft m))

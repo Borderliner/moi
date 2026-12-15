@@ -4,7 +4,11 @@
 
   ;; Filter once on the sleeve worker. Average each 4x4 cell before
   ;; downsampling so fine type and high-contrast lines do not alias.
+  ;;; Side length in pixels of the square RGBA cover used for background processing.
+  ;;; **Example**  `(* 4 cover-side cover-side)`
   (def cover-side 640)
+  ;;; Side length in pixels of a downsampled backdrop.
+  ;;; **Example**  `(* 4 backdrop-side backdrop-side)`
   (def backdrop-side (div cover-side 4))
   (defn downsample [source target]
     (do ([y 0 (+ y 1)]) ((= y backdrop-side))
@@ -35,6 +39,8 @@
               (bytevector-u8-set! target (+ c (* 4 (+ row (* x n)))) (div (+ sum radius) span))
               (set! sum (+ sum (sample (+ x radius 1)) (- (sample (- x radius)))))))))))
 
+  ;;; Return a reduced, blurred RGBA bytevector from a square full-size cover.
+  ;;; **Example**  `(blurred-cover pixels)`
   (defn blurred-cover [pixels]
     (let* ([size (* 4 backdrop-side backdrop-side)]
         [out (make-bytevector size)] [scratch (make-bytevector size)])

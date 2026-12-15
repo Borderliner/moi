@@ -8,6 +8,8 @@
     (open sona/model)
     (open sona/icons))
   (def peach #xffac80)
+  ;;; Build a welcome button with an event and a primary or secondary appearance.
+  ;;; **Example**  `(welcome-action player 'open "Open files" '(open) #f)`
   (defview welcome-action [d key text event primary?]
     (button key text event
       (fn [tree node w h]
@@ -17,6 +19,8 @@
             (veil .09 0 0 w h (* .5 h) (ink d)))
           (veil (active? tree node) 0 0 w h (* .5 h) (ink d))
           (center (* .5 w) (* .5 h) text 16 strong color)))))
+  ;;; Build the empty player screen with actions to open files or a library.
+  ;;; **Example**  `(welcome player width height)`
   (defview welcome [d w h]
     (let* ([mid (* .5 w)] [width (min 314 (- w 24))]
         [x (- mid (* .5 width))] [small? (< h 460)]

@@ -10,6 +10,8 @@
 
   ;; Keep the document provider's opaque path for playback. Derive fallback
   ;; tags from display names only, never by parsing a content URI.
+  ;;; Build a track from metadata, falling back to file and folder names when tags are missing.
+  ;;; **Example**  `(tagged path filename parents tags art)`
   (defn tagged [path file parents tags art]
     (defn useful [text fallback]
       (if (or (string=? text "") (string-ci=? text "<unknown>")) fallback text))
@@ -31,6 +33,8 @@
 
   ;; The same selection can arrive through the picker, an M3U file or a
   ;; folder scan. Preserve decoder facts and artwork when matching by path.
+  ;;; Return a deck with matching track metadata refreshed by source.
+  ;;; **Example**  `(merge-tags player refreshed)`
   (defn merge-tags [d tracks]
     (def index (make-hashtable string-hash string=?))
     (defn merge [t]
@@ -43,6 +47,8 @@
       [catalog (if d.folder d.catalog (map merge d.catalog))]))
   ;; A snapshot is a list of (signature . track) pairs scoped to this root.
   ;; Keep display names in the signature for providers with opaque IDs.
+  ;;; Walk the library with cancellation and progress. Return root, tracks, notice, changes and missing paths.
+  ;;; **Example**  `(scan root entries metadata thumbnail report cancelled? prior)`
   (defn scan [root entries metadata thumbnail report cancelled? prior]
     (def seen (make-hashtable string-hash string=?))
     (def known (make-hashtable string-hash string=?))
@@ -107,8 +113,12 @@
         [else (list root (reverse files) #f changed (map Track-source missing))])))
 
   (defstruct Group [key name items])
+  ;;; Return the artist for artist browsing or the album for album browsing.
+  ;;; **Example**  `(group-name 'artists item)`
   (defn group-name [mode item]
     (if (eq? mode 'artists) item.artist item.album))
+  ;;; Return tracks sorted by the selected artist, album or title key.
+  ;;; **Example**  `(order-by 'albums tracks)`
   (defn order-by [mode items]
     (defn key [t]
       (case mode [(artists) t.artist] [(albums) t.album] [else t.title]))
@@ -132,6 +142,8 @@
         (and (<= i end) (or (string=? query (substring s i (+ i n))) (loop (+ i 1)))))))
   ;; Rebuild only on a catalog or filter change. The playback clock can
   ;; otherwise turn a large folder into thirty repeated sorts per second.
+  ;;; Return the library rows matching the deck's filter, search, favorites and current group.
+  ;;; **Example**  `(browse player)`
   (defn browse [d]
     (let* ([mode d.filter] [query (string-foldcase d.query)]
         [group? (memq mode '(artists albums))]
@@ -149,8 +161,12 @@
               (list-sort (fn [a b] (string-ci<? a.source b.source)) ordered)]
             [else ordered])])))
 
+  ;;; Find a queued track with the same source. Return #f when absent.
+  ;;; **Example**  `(in-queue player item)`
   (defn in-queue [d item]
     (find (fn [t] (equal? t.source item.source)) d.items))
+  ;;; Return the existing list followed by tracks whose sources have not appeared yet.
+  ;;; **Example**  `(append-unique items tracks)`
   (defn append-unique [items tracks]
     (let ([seen (make-hashtable string-hash string=?)])
       (defn new? [t]
@@ -158,16 +174,22 @@
           (begin (hashtable-set! seen t.source #t) #t)))
       (for-each new? items)
       (append items (filter new? tracks))))
+  ;;; Return a deck with new sources appended once to the queue.
+  ;;; **Example**  `(queue-add player tracks)`
   (defn queue-add [d tracks]
     (let* ([items (append-unique d.items tracks)]
         [next (deck-update d [items items])])
       (if (or d.id (null? items)) next
         (deck-update (show-item next (car items) #f) [sheet d.sheet]))))
+  ;;; Return a deck ready to play this track, inserting it after the selection if needed.
+  ;;; **Example**  `(play-now player item)`
   (defn play-now [d item]
     (if (in-queue d item) (show-item d item #t)
       (let* ([prefix (if d.id (+ 1 (- (length d.items) (length (memq (current d) d.items)))) 0)]
           [items (append (list-head d.items prefix) (cons item (list-tail d.items prefix)))])
         (show-item (deck-update d [items items]) item #t))))
+  ;;; Reposition a queued track and return the reordered deck.
+  ;;; **Example**  `(queue-move player item 'up)`
   (defn queue-move [d item where]
     (let* ([track (in-queue d item)] [rest (remq track d.items)]
         [i (- (length d.items) (length (memq track d.items)))]
@@ -178,6 +200,8 @@
       (if (and (eq? where 'next) (equal? item.source d.id)) d
         (deck-update d [items (append (list-head rest to) (cons (or track item) (list-tail rest to)))]
           [shuffle (and (not (eq? where 'next)) d.shuffle)] [history '()]))))
+  ;;; Return a deck without this queued track, adjusting the current selection if necessary.
+  ;;; **Example**  `(queue-remove player item)`
   (defn queue-remove [d item]
     (let* ([track (in-queue d item)] [rest (remq track d.items)]
         [next (deck-update d [items rest] [history (remove item.source d.history)])])

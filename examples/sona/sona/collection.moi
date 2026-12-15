@@ -248,6 +248,8 @@
 
   ;; Warm two painters per frame after the first present. Re-read the live
   ;; nodes each time so metadata updates never leave us painting stale rows.
+  ;;; Return a memoized layer that prepares panel painters over successive frames.
+  ;;; **Example**  `(prepare-shelf #f #t x y width height)`
   (defview prepare-shelf [day? empty? x y w h]
     (view/memo 'prepare-shelf (list x y w h day? empty?)
       (fn []
@@ -276,6 +278,8 @@
                   [(positive? (view/animation-time 'prepare-shelf))
                     (prepare-next tree (cdr start) end)]))))))))
 
+  ;;; Build the library or queue panel with a lazy list sized to the available space.
+  ;;; **Example**  `(shelf player width height)`
   (defview shelf [d w h]
     ;; Reuse the lazy source across playback ticks. The selected row reads
     ;; the current playhead directly from the stage when painting its bars.

@@ -13,18 +13,33 @@
     moi/layout
     (open sona/model))
 
+  ;;; Outfit Regular font asset for body text. **Example**  `(label x y "Track" 16 regular white)`
   (def regular "fonts/Outfit_400Regular.ttf")
+  ;;; Outfit Medium font asset for controls. **Example**  `(label x y "Play" 16 medium white)`
   (def medium "fonts/Outfit_500Medium.ttf")
+  ;;; Outfit Semibold font asset for prominent labels.
+  ;;; **Example**  `(center x y "Sona" 24 strong white)`
   (def strong "fonts/Outfit_600SemiBold.ttf")
+  ;;; Warm white foreground color for dark surfaces. **Example**  `(disk 12 12 4 white)`
   (def white #xfffbf6)
+  ;;; Secondary foreground color for dark surfaces. **Example**  `(disk 12 12 4 muted)`
   (def muted #xd3d4d7)
+  ;;; Test whether the light theme is active outside fullscreen video.
+  ;;; **Example**  `(daylight? player)`
   (defn daylight? [d] (and d.day (not d.full)))
+  ;;; Return the primary text RGB color for the current viewing mode. **Example**  `(ink player)`
   (defn ink [d] (if (daylight? d) #x172b32 white))
+  ;;; Return the secondary text RGB color for the current viewing mode. **Example**  `(soft player)`
   (defn soft [d] (if (daylight? d) #x465861 muted))
+  ;;; Return a mint accent adjusted for the background brightness. **Example**  `(tint player)`
   (defn tint [d] (if (daylight? d) #x006856 #x8cecd8))
+  ;;; Return the active track's highlight color adjusted for the theme.
+  ;;; **Example**  `(highlight player)`
   (defn highlight [d]
     (if (daylight? d) (if (Track-bundled? (current d)) #xa23f23 (tint d))
       (accent (current d))))
+  ;;; Return the track's palette accent or the default mint for imported media.
+  ;;; **Example**  `(accent item)`
   (defn accent [item]
     (if item.bundled?
       (vector-ref '#(#xffa276 #x71e9ea #xffbf83 #xffffb3 #x72f4e3 #xffaf82) item.art)
@@ -32,13 +47,18 @@
   (def bounds layout/bounds)
   (def at view/at)
   (def track view/root-animation)
+  ;;; Return an element whose local painter receives the tree, node, width and height.
+  ;;; **Example**  `(paint draw control)`
   (defn paint [proc el]
     (view/paint-local [tree node w h] el (proc tree node w h)))
+  ;;; Return a keyed decorative layer with a local painter. **Example**  `(layer 'background draw)`
   (defview layer [key proc] (paint proc (view/spacer key)))
   ;; The glass samples the landscape, independent of the player. Keep
   ;; controls mounted, but skip large surfaces once the moving panel has
   ;; completely covered them. Read its real bounds on every paint so a
   ;; drag, resize or reversed transition reveals the player immediately.
+  ;;; Return a painter that skips drawing when the floating sheet fully covers the node.
+  ;;; **Example**  `(player-painter player draw)`
   (defn player-painter [d draw]
     (defn covered? [tree node]
       (and d.sheet (not d.pinned)
@@ -50,24 +70,42 @@
                 (<= (+ (layout/x b) (layout/width b) 2) (+ (layout/x s) (layout/width s)))
                 (<= (+ (layout/y b) (layout/height b) 2) (+ (layout/y s) (layout/height s)))))))))
     (fn [tree node w h] (unless (covered? tree node) (draw tree node w h))))
+  ;;; Build an accessible button that sends an event and uses a custom painter.
+  ;;; **Example**  `(button 'open "Open files" '(open) draw)`
   (defview button [key name event proc]
     (paint proc (view/button key name event)))
+  ;;; Check whether the node has visible keyboard focus. **Example**  `(focus? tree node)`
   (defn focus? [t n] (and (view/focus-visible? t) (eq? n (view/focused t))))
+  ;;; Return an overlay opacity for the current press, focus or hover state, or zero when idle.
+  ;;; **Example**  `(active? tree node)`
   (defn active? [t n]
     (case (view/interaction t n) [(pressed) .20] [(focus) .24] [(hover) .105] [else 0]))
+  ;;; Draw a filled rounded rectangle with the given top left, dimensions and radius.
+  ;;; **Example**  `(tile 0 0 width height 24 white)`
   (defn tile [x y w h r color]
     (when (and (positive? w) (positive? h)) (canvas/rounded-rect (bounds x y w h) r color)))
+  ;;; Draw a rounded overlay using alpha from 0 to 1. Zero opacity skips drawing.
+  ;;; **Example**  `(veil 0.1 0 0 width height 12 white)`
   (defn veil [alpha x y w h r color]
     (when (> alpha 0) (canvas/with ([opacity (min 1 alpha)]) (tile x y w h r color))))
+  ;;; Draw a filled circle at x and y with radius r. **Example**  `(disk 12 12 4 white)`
   (defn disk [x y r color] (tile (- x r) (- y r) (* 2 r) (* 2 r) r color))
+  ;;; Draw left-aligned text vertically centered at y.
+  ;;; **Example**  `(label 16 24 "Library" 18 strong white)`
   (defn label [x y text size font color]
     (let ([b (canvas/measure-text size text font)])
       (canvas/label x (- y (* .5 (layout/height b))) size color text font)))
+  ;;; Draw text centered on the supplied coordinates.
+  ;;; **Example**  `(center 120 24 "Play" 16 medium white)`
   (defn center [x y text size font color]
     (let ([b (canvas/measure-text size text font)])
       (canvas/label (- x (* .5 (layout/width b))) (- y (* .5 (layout/height b))) size color text font)))
   (def fit canvas/fit-text)
+  ;;; Return the bundled image path for a cover variant and track.
+  ;;; **Example**  `(art-path "small" item)`
   (defn art-path [prefix item] (format "art/~a~a.png" prefix item.art))
+  ;;; Draw a square cover using a thumbnail or loaded sleeve, falling back to a media icon.
+  ;;; **Example**  `(artwork item 10 9 44 #t #f)`
   (defn artwork [item x y size small? sleeve]
     (let* ([large (and (not small?) (or item.bundled? sleeve))]
         [image (cond [item.bundled? (art-path (if small? "small" "") item)]
@@ -81,8 +119,12 @@
           (canvas/with ([opacity .8])
             (canvas/svg (icons/path (if item.video? 'film 'music))
               (bounds 20 20 60 60) (accent item)))))))
+  ;;; Paint a glass panel using the deck's active theme and the supplied darkness.
+  ;;; **Example**  `(glass player width height 24 0.6)`
   (defn glass [d w h r darkness]
     (glass-surface (daylight? d) w h r darkness))
+  ;;; Paint a rounded glass panel with explicit theme, dimensions, radius and darkness.
+  ;;; **Example**  `(glass-surface #f width height 28 0.8)`
   (defn glass-surface [day? w h r darkness]
     (let ([b (bounds 1 1 (- w 2) (- h 2))])
       (unless day?

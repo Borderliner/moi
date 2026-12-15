@@ -5,6 +5,8 @@
     moi/playback
     (open sona/playlist))
 
+  ;;; Read an M3U document and resolve its entries. Return #f if the document cannot be read.
+  ;;; **Example**  `(load-music path cancelled?)`
   (defn load-music [path cancelled?]
     (defn resolve [file]
       (and (not (cancelled?))
@@ -15,6 +17,8 @@
       (read-m3u bytes resolve)
       #f))
 
+  ;;; Write an M3U document using local relative names where possible. Return the write status.
+  ;;; **Example**  `(save-music path files)`
   (defn save-music [path files]
     (let* ([dir (path-parent path)]
         [names (map (fn [file]

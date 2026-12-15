@@ -136,6 +136,8 @@
         (if video
           (at (- w 42) 0 44 44 (icon-button 'expand "Fullscreen" '(expand) 'expand .89 (ink d) #f))
           (view/spacer 'no-expand)))))
+  ;;; Build the main playback controls for the selected item within the supplied dimensions.
+  ;;; **Example**  `(transport player width height)`
   (defview transport [d w h]
     (let* ([s (current d)] [liked (liked? d s)] [pad (min 28 (* w .071))]
         [inner (- w (* 2 pad))] [compact (< h 253)] [title-size (if (< w 365) 24 28)]
@@ -161,6 +163,7 @@
         (at (- pad 5) (- mid (* .5 size)) (+ inner 10) size (controls d (+ inner 10) size))
         (at (- pad 3) (- h 51) (+ inner 6) 44 (volume-row d (+ inner 6))))))
 
+  ;;; Return the compact player strip for the current item. **Example**  `(mini player width)`
   (defview mini [d w]
     (let ([item (current d)])
       (view/stack 'mini 'start 'center
@@ -173,6 +176,8 @@
         (at (- w 103) 0 46 46 (play d))
         (at (- w 54) 0 44 44 (skip d 'next)))))
 
+  ;;; Build the inline video controls for the current track.
+  ;;; **Example**  `(film-controls player width)`
   (defview film-controls [d w]
     (let* ([item (current d)] [mid (* .5 w)] [right (min 292 (- mid 124))]
         [left (- mid 140)] [liked (liked? d item)])
@@ -192,6 +197,8 @@
         (at (- w right 16) 23 right 44 (volume-row d right))
         (at 7 70 (- w 14) 42 (seek d w #f)))))
 
+  ;;; Return the fullscreen video controls for the available width.
+  ;;; **Example**  `(cinema-controls player width)`
   (defview cinema-controls [d w]
     (let* ([multi (not (Track-bundled? (current d)))] [shift (if multi 46 0)]
         [room? (> w 455)])

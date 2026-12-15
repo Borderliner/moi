@@ -397,6 +397,8 @@
                     (canvas/make-bitmap backdrop-side backdrop-side (blurred-cover pixels))))
                 #f))]))))
 
+  ;;; Register the player update handler and root view using the initial deck.
+  ;;; **Example**  `(run-sona (make-deck))`
   (defn run-sona [initial]
     (suppress-greeting #t)
     (view/run-viewport initial update view)))

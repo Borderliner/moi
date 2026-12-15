@@ -8,6 +8,7 @@
   (defn toggle-task [id] (list :toggle id))
   (defn favorite-task [id] (list :favorite id))
 
+  ;;; Return a task card with completion and favorite controls. **Example**  `(task-card task)`
   (defview task-card [task]
     (ui/card
       (ui/row
@@ -25,6 +26,8 @@
       (corner-radius 20)
       (animate :spring)))
 
+  ;;; Build the same task controls with positional tree constructors.
+  ;;; **Example**  `(explicit-task-card task)`
   (defview explicit-task-card [task]
     (tree/transition :bounce
       (tree/corner-radius 20
@@ -41,6 +44,8 @@
   (defn change [tasks id edit]
     (map (fn [t] (if (= id t.id) (edit t) t)) tasks))
 
+  ;;; Return a new task list after processing a completion or favorite event.
+  ;;; **Example**  `(update tasks '(toggle 1))`
   (defevent update [tasks event]
     [(toggle id)
       (change tasks id (fn [t] (Task id t.title (not t.completed?) t.favorite?)))]

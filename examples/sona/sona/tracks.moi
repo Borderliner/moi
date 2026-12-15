@@ -9,13 +9,19 @@
     (open sona/matches)
     (open sona/subtitles))
 
+  ;;; Return the deck with updated audio and subtitle selections from the player.
+  ;;; **Example**  `(refresh-tracks player)`
   (defn refresh-tracks [d]
     (deck-update d [audio-list (mpv/audio-tracks)] [sub-list (mpv/subtitle-tracks)]
       [audio (mpv/audio-track)] [sub (mpv/subtitle-track)]))
+  ;;; Return a cancellable caption discovery effect for the current video.
+  ;;; **Example**  `(discover-action root player)`
   (defn discover-action [root d]
     (let ([path d.id] [embedded? (pair? (mpv/subtitle-tracks))])
       (async/perform 'captions (fn [report cancelled?]
           (discover root path embedded? cancelled?)) 45)))
+  ;;; Handle a track or subtitle menu event and return the updated deck with any requested effects.
+  ;;; **Example**  `(track-action root player event)`
   (defn track-action [root d event]
     (defn configure [text]
       (deck-update d [panel 'online] [message text]
@@ -53,6 +59,8 @@
           (moi/with-effects (deck-update d [message "Downloading…"])
             (async/perform 'captions
               (fn [report cancelled?] (get-online root #f lang id cancelled?)) 35)))]))
+  ;;; Handle a completed subtitle job and return the resulting player state.
+  ;;; **Example**  `(track-result player 'done result)`
   (defn track-result [d status result]
     (cond
       [(not (eq? status 'done)) (deck-update d [message "Couldn’t load subtitles"])]

@@ -3,11 +3,15 @@
     movie-title matches search-path valid-key? subtitle-link?
     trim-key)
   (import moi/json)
+  ;;; Check the format of an API key locally without contacting the service.
+  ;;; **Example**  `(valid-key? key)`
   (defn valid-key? [key]
     (and (string? key) (<= 16 (string-length key) 128)
       (for-all (fn [c] (or (char<=? #\A c #\Z) (char<=? #\a c #\z)
             (char<=? #\0 c #\9) (memv c '(#\- #\_))))
         (string->list key))))
+  ;;; Trim pasted key text. Return #f for a blank or non-string value.
+  ;;; **Example**  `(trim-key text)`
   (defn trim-key [s]
     (and (string? s)
       (let loop ([lo 0] [hi (string-length s)])
@@ -15,6 +19,8 @@
           [(char-whitespace? (string-ref s lo)) (loop (+ lo 1) hi)]
           [(char-whitespace? (string-ref s (- hi 1))) (loop lo (- hi 1))]
           [else (let ([key (substring s lo hi)]) (and (valid-key? key) key))]))))
+  ;;; Test whether a download URL uses a supported subtitle host.
+  ;;; **Example**  `(subtitle-link? link)`
   (defn subtitle-link? [url]
     (and (string? url)
       (exists (fn [prefix]
@@ -32,6 +38,8 @@
         (bytevector->u8-list (string->utf8 (string-downcase s))))
       (get-output-string out)))
   ;; Keep the series and episode, dropping release-group suffixes.
+  ;;; Return a cleaned search title from a release or file name.
+  ;;; **Example**  `(movie-title "Example.Movie.2025")`
   (defn movie-title [name]
     (let* ([text (list->string
             (map (fn [c] (if (memv c '(#\. #\_)) #\space c)) (string->list name)))]
@@ -43,12 +51,16 @@
               (char-ci=? #\e (string-ref text (+ i 3))) (digit (+ i 4)) (digit (+ i 5)))
             (substring text 0 (+ i 6))]
           [else (loop (+ i 1))]))))
+  ;;; Return the encoded subtitle search path for a language, file hash and title.
+  ;;; **Example**  `(search-path "en" hash title)`
   (defn search-path [language hash title]
     (string-append "/subtitles?languages=" (encode language)
       (if hash (string-append "&moviehash=" hash) "")
       (if title (string-append "&query=" (encode title)) "")))
   ;; Retain a public file ID and a short label only. Exact fingerprints
   ;; always outrank filename hits, independent of the order of the response.
+  ;;; Return ranked, deduplicated subtitle results for a language, optionally requiring a hash match.
+  ;;; **Example**  `(matches response "en" #t)`
   (defn matches [json lang exact-only?]
     (defn result [item]
       (guard (e [else #f])

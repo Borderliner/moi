@@ -13,6 +13,8 @@
 
   ;; Keep the last valid revision through an interrupted save. Never rotate
   ;; a broken primary over a working backup or reset a damaged collection.
+  ;;; Return a saved plan or recover its backup. Seed a new plan only if both files are absent.
+  ;;; **Example**  `(load-tasks path (today))`
   (defn load-tasks [path day]
     (let ([backup (string-append path ".prev")])
       (or (read-state path day)
@@ -23,6 +25,8 @@
             (store-tasks! path s)
             s)))))
 
+  ;;; Write the plan via a temporary file and preserve a valid backup. Raises on failure.
+  ;;; **Example**  `(store-tasks! path state)`
   (defn store-tasks! [path state]
     (let ([tmp (string-append path ".new")] [backup (string-append path ".prev")])
       (call-with-output-file tmp

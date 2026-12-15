@@ -87,6 +87,8 @@
                 (label 16 (/ h 2) (fit title 15 medium (- w 60)) 15 medium col)
                 (if on? (disk (- w 22) (/ h 2) 4 (tint d))
                   (center (- w 22) (/ h 2) "›" 21 medium (soft d))))))))))
+  ;;; Build the active player options panel inside the safe area.
+  ;;; **Example**  `(menu player screen safe)`
   (defview menu [d screen safe]
     (let* ([section d.panel]
         [items (case section [(tracks) (track-options d)] [(online) (online-options d)]

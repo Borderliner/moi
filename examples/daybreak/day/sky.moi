@@ -44,6 +44,8 @@
           [scale (min 1 (/ sy sx)) (min 1 (/ sx sy))]
           [rotate (* .044 sway)])
         (canvas/image "balloon.png" (layout/bounds -24 -32.64 48 65.28)))))
+  ;;; Return the animated sky layer sized for the header and top inset.
+  ;;; **Example**  `(landscape hero-height top)`
   (defview landscape [hero top]
     (layer 'sky
       (fn [tree node w h n]
@@ -61,6 +63,8 @@
               (stroke a b u v 2.3 col)
               (loop (+ 1 i) u v))))))
     (tick x y 7 col))
+  ;;; Build the selected date, relative day heading and completion summary.
+  ;;; **Example**  `(heading state hero total done)`
   (defview heading [s hero total done]
     (let* ([day s.day] [date (date-label day)] [label (day-label day s.today)]
         [copy (format "~a of ~a complete" done total)])
@@ -83,6 +87,8 @@
                     (tile 9 (- summary 13) (+ 42 (measure copy 13 medium)) 26 13 backing))
                   (progress 23 summary (unit (track tree 'progress)) col backing)
                   (text 40 summary copy 13 medium col)))))))))
+  ;;; Return a theme toggle positioned at the right edge of the header.
+  ;;; **Example**  `(theme-switch state width)`
   (defview theme-switch [s w]
     (at (- w 56) 8 44 44
       (tap 'theme (if s.night "Switch to daylight" "Switch to night") '(night)

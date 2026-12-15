@@ -10,6 +10,8 @@
     moi/view
     moi/motion)
 
+  ;;; Build the Daybreak root from a plan, full viewport and safe rectangle.
+  ;;; **Example**  `(view state screen safe)`
   (defview view [s screen safe]
     (let* ([modal s.sheet]
         [aw (layout/width screen)] [ah (layout/height screen)]

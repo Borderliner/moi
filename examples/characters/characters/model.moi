@@ -6,8 +6,11 @@
     moi/text)
 
   (defmodel page [text "Cafe\x301; 👋🏽"] [summary "Reading text…"] [codes "…"] [ready? #f])
+  ;;; The empty page before the first edit. **Example**  `(update initial '(edit "Hello"))`
   (def initial (make-page))
 
+  ;;; Return the text, character counts and a preview of up to 20 Unicode code points.
+  ;;; **Example**  `(describe-text "👋🏽")`
   (defn describe-text [text]
     (let ([n (string-length text)])
       (list text
@@ -37,6 +40,8 @@
     [(timer key dt) (eq? key 'settle)]
     [else #f])
 
+  ;;; Return the next page and effects. Editing cancels stale work until the text settles.
+  ;;; **Example**  `(update initial '(edit "Hello"))`
   (defn update [page event]
     (state/extend-effects [next (step page event)]
       (let ([due? (settled? next event)])

@@ -7,6 +7,8 @@
     (open sona/model)
     (open sona/art))
 
+  ;;; Draw a named player icon at the given center, scale and tint.
+  ;;; **Example**  `(glyph 'play 21 21 0.8 white)`
   (defn glyph [kind x y scale col]
     (if (memq kind '(logo rescan))
       (let* ([dpi (canvas/display-scale)] [size (/ (round (* 28 scale dpi)) dpi)]
@@ -14,6 +16,8 @@
         (canvas/svg (if (eq? kind 'logo) "icons/logo.svg" "icons/rescan.svg") (bounds left top size size) col))
       (icons/draw kind x y (* 28 scale) col)))
 
+  ;;; Return a labeled icon button with an event, tint and selection state.
+  ;;; **Example**  `(icon-button 'open "Open files" '(open) 'add 0.9 white #f)`
   (defview icon-button [key name event kind scale col selected]
     (view/selected selected
       (button key name event
@@ -26,6 +30,7 @@
                 [pulse (if love? (* .23 (sin (* 3.14159 v))) 0)])
               (glyph kind x y (* scale (if pressed .86 (+ 1 pulse))) col))
             (when (and selected (memq kind '(repeat one shuffle))) (disk x (+ y 16) 1.75 col)))))))
+  ;;; Build the animated button that toggles the player theme. **Example**  `(sun-moon player)`
   (defview sun-moon [d]
     (button 'theme (if d.day "Switch to dark mode" "Switch to light mode") '(theme)
       (fn [tree node w h]
@@ -43,6 +48,8 @@
               (disk -4 -4 (* 9 p) night)
               (disk -6 -6 (* 1.4 p) white)
               (disk -10 -1 (* .85 p) white)))))))
+  ;;; Draw the playing indicator at the supplied animation time.
+  ;;; **Example**  `(playing-bars x y elapsed white)`
   (defn playing-bars [x y time col]
     (for-each
       (fn [i]

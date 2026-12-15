@@ -54,8 +54,13 @@
          (draft-error . "پیش‌نویس ذخیره نشد")
          (failed . "ذخیره انجام نشد. پیش‌نویس باز است."))))
 
+  ;;; Return the translation of a message key in the selected locale.
+  ;;; **Example**  `(message 'en 'new)`
   (defn message [locale key] (translations/translate catalog locale key))
+  ;;; Return the localized label for a built-in folder or the original custom name.
+  ;;; **Example**  `(folder-label 'en "Home")`
   (defn folder-label [locale folder]
     (if (member folder '("All" "Studio" "Travel" "Home"))
       (message locale (string->symbol folder)) folder))
+  ;;; Return the children in reading order for the locale. **Example**  `(ordered 'fa buttons)`
   (defn ordered [locale children] (translations/orient locale children)))

@@ -17,32 +17,55 @@
     moi/motion
     moi/theme)
 
+  ;;; Asset path for medium-weight Outfit text. **Example**  `(measure "Title" 16 medium)`
   (def medium "fonts/500Medium/Outfit_500Medium.ttf")
+  ;;; Asset path for semibold Outfit labels. **Example**  `(measure "Today" 16 bold)`
   (def bold "fonts/600SemiBold/Outfit_600SemiBold.ttf")
+  ;;; Asset path for the serif headline font. **Example**  `(measure "Today" 48 serif)`
   (def serif "fonts/400Regular/DMSerifDisplay_400Regular.ttf")
+  ;;; A half turn in radians. **Example**  `(chevron x y pi 5 color)`
   (def pi (acos -1.0))
+  ;;; Return half the given size or distance. **Example**  `(half width)`
   (defn half [n] (* .5 n))
+  ;;; Clamp a number to the range from 0 to 1. **Example**  `(unit 1.2)`
   (defn unit [n] (min 1 (max 0 n)))
+  ;;; Interpolate between two numbers. Progress outside 0 to 1 extrapolates.
+  ;;; **Example**  `(lerp 10 30 0.5)`
   (defn lerp [a b p] (+ a (* (- b a) p)))
+  ;;; Return an RGB blend from a to b with progress clamped to the unit interval.
+  ;;; **Example**  `(mix #x000000 #xffffff 0.5)`
   (defn mix [a b p]
     (defn byte [v shift] (bitwise-and 255 (ash v (- shift))))
     (defn part [n] (ash (exact (round (lerp (byte a n) (byte b n) (unit p)))) n))
     (cond [(<= p 0) a] [(>= p 1) b] [else (+ (part 16) (part 8) (part 0))]))
+  ;;; Return the primary text color at night progress n, from 0 for day to 1 for night.
+  ;;; **Example**  `(ink 0.5)`
   (defn ink [n] (mix #x34253c #xfff5ec n))
+  ;;; Return the card background color at night progress n. **Example**  `(paper 1)`
   (defn paper [n] (mix #xfffcf8 #x201d33 n))
+  ;;; Return the secondary text color at night progress n. **Example**  `(muted 0)`
   (defn muted [n] (mix #x756a7a #xbcafc9 n))
+  ;;; Return the divider color at night progress n. **Example**  `(line 0.5)`
   (defn line [n] (mix #xf0e9e4 #x383249 n))
+  ;;; Return the primary button fill at night progress n. **Example**  `(action 0)`
   (defn action [n] (mix #x392642 #xffbb9e n))
+  ;;; Return the foreground color for a filled action button. **Example**  `(inverse 0)`
   (defn inverse [n] (mix #xfffffa #x352037 n))
+  ;;; Return the highlight color at night progress n. **Example**  `(accent 1)`
   (defn accent [n] (mix #xe46547 #xffffaf n))
+  ;;; Return the warm star color at night progress n. **Example**  `(sun 0.5)`
   (defn sun [n] (mix #xf4a534 #xffc768 n))
   (defn tag-color [day night i n] (mix (vector-ref day i) (vector-ref night i) n))
+  ;;; Return the label color for category index i at night progress n. **Example**  `(tag-ink 1 0)`
   (defn tag-ink [i n]
     (tag-color '#(#xac492e #x6f4aaa #x227360 #x985d0a)
       '#(#xffb69f #xd4bcff #x8ee1c3 #xffd78a) i n))
+  ;;; Return the badge fill for category index i at night progress n. **Example**  `(tag-bg 1 0)`
   (defn tag-bg [i n]
     (tag-color '#(#xffe7dc #xefe7ff #xdaf3e9 #xffefca)
       '#(#x522f37 #x41305d #x1d4140 #x4d392f) i n))
+  ;;; Return the field theme with Daybreak fonts and colors at night progress n.
+  ;;; **Example**  `(forms 0.5)`
   (defn forms [n]
     (theme/derive (if (> n .5) theme/night theme/day)
       (list 'font 'family medium) '(type control 15) '(space ring 2)
@@ -52,50 +75,80 @@
       (list 'color 'control (mix (paper n) (line n) .42))
       (list 'color 'hover (line n)) (list 'color 'pressed (line n))
       (list 'color 'outline (mix (line n) (muted n) .2))))
+  ;;; A damped spring for layout changes. **Example**  `(view/transition flow row)`
   (def flow (motion/spring 3.2 .88))
+  ;;; A bouncy spring for brief selection feedback. **Example**  `(motion/retarget track 1 pop)`
   (def pop (motion/spring 4 .54))
   (def track view/root-animation)
   (def at view/at)
   ;; The painter knows the visible shape. Keep the larger hit target invisible.
+  ;;; Return the base color tinted to reflect hover, focus or press on a mounted node.
+  ;;; **Example**  `(feedback tree node (paper n) (accent n))`
   (defn feedback [tree node base tint]
     (case (view/interaction tree node)
       [(pressed) (mix base tint .23)]
       [(focus) (mix base tint .28)]
       [(hover) (mix base tint .11)]
       [else base]))
+  ;;; Return a locally painted element. The painter receives tree, node, width, height and night progress.
+  ;;; **Example**  `(widget draw control)`
   (defview widget [draw el]
     (view/paint-local [tree node w h] el (draw tree node w h (track tree 'night))))
+  ;;; Return a keyed decorative layer with a local painter and no input action.
+  ;;; **Example**  `(layer 'sky draw-sky)`
   (defview layer [key draw] (widget draw (view/spacer key)))
+  ;;; Build a painted button with an accessible name and a tap message.
+  ;;; **Example**  `(tap 'close "Close" '(back) draw-close)`
   (defview tap [key name event draw] (widget draw (view/button key name event)))
 
+  ;;; Return the rendered width of a string in logical units.
+  ;;; **Example**  `(measure "Today" 18 bold)`
   (defn measure [str size font] (layout/width (canvas/measure-text size str font)))
+  ;;; Draw a left-aligned string vertically centered at y.
+  ;;; **Example**  `(text 16 24 "Today" 18 bold (ink n))`
   (defn text [x y str size font color]
     (canvas/label x (- y (half (layout/height (canvas/measure-text size str font)))) size color str font))
+  ;;; Draw a string centered on both coordinates.
+  ;;; **Example**  `(center 120 24 "Save" 16 bold (inverse n))`
   (defn center [x y str size font color]
     (text (- x (half (measure str size font))) y str size font color))
   (def fit-text canvas/fit-text)
+  ;;; Fill a rounded rectangle at its top left. Nonpositive dimensions draw nothing.
+  ;;; **Example**  `(tile 0 0 120 48 16 (paper n))`
   (defn tile [x y w h r color]
     (when (and (> w 0) (> h 0)) (canvas/rounded-rect (layout/bounds x y w h) r color)))
+  ;;; Fill a circle centered at x and y with radius r. **Example**  `(dot 16 16 4 (accent n))`
   (defn dot [x y r color] (tile (- x r) (- y r) (* 2 r) (* 2 r) r color))
+  ;;; Draw a line from x and y to a and b with the given thickness and color.
+  ;;; **Example**  `(stroke 0 0 32 12 2 (ink n))`
   (defn stroke [x y a b thick color]
     (let* ([dx (- a x)] [dy (- b y)] [length (sqrt (+ (* dx dx) (* dy dy)))])
       (when (> length .001)
         (canvas/translate x y (fn []
             (canvas/rotate (atan dy dx)
               (fn [] (tile (* -.5 thick) (* -.5 thick) (+ length thick) thick (half thick) color))))))))
+  ;;; Join consecutive coordinate pairs with strokes of the given width.
+  ;;; **Example**  `(path '((0 0) (8 4) (16 0)) 2 (ink n))`
   (defn path [points width color]
     (for-each (fn [p q] (stroke (car p) (cadr p) (car q) (cadr q) width color))
       (reverse (cdr (reverse points))) (cdr points)))
+  ;;; Draw a circular outline with a foreground rim and a background center.
+  ;;; **Example**  `(ring 16 16 10 2 (ink n) (paper n))`
   (defn ring [x y r width fg bg]
     (dot x y r fg) (dot x y (- r width) bg))
+  ;;; Draw a check mark centered at x and y, scaled by radius r.
+  ;;; **Example**  `(tick 16 16 8 (inverse n))`
   (defn tick [x y r col]
     (stroke (- x (* r .48)) y (- x (* .12 r)) (+ y (* .36 r)) (* r .20) col)
     (stroke (- x (* .12 r)) (+ y (* .36 r)) (+ x (* r .52)) (- y (* .34 r)) (* r .20) col))
+  ;;; Draw a navigation arrow rotated by the given angle in radians.
+  ;;; **Example**  `(chevron 16 16 pi 5 (ink n))`
   (defn chevron [x y angle r col]
     (canvas/translate x y (fn []
         (canvas/rotate angle (fn []
             (stroke (- r) (* -.4 r) 0 (* .5 r) 1.65 col)
             (stroke 0 (* .5 r) r (* -.4 r) 1.65 col))))))
+  ;;; Draw a star using selection progress p and night progress n. **Example**  `(star 16 16 9 1 n)`
   (defn star [x y r p n]
     (let* ([radius (* r (+ 1 (* .27 (sin (* pi (unit p))))))]
         [points (map (fn [i]
@@ -104,26 +157,36 @@
         [color (mix (mix #xc6bec5 #x8e849f n) (sun n) p)])
       (when (> p .01) (canvas/opacity (unit p) (fn [] (canvas/fill-path points color))))
       (path (append points (list (car points))) 1.55 color)))
+  ;;; Draw the calendar glyph using the background color for its interior.
+  ;;; **Example**  `(calendar 20 20 (ink n) (paper n))`
   (defn calendar [x y color bg]
     (tile (- x 7) (- y 6) 14 13 3 color)
     (tile (- x 5.5) (- y 4.5) 11 10 1.5 bg)
     (for-each (fn [a] (tile (+ x a) (- y 8) 1.55 4.5 .75 color)) '(-4.1 2.6))
     (tile (- x 6) (- y 2) 12 1.4 0 color)
     (dot (- x 2.6) (+ y 1.8) 1 color))
+  ;;; Draw a clock face and hands at the given center.
+  ;;; **Example**  `(clock 20 20 (muted n) (paper n))`
   (defn clock [x y color bg]
     (ring x y 5.7 1.15 color bg)
     (stroke x (- y 2.7) x y 1.1 color)
     (stroke x y (+ x 2) (+ y 1.15) 1.1 color))
+  ;;; Draw an add icon centered at x and y. **Example**  `(plus 22 22 (inverse n))`
   (defn plus [x y color]
     (stroke (- x 6) y (+ x 6) y 2 color)
     (stroke x (- y 6) x (+ y 6) 2 color))
+  ;;; Draw the two diagonal strokes of a dismiss icon. **Example**  `(close 22 22 (ink n))`
   (defn close [x y color]
     (stroke (- x 5) (- y 5) (+ x 5) (+ y 5) 1.8 color)
     (stroke (- x 5) (+ y 5) (+ x 5) (- y 5) 1.8 color))
+  ;;; Draw the sort and filter icon against a supplied background.
+  ;;; **Example**  `(sliders 22 22 (ink n) (paper n))`
   (defn sliders [x y color bg]
     (for-each (fn [d]
         (stroke (- x 9) (+ y d) (+ x 9) (+ y d) 1.65 color)
         (ring (- x d) (+ y d) 3.35 1.55 color bg)) '(-4 4)))
+  ;;; Draw the theme icon as night progress moves from 0 to 1.
+  ;;; **Example**  `(sun-moon 22 22 n (paper n))`
   (defn sun-moon [x y n bg]
     (let ([col (ink n)])
       (dot x y (- 8.2 (* 3.2 n)) col)
@@ -133,6 +196,8 @@
             (do ([i 0 (+ i 1)]) ((= i 8))
               (let* ([a (+ (* .25 pi i) (* .5 pi n))] [u (cos a)] [v (sin a)])
                 (stroke (+ x (* 7.5 u)) (+ y (* 7.5 v)) (+ x (* 10 u)) (+ y (* 10 v)) 1.6 col))))))))
+  ;;; Draw the delete icon, using the background color for cutouts.
+  ;;; **Example**  `(trash 22 22 (ink n) (paper n))`
   (defn trash [x y col bg]
     (tile (- x 6) (- y 5) 12 13 2 col)
     (tile (- x 4.4) (- y 4) 8.8 10.4 1 bg)

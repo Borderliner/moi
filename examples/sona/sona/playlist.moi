@@ -3,6 +3,7 @@
     read-m3u write-m3u extension stem local-path?
     content?)
   (import)
+  ;;; Check for an Android content URI. **Example**  `(content? path)`
   (defn content? [name]
     (and (>= (string-length name) 10) (string=? (substring name 0 10) "content://")))
   (defn dot [name]
@@ -10,10 +11,13 @@
       (cond [(<= i 0) #f] [(char=? #\. (string-ref name i)) i]
         [(memv (string-ref name i) '(#\\ #\/)) #f]
         [else (loop (- i 1))])))
+  ;;; Return the lowercase file extension without its dot, or an empty string if absent.
+  ;;; **Example**  `(extension "Song.FLAC")`
   (defn extension [name]
     (if-let [i (dot name)]
       (-> (substring name (+ i 1) (string-length name)) string-downcase)
       ""))
+  ;;; Return a file name with its last extension removed. **Example**  `(stem "Live.Set.mkv")`
   (defn stem [name] (substring name 0 (or (dot name) (string-length name))))
   (defn trim [s]
     (defn blank [i] (let ([c (string-ref s i)]) (or (char-whitespace? c) (char=? c #\xfeff))))
@@ -22,6 +26,8 @@
         [(blank (- hi 1)) (loop lo (- hi 1))] [else (substring s lo hi)])))
   ;; Play local audio only. Don't let a playlist open network shares,
   ;; arbitrary URL schemes, nested playlists, or VLC option directives.
+  ;;; Check whether a path is permitted as a local playlist entry.
+  ;;; **Example**  `(local-path? "Music/Song.flac")`
   (defn local-path? [s]
     (and (> (string-length s) 0) (<= (string-length s) 8192)
       (not (char=? #\# (string-ref s 0)))
@@ -35,7 +41,9 @@
                     (memv (string-ref s 2) '(#\\ #\/))))
                 (loop (+ i 1)))))
           (member (extension s) '("mp3" "m4a" "aac" "wav" "flac" "ogg" "opus" "wma" "aiff" "ape" "alac" "ac3" "dts"))))))
-  (defn read-m3u "Resolve local entries in playlist order, skipping invalid paths." [bytes resolve]
+  (defn read-m3u
+    "Return the paths resolved from a UTF-8 playlist in order. **Example**  `(read-m3u bytes resolve)`"
+    [bytes resolve]
     (let ([input (open-input-string (utf8->string bytes))])
       (let loop ([out '()] [n 0])
         (let ([line (get-line input)])
@@ -44,6 +52,8 @@
             (let* ([text (trim line)] [valid (local-path? text)]
                 [item (and valid (resolve text))])
               (loop (if item (cons item out) out) (if valid (+ n 1) n))))))))
+  ;;; Encode local paths as an extended M3U bytevector. Invalid entries raise an error.
+  ;;; **Example**  `(write-m3u paths)`
   (defn write-m3u [paths]
     (let ([out (open-output-string)])
       (display "#EXTM3U\n" out)

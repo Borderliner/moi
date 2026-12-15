@@ -2,7 +2,10 @@
   (export initial update)
   (import)
 
+  ;;; Starting counter value for a fresh application. **Example**  `(update initial '(increment))`
   (def initial 0)
+  ;;; Return the next count after an increment or reset message.
+  ;;; **Example**  `(update initial '(increment))`
   (defevent update [count event]
     [(increment) (+ count 1)]
     [(reset) 0]

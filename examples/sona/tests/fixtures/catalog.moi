@@ -2,6 +2,7 @@
   (export samples demo-deck)
   (import (open sona/model))
 
+  ;;; Fixture tracks used by playback tests. **Example**  `(car samples)`
   (def samples
     (list (Track "0.m4a" "Afterglow" "Arden Vale" 0 #f 71 #t "Salt Air")
       (Track "1.m4a" "Night Drive" "Neon Atlas" 1 #f 64 #t "Night Drive")
@@ -10,5 +11,7 @@
       (Track "4.mp4" "Orbit" "Neon Atlas" 4 #t 20 #t "Motion")
       (Track "5.mp4" "Solar Bloom" "Mira Sol" 5 #t 20 #t "Motion")))
 
+  ;;; Return a test deck with sample media loaded and the first track selected.
+  ;;; **Example**  `(demo-deck)`
   (defn demo-deck []
     (deck-update (make-deck) [items samples] [catalog samples] [id (Track-source (car samples))])))

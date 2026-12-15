@@ -30,6 +30,8 @@
   (defn clear! [db]
     (database/execute! db "DELETE FROM media")
     (database/execute! db "DELETE FROM library"))
+  ;;; Return an effect that clears the saved library index in one transaction.
+  ;;; **Example**  `(forget-index root)`
   (defn forget-index [root]
     (database/perform 'forget-index root "library.db" (list migrate!)
       (fn [db report cancelled?] (database/transaction db (fn [] (clear! db))))))
@@ -48,6 +50,8 @@
                 (exact (round (* 1000 t.seconds))) (or t.art database/sql-null)))) changes)
         (when (cancelled?) (error 'index "Cancelled")))))
 
+  ;;; Return a database effect that restores the library index or scans the selected folder.
+  ;;; **Example**  `(library-job root folder #f)`
   (defn library-job [root folder restore?]
     (database/perform 'catalog root "library.db" (list migrate!)
       (fn [db report cancelled?]

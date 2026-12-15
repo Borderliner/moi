@@ -7,6 +7,7 @@
   (defmodel model
     [theme 'night] [taps 0] [motion? #f] [raised? #f]
     [charge #f] [reading #f] [drag #f])
+  ;;; The demo model before any events arrive. **Example**  `(update initial '(theme))`
   (def initial (make-model))
 
   (defn read-charge [send!]
@@ -17,6 +18,8 @@
   (defn release [state]
     (if state.drag (model-update state [drag #f] [raised? #f]) state))
 
+  ;;; Process a demo event and return the next model with any requested effects.
+  ;;; **Example**  `(update initial '(theme))`
   (defevent update [state event]
     [(theme)
       (model-update state

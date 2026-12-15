@@ -6,9 +6,15 @@
     moi/view/tree
     moi/motion)
 
+  ;;; The easing curve used for the library and side sheets.
+  ;;; **Example**  `(motion/retarget track 1 sheet-motion)`
   (def sheet-motion (motion/tween .246 'ease-out))
+  ;;; Duration of the sliding panel transition in seconds.
+  ;;; **Example**  `(motion/tween panel-duration)`
   (def panel-duration .22)
 
+  ;;; Return a panel that slides in from the bottom and retains its content during exit.
+  ;;; **Example**  `(sliding-panel open? x y bottom width height content)`
   (defview sliding-panel [open? x y bottom w h content]
     (tree/slide open?
       [x y (motion/tween panel-duration 'ease-out)]
@@ -17,16 +23,22 @@
 
   ;; A plain button gets the theme's control height. Give the backdrop
   ;; the entire viewport on both sides of the transition.
+  ;;; Return a painted dismiss target or a noninteractive spacer during fade-out.
+  ;;; **Example**  `(scrim open? width height draw)`
   (defview scrim [enabled? w h draw]
     ;; Inert buttons still occlude touch targets below them. Only a
     ;; noninteractive spacer may remain while the scrim fades out.
     (tree/size w h (tree/paint draw
         (if enabled? (tree/button 'scrim "Dismiss panel" '(back)) (tree/spacer 'dimmer)))))
 
+  ;;; Return a wide-screen sheet that enters from the right edge.
+  ;;; **Example**  `(side-sheet open? x y right width height content)`
   (defview side-sheet [open? x y right w h content]
     (tree/slide open? [x y sheet-motion] [(+ right 12) y sheet-motion]
       (tree/size w h content)))
 
+  ;;; Return a bottom sheet that slides between its visible position and the bottom edge.
+  ;;; **Example**  `(library-sheet open? x y bottom width height content)`
   (defview library-sheet [open? x y bottom w h content]
     (tree/slide open? [x y sheet-motion] [x (+ bottom 12) sheet-motion]
       (tree/size w h content))))

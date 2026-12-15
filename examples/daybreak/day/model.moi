@@ -15,33 +15,50 @@
 
   ;; Calendar dates are local year/month/day converted to UTC day numbers.
   ;; Adding one date stays correct across local daylight-saving transitions.
+  ;;; Return the integer day number for a Gregorian year, month and day.
+  ;;; **Example**  `(day-key 2026 12 13)`
   (defn day-key [year month day]
     (div (time-second (date->time-utc (make-date 0 0 0 12 day month year 0))) 86400))
+  ;;; Return the local calendar date as a day number. **Example**  `(today)`
   (defn today []
     (let ([d (current-date)]) (day-key (date-year d) (date-month d) (date-day d))))
+  ;;; Convert a day number to a Chez date at noon UTC. **Example**  `(civil (today))`
   (defn civil [day] (time-utc->date (make-time 'time-utc 0 (+ 43200 (* 86400 day))) 0))
   (def months '#("" "January" "February" "March" "April" "May" "June"
                     "July" "August" "September" "October" "November" "December"))
   (def weekdays '#("Sunday" "Monday" "Tuesday" "Wednesday" "Thursday" "Friday" "Saturday"))
+  ;;; Return the full month name and year for a day number. **Example**  `(month-label (today))`
   (defn month-label [day]
     (let ([d (civil day)]) (format "~a ~a" (vector-ref months (date-month d)) (date-year d))))
+  ;;; Return the day number of the first day of the same month. **Example**  `(month-start (today))`
   (defn month-start [day] (- (+ 1 day) (date-day (civil day))))
+  ;;; Return the first day of the next month for positive delta, otherwise the previous month.
+  ;;; **Example**  `(move-month (today) -1)`
   (defn move-month [day delta]
     (month-start (+ (month-start day) (if (positive? delta) 32 -1))))
+  ;;; Return the weekday, abbreviated month and day for the header.
+  ;;; **Example**  `(date-label (today))`
   (defn date-label [day]
     (let ([d (civil day)])
       (format "~a, ~a ~a" (vector-ref weekdays (date-week-day d))
         (substring (vector-ref months (date-month d)) 0 3) (date-day d))))
+  ;;; Return a heading relative to today's day number, such as Tomorrow.
+  ;;; **Example**  `(day-label (+ now 1) now)`
   (defn day-label [day now]
     (case (- day now)
       [(0) "Today"] [(-1) "Yesterday"] [(1) "Tomorrow"]
       [else (let ([d (civil day)])
           (format "~a ~a" (substring (vector-ref months (date-month d)) 0 3) (date-day d)))]))
+  ;;; Format minutes since midnight in 12-hour time. A missing time displays Anytime.
+  ;;; **Example**  `(clock-label 570)`
   (defn clock-label [m]
     (if m (format "~a:~2,'0d ~a" (+ 1 (mod (- (div m 60) 1) 12))
         (mod m 60) (if (< m 720) "AM" "PM")) "Anytime"))
+  ;;; Return the input without surrounding whitespace. **Example**  `(trim "  Read  ")`
   (def trim forms/trim)
   (def title-limit (forms/max-length 180 "Use 180 characters or fewer"))
+  ;;; Parse 24-hour H:MM or HH:MM text. Return minutes since midnight or #f on invalid input.
+  ;;; **Example**  `(parse-clock "17:30")`
   (defn parse-clock [s]
     (let* ([text (trim s)] [n (string-length text)])
       (and (memv n '(4 5)) (char=? (string-ref text (- n 3)) #\:)
@@ -49,9 +66,14 @@
             [h (string->number a)] [m (string->number b)])
           (and (for-all (fn [c] (char<=? #\0 c #\9)) (string->list (string-append a b)))
             (< h 24) (< m 60) (+ (* 60 h) m))))))
+  ;;; Category names indexed by a task's numeric tag. **Example**  `(vector-ref labels 0)`
   (def labels '#("Personal" "Work" "Health" "Study"))
   (defstruct Task [id title due minutes tag starred? done? example?])
+  ;;; Return an untitled draft with the given ID and due day.
+  ;;; **Example**  `(empty-task next-id (today))`
   (defn empty-task [n day] (Task n "" day #f 0 #f #f #f))
+  ;;; Return a copy of the task with the specified property changed.
+  ;;; **Example**  `(update-task task 'title "Evening run")`
   (defn update-task [t property value]
     (Task t.id
       (if (eq? property 'title) value t.title)
@@ -74,15 +96,23 @@
     [month 0] [clock ""] [error #f] [notice #f] [undo #f]
     [loaded #f] [wind 0] [awake #f] [active #f]
     [highlight #f] [burst #f])
+  ;;; Return a fresh plan seeded with sample tasks for the supplied day.
+  ;;; **Example**  `(make-state (today))`
   (defn make-state [day]
     (plan-update (make-plan) [tasks (samples day)] [today day] [day day]
       [month (month-start day)]))
+  ;;; Return true when the draft belongs to an existing task. **Example**  `(editing? state)`
   (defn editing? [s] (and s.draft (< s.draft.id s.next)))
+  ;;; Return all tasks due on the selected day before filtering. **Example**  `(all-tasks state)`
   (defn all-tasks [s]
     (filter (fn [t] (= t.due s.day)) s.tasks))
+  ;;; Return tasks for the selected day after applying the starred filter.
+  ;;; **Example**  `(listed-tasks state)`
   (defn listed-tasks [s]
     (let ([items (all-tasks s)])
       (if s.stars (filter Task-starred? items) items)))
+  ;;; Return the selected day's tasks after filtering by stars, completion and sort order.
+  ;;; **Example**  `(visible-tasks state)`
   (defn visible-tasks [s]
     (defn weight [t]
       (+ (if t.done? 10000 0)
@@ -142,6 +172,7 @@
             [tasks (map (fn [old] (if (eq? old t) new old)) s.tasks)]
             [notice #f] [undo #f] [burst (and check? new.done? key)])))))
 
+  ;;; Apply an agenda event and return the next plan. **Example**  `(reduce state '(intro))`
   (defevent reduce [s event]
     [(intro) (plan-update s [loaded #t])]
     [(tick now)
@@ -184,10 +215,14 @@
     [(warning message) (plan-update s [notice message] [undo #f])]
     [else s])
 
+  ;;; Return the versioned data saved to disk, omitting transient UI state.
+  ;;; **Example**  `(encode state)`
   (defn encode [s]
     (list 'daybreak-v1 s.next s.night s.sort
       (map (fn [t] (list t.id t.title t.due t.minutes t.tag
             t.starred? t.done? t.example?)) s.tasks)))
+  ;;; Validate saved data and restore a plan for today. Invalid records raise an error.
+  ;;; **Example**  `(decode (today) saved)`
   (defn decode [now data]
     (def ids (make-eqv-hashtable))
     (defn valid? [item]

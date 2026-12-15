@@ -155,6 +155,8 @@
               (at sx (- h controls) tw controls
                 (if wide? (film-controls d tw) (transport d tw controls))))]))))
 
+  ;;; Build the responsive player root from the deck, full viewport and safe area.
+  ;;; **Example**  `(view player screen safe)`
   (defview view [d screen safe]
     (cond [(or (< (layout/width safe) 210) (< (layout/height safe) 160))
         (layer 'pending-size (fn [tree node w h] (tile 0 0 w h 0 #x060e18)))]

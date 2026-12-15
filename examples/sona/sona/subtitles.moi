@@ -12,19 +12,27 @@
     (open sona/matches))
 
   (def host "https://api.opensubtitles.com/api/v1")
+  ;;; Return the saved subtitle key or #f if unavailable. **Example**  `(read-key root)`
   (defn read-key [root]
     (guard (e [else #f]) (trim-key (files/read-text root "opensubtitles.key"))))
+  ;;; Trim and save a subtitle key in app storage. Return #f on empty input or failure.
+  ;;; **Example**  `(store-key! root pasted-text)`
   (defn store-key! [root text]
     (guard (e [else #f])
       (if-let [key (trim-key text)]
         (begin (files/write-text! root "opensubtitles.key" key) #t)
         #f)))
+  ;;; Remove the saved subtitle key and return whether removal succeeded.
+  ;;; **Example**  `(forget-key! root)`
   (defn forget-key! [root]
     (guard (e [else #f]) (files/remove-file! root "opensubtitles.key") #t))
+  ;;; Return the saved subtitle language, falling back to English.
+  ;;; **Example**  `(preferred-language root)`
   (defn preferred-language [root]
     (guard (e [else "en"])
       (let ([code (files/read-text root "subtitle-language")])
         (if (member code '("en" "fa" "off")) code "en"))))
+  ;;; Persist the subtitle language code in app storage. **Example**  `(set-language! root "en")`
   (defn set-language! [root code] (files/write-text! root "subtitle-language" code))
   (defn request [root path body]
     (let* ([key (read-key root)]
@@ -37,12 +45,16 @@
         [(#f 401 403) "Check your OpenSubtitles key"]
         [(406 429) "OpenSubtitles limit reached"]
         [else "OpenSubtitles unavailable"])))
+  ;;; Return ranked online matches or an error message. A missing query requires an exact hash match.
+  ;;; **Example**  `(find-online root "en" hash #f)`
   (defn find-online [root lang hash query]
     (guard (e [else "Couldn’t reach OpenSubtitles"])
       (let ([reply (request root (search-path lang hash query) #f)])
         (if (string? reply) reply (matches reply lang (not query))))))
   (defn cache-name [hash lang]
     (format "caption-~a-~a.srt" (or hash "manual") lang))
+  ;;; Download a chosen subtitle. Return an attach action, an error message or #f on cancellation.
+  ;;; **Example**  `(get-online root hash "en" file-id cancelled?)`
   (defn get-online [root hash lang id cancelled?]
     (guard (e [else "Subtitle download failed"])
       (let* ([body (json/stringify (json/object (cons "file_id" id) (cons "sub_format" "srt")))]
@@ -69,6 +81,8 @@
       (let loop ([i 0])
         (and (<= (+ i n) (string-length text))
           (or (string=? part (substring text i (+ i n))) (loop (+ i 1)))))))
+  ;;; Prepare a local file or Android document and return an attach action, or #f if unsupported.
+  ;;; **Example**  `(local-subtitle root path)`
   (defn local-subtitle [root path]
     (let* ([name (playback/display-name path)] [ext (and name (extension name))])
       (and (member ext '("srt" "ass" "ssa" "vtt" "sub"))
@@ -77,6 +91,8 @@
             (and bytes (positive? (bytevector-length bytes))
               (begin (files/write-bytes! root file bytes) (list 'attach (files/resolve root file)))))
           (list 'attach path)))))
+  ;;; Look for a sidecar, then consider online matches. Return a subtitle action, message or #f.
+  ;;; **Example**  `(discover root path embedded? cancelled?)`
   (defn discover [root path embedded? cancelled?]
     (let* ([name (playback/display-name path)]
         [sidecar (and name (exists (fn [suffix]
