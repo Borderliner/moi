@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main, 'codex/linux-desktop']
-    paths: ['native/**', 'tools/**', 'scheme/**', 'tests/linux*', 'examples/tasks/**', 'examples/characters/**', '.github/workflows/linux-desktop.yml']
+    paths: ['native/**', 'tools/**', 'scheme/**', 'tests/linux*', 'examples/tasks/**', 'examples/characters/**', 'examples/daybreak/assets/fonts/**', '.github/workflows/linux-desktop.yml']
   pull_request:
-    paths: ['native/**', 'tools/**', 'scheme/**', 'tests/linux*', 'examples/tasks/**', 'examples/characters/**', '.github/workflows/linux-desktop.yml']
+    paths: ['native/**', 'tools/**', 'scheme/**', 'tests/linux*', 'examples/tasks/**', 'examples/characters/**', 'examples/daybreak/assets/fonts/**', '.github/workflows/linux-desktop.yml']
 
 permissions:
   contents: read

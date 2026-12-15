@@ -1,0 +1,23 @@
+(import
+  moi/canvas
+  moi/layout
+  moi/view)
+
+(defn paint [tree node]
+  (def serif "fonts/Display.ttf")
+  (def sans "fonts/Sans.ttf")
+  (def text "Daybreak")
+  (defn measure [font] (layout/width (canvas/measure-text 44 text font)))
+  (def width (measure serif))
+  (assert (and (> width 0) (not (= width (measure sans)))))
+  (canvas/label 20 80 44 #x432d4b text serif)
+  (canvas/label 20 160 44 #x276d60 text sans)
+  (assert (= width (measure serif)))
+  (display "PASS Linux packaged font metrics and drawing")
+  (newline)
+  (flush-output-port))
+
+(defview page [state]
+  (view/paint paint (view/label :fonts "Packaged fonts")))
+
+(view/run #f (fn [state event] state) page)

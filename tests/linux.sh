@@ -21,11 +21,20 @@ await_control() {
 }
 app=
 trap 'if [[ -n $app ]]; then kill "$app" 2>/dev/null || true; fi' EXIT
-for project in "$work/Counter" examples/tasks examples/characters; do
+moi new "$work/Fonts" -Id test.moi.fonts
+cp tests/linux-fonts.moi "$work/Fonts/main.moi"
+fonts=examples/daybreak/assets/fonts
+mkdir -p "$work/Fonts/assets/fonts"
+cp "$fonts/400Regular/DMSerifDisplay_400Regular.ttf" "$work/Fonts/assets/fonts/Display.ttf"
+cp "$fonts/400Regular/Outfit_400Regular.ttf" "$work/Fonts/assets/fonts/Sans.ttf"
+cp "$fonts"/*-OFL.txt "$work/Fonts/assets/fonts/"
+for project in "$work/Counter" examples/tasks examples/characters "$work/Fonts"; do
     if [[ $project == examples/tasks ]]; then
         id=org.moi.examples.tasks exe=Tasks
     elif [[ $project == examples/characters ]]; then
         id=org.moi.characters exe=characters
+    elif [[ $project == "$work/Fonts" ]]; then
+        id=test.moi.fonts exe=fonts
     else
         id=org.moi.counter exe=counter
     fi
@@ -44,6 +53,7 @@ for project in "$work/Counter" examples/tasks examples/characters; do
      MOI_RENDERER=software timeout 20 "$dest/$exe" --smoke 2>&1 | tee "$exe.log"
      grep -q 'after GC: 42' "$exe.log"
      grep -q 'first frame' "$exe.log"
+     if [[ $exe == fonts ]]; then grep -q 'PASS Linux packaged font metrics and drawing' "$exe.log"; fi
      test -s frame-0.png
      mv frame-0.png "$exe.png")
 done
