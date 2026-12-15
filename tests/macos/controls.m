@@ -24,6 +24,9 @@ int main(void) {
         assert(!moi_text_stops("A🎵B", "", 24, 3, caret));
         assert(moi_text_stops("שלום", "", 24, 4, caret));
         assert(caret[2] > caret[3]);
+        assert(moi_text_stops("aאבb", "", 24, 4, caret));
+        assert(caret[3] < caret[4] && caret[7] < caret[8]);
+        assert(fabs(caret[3] - caret[7]) < 0.01 && fabs(caret[4] - caret[8]) < 0.01);
 
         NSWindow *window = (__bridge NSWindow *)SDL_GetPointerProperty(SDL_GetWindowProperties(win),
             SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, NULL);

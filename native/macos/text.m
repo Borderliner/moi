@@ -27,10 +27,10 @@ static NSFont *font_for(const char *file, int px, int weight) {
 
 // Core Text and the moi caret API both index UTF-16. At bidi boundaries
 // select the edge that belongs to the current run.
-static CGFloat edge(CTLineRef line, CFIndex index, bool right) {
+static CGFloat edge(CTLineRef line, CFIndex index, CGFloat boundary) {
     CGFloat alternate;
     CGFloat x = CTLineGetOffsetForStringIndex(line, index, &alternate);
-    return right ? MAX(x, alternate) : MIN(x, alternate);
+    return fabs(x - boundary) <= fabs(alternate - boundary) ? x : alternate;
 }
 
 static void stops(CTLineRef line, NSString *text, int pad, double *out) {
@@ -38,10 +38,16 @@ static void stops(CTLineRef line, NSString *text, int pad, double *out) {
     for (id object in runs) {
         CTRunRef run = (__bridge CTRunRef)object;
         CFRange range = CTRunGetStringRange(run);
+        if (!CTRunGetGlyphCount(run)) continue;
         bool rtl = (CTRunGetStatus(run) & kCTRunStatusRightToLeft) != 0;
+        CGPoint origin;
+        CTRunGetPositions(run, CFRangeMake(0, 1), &origin);
+        CGFloat left = origin.x;
+        CGFloat right = left + CTRunGetTypographicBounds(run, CFRangeMake(0, 0), NULL, NULL, NULL);
         for (CFIndex i = range.location; i < range.location + range.length; ) {
             CFIndex next = i + (CFStringIsSurrogateHighCharacter([text characterAtIndex:i]) ? 2 : 1);
-            CGFloat start = edge(line, i, rtl), end = edge(line, next, !rtl);
+            CGFloat start = edge(line, i, rtl ? right : left);
+            CGFloat end = edge(line, next, rtl ? left : right);
             for (; i < next; ++i) {
                 out[2*i+2] = pad + start;
                 out[2*i+3] = pad + end;
