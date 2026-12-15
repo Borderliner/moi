@@ -11,6 +11,9 @@
    (backend (()) "Identify the active SDL renderer." "A backend name string." "(@)")
    (accelerated? "Check whether SDL selected a renderer other than its software backend." "A boolean." "(@)")
    (texture-limit (()) "Read the renderer's maximum texture dimension." "A pixel count, or zero when unknown." "(@)")
+   (region (("key" "bounds" "body ..."))
+    "Name a rectangle in a painter for the live inspector. Give each region a unique key within its node and use layout/bounds in the current transform. Standalone builds skip the key and bounds."
+    "The result of the drawing body." "(@ 'badge box (%rectangle box #x92f4cd))")
    (with (("([scope args ...] ...)" "body ..."))
     "Apply drawing scopes in order and restore them afterward. Use unprefixed `translate`, `scale`, `rotate`, `opacity`, `clip` or `composite` inside the scope list."
     "The result of the body." "(@ ([translate 12 20] [opacity 0.8])\n  (%rectangle box #x92f4cd))")

@@ -112,6 +112,8 @@
          [link (definition-at b (start (cadr (children spec))))])
     (assert (equal? (get link "uri") (path->uri path))))
   (hashtable-delete! opened path))
+(assert-resolved "examples/hello.moi" "view/canvas" "scheme/moi/view/tree.sls" "canvas")
+(assert-resolved "examples/hello.moi" "view/paint" "scheme/moi/view/tree.sls" "paint")
 (assert-resolved "examples/tasks/main.moi" "view/button" "scheme/moi/view/tree.sls" "button")
 (assert-resolved "examples/tasks/main.moi" "ui/button" "scheme/moi/ui.sls" "button")
 (assert-resolved "examples/minimal.moi" "view/run" "scheme/moi/view.sls" "run")

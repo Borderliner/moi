@@ -1,5 +1,9 @@
 (import (chezscheme) (prefix (moi container tree) u:) (prefix (moi ui) v/)
-        (prefix (moi layout) l:) (prefix (moi theme) t:))
+        (prefix (moi layout) l:) (prefix (moi theme) t:) (prefix (moi canvas) canvas/))
+
+;; Standalone builds erase both marker expressions, preserving body values.
+(assert (equal? '(3 5) (call-with-values
+  (lambda () (canvas/region (error 'test "key") (error 'test "bounds") (values 3 5))) list)))
 
 ;; Compare complete Chez expansions in the same environment, with constants
 ;; in place of application values so there are no unrelated fresh binders.

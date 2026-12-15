@@ -125,7 +125,7 @@
   (define (disabled flag el) (with el 'disabled flag))
   (define (inert flag el) (with el 'inert (and flag #t)))
   (define (selected flag el) (with el 'selected flag))
-  (define (paint painter el) (with el 'paint painter))
+  (define-painter (paint painter el) painter #f (with el 'paint painter))
   (define (gestures handler el) (with el 'gestures handler))
   (define (autofocus el) (with el 'autofocus #t))
   (define (on-submit message el) (with el 'submit message))
@@ -328,7 +328,7 @@
   (define (node-input-mode n) (option (node-el n) 'input-mode 'text))
   (define (node-error n) (option (node-el n) 'error #f))
   (define (node-multiline? n) (option (node-el n) 'multiline #f))
-  (define-control (canvas key painter) (paint painter (leaf key 'canvas "" #f #f)))
+  (define-painter (canvas key painter) painter #t (with (leaf key 'canvas "" #f #f) 'paint painter))
   (define-control (spacer key) (leaf key 'spacer "" #f #f))
 
   (define (length-value? v) (and (real? v) (finite? (inexact v)) (>= v 0)))
@@ -1262,8 +1262,10 @@
                    (memq 'shift (cddr event))))]
       [else (error 'input! "unknown UI event" event)]))
 
-  (bind-tree! (lambda (el site) (with el 'origin site))
-              (lambda (n) (map cdr (filter (lambda (p) (eq? (car p) 'origin))
-                                           (element-options (node-el n)))))
+  (bind-tree! with
+              (lambda (n key)
+                (if (eq? key 'origin)
+                    (map cdr (filter (lambda (p) (eq? (car p) key)) (element-options (node-el n))))
+                    (option (node-el n) key #f)))
               (lambda (el) (and (element? el) (option el 'origin #f)))
               (lambda (n) (constraint (node-el n) (node-theme n)))))

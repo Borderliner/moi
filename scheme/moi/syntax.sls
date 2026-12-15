@@ -1,7 +1,7 @@
 (library (moi syntax)
   (export def defn fn doc bind if-let when-let -> ->> as->
           defstruct defmodel defview defevent defsignal defcomputed defmemo)
-  (import (chezscheme) (only (moi state) define-model event-case)
+  (import (chezscheme) (only (moi private instrument) function-source) (only (moi state) define-model event-case)
           (only (moi view tree) define-component memo)
           (only (moi reactive) signal computed))
 
@@ -25,7 +25,7 @@
         [_ (syntax-violation 'def "expected a name, optional docstring and value" form)])))
   (define-syntax defn
     (syntax-rules ()
-      [(_ name args ...) (def name (fn args ...))]))
+      [(_ name args ...) (begin (def name (fn args ...)) (function-source name))]))
 
   ;; Preserve the cell as the public binding for updates, batching, watches
   ;; and inspection. Only a computed expression is deferred.

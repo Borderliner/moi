@@ -90,6 +90,8 @@ Start `moi dev` and use a second terminal. Omit `--target windows` for an ARM64 
 
 ```powershell
 moi inspect --target windows --pick --editor zed
+moi inspect --target windows --site definition --editor code
+moi inspect --target windows --site painter
 moi inspect --target windows --json
 moi inspect --target windows --reset
 ```
@@ -99,6 +101,8 @@ Click or tap once to outline the frontmost visible element and open the call tha
 The JSON snapshot lists nodes in tree order with depth, identity, label, flags, full and clipped bounds, requested width and height constraints and a source location when available. Each axis gives a flex weight, minimum and maximum. Zero weight means fixed size and a null maximum means unbounded. The actual rectangle also depends on the parent and available space. Coordinates use logical units.
 
 `source` points to the outer component call, shorthand or direct constructor. `definition` points to the shared constructor. `sites` lists the intervening calls with one-based lines and columns, including the invocation and template for an annotated macro. `component` identifies the view and `path` gives the keys from the root, so two rows can each contain an `edit` button. Use `moi inspect` for the selected call chain or search by key or component in the HTML report. Calls through procedure values, generated forms without reader annotations and REPL expressions may lack a location. The picker needs a mounted UI tree. Treat snapshots as private because they can include local paths and visible labels.
+
+For a named [drawing region](canvas.md#inspect-a-drawing), the default editor jump opens its marker. Use `--site call` to open the surrounding component, `--site definition` for the shared constructor, or `--site painter` for the drawing function. Without `--editor`, these flags print the location. A directly referenced `defn` links to its definition. An inline or dynamically supplied painter links to the expression that supplies it. The snapshot keeps `selection` as the node ID, adds the selected `region` key, and lists each node's `painter` and `regions`. Unpainted layout slots remain in the tree but don't intercept picks.
 
 ## Trace a rebuild
 

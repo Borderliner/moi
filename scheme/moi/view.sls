@@ -17,7 +17,7 @@
           make-tree reconcile! nodes semantics focused hovered pressed composition cursor input!
           node-id node-key node-role node-name node-value node-bounds
           node-enabled? node-selected? node-painter)
-  (import (chezscheme) (moi view tree) (only (moi private loop) run-ui)
+  (import (chezscheme) (moi view tree) (only (moi private instrument) with-paint-node) (only (moi private loop) run-ui)
           (prefix (moi private session) session:) (prefix (moi private trace) trace:)
           (prefix (moi private reactive) r:)
           (prefix (moi private field) f:) (prefix (moi clipboard) clip:)
@@ -304,7 +304,7 @@
                    (or (node-painter n) (memq (node-role n) '(label button field checkbox switch radio slider progress choice surface backdrop skeleton))))
           (c:clip box (lambda ()
             (c:opacity (if (or (node-enabled? n) (eq? (node-role n) 'surface)) 1 .5)
-              (lambda () ((or (node-painter n) default-paint) tree n))))))))
+              (lambda () (with-paint-node n ((or (node-painter n) default-paint) tree n)))))))))
     ;; Capture only the scene behind the first glass panel. Every glass
     ;; surface samples that same scene so overlays cannot feed back.
     (define front

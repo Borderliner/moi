@@ -1,6 +1,7 @@
 (library (moi private instrument)
   (export project-clip map-clip define-control mark-control bind-tree! bind-layout! node-sites node-limits
-          define-owner with-owner keep-owner preserve-form)
+          define-owner with-owner keep-owner preserve-form function-source define-painter painter-site
+          with-paint-node region-sink mark-region note-paint paint-sink)
   (import (chezscheme))
   ;; The tree owns its private records. Keep dev-only access out of its API.
   (define map-clip (make-parameter values))
@@ -13,7 +14,7 @@
   (define (bind-layout! describe) (set! axes describe))
   (define (bind-tree! put get first size)
     (set! stamp put) (set! origin get) (set! first-site first) (set! limits size))
-  (define (node-sites node) (origin node))
+  (define (node-sites node) (origin node 'origin))
   (define (node-limits node) (axes (limits node)))
 
   ;; A deferred row or memo body may run long after the component returned.
@@ -57,7 +58,7 @@
               [definition (location head kind name)])
          (filter values (list call definition)))]))
   (define (attach sites value)
-    (fold-right (lambda (site el) (stamp el (append site (list (owner))))) value sites))
+    (fold-right (lambda (site el) (stamp el 'origin (append site (list (owner))))) value sites))
   (define (invoke-view sites proc . args)
     (let* ([el (apply proc args)] [site (first-site el)])
       ;; A modifier forwarding an existing element did not create it.
@@ -67,6 +68,49 @@
   (meta define (mark-control form expr)
     (let ([path (sites form 'control)])
       (if (null? path) expr #`(attach '#,path #,expr))))
+  ;; Record named painter definitions on the lexical binding. No runtime
+  ;; registry of application closures is needed, even across hot reloads.
+  (define-syntax function-source
+    (lambda (form)
+      (syntax-case form ()
+        [(_ id)
+         (let ([site (location (span #'id) 'painter (symbol->string (syntax->datum #'id)))])
+           #`(define-property id function-source '#,site))])))
+  (define-syntax define-painter
+    (syntax-rules ()
+      [(_ (id arg ...) painter control? body)
+       (begin
+         (define (proc arg ...) body)
+         (define-syntax id
+           (lambda (stx)
+             (lambda (lookup)
+               (syntax-case stx ()
+                 [(tag arg ...)
+                  (let* ([direct? (identifier? #'painter)]
+                         [site (or (and direct? (lookup #'painter #'function-source))
+                                   (location (or (span #'painter) (span stx)) 'painter
+                                     (if direct? (symbol->string (syntax->datum #'painter)) "inline")))]
+                         [expr #'(proc arg ...)]
+                         [el (if control? (mark-control stx expr) expr)])
+                    (if site #`(set-painter '#,site #,el) el))]
+                 [tag (identifier? #'tag) #'proc]
+                 [(_ . args) #'(proc . args)])))))]))
+  (define (set-painter site el)
+    (stamp el 'painter-site (append site (list (owner)))))
+  (define (painter-site node) (origin node 'painter-site))
+
+  (define paint-node (make-parameter #f))
+  (define paint-sink (make-parameter #f))
+  (define (note-paint opacity)
+    (when (and (paint-node) (paint-sink) (positive? opacity))
+      ((paint-sink) (paint-node))))
+  (define region-sink (make-parameter #f))
+  (define-syntax with-paint-node
+    (syntax-rules () [(_ n expr) (parameterize ([paint-node n]) expr)]))
+  (meta define (mark-region form expr)
+    (let ([path (sites form 'region)])
+      #`(when (and (paint-node) (region-sink))
+          ((region-sink) (paint-node) '#,(and (pair? path) (car path)) . #,expr))))
   ;; A bare identifier remains the original first-class procedure.
   (define-syntax define-control
     (syntax-rules ()

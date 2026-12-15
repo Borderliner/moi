@@ -1,6 +1,7 @@
 ;; Source locations and layout accessors belong only to the live compiler.
 (library (moi private instrument)
-  (export project-clip define-control mark-control define-owner with-owner keep-owner preserve-form bind-tree! bind-layout!)
+  (export project-clip define-control mark-control define-owner with-owner keep-owner preserve-form bind-tree! bind-layout!
+          function-source define-painter with-paint-node mark-region note-paint)
   (import (chezscheme))
   (meta define (mark-control tag expr) expr)
   (define-syntax define-control (syntax-rules () [(_ . args) (define . args)]))
@@ -8,6 +9,11 @@
   (define-syntax define-owner (syntax-rules () [(_ id expr) (define id expr)]))
   (define-syntax with-owner (syntax-rules () [(_ name expr) expr]))
   (define-syntax keep-owner (syntax-rules () [(_ build) build]))
+  (define-syntax function-source (syntax-rules () [(_ id) (begin)]))
+  (define-syntax define-painter (syntax-rules () [(_ args painter control? body) (define args body)]))
+  (define-syntax with-paint-node (syntax-rules () [(_ n expr) expr]))
+  (define-syntax note-paint (syntax-rules () [(_ opacity) (begin)]))
+  (meta define (mark-region form expr) #'(begin))
   (define-syntax project-clip (syntax-rules () [(_ b) b]))
   (define-syntax bind-tree! (syntax-rules () [(_ . args) (void)]))
   (define-syntax bind-layout! (syntax-rules () [(_ . args) (void)])))

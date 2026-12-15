@@ -80,7 +80,7 @@
       [else #f])))
 (define (definition b a)
   (and (memq (head a) '(def defn defstruct defmodel defview defevent defsignal defcomputed defmemo define
-                       define-component define-control define-syntax define-model define-record-type))
+                       define-component define-control define-painter define-syntax define-model define-record-type))
        (let* ([xs (children a)] [target (nth xs 1)]
               ;; A dotted rest parameter makes the signature an improper
               ;; list. Preserve the annotated head for navigation.
@@ -233,7 +233,7 @@
                       (let ([clause (find (lambda (a) (inside? a pos)) xs)])
                         (params (children (nth (children clause) 0))))
                       (params (children p))))]
-               [(memq tag '(define define-component define-control))
+               [(memq tag '(define define-component define-control define-painter))
                 (let ([args (children second)]) (if (pair? args) (params (cdr args)) '()))]
                [(memq tag '(let let* letrec letrec* bind))
                 (let* ([named? (and (eq? tag 'let) (id second))]

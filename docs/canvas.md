@@ -8,6 +8,18 @@ Use `(canvas/viewport)` for backgrounds and `(canvas/safe-area)` for interactive
 
 SDL selects its rendering backend at startup. `(canvas/backend)` returns its name. `(canvas/accelerated?)` distinguishes SDL's accelerated backends from its software renderer. A driver or emulator may implement a graphics API in software. `(canvas/texture-limit)` returns the reported maximum texture dimension, or zero when unknown.
 
+## Inspect a drawing
+
+Use `canvas/region` inside a view painter to give a part of the drawing its own [picker destination](development.md#pick-a-control). For example, inside `view/paint-local` you can mark a badge in local coordinates.
+
+```scheme
+(let ([box (layout/bounds 8 8 64 24)])
+  (canvas/region 'badge box
+    (canvas/rounded-rect box 12 #x92f4cd)))
+```
+
+Choose a string, symbol or exact integer with a unique printed name within the node. The inspector uses the current canvas transform, opacity, screen clip and visible node bounds. It tests overlapping regions in reverse declaration order. The outline shows the enclosing rectangle, even for rotated drawings. Regions add no controls or input handlers. Keep the key and bounds free of side effects. Standalone builds evaluate only the body and return its values.
+
 ## Choosing a renderer
 
 Set `"renderer": "gpu"` in `moi.json` or run `moi build Counter -Renderer gpu`. The command-line selection overrides the project for that build. The choices are `default` (SDL's normal selection), `gpu` (SDL GPU with the same canvas operations) and `software`. The `MOI_RENDERER` environment variable can override the packaged choice for a desktop process.

@@ -1,11 +1,11 @@
 (library (moi canvas)
   (export responsive! window-size! viewport safe-area display-scale backend accelerated? texture-limit
-          with translate rotate scale opacity clip composite
+          with translate rotate scale opacity clip composite region
           backdrop backdrop-layer backdrop-blur glass shadow
           rectangle rounded-rect linear-gradient radial-gradient sweep-gradient fill-path
           asset-bytes make-bitmap bitmap? image image-size image-region fitted-image masked-image shader-image image-effect svg animation-info animated-image camera-preview
           label measure-text fit-text)
-  (import (chezscheme) (only (moi private instrument) project-clip) (prefix (moi layout) l:)
+  (import (chezscheme) (only (moi private instrument) project-clip mark-region note-paint) (prefix (moi layout) l:)
           (only (moi text) grapheme-breaks))
 
   (define enable (foreign-procedure "moi_responsive" () int))
@@ -47,12 +47,22 @@
   (define matrix (make-parameter '(1 0 0 1 0 0)))
   (define alpha (make-parameter 1))
   (define scissor (make-parameter '(0 0 -1 -1)))
+  ;; The standalone compiler erases the entire marker, including its inputs.
+  (define-syntax region
+    (lambda (form)
+      (syntax-case form ()
+        [(_ key bounds body more ...)
+         #`(begin
+             #,(mark-region form #'(key bounds (matrix) (scissor) (alpha)))
+             (let () body more ...))])))
   (define blend (make-parameter 0))
   (define (composite mode thunk)
     (let ([v (case mode [(over) 0] [(add) 1] [(multiply) 2] [(copy) 3]
                [else (error 'composite "expected over, add, multiply or copy" mode)])])
       (parameterize ([blend v]) (thunk))))
-  (define (pack-state) (pack (append (matrix) (cons (alpha) (scissor)) (list (blend)))))
+  (define (pack-state)
+    (note-paint (alpha))
+    (pack (append (matrix) (cons (alpha) (scissor)) (list (blend)))))
   (define (transform a b c d x y thunk)
     (apply (lambda (aa bb cc dd xx yy)
              (parameterize ([matrix (list (+ (* aa a) (* cc b)) (+ (* bb a) (* dd b))

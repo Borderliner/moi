@@ -189,6 +189,7 @@ try {
         $snapshot = Invoke-LiveCommand inspect --json | ConvertFrom-Json
         $hit = $snapshot.nodes | Where-Object id -eq $snapshot.selection
         if (!$hit -or $hit.role -ne 'button' -or $snapshot.picking -or
+            $snapshot.region -ne 'counter' -or $hit.regions[0].key -ne 'counter' -or
             $hit.bounds[2] -le 0 -or $hit.width.weight -le 0 -or
             [IO.Path]::GetFullPath($hit.source.file) -ne [IO.Path]::GetFullPath($file) -or $hit.source.line -lt 1 -or
             !(Get-Content $file)[$hit.source.line-1].Substring($hit.source.column-1).StartsWith('view/button') -or
@@ -383,9 +384,11 @@ try {
         $field = $controls | Where-Object id -eq $fieldId
         $site = $field.source
         $definition = $field.definition
+        $painter = $field.painter
         $lines = Get-Content $view
         if ($field.component -ne 'editor' -or $field.path[-1] -ne '1' -or
             !$site -or !$lines[$site.line-1].Substring($site.column-1).StartsWith('editor)') -or
+            !$painter -or !$lines[$painter.line-1].Substring($painter.column-1).StartsWith('report [') -or
             !$definition -or !$lines[$definition.line-1].Substring($definition.column-1).StartsWith('ui/field')) {
             throw "Lost component call or shorthand definition. $($field | ConvertTo-Json -Depth 6)"
         }

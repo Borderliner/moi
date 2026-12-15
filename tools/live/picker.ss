@@ -1,8 +1,25 @@
 ;; Included by the live console. Store identity, never an old node or model.
 (define picking? #f)
 (define selection #f)
+(define selected-region #f)
+(define regions (make-eqv-hashtable))
+;; A layout slot or a painter that emitted nothing (e.g. a closed modal
+;; veil) must not obscure the controls behind it.
+(define painted (make-eqv-hashtable))
+(define (record-paint! n) (hashtable-set! painted (tree:node-id n) #t))
+(define (regions-of n) (hashtable-ref regions (tree:node-id n) '()))
+(define (record-region! n site key bounds matrix clip alpha)
+  (let* ([owner (site-component (node-sites n))]
+         [r (region:project key (and site (append site (list owner)))
+              (tree:node-visible-bounds n) bounds matrix clip alpha)])
+    (when r (hashtable-set! regions (tree:node-id n) (cons r (regions-of n))))))
+(define (picked-region n)
+  (and n selected-region (eqv? selection (tree:node-id n))
+       (find (lambda (r) (string=? selected-region (region:key r))) (regions-of n))))
+(define (region-location r) (and r (region:source r)))
 (define (reset-picker!)
   (set! picking? #f)
+  (set! selected-region #f)
   (set! selection #f))
 (define (pick!)
   (when preview (error 'inspect "Close the preview with preview --reset before picking."))
@@ -20,10 +37,14 @@
     [(down move hover up)
      (let ([hit (find
                   (lambda (n)
-                    (and (l:contains? (tree:node-visible-bounds n) (cadr event) (caddr event))
+                    (and (hashtable-contains? painted (tree:node-id n))
+                         (l:contains? (tree:node-visible-bounds n) (cadr event) (caddr event))
                          (not (tree:hidden-source? tree n))))
                   (reverse (tree:nodes tree)))])
        (set! selection (and hit (tree:node-id hit)))
+       (let ([r (and hit (find (lambda (r) (region:hit? r (cadr event) (caddr event)))
+                               (regions-of hit)))])
+         (set! selected-region (and r (region:key r))))
        (when (eq? (car event) 'up) (set! picking? #f)))]
     [(key) (when (memq (cadr event) '(escape back)) (reset-picker!))]
     [(cancel blur) (reset-picker!)]))
@@ -37,10 +58,12 @@
       (when (tree:pressed tree) (tree:input! tree '(cancel))))
     (back! (if (or (capture?) (tree:back-message tree)) 1 0))))
 (define (overlay! draw current screen)
-  (draw current screen)
+  (hashtable-clear! regions)
+  (hashtable-clear! painted)
+  (parameterize ([region-sink record-region!] [paint-sink record-paint!]) (draw current screen))
   (let ([node (selected-node)])
     (when node
-      (let* ([b (tree:node-visible-bounds node)] [x (l:x b)] [y (l:y b)]
+      (let* ([r (picked-region node)] [b (if r (region:bounds r) (tree:node-visible-bounds node))] [x (l:x b)] [y (l:y b)]
              [w (l:width b)] [h (l:height b)] [dx (min w 2)] [dy (min h 2)])
         (define (edge x y w h) (c:rectangle (l:bounds x y w h) #x08c693))
         (when (and (positive? w) (positive? h))
@@ -50,9 +73,9 @@
     (when (or node picking?)
       (let* ([safe (c:safe-area)] [x (+ (l:x safe) 8)] [y (+ (l:y safe) 8)]
              [label (if picking? "Pick a control"
-                        (format "#~a  ~a   ~a × ~a" selection (tree:node-role node)
-                          (exact (round (list-ref (bounds node) 2)))
-                          (exact (round (list-ref (bounds node) 3)))))]
+                        (format "#~a  ~a [~a]~a" selection
+                          (or (site-component (node-sites node)) (tree:node-role node)) (tree:node-key node)
+                          (if (picked-region node) (string-append " / " selected-region) "")))]
              [w (min (max 0 (- (l:width safe) 16)) (+ 24 (l:width (c:measure-text 14 label))))])
         (c:rounded-rect (l:bounds x y w 34) 9 #x11332f)
         (c:label (+ x 12) (+ y 8) 14 #x98f7d8 label)))))
@@ -78,8 +101,13 @@
   (let* ([node (selected-node)] [sites (if node (node-sites node) '())])
     (json:stringify
       (json:object (cons "picking" picking?)
-                   (cons "source" (location (call-site sites)))
+                   (cons "source" (location (or (region-location (picked-region node)) (call-site sites))))
+                   (cons "call" (location (call-site sites)))
+                   (cons "painter" (location (and node (painter-site node))))
                    (cons "definition" (location (site-of-kind sites "control")))))))
+(define (describe-region r)
+  (json:object (cons "key" (region:key r)) (cons "bounds" (geometry (region:bounds r)))
+               (cons "source" (location (region-location r)))))
 (define (describe-node n depth path)
   (define (axis dims)
     (json:object (cons "weight" (inexact (car dims))) (cons "min" (inexact (cadr dims)))
@@ -93,6 +121,8 @@
       (cons "visible" (geometry (tree:node-visible-bounds n)))
       (cons "width" (axis (car dims))) (cons "height" (axis (cadr dims)))
       (cons "path" (list->vector (reverse path)))
+      (cons "painter" (location (painter-site n)))
+      (cons "regions" (list->vector (map describe-region (regions-of n))))
       (cons "component" (or (site-component sites) 'null))
       (cons "source" (location (call-site sites)))
       (cons "definition" (location (site-of-kind sites "control")))
@@ -118,4 +148,5 @@
       (cons "graph" (list->vector (map describe-cell (ui-graph))))
       (cons "timeline" (trace:timeline))
       (cons "selection" (if (selected-node) selection 'null))
+      (cons "region" (if (picked-region (selected-node)) selected-region 'null))
       (cons "nodes" (list->vector (reverse nodes))))))

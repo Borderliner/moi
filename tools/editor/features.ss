@@ -98,7 +98,7 @@
   (cond
     [(memq (head f) '(defn defevent defview defmemo)) (params (cddr xs))]
     [(type? d) (list (map raw (decl-fields d)))]
-    [(and (pair? (raw name)) (memq (head f) '(define define-control define-component)))
+    [(and (pair? (raw name)) (memq (head f) '(define define-control define-painter define-component)))
      (let ([args (cdr (raw name))])
        (list (let loop ([args args])
                (cond [(null? args) '()] [(pair? args) (cons (car args) (loop (cdr args)))]

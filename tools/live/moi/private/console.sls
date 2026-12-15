@@ -3,7 +3,7 @@
 (library (moi private console)
   (export observe! inspect-tree evaluate reset-console! pick! reset-inspector! capture? pick-event! sync-capture! paint!
           motion-time set-speed! preview! reset-preview! visual-snapshot selected-source)
-  (import (chezscheme) (prefix (moi private trace) trace:) (moi private instrument) (prefix (moi theme) t:) (prefix (moi canvas) c:) (prefix (moi json) json:)
+  (import (chezscheme) (prefix (moi private regions) region:) (prefix (moi private trace) trace:) (moi private instrument) (prefix (moi theme) t:) (prefix (moi canvas) c:) (prefix (moi json) json:)
           (prefix (moi reactive) r:) (prefix (moi view tree) tree:) (prefix (moi layout) l:))
   (define tree #f)
   (include "scheme/moi/private/vocabulary.ss")
@@ -66,9 +66,10 @@
           (let* ([n (selected-node)] [sites (if n (node-sites n) '())])
             (when n
               (printf "Picked #~a ~a [~s]~%" selection (or (site-component sites) (tree:node-role n)) (tree:node-key n))
+              (when selected-region (printf "  Region ~a~%" selected-region))
               (for-each (lambda (s)
                           (printf "  ~a ~a  ~a:~a:~a~%" (list-ref s 3) (list-ref s 4) (car s) (cadr s) (caddr s)))
-                        sites)))
+                        (filter values (append sites (list (painter-site n) (region-location (picked-region n))))))))
           (print-ui-graph)))
         "No mounted UI tree."))
   (define (incomplete? e)

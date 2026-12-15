@@ -295,11 +295,18 @@ function inspect(data) {
     fact("Height",axis(n.height));
     $("detail").append(summary,el("h3",n.component || "Element"),
       el("p",n.path.join(" / "),"path"));
-    if (!n.sites.length) $("detail").append(el("p","No source location recorded."));
+    function link(title,s) {
+      if (s) $("detail").append(el("h3",title),el("p",s.file + ":" + s.line + ":" + s.column,"path"));
+    }
+    for (const r of n.regions) {
+      const picked = n.id === data.selection && r.key === data.region;
+      link((picked ? "Picked region" : "Region") + " · " + r.key,r.source);
+    }
+    if (n.painter) link("Painter · " + n.painter.name,n.painter);
+    if (!n.sites.length && !n.painter) $("detail").append(el("p","No source location recorded."));
     for (const [i,s] of n.sites.entries()) {
       const kind = {component:"Component",control:"Constructor",macro:"Macro call"}[s.kind];
-      $("detail").append(el("h3",(i ? kind : "Call site") + " · " + s.name),
-        el("p",s.file + ":" + s.line + ":" + s.column,"path"));
+      link((i ? kind : "Call site") + " · " + s.name,s);
     }
   }
   function populate() {
