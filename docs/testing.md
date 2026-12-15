@@ -2,7 +2,7 @@
 
 For an app you created, run `moi test Counter` from the directory containing `Counter/`. The [project guide](projects.md#check-test-and-run) explains how the CLI discovers tests.
 
-For the framework, follow [Building from source](projects.md#building-from-source). Run the commands below from the repository root in PowerShell 7.4 or newer. Run builds and integration suites one at a time. Several tests replace the generated files for their target.
+For the framework, follow [Building from source](projects.md#building-from-source). Run `./moi test` on Linux or macOS and `.\moi.cmd test` on Windows. The separate Windows integration fixtures ending in `.ps1` use PowerShell 7.4 or newer. Run builds and integration suites one at a time. Several tests replace the generated files for their target.
 
 For [release performance checks](performance.md#release-workloads), use the dedicated Daybreak, Folio and Sona workloads. The regular test suite checks the analysis against synthetic traces.
 
@@ -24,7 +24,7 @@ The first suite checks [Sona’s queue and playback behavior](../examples/sona/t
 
 ### Measuring build speed
 
-Run `pwsh -NoProfile -File tests/build-speed.ps1 -Target arm64-v8a` from a Git checkout with a prepared SDK. On Windows also run it with `-Target windows`. Each run extracts HEAD into a new build directory, generates a counter and measures a first release build, an unchanged build and an edit to the button label. The check verifies boot file reuse and rejects stale output after the edit. Use `-WarmFramework` to include a separate preparation step. Signing credentials are cleared for this process.
+Run `moi tools build-speed --target arm64-v8a` from a Git checkout with a prepared SDK. On Windows also run it with `--target windows`. Each run extracts HEAD into a new build directory, generates a counter and measures a first release build, an unchanged build and an edit to the button label. The check verifies boot file reuse and rejects stale output after the edit. Use `--warm-framework` to include a separate preparation step. Signing credentials are cleared for this process.
 
 The script reports milliseconds and bytes in `build/speed/<run>/results.json`. The reload value is the median of three project compilations after an initial warm-up. It excludes change detection, device transfer and drawing. The first build may include platform provisioning or Gradle downloads. For installation timing, point `MOI_SDK` at an empty directory and run `pwsh -NoProfile -File tests/install.ps1`. The installer uses a local release fixture, so the timing excludes GitHub transfer time. On Windows set `MOI_TEST_PREBUILT` to a matching SDK ZIP to test prebuilt installation, corruption rejection and the first Windows build.
 
@@ -60,13 +60,13 @@ The `python` commands in this guide use Python 3.11 or later. The [portable CLI]
 
 ## Android emulators
 
-The [emulator helper](../tools/emulator.ps1) runs on Windows x64 with hardware virtualization. It prepares a dedicated 720 × 1280 Android Virtual Device (AVD) on first use. Choose one profile, start it in a separate terminal and wait for Android to finish booting. Keep it unlocked. Add `--headless` to hide the emulator window.
+The [emulator helper](../tools/cli/emulator.ss) runs on Windows x64 with hardware virtualization. It prepares a dedicated 720 × 1280 Android Virtual Device (AVD) on first use. Choose one profile, start it in a separate terminal and wait for Android to finish booting. Keep it unlocked. Add `--headless` to hide the emulator window.
 
 | Profile | Start command | ADB serial | Execution |
 | --- | --- | --- | --- |
-| Android 11 · `moi30` | `pwsh -File tools/emulator.ps1 x86_64` | `emulator-5580` | x86-64 |
-| Android 11 · `moiarm` | `pwsh -File tools/emulator.ps1 arm64-v8a` | `emulator-5582` | ARM64 through translation |
-| Android 15 · `moi16k` | `pwsh -File tools/emulator.ps1 16k` | `emulator-5584` | x86-64 or translated ARM64, 16 KiB pages |
+| Android 11 · `moi30` | `moi emulator x86_64` | `emulator-5580` | x86-64 |
+| Android 11 · `moiarm` | `moi emulator arm64-v8a` | `emulator-5582` | ARM64 through translation |
+| Android 15 · `moi16k` | `moi emulator 16k` | `emulator-5584` | x86-64 or translated ARM64, 16 KiB pages |
 
 Use disposable emulators for these checks. Tests install apps, send input, stop processes and exercise system dialogs. The clipboard test writes and clears text. A translated ARM64 run provides compatibility coverage. Measure phone performance on physical hardware.
 
