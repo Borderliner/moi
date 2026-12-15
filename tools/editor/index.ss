@@ -98,22 +98,28 @@
     (map (lambda (d)
            (let* ([key (id (decl-token d))]
                   [plain (list (cons key d))])
+             ;; Generated bindings share the source declaration but have
+             ;; different call shapes. Preserve their names across renames.
+             (define (generated name token fields)
+               (cons name (make-decl b token (decl-form d) fields #f (string->symbol name))))
              (if (not (type? d)) plain
                  (append plain
                    (case (head (decl-form d))
-                     [(defstruct) '()]
                      [(define-record-type)
                       (let* ([type (nth (children (decl-form d)) 1)]
                              [name (if (id type) (string-append "make-" key)
                                        (id (nth (children type) 1)))])
                         (if name (list (cons name d)) '()))]
-                     [else (list (cons (string-append "make-" key) d)
-                                 (cons (string-append key "-update") d))])
+                     [else
+                      (cons (generated (string-append key "?") (decl-token d) #f)
+                        (if (eq? (head (decl-form d)) 'defstruct) '()
+                            (list (generated (string-append "make-" key) (decl-token d) (decl-fields d))
+                                  (generated (string-append key "-update") (decl-token d) (decl-fields d)))))])
                    (filter-map
                      (lambda (field)
                        (and (id field)
                             (let ([name (string-append key "-" (id field))])
-                              (cons name (make-decl b field #f #f #f (string->symbol name))))))
+                              (generated name field #f))))
                      (decl-fields d))))))
          (filter-map (lambda (a) (definition b a)) forms))))
 (define (own-bindings b) (declaration-bindings b (body b)))
@@ -288,7 +294,7 @@
 (define (field-entry type name)
   (and (type? type)
        (let ([key (find (lambda (a) (equal? (id a) name)) (decl-fields type))])
-         (and key (make-decl (decl-source type) key #f #f #f #f)))))
+         (and key (make-decl (decl-source type) key (decl-form type) #f #f #f)))))
 (define (inferred xs expr depth)
   (and (< depth 12) expr
        (let* ([call (children expr)]

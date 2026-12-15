@@ -255,6 +255,28 @@
     (let loop ([i 0])
       (and (<= i limit)
            (or (string=? part (substring s i (+ i (string-length part)))) (loop (+ i 1)))))))
+;; Record helpers have distinct signatures even when they point to the
+;; same declaration. Defaults are never run to get a hover example.
+(let ([b (parse (string-append "(import) (defmodel Counter [count (error 'test)]) "
+                   "(defstruct Task [id title]) (def task (Task 1 \"Test\")) "
+                   "(make-Counter) (Counter-update state [count 2]) (Counter? state) "
+                   "(Task? task) (Task-title task) task.title"))])
+  (for-each
+    (lambda (item)
+      (let* ([pos (car (last-pair (identifier-offsets b (car item))))]
+             [info (hover-text b (+ pos (sub1 (string-length (car item)))))])
+        (assert (starts? info (string-append "```scheme\n" (cadr item) "\n")))
+        (assert (contains-text? info "**Returns**"))
+        (assert (contains-text? info "**Example**"))))
+    '(("Task" "(Task id title)") ("Task?" "(Task? value)")
+      ("make-Counter" "(make-Counter)") ("Counter?" "(Counter? value)")
+      ("Counter-update" "(Counter-update record [field value] ...)")
+      ("Task-title" "(Task-title record)") ("task.title" "task.title"))))
+(let* ([b (read-buffer (path+ sdk-root "examples/sona/help.moi")
+            "(import (rename (only sona/model deck-update) [deck-update change])) (change d [day #t])")]
+       [info (hover-text b (car (identifier-offsets b "change")))])
+  (assert (contains-text? info "(change record [field value] ...)"))
+  (assert (contains-text? info "(change record [catalog new-value])")))
 (define (check-hover-import root lib entries scheme?)
   (define syntax? (equal? lib '(moi syntax)))
   (define prefix (cond [scheme? "sample:"] [syntax? ""] [else "sample/"]))

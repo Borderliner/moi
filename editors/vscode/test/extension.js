@@ -55,6 +55,8 @@ exports.run = async function () {
     }
     await checkHover(app, "suppress-greeting", 3, /startup banner/);
     await checkHover(app, "playback/volume!", 10, /player volume/);
+    await checkHover(app, "(deck-update ", 3, /deck-update record \[field value\][\s\S]*Returns[\s\S]*Example/);
+    await checkHover(doc, "(Task 1", 2, /Task id title completed\? favorite\?[\s\S]*immutable/);
     const root = await run("vscode.executeDefinitionProvider", app.uri, at(app, "    moi", 5));
     assert.ok(root.some(link => link.uri.path.endsWith("/scheme/moi.sls")), "root SDK import");
     const pin = require(path.join(sona, "../moi.json")).dependencies.mpv;
