@@ -30,12 +30,26 @@ jobs:
             libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev libwayland-dev libxkbcommon-dev \
             libdecor-0-dev libdrm-dev libgbm-dev libegl-dev libgl-dev libasound2-dev libpulse-dev glslc \
             fonts-dejavu-core xvfb xauth xdotool at-spi2-core libatspi2.0-dev dbus-x11
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        id: sdk
         with:
           path: ~/.moi/sdk
           key: linux-desktop-24.04-v1-${{ hashFiles('tools/packages.json', 'tools/linux.ps1') }}
       - name: Build and exercise Linux releases
         run: dbus-run-session -- xvfb-run -a bash tests/linux.sh
+      - name: Check that the toolchain finished building
+        id: compiled
+        if: "!cancelled() && steps.sdk.outputs.cache-hit != 'true'"
+        run: |
+          if test -s ~/.moi/sdk/linux-x64/SDL3-3.4.22/lib/libSDL3.a && test -s ~/.moi/sdk/csv10.4.1/ta6le/boot/ta6le/libkernel.a; then
+            echo ready=true >> "$GITHUB_OUTPUT"
+          fi
+      - name: Reuse the compiled SDK across application test runs
+        if: "!cancelled() && steps.compiled.outputs.ready == 'true'"
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.moi/sdk
+          key: ${{ steps.sdk.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
