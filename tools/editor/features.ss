@@ -107,24 +107,39 @@
          [(case-lambda) (filter-map (lambda (p) (raw (nth (children p) 0))) (cdr ys))]
          [else '()]))]
     [else '()]))
+;; Inherit help through declarations such as (def at view/at), even when
+;; re-exported. Keep the actual alias for navigation and references.
+(define (help-origin d)
+  (let loop ([current d] [seen '()])
+    (let ([value (id (decl-value current))])
+      (if (or (not value) (guide-for current)
+              (not (memq (head (decl-form current)) '(def define))))
+          current
+          (let ([next (lookup (bindings (decl-source current)) value)])
+            (if (or (not next) (memq next seen)) current
+                (loop next (cons current seen))))))))
 (define (parameters d)
   (define (names args)
     (cond [(null? args) '()]
           [(and (eq? (car args) '&) (pair? (cdr args)))
            (list (format "~s ..." (cadr args)))]
           [else (cons (format "~s" (car args)) (names (cdr args)))]))
-  (let ([g (guide-for d)])
-    (or (and g (guide-shapes g)) (map names (arglists d)))))
+  (let* ([source (help-origin d)] [g (guide-for source)])
+    (or (and g (guide-shapes g)) (map names (arglists source)))))
 (define (label name args) (string-append "(" (join (cons name args) " ") ")"))
 (define (detail name d)
   (let ([params (parameters d)])
     (if (pair? params) (join (map (lambda (args) (label name args)) params) "\n")
         name)))
-(define (documentation name d)
+(define (documentation name binding)
+  (define d (help-origin binding))
   (define g (guide-for d))
   (define tag (view-form d))
   (define options (view-options tag))
-  (if (not g) (docstring d)
+  (cond
+    [(and (not (eq? d binding)) (not (equal? "" (docstring binding)))) (docstring binding)]
+    [(not g) (docstring d)]
+    [else
       (string-append (guide-summary g)
         (if (null? options) ""
             (string-append "\n\n**Optional" (if (memq tag '(row column)) " in `options`" " properties") "**  "
@@ -136,7 +151,7 @@
            (if (decl-source d) "\n\n**Returns**  " "\n\n**Effect**  ")]
           [else "\n\n**Returns**  "])
         (guide-result g)
-        "\n\n**Example**\n\n```scheme\n" (example-text name (guide-example g)) "\n```")))
+        "\n\n**Example**\n\n```scheme\n" (example-text name (guide-example g)) "\n```")]))
 (define (markdown text) (obj "kind" "markdown" "value" text))
 (define (variadic? params)
   (and (pair? params)

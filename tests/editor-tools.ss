@@ -87,6 +87,11 @@
     (assert (equal? token (id (decl-token d))))))
 (assert-resolved "tests/language/main.moi" "store/sample.owner.name" "tests/language/shop.moi" "name")
 (assert-resolved "tests/language/main.moi" "twice" "tests/language/sample.sls" "twice")
+(let* ([b (get-buffer (path+ sdk-root "examples/sona/sona/collection.moi"))]
+       [at (lookup (bindings b) "at")])
+  (assert (equal? (detail "at" at) "(at x y width height el)"))
+  (assert (equal? (origin at) (path+ sdk-root "examples/sona/sona/art.moi")))
+  (assert (equal? (origin (help-origin at)) (path+ sdk-root "scheme/moi/view/tree.sls"))))
 ;; A fresh checkout has no downloaded packages. Exercise the same editor
 ;; path with an open Scheme buffer until the verified source is available.
 (let* ([manifest (json:parse (source-text "examples/palette/moi.json"))]

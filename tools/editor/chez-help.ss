@@ -394,3 +394,59 @@
    (date-month (("date")) "Read the calendar month." "An integer from 1 to 12." "(@ (current-date))")
    (date-day (("date")) "Read the day of the month." "An integer from 1 to 31." "(@ (current-date))")
    (date-week-day (("date")) "Read the day of the week." "An integer from 0 for Sunday to 6 for Saturday." "(@ (current-date))")))
+
+(document-core!
+ '((suppress-greeting (() ("flag"))
+    "Read or set the Chez startup banner preference. Set it to `#t` in a boot file to suppress the greeting before startup. The default is `#f`."
+    "The current boolean when read. Setting it cannot erase a banner already printed." "(@ #t)")
+   (machine-type (()) "Identify the machine targeted by this Chez runtime."
+    "A symbol such as `ta6nt` or `tarm64le`." "(eq? (@) 'ta6nt)")
+   (void (()) "Produce the special value used when a procedure has no useful result."
+    "The void object." "(if enabled? (refresh) (@))")
+   (getenv (("name")) "Look up a process environment variable by its string name."
+    "Its string value, or `#f` when unset." "(@ \"MOI_SDK\")")
+   (get-process-id (()) "Read the operating system ID of the current process."
+    "An integer." "(format \"worker-~a\" (@))")
+   (string-hash (("text")) "Hash a string for use with `string=?` in a hashtable."
+    "An exact integer hash." "(@ \"Sona\")")
+   (string-ci<? (("text" "more ...")) "Compare strings in strictly increasing order ignoring case."
+    "A boolean." "(@ \"apple\" \"Banana\")")
+   (memp (("predicate" "items")) "Search a list from the front until the predicate succeeds."
+    "The list tail starting at that item, or `#f`." "(@ even? '(1 2 3))  ; (2 3)")
+   (substq (("replacement" "target" "tree")) "Replace occurrences of target in a pair tree using `eq?` identity."
+    "The resulting tree." "(@ 'new 'old '(old (old)))")
+   (record-rtd (("record")) "Inspect the type of a non-opaque record instance."
+    "The record type descriptor." "(@ task)")
+   (path-parent (("path")) "Remove the final component of a pathname without reading the filesystem."
+    "A parent path string." "(@ \"music/song.ogg\")")
+   (path-last (("path")) "Extract the last component of a pathname."
+    "A string including any extension." "(@ \"music/song.ogg\")")
+   (file-exists? (("path") ("path" "follow?")) "Check for a filesystem entry. Pass `#f` to test the link itself."
+    "A boolean." "(@ \"playlist.m3u\")")
+   (delete-file (("path") ("path" "error?")) "Remove a file. In Chez, pass `#t` to raise an exception on failure."
+    "A success flag by default. With `error?` true the result is unspecified." "(@ temp-path)")
+   (rename-file (("old-path" "new-path")) "Move a filesystem entry to a new name. An existing destination may be replaced."
+    "An unspecified value on success." "(@ temp-path final-path)")
+   (open-input-file (("path") ("path" "options")) "Open a file for reading. Close the returned port when finished."
+    "An input port." "(def in (@ \"tracks.txt\"))")
+   (close-input-port (("port")) "Release an input port after its last read."
+    "No useful value." "(@ in)")
+   (call-with-output-file (("path" "procedure") ("path" "procedure" "options"))
+    "Open a file, call the procedure with its output port and close it on normal return. By default the file must be new."
+    "The values returned by the procedure." "(@ path (fn [out] (display title out)))")
+   (write-char (("character") ("character" "port")) "Write one character to the given output port or current output."
+    "No useful value." "(@ #\\newline out)")
+   (with-output-to-string (("thunk")) "Run a zero-argument procedure with its current output directed to a string."
+    "The captured text." "(@ (fn [] (display 42)))")
+   (make-time (("type" "nanoseconds" "seconds")) "Construct a time using a clock type and separate fractional and whole seconds."
+    "A time object." "(@ 'time-utc 0 3600)")
+   (time-second (("time")) "Read the whole-seconds component of a time object."
+    "An exact integer." "(@ (date->time-utc (current-date)))")
+   (date->time-utc (("date")) "Convert a calendar date with its zone offset to UTC."
+    "A UTC time object." "(@ (current-date))")
+   (time-utc->date (("time") ("time" "zone-offset")) "Convert UTC time to a calendar date. Supply seconds east of UTC or omit the offset for local time."
+    "A date object." "(@ (make-time 'time-utc 0 0) 0)")
+   (make-date (("nanoseconds" "second" "minute" "hour" "day" "month" "year")
+               ("nanoseconds" "second" "minute" "hour" "day" "month" "year" "zone-offset"))
+    "Construct a calendar date. The month starts at 1. The optional time zone offset is in seconds east of UTC."
+    "A date object." "(@ 0 0 0 12 1 1 2026 0)")))

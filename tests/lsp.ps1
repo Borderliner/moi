@@ -155,6 +155,20 @@ try {
     Set-EditorBuffer '(import (prefix (moi ui) u/)) (let ([u/text (fn "Local formatter." [s] s)]) (u/text "hi"))'
     $local = (Test-EditorRequest textDocument/hover 'u/text').contents.value
     if ($local -notmatch 'Local formatter' -or $local -match 'font-size') { throw "Shadowed name. $local" }
+    Set-EditorBuffer '(import moi/view moi/motion) (def place view/at) (def at place) (at 4 8 96 44 control)'
+    $alias = (Test-EditorRequest textDocument/hover '(at' -1).contents.value
+    $sig = Test-EditorRequest textDocument/signatureHelp '(at 4 '
+    if ($alias -notmatch 'at x y width height el' -or $alias -notmatch 'positioned element' -or
+        $alias -notmatch 'at 16 24' -or $sig.activeParameter -ne 1 -or
+        (Test-EditorRequest textDocument/definition '(at').uri -ne $uri) { throw "Lost alias help or identity. $alias" }
+    Set-EditorBuffer '(import moi/motion) (def at "My own instructions." motion/at) (at 0)'
+    $own = (Test-EditorRequest textDocument/hover '(at').contents.value
+    if ($own -notmatch 'at x\)' -or $own -notmatch 'My own instructions') { throw "Alias override. $own" }
+    Set-EditorBuffer '(import) (def a b) (def b a) (a 1) (suppress-greeting #t)'
+    $null = Test-EditorRequest textDocument/hover '(a'
+    $greeting = (Test-EditorRequest textDocument/hover 'suppress-greeting').contents.value
+    if ($greeting -notmatch 'suppress-greeting\)' -or $greeting -notmatch 'suppress-greeting flag' -or
+        $greeting -notmatch 'banner' -or $greeting -notmatch 'Example') { throw "Missing Chez parameter. $greeting" }
     Set-EditorBuffer '(import) (defn scale "Adjust a quantity." case [[x] x] [[x y] (* x y)]) (scale 2 3)'
     $function = (Test-EditorRequest textDocument/hover 'scale').contents.value
     if ($function -notmatch 'scale x\)' -or $function -notmatch 'scale x y' -or

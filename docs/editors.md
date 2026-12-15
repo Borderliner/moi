@@ -77,7 +77,7 @@ Common Chez Scheme procedures and forms have the same help. Try `list`, `map`, `
 
 In `.moi` files the server uses the application prelude. In `.sls` libraries it follows explicit Scheme imports, including prefixes and renames. Local bindings take precedence. The built-in reference covers common operations and works offline. Built-ins have no project file for **Go to Definition**.
 
-For your own code and other libraries, the server shows the signature and any available docstring. Include a result and example in the docstring to make them visible at the call site.
+For your own code and other libraries, the server shows the signature and any available docstring. Include a result and example in the docstring to make them visible at the call site. A direct alias such as `(def at view/at)` inherits the original signature and help, even across library boundaries. Give the alias its own docstring to override the inherited description. Go to Definition still opens the alias.
 
 ```scheme
 (defn double "Return twice n. For example, (double 4) returns 8." [n] (* 2 n))
