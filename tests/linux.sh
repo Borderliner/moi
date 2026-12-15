@@ -58,6 +58,27 @@ if [[ ${MOI_LINUX_VULKAN:-0} == 1 ]]; then
     echo 'PASS Linux SDL_GPU Vulkan presentation'
 fi
 
+if [[ ${MOI_LINUX_WAYLAND:-0} == 1 ]]; then
+    (cd "$work"
+     export XDG_RUNTIME_DIR="$work/runtime"
+     mkdir -m700 "$XDG_RUNTIME_DIR"
+     weston --backend=headless-backend.so --socket=moi-test --idle-time=0 >weston.log 2>&1 &
+     compositor=$!
+     trap 'kill "$compositor" 2>/dev/null || true' EXIT
+     for ((attempt=0; attempt<50; attempt++)); do
+         if [[ -S "$XDG_RUNTIME_DIR/moi-test" ]]; then break; fi
+         sleep .1
+     done
+     if [[ ! -S "$XDG_RUNTIME_DIR/moi-test" ]]; then cat weston.log; exit 1; fi
+     unset DISPLAY WAYLAND_SOCKET
+     SDL_VIDEO_DRIVER=wayland WAYLAND_DISPLAY=moi-test MOI_RENDERER=software \
+         timeout 20 "$work/Tasks installed/Tasks" --smoke 2>&1 | tee wayland.log
+     grep -q 'first frame' wayland.log
+     test -s frame-0.png
+     mv frame-0.png wayland.png)
+    echo 'PASS Linux Wayland first frame'
+fi
+
 export MOI_RENDERER=software
 for exe in counter Tasks characters; do
     "$work/$exe installed/$exe" >"$work/$exe-app.log" 2>&1 &

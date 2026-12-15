@@ -40,3 +40,5 @@ Use packages that explicitly support `linux-x64` when a pin has target restricti
 Install `xvfb xauth xdotool at-spi2-core libatspi2.0-dev dbus-x11 fonts-noto-color-emoji` alongside the build dependencies. Run `SDL_VIDEO_DRIVER=x11 dbus-run-session -- xvfb-run -a bash tests/linux.sh` from the checkout. The test extracts Counter, Tasks and Characters releases, runs them outside the build tree and drives controls through X11 and an independent AT-SPI client. It checks text editing, Unicode grapheme counts and preservation of the counter model across a live edit.
 
 Set `MOI_LINUX_VULKAN=1` to check the SDL_GPU path as well. The Ubuntu runner uses Mesa's software Vulkan implementation. The test fails if SDL falls back to another renderer.
+
+Install `weston` and set `MOI_LINUX_WAYLAND=1` to render the first Tasks frame under a headless Wayland compositor with X11 disabled. The input and accessibility checks still use X11.
