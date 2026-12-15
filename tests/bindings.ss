@@ -1,5 +1,5 @@
 (import (chezscheme) (moi) (moi syntax) (moi fields) (prefix (test bindings) imported:)
-        (prefix (moi ui tree) ui:) (prefix (moi layout) l:))
+        (prefix (moi container tree) tree:) (prefix (moi layout) l:))
 
 (def zero "Identity." 0)
 (defn total "Sum a list or several numbers." case
@@ -30,7 +30,7 @@
    (bind ([(fields Queue tasks [revision n]) q])
      (Queue-update q [tasks (cons task tasks)] [revision (+ n 1)]))]
   [else q])
-(defview entry [task [key 'entry]] (ui:label key (Task-title task)))
+(defview entry [task [key 'entry]] (tree:label key (Task-title task)))
 (define initial (make-Queue))
 (define next (change initial (list 'add (Task 17 "Read"))))
 (assert (eq? initial (change initial '(add 1 2))))
@@ -38,9 +38,9 @@
 (assert (equal? (bind ([(fields Queue [tasks (list (fields Task id [title t]))]) next])
                   (list id t)) '(17 "Read")))
 (define (key-of el)
-  (let ([tree (ui:make-tree)])
-    (ui:reconcile! tree el (l:bounds 0 0 200 50))
-    (ui:node-key (car (ui:nodes tree)))))
+  (let ([tree (tree:make-tree)])
+    (tree:reconcile! tree el (l:bounds 0 0 200 50))
+    (tree:node-key (car (tree:nodes tree)))))
 (assert (eq? 'entry (key-of (entry (car (Queue-tasks next))))))
 (assert (eq? 'custom (key-of (entry (Task 1 "Test") 'custom))))
 

@@ -1,9 +1,9 @@
-(import (chezscheme) (prefix (moi ui tree) u:) (prefix (moi views) v/)
+(import (chezscheme) (prefix (moi container tree) u:) (prefix (moi ui) v/)
         (prefix (moi layout) l:) (prefix (moi theme) t:))
 
 ;; Compare complete Chez expansions in the same environment, with constants
 ;; in place of application values so there are no unrelated fresh binders.
-(define env (environment '(chezscheme) '(prefix (moi ui tree) u:) '(prefix (moi views) v/)))
+(define env (environment '(chezscheme) '(prefix (moi container tree) u:) '(prefix (moi ui) v/)))
 (define explicit
   '(u:transition 'bounce
      (u:corner-radius 20

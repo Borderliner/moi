@@ -9,7 +9,7 @@
   (import
     (prefix (moi canvas) c/)
     (prefix (moi-icons) icon/)
-    (prefix (moi ui) ui/)
+    (prefix (moi container) container/)
     (prefix (moi layout) l/)
     (sona model))
 
@@ -30,16 +30,16 @@
       (vector-ref '#(#xffa276 #x71e9ea #xffbf83 #xffffb3 #x72f4e3 #xffaf82) item.art)
       #x8cecd8))
   (def bounds l/bounds)
-  (def at ui/at)
-  (def track ui/root-animation)
+  (def at container/at)
+  (def track container/root-animation)
   (defn paint [proc el]
-    (ui/paint-local [tree node w h] el (proc tree node w h)))
-  (defview layer [key proc] (paint proc (ui/spacer key)))
+    (container/paint-local [tree node w h] el (proc tree node w h)))
+  (defview layer [key proc] (paint proc (container/spacer key)))
   (defview button [key name event proc]
-    (paint proc (ui/button key name event)))
-  (defn focus? [t n] (and (ui/focus-visible? t) (eq? n (ui/focused t))))
+    (paint proc (container/button key name event)))
+  (defn focus? [t n] (and (container/focus-visible? t) (eq? n (container/focused t))))
   (defn active? [t n]
-    (case (ui/interaction t n) [(pressed) .20] [(focus) .24] [(hover) .105] [else 0]))
+    (case (container/interaction t n) [(pressed) .20] [(focus) .24] [(hover) .105] [else 0]))
   (defn tile [x y w h r color]
     (when (and (positive? w) (positive? h)) (c/rounded-rect (bounds x y w h) r color)))
   (defn veil [alpha x y w h r color]
@@ -72,7 +72,7 @@
         (c/with ([opacity .34]) (c/shadow (bounds 2 6 (- w 4) (- h 4)) r 22 #x020608)))
       (veil .4 0 0 w h r
         (c/linear-gradient 'vertical '((0 #xffffff .64) (.48 #xffffff .22) (1 #xffffff .36))))
-      (if (ui/transparency?)
+      (if (container/transparency?)
         (c/glass b (- r 1) 14 (if (daylight? d) #xfffcf6 #x10161c) (if (daylight? d) (max .85 darkness) darkness))
         (c/rounded-rect b (- r 1) (if (daylight? d) #xfffcf6 #x172027)))
       (tile 1 1 (- w 2) (- h 2) (- r 1)

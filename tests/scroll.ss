@@ -1,5 +1,5 @@
 (import (chezscheme) (prefix (moi private scroll) s:)
-        (prefix (moi ui tree) u:) (prefix (moi layout) l:))
+        (prefix (moi container tree) u:) (prefix (moi layout) l:))
 
 (define (fling end hz seconds)
   (let ([a (s:make-lane end)])

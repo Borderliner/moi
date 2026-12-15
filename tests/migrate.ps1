@@ -37,6 +37,7 @@ try {
     Invoke-MigrationCli migrate $source --output $dest
     $out = [IO.File]::ReadAllText("$dest/main.moi")
     if ((Get-FileHash "$source/main.ss").Hash -ne $digest -or
+        !$out.Contains('(prefix (moi container) container/)') -or !$out.Contains('(container/run ') -or
         !(Test-Path "$dest/assets/payload.ss") -or $out -cnotmatch 'é ui:label' -or
         $out -cnotmatch 'including \(define\) and ui:label') {
         throw 'Migration changed the original, an asset, a string or a comment'

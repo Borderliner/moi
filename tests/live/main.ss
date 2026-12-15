@@ -1,17 +1,17 @@
-(import (chezscheme) (prefix (moi ui) ui:) (prefix (moi reactive) r:) (moi storage) (counter))
+(import (chezscheme) (prefix (moi container) container:) (prefix (moi reactive) r:) (moi storage) (counter))
 (define path
   (or (getenv "MOI_TEST_REPORT")
       (string-append (preferences-directory "live-test") "report")))
 (define (view state)
-  (ui:memo 'increment (counter-count state)
+  (container:memo 'increment (counter-count state)
     (lambda ()
       (let ([name (format "First ~a~a" (counter-count state) (r:get badge))])
-        (ui:paint
+        (container:paint
           (lambda (tree node)
-            (ui:default-paint tree node)
+            (container:default-paint tree node)
             (call-with-output-file path
               (lambda (p)
-                (fprintf p "~a ~a ~a" name (ui:node-id node) (eq? node (ui:focused tree))))
+                (fprintf p "~a ~a ~a" name (container:node-id node) (eq? node (container:focused tree))))
               'replace))
-          (ui:button 'increment name '(increment)))))))
-(ui:run (make-counter) update view)
+          (container:button 'increment name '(increment)))))))
+(container:run (make-counter) update view)

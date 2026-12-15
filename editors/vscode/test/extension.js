@@ -12,8 +12,8 @@ exports.run = async function () {
     await ext.activate();
     const run = vscode.commands.executeCommand;
     const at = (d, s, n) => d.positionAt(d.getText().indexOf(s) + n);
-    const defs = await run("vscode.executeDefinitionProvider", doc.uri, at(doc, "host/run", 6));
-    const scheme = defs.find(d => d.uri.fsPath.endsWith("ui.sls"));
+    const defs = await run("vscode.executeDefinitionProvider", doc.uri, at(doc, "container/run", 11));
+    const scheme = defs.find(d => d.uri.fsPath.endsWith("container.sls"));
     assert.ok(scheme, "jump to Scheme re-export");
     const lib = await vscode.workspace.openTextDocument(scheme.uri);
     await vscode.window.showTextDocument(lib);
@@ -22,7 +22,7 @@ exports.run = async function () {
     await vscode.window.showTextDocument(doc);
     const list = await run("vscode.executeCompletionItemProvider", doc.uri, at(doc, "task.id", 5));
     assert.ok(list.items.some(x => x.label === "completed?"), "Task fields");
-    const hints = await run("vscode.executeSignatureHelpProvider", doc.uri, at(doc, "host/run initial", 9));
+    const hints = await run("vscode.executeSignatureHelpProvider", doc.uri, at(doc, "container/run initial", 14));
     assert.ok(hints.signatures[0].label.includes("initial update view"), "signature");
     const hover = async (s, n) => {
         const info = await run("vscode.executeHoverProvider", doc.uri, at(doc, s, n));
@@ -32,7 +32,7 @@ exports.run = async function () {
     assert.match(contents, /ui\/text string[\s\S]*Returns[\s\S]*Example[\s\S]*ui\/text "Today"/);
     assert.doesNotMatch(contents, /expansion|define-syntax|gensym/i);
     assert.match(await hover("font-size", 3), /font-size :title/);
-    assert.match(await hover("host/run", 6), /host\/run initial update view[\s\S]*Example/);
+    assert.match(await hover("container/run", 11), /container\/run initial update view[\s\S]*Example/);
     assert.match(await hover("list", 2), /list value[\s\S]*proper list[\s\S]*Example/);
     assert.match(await hover("import", 3), /import import-set[\s\S]*prelude/);
     assert.match(await hover("prefix", 3), /prefix import-set prefix[\s\S]*ui\/text/);

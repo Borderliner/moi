@@ -1,4 +1,4 @@
-(import (chezscheme) (moi syntax) (moi fields) (prefix (moi) moi:) (prefix (moi ui) ui:)
+(import (chezscheme) (moi syntax) (moi fields) (prefix (moi) moi:) (prefix (moi container) container:)
         (prefix (moi layout) l:) (prefix (moi motion) m:) (prefix (moi canvas) c:)
         (prefix (moi storage) storage:) (prefix (moi private shaping) shape:)
         (prefix (moi private field) f:) (prefix (moi async) a:) (prefix (moi reactive) r:))
@@ -18,20 +18,20 @@
 (defn replay "Apply a stream of events." case
   [(s) s]
   [(s msg & more) (apply replay (advance s msg) more)])
-(defview result [s] (ui:label 'value (-> s Counter-count number->string)))
+(defview result [s] (container:label 'value (-> s Counter-count number->string)))
 (define (check-syntax)
   (let* ([messages '((add 4) (add 3 2) (skip) (add 1))]
          [a (fold-left step (make-counter) messages)]
          [b (apply replay (make-Counter) messages)]
-         [tree (ui:make-tree)])
+         [tree (container:make-tree)])
     (assert (equal? (doc replay) "Apply a stream of events."))
     (assert (= 5 (counter-count a) (Counter-count b) (field-ref a 'count)
                  (field-ref b 'count) ((fn [(fields Counter [count as n])] n) b)))
     (let ([car #f] [tmp #f] [Counter-count #f])
       (assert (= 5 ((fn [(list (vector (fields Counter count)))] count)
                     (list (vector b))))))
-    (ui:reconcile! tree (result b) (l:bounds 0 0 60 40))
-    (assert (eq? 'value (ui:node-key (car (ui:nodes tree)))))
+    (container:reconcile! tree (result b) (l:bounds 0 0 60 40))
+    (assert (eq? 'value (container:node-key (car (container:nodes tree)))))
     (moi:log-line "PASS standard and opt-in syntax agree")))
 
 ;; Observe real render passes. The middle frames must arrive without model
@@ -83,29 +83,29 @@
   (moi:log-line "PASS Persian and Arabic shaping, mixed directions and UTF-16 offsets"))
 
 (define (check-field)
-  (define tree (ui:make-tree))
+  (define tree (container:make-tree))
   (define (mount value)
-    (ui:reconcile! tree
-      (ui:autofocus (ui:text-area 'note "Note" value list)) (l:bounds 0 0 154 126)))
-  (define (draw) (ui:default-paint tree (ui:focused tree)))
+    (container:reconcile! tree
+      (container:autofocus (container:text-area 'note "Note" value list)) (l:bounds 0 0 154 126)))
+  (define (draw) (container:default-paint tree (container:focused tree)))
   (define (point)
-    (let-values ([(b caret) (f:keyboard-area tree (ui:focused tree))])
+    (let-values ([(b caret) (f:keyboard-area tree (container:focused tree))])
       (cons (+ caret (l:x b)) (+ (l:y b) (/ (l:height b) 2)))))
   (define (check-at index)
-    (ui:input! tree (list 'place index))
+    (container:input! tree (list 'place index))
     (let ([p (point)])
-      (assert (= index (f:hit tree (ui:focused tree) (car p) (cdr p) #f)))
+      (assert (= index (f:hit tree (container:focused tree) (car p) (cdr p) #f)))
       p))
   (mount "")
-  (assert (equal? (ui:input! tree '(text "سلام")) '("سلام")))
+  (assert (equal? (container:input! tree '(text "سلام")) '("سلام")))
   (mount "سلام")
   (assert (> (car (check-at 0)) (car (check-at 4))))
-  (assert (= 3 (f:move tree (ui:focused tree) 'right)))
-  (assert (equal? (ui:input! tree '(paste "\nمرحبا")) '("سلام\nمرحبا")))
+  (assert (= 3 (f:move tree (container:focused tree) 'right)))
+  (assert (equal? (container:input! tree '(paste "\nمرحبا")) '("سلام\nمرحبا")))
   (mount "سلام\nمرحبا")
   (assert (< (cdr (check-at 0)) (cdr (check-at 5))))
-  (assert (= 0 (f:move tree (ui:focused tree) 'up)))
-  (ui:input! tree '(select 1 8))
+  (assert (= 0 (f:move tree (container:focused tree) 'up)))
+  (container:input! tree '(select 1 8))
   (draw)
   (mount "A👨🏾‍💻B a paragraph that should wrap")
   (assert (< (car (check-at 1)) (car (check-at 5))))
@@ -113,7 +113,7 @@
   (draw)
   (mount "aاب")
   (assert (< (car (check-at 1)) (car (check-at 2)) (car (check-at 3))))
-  (ui:input! tree '(key select-all))
+  (container:input! tree '(key select-all))
   (f:paint-menu tree 'copy)
   (mount (make-string 240 #\x))
   (check-at 240)
@@ -122,31 +122,31 @@
 
 ;; Exercise the public bindings in the compiled application on each ABI.
 (define (check-slide)
-  (define tree (ui:make-tree))
+  (define tree (container:make-tree))
   (define curve (m:tween 1 'linear))
   (define (mount open?)
-    (ui:reconcile! tree
-      (ui:stack 'screen 'start 'start
-        (ui:slide open? [0 40 curve] [0 320 curve]
-          (ui:size 140 40 (ui:button 'action "Action" '(activate)))))
+    (container:reconcile! tree
+      (container:stack 'screen 'start 'start
+        (container:slide open? [0 40 curve] [0 320 curve]
+          (container:size 140 40 (container:button 'action "Action" '(activate)))))
       (l:bounds 0 0 240 320)))
-  (define (top) (l:y (ui:node-bounds (cadr (ui:nodes tree)))))
+  (define (top) (l:y (container:node-bounds (cadr (container:nodes tree)))))
   (mount #t)
   (assert (= 320 (top)))
-  (ui:advance! tree .5)
+  (container:advance! tree .5)
   (assert (= 180 (top)))
-  (ui:input! tree '(key tab))
-  (assert (equal? '(activate) (ui:input! tree '(key space))))
+  (container:input! tree '(key tab))
+  (assert (equal? '(activate) (container:input! tree '(key space))))
   (mount #f)
-  (assert (and (= 180 (top)) (not (ui:focused tree)) (null? (ui:semantics tree))))
-  (assert (not (ui:input! tree '(key space))))
-  (ui:advance! tree .5)
+  (assert (and (= 180 (top)) (not (container:focused tree)) (null? (container:semantics tree))))
+  (assert (not (container:input! tree '(key space))))
+  (container:advance! tree .5)
   (mount #t)
   (assert (= 250 (top)))
-  (ui:set-reduced-motion! tree #t)
-  (assert (and (= 40 (top)) (not (ui:animating? tree))))
+  (container:set-reduced-motion! tree #t)
+  (assert (and (= 40 (top)) (not (container:animating? tree))))
   (mount #f)
-  (assert (and (= 320 (top)) (not (ui:animating? tree))))
+  (assert (and (= 320 (top)) (not (container:animating? tree))))
   (moi:log-line "PASS interrupted slides, reduced motion and keyboard isolation"))
 
 (define (update stage event)
@@ -156,7 +156,7 @@
      (check-slide)
      (check-label-cache)
      (check-shaped-lines)
-     (assert (guard (e [else #t]) (ui:system-bars! 'invalid #f) #f))
+     (assert (guard (e [else #t]) (container:system-bars! 'invalid #f) #f))
      (assert (guard (e [else #t]) (storage:preferences-directory "../bad") #f))
      (assert (file-directory? (storage:preferences-directory "test-ui")))
      (moi:extend-effects [next (moi:with-effects stage (moi:after 'go .25))]
@@ -177,32 +177,32 @@
        [(back)
         (assert (and reached? (r:get worker-done?) (equal? observations '(#t #f))))
         (moi:log-line "PASS worker result rebuilt one memoized child during animation")
-        (ui:reduce-motion? #t)
+        (container:reduce-motion? #t)
         'back])]
     [else stage]))
 
 (define (view stage viewport safe)
   (define (draw tree node)
-    (let* ([b (ui:node-bounds node)] [x (ui:animated node 'distance)]
-           [parent (ui:node-bounds (car (ui:nodes tree)))])
+    (let* ([b (container:node-bounds node)] [x (container:animated node 'distance)]
+           [parent (container:node-bounds (car (container:nodes tree)))])
       (assert (= 0 (l:x parent) (l:y parent)))
       (assert (= (l:width parent) (l:width viewport)))
       (assert (= (l:height parent) (l:height viewport)))
       (assert (< (abs (- (l:x b) (l:x parent) x)) .001))
-      (assert (not (ui:marquee 'fits -1)))
-      (let ([offset (ui:marquee 'title 120)])
-        (assert (if (ui:reduced-motion? tree) (not offset) (<= 0 offset 120))))
+      (assert (not (container:marquee 'fits -1)))
+      (let ([offset (container:marquee 'title 120)])
+        (assert (if (container:reduced-motion? tree) (not offset) (<= 0 offset 120))))
       (when (eq? stage 'ready) (check-field))
       (c:rounded-rect b 10 #x9bf1c9)
       (case stage
         [(forward)
          (when (< 0 x 100) (set! middle (+ 1 middle)))
          (when (= x 100)
-           (assert (or (ui:reduced-motion? tree) (> middle 0)))
+           (assert (or (container:reduced-motion? tree) (> middle 0)))
            (set! reached? #t))]
         [(back)
-         (assert (and (= x 0) (= builds 3) (ui:reduced-motion? tree)
-                      (not (ui:animating? tree))))
+         (assert (and (= x 0) (= builds 3) (container:reduced-motion? tree)
+                      (not (container:animating? tree))))
          (unless done?
            (set! done? #t)
            (moi:log-line (format "PASS motion host, ~a intermediate frames, reduced return" middle)))])))
@@ -210,17 +210,17 @@
   (define curve (m:tween .75))
   (assert (<= 0 (l:width safe) (l:width viewport)))
   (assert (<= 0 (l:height safe) (l:height viewport)))
-  (ui:system-bars! (eq? stage 'forward) #t)
+  (container:system-bars! (eq? stage 'forward) #t)
   (set! builds (+ 1 builds))
-  (ui:stack 'root 'start 'center
-    (ui:memo 'probe '()
+  (container:stack 'root 'start 'center
+    (container:memo 'probe '()
       (lambda ()
         (set! observations (cons (r:get worker-done?) observations))
-        (ui:spacer 'slot)))
-    (ui:offset 0 (l:height viewport)
-      (ui:canvas 'outside (lambda (tree node) (error 'viewport "painted offscreen"))))
-    (ui:transition curve
-      (ui:offset goal 0
-        (ui:animate 'distance goal curve (ui:size 40 40 (ui:canvas 'sample draw)))))))
+        (container:spacer 'slot)))
+    (container:offset 0 (l:height viewport)
+      (container:canvas 'outside (lambda (tree node) (error 'viewport "painted offscreen"))))
+    (container:transition curve
+      (container:offset goal 0
+        (container:animate 'distance goal curve (container:size 40 40 (container:canvas 'sample draw)))))))
 
-(ui:run-viewport 'ready update view)
+(container:run-viewport 'ready update view)

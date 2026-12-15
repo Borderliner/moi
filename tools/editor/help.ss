@@ -44,7 +44,7 @@
       template)
     (get-output-string out)))
 
-(define view-file (path+ scheme-root "moi/views.sls"))
+(define view-file (path+ scheme-root "moi/ui.sls"))
 (define (view-form d)
   (and d (equal? (origin d) view-file) (decl-original d)))
 (define (view-options tag)

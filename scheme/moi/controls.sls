@@ -2,22 +2,22 @@
   (export search-field dropdown date-picker time-picker card grid split-view
           tabs navigation-bar drawer dialog bottom-sheet safe-content sheet-panel
           tooltip toast snackbar skeleton loading)
-  (import (chezscheme) (prefix (moi ui tree) ui:) (prefix (moi layout) l:)
+  (import (chezscheme) (prefix (moi container tree) tree:) (prefix (moi layout) l:)
           (only (moi navigation ui) drawer dialog bottom-sheet)
-          (only (moi ui tree) tooltip))
+          (only (moi container tree) tooltip))
 
   (define card
     (case-lambda
       [(key content) (card key 'md content)]
-      [(key padding content) (ui:surface key 'solid padding content)]))
+      [(key padding content) (tree:surface key 'solid padding content)]))
   (define (length-value? v) (and (real? v) (finite? (inexact v)) (>= v 0)))
   ;; Keep a viewport-sized root so modal scrims span the entire window.
   ;; Apply insets to the interactive content only.
   (define (safe-content key safe child)
-    (ui:inherit-actions child
-      (ui:stack key 'left 'start
-        (ui:offset (l:x safe) (l:y safe)
-          (ui:size (l:width safe) (l:height safe) (ui:stack 'body 'center 'center child))))))
+    (tree:inherit-actions child
+      (tree:stack key 'left 'start
+        (tree:offset (l:x safe) (l:y safe)
+          (tree:size (l:width safe) (l:height safe) (tree:stack 'body 'center 'center child))))))
   (define (sheet-panel key screen safe height child)
     (unless (and (length-value? height) (positive? height))
       (error 'sheet-panel "expected a positive content height"))
@@ -27,10 +27,10 @@
            [h (max 0 (min height (- (l:height screen) bottom 32 (l:y safe))))])
       ;; Push the rounded lower corners past the viewport. Keep a separate
       ;; wrapper around the body so any key is valid for the caller's child.
-      (ui:size #f (+ 32 h bottom)
-        (ui:stack key 'center 'start
-          (ui:offset 0 20 (card 'surface (ui:spacer 'fill)))
-          (ui:size width h (ui:offset 0 32 (ui:stack 'body 'center 'center child)))))))
+      (tree:size #f (+ 32 h bottom)
+        (tree:stack key 'center 'start
+          (tree:offset 0 20 (card 'surface (tree:spacer 'fill)))
+          (tree:size width h (tree:offset 0 32 (tree:stack 'body 'center 'center child)))))))
   (define (grid key width minimum height gap children)
     (unless (and (for-all length-value? (list width minimum height gap))
                  (positive? minimum) (positive? height) (list? children))
@@ -38,62 +38,62 @@
     (let* ([n (length children)]
            [columns (max 1 (min n (exact (floor (/ (+ width gap) (+ minimum gap))))))]
            [rows (div (+ n columns -1) columns)])
-      (ui:size #f (+ (* rows height) (* gap (max 0 (- rows 1))))
-        (ui:matrix key columns gap children))))
+      (tree:size #f (+ (* rows height) (* gap (max 0 (- rows 1))))
+        (tree:matrix key columns gap children))))
   (define (split-view key width breakpoint gap first second)
     (unless (and (for-all length-value? (list width breakpoint gap)) (positive? breakpoint))
       (error 'split-view "expected width, positive breakpoint and gap"))
-    (ui:matrix key (if (>= width breakpoint) 2 1) gap (list first second)))
+    (tree:matrix key (if (>= width breakpoint) 2 1) gap (list first second)))
   (define (tabs key items value choose)
     (options 'tabs items value)
-    (ui:size #f 52
-      (apply ui:row key 4 'center
+    (tree:size #f 52
+      (apply tree:row key 4 'center
         (map (lambda (item)
-               (ui:selected (equal? (car item) value)
-                 (ui:button (car item) (cdr item) (choose (car item)))))
+               (tree:selected (equal? (car item) value)
+                 (tree:button (car item) (cdr item) (choose (car item)))))
              items))))
   (define (navigation-bar key items value choose)
-    (ui:size #f 68 (card key 8 (tabs 'destinations items value choose))))
+    (tree:size #f 68 (card key 8 (tabs 'destinations items value choose))))
 
   ;; Keep dismissal and timing explicit. The surface consumes taps on the
   ;; message itself so an overlay never invokes a control underneath.
   (define (notice key height content)
-    (ui:size #f height
-      (ui:enter-from 0 16 'quick
-        (ui:gestures (lambda (event) #f) (ui:surface key 'solid 8 content)))))
+    (tree:size #f height
+      (tree:enter-from 0 16 'quick
+        (tree:gestures (lambda (event) #f) (tree:surface key 'solid 8 content)))))
   (define (toast key text)
-    (notice key 52 (ui:label 'message text)))
+    (notice key 52 (tree:label 'message text)))
   (define (snackbar key text action-label action)
     (notice key 68
-      (ui:row 'notice 4 'center
-        (ui:label 'message text)
-        (ui:size 104 #f (ui:selected #t (ui:button 'action action-label action))))))
+      (tree:row 'notice 4 'center
+        (tree:label 'message text)
+        (tree:size 104 #f (tree:selected #t (tree:button 'action action-label action))))))
   (define (skeleton key height)
     (unless (and (length-value? height) (positive? height))
       (error 'skeleton "expected a positive height"))
-    (ui:size #f height (ui:placeholder key)))
+    (tree:size #f height (tree:placeholder key)))
   (define (loading key status content)
     (if status
-        (ui:inset key 16
-          (ui:column 'loading 12 'center
-            (ui:label 'status status)
+        (tree:inset key 16
+          (tree:column 'loading 12 'center
+            (tree:label 'status status)
             (skeleton 'title 28)
             (skeleton 'body 80)
             (skeleton 'footer 20)))
         (let ([page (content)])
-          (ui:inherit-actions page (ui:stack key 'center 'center page)))))
+          (tree:inherit-actions page (tree:stack key 'center 'center page)))))
 
   ;; Selection and visibility belong to the caller. Reusing the field key
   ;; keeps the selection stable when the clear action appears.
   (define (search-field key name text change)
-    (let ([field (ui:field 'query name text change)])
-      (ui:size #f 56
+    (let ([field (tree:field 'query name text change)])
+      (tree:size #f 56
         (if (string=? text "")
-            (ui:row key 4 'center field)
-            (ui:row key 4 'center field
-              (ui:size 52 #f
-                (ui:accessible-name (string-append "Clear " name)
-                  (ui:button 'clear "×" (change "")))))))))
+            (tree:row key 4 'center field)
+            (tree:row key 4 'center field
+              (tree:size 52 #f
+                (tree:accessible-name (string-append "Clear " name)
+                  (tree:button 'clear "×" (change "")))))))))
 
   (define (options who items value)
     (let ([seen (make-hashtable equal-hash equal?)])
@@ -111,19 +111,19 @@
       (hashtable-ref seen value #f)))
   (define (dropdown key name items value expanded? toggle choose)
     (define label (options 'dropdown items value))
-    (define trigger (ui:choice 'trigger name label expanded? toggle))
+    (define trigger (tree:choice 'trigger name label expanded? toggle))
     (unless (procedure? choose) (error 'dropdown "expected an option message constructor"))
     (if expanded?
-        (ui:size #f (+ 56 (min 260 (* 52 (length items))))
-          (ui:column key 4 'center trigger
-            (ui:enter-from 0 -6 'quick
-              (ui:scroll-view 'options 'vertical
-                (apply ui:column 'items 0 'center
+        (tree:size #f (+ 56 (min 260 (* 52 (length items))))
+          (tree:column key 4 'center trigger
+            (tree:enter-from 0 -6 'quick
+              (tree:scroll-view 'options 'vertical
+                (apply tree:column 'items 0 'center
                   (map (lambda (item)
-                         (ui:selected (equal? (car item) value)
-                           (ui:button (car item) (cdr item) (choose (car item)))))
+                         (tree:selected (equal? (car item) value)
+                           (tree:button (car item) (cdr item) (choose (car item)))))
                        items))))))
-        (ui:size #f 52 (ui:column key 0 'center trigger))))
+        (tree:size #f 52 (tree:column key 0 'center trigger))))
 
   ;; Calendar arithmetic uses civil dates. A skipped local midnight or a
   ;; change of time zone must not change the weekday or shorten a month.
@@ -158,30 +158,30 @@
               [start (mod (- (month-start y m) first) 7)])
          (define (month-button id label glyph delta)
            (let ([next (month-shift y m d delta)])
-             (ui:size 48 48
-               (ui:accessible-name (string-append label " month")
-                 (ui:type-style 'title (ui:disabled (not next) (ui:button id glyph (and next (change next)))))))))
+             (tree:size 48 48
+               (tree:accessible-name (string-append label " month")
+                 (tree:type-style 'title (tree:disabled (not next) (tree:button id glyph (and next (change next)))))))))
          (define (cell week i)
            (let ([day (+ 1 (* week 7) i (- start))])
              (if (<= 1 day limit)
-                 (ui:accessible-name (format "~a, ~a ~a, ~a" name month day y)
-                   (ui:selected (= d day)
-                     (ui:text-button i (number->string day) (change (list y m day)))))
-                 (ui:spacer i))))
+                 (tree:accessible-name (format "~a, ~a ~a, ~a" name month day y)
+                   (tree:selected (= d day)
+                     (tree:text-button i (number->string day) (change (list y m day)))))
+                 (tree:spacer i))))
          (define (week-row week)
-           (ui:size #f 48
-             (apply ui:row week 0 'center (map (lambda (i) (cell week i)) (iota 7)))))
-         (ui:size #f 386
-           (apply ui:column key 3 'center
-             (ui:size #f 48
-               (ui:row 'head 2 'center
+           (tree:size #f 48
+             (apply tree:row week 0 'center (map (lambda (i) (cell week i)) (iota 7)))))
+         (tree:size #f 386
+           (apply tree:column key 3 'center
+             (tree:size #f 48
+               (tree:row 'head 2 'center
                  (month-button 'previous "Previous" "‹" -1)
-                 (ui:label 'month (format "~a ~a" month y))
+                 (tree:label 'month (format "~a ~a" month y))
                  (month-button 'next "Next" "›" 1)))
-             (ui:size #f 29
-               (apply ui:row 'days 0 'center
+             (tree:size #f 29
+               (apply tree:row 'days 0 'center
                  (map (lambda (i)
-                        (ui:type-style 'caption (ui:label i (vector-ref days (mod (+ i first) 7)))))
+                        (tree:type-style 'caption (tree:label i (vector-ref days (mod (+ i first) 7)))))
                       (iota 7))))
              (map week-row (iota 6)))))]))
 
@@ -193,8 +193,8 @@
       (error 'time-picker "expected minutes since midnight in 0..1439 and a change procedure" value))
     (let ([hour (div value 60)] [minute (mod value 60)])
       (define (digits n) (if (< n 10) (format "0~a" n) (number->string n)))
-      (ui:size #f 168
-        (ui:column key 4 'center
-          (ui:label 'time (string-append name "   " (digits hour) ":" (digits minute)))
-          (ui:slider 'hour "Hour" hour 0 23 1 (lambda (h) (change (+ (* h 60) minute))))
-          (ui:slider 'minute "Minute" minute 0 59 1 (lambda (m) (change (+ (* hour 60) m)))))))))
+      (tree:size #f 168
+        (tree:column key 4 'center
+          (tree:label 'time (string-append name "   " (digits hour) ":" (digits minute)))
+          (tree:slider 'hour "Hour" hour 0 23 1 (lambda (h) (change (+ (* h 60) minute))))
+          (tree:slider 'minute "Minute" minute 0 59 1 (lambda (m) (change (+ (* hour 60) m)))))))))

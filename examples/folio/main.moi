@@ -1,6 +1,6 @@
 (import
   (prefix (moi) m/)
-  (prefix (moi ui) ui/)
+  (prefix (moi container) container/)
   (prefix (moi navigation) n/)
   (prefix (moi files) fs/)
   (prefix (moi database) db/)
@@ -80,5 +80,5 @@
         [(eq? (n/transition next.path) :drag) next]
         [else (m/with-effects next (m/after :draft .35))]))])
 
-(ui/system-bars! #t #t)
-(ui/run-viewport initial update view)
+(container/system-bars! #t #t)
+(container/run-viewport initial update view)

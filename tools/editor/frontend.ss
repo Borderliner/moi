@@ -4,7 +4,7 @@
 
 (define (view-import? spec)
   (and (list? spec) (pair? spec)
-       (or (equal? spec '(moi views))
+       (or (equal? spec '(moi ui))
            (and (memq (car spec) '(prefix rename only except))
                 (pair? (cdr spec)) (view-import? (cadr spec))))))
 

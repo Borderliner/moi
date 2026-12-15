@@ -203,7 +203,7 @@ The [language specification](docs/language.md) builds on the [existing macros](d
 
 #### Namespace qualification
 
-- [x] Choose one separator for imported names in `.moi` files. Compare `ui/button`, the existing `ui:button` convention and `ui::button` in the same view. Try `(ui/button task.id task.title (list 'open task.id))` to judge how easily readers can distinguish a library binding from a field read.
+- [x] Choose one separator for imported names in `.moi` files. Compare `ui/button`, the existing `ui:button` convention and `ui::button` in the same view. Try `(ui/button task.title (key task.id) (on-click (list 'open task.id)))` to judge how easily readers can distinguish a library binding from a field read.
 - [x] Resolve qualified names through declared imports. Check division `(/ width 2)`, existing identifiers such as `call/cc` and `call/1cc`, renamed imports, alias collisions and possible keyword literals such as `:name`. Preserve existing Scheme library prefixes during migration.
 
 Use `/` for imported names, `.` for fields and a leading `:` for a literal symbol. Keep the familiar `?` suffix for predicates and `!` for effectful operations such as `save!`. This greeting uses [named view properties](docs/views.md).
@@ -242,14 +242,14 @@ Use `/` for imported names, `.` for fields and a leading `:` for a literal symbo
 
 ### 0.29.0 · Declarative UI ergonomics
 
-Build on [`defview`](docs/syntax.md), [`ui:with`](docs/ui.md), [controls](docs/controls.md), [theme tokens](docs/themes.md) and [spring motion](docs/motion.md). Keep the existing constructors, event dispatch and component identity rules.
+Build on [`defview`](docs/syntax.md), [`container/with`](docs/ui.md), [controls](docs/controls.md), [theme tokens](docs/themes.md) and [spring motion](docs/motion.md). Keep the existing constructors, event dispatch and component identity rules.
 
 - [x] Implement the same task card with today's API and with proposed shorthand. Use a checkbox, title, flexible space, favorite button, padding, rounded corners and a spring transition. Compare the source and macro expansions before choosing the syntax.
 - [x] Use `task.title` and `task.completed?` in named properties for control values and pass `task.id` to event handlers. Support concise padding, corner radius, font size and weight overrides that compose with themes. Diagnose duplicate or unsupported properties at expansion time.
 - [x] Infer keys for unambiguous static children. Keep explicit stable identities for dynamic collections and reordering. Test focus, text selection and animation continuity across insertion, deletion and hot reload.
 - [x] Provide accessible icon buttons and simplify reusable components and conditional transitions. Test keyboard activation, interrupted motion and reduced motion. Verify that both task-card implementations produce the same events and accessibility semantics.
 
-Import `(prefix (moi views) ui/)` for the shorthand below. [Tasks](examples/tasks) implements the card with both APIs and includes each task title in the accessible names. The checkbox and star send the same ID to different handlers.
+Import `(prefix (moi ui) ui/)` for the shorthand below. [Tasks](examples/tasks) implements the card with both APIs and includes each task title in the accessible names. The checkbox and star send the same ID to different handlers.
 
 ```scheme
 (defview task-card [task]
@@ -329,6 +329,7 @@ Future packages, scheduled separately from the platform roadmap
 
 ### 0.35.0 · Reusable UI primitives
 
+- [ ] Give declarative views the `(moi ui)` library and put lower-level layout and runtime APIs in `(moi container)`. Use `ui/` and `container/` throughout the SDK.
 - [ ] Share placement, local painting, interaction state, root animation lookup and grapheme-safe text fitting across Sona and Daybreak.
 - [ ] Let keyed panels finish their exit motion before unmounting. Test interrupted transitions, focus, input and reduced motion.
 

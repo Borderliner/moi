@@ -1,28 +1,35 @@
 # Views with named properties
 
-Import `(moi views)` for concise view expressions. Use `(moi ui)` to run the
-app and to reach the full [UI API](ui.md). Both libraries build the same
+Import `(moi ui)` for concise view expressions. Use `(moi container)` to run the
+app and to access the [layout and runtime API](ui.md). Both libraries build the same
 elements, so a view written with one can be a child of the other.
 Try [Tasks](../examples/tasks) for a runnable side-by-side comparison.
 
+When upgrading an application from 0.34 or earlier, first change the old
+positional `(moi ui)` import to `(moi container)` and its calls to
+`container/…`. Then change the named-property library from `(moi views)`
+to `(moi ui)` with the prefix `ui/`. Use `(moi container tree)` in
+headless tests. The original tree import remains available for pinned
+packages. The SDK adapts the verified build copy of Swatches 1.0.0.
+
 ```scheme
 (import
-  (prefix (moi views) ui/)
-  (prefix (moi ui) host/))
+  (prefix (moi ui) ui/)
+  (prefix (moi container) container/))
 
 (defevent update [count event]
   [(add) (+ count 1)]
   [else count])
 
 (defview view [count]
-  (host/inset :page 16
+  (container/inset :page 16
     (ui/column (options (gap :md))
       (ui/spacer (key :above))
       (ui/text (format "Count ~a" count) (font-size :title) (color :primary))
       (ui/button "Add one" (on-click '(add)))
       (ui/spacer (key :below)))))
 
-(host/run 0 update view)
+(container/run 0 update view)
 ```
 
 Each property takes one expression. Spelling errors, repeated properties and
@@ -87,7 +94,7 @@ starts from the current position. Reduced motion settles immediately.
 
 ```scheme
 (ui/text task.title (font-size 16) (font-weight :medium))
-;; Equivalent with (prefix (moi ui tree) tree/)
+;; Equivalent with (prefix (moi container tree) tree/)
 (tree/typography 16 :medium #f (tree/label :text task.title))
 ```
 

@@ -2,7 +2,7 @@
   (export run-sona)
   (import
     (prefix (moi) m/)
-    (prefix (moi ui) ui/)
+    (prefix (moi container) container/)
     (prefix (moi layout) l/)
     (prefix (moi files) fs/)
     (prefix (moi canvas) c/)
@@ -399,4 +399,4 @@
 
   (defn run-sona [initial]
     (suppress-greeting #t)
-    (ui/run-viewport initial update view)))
+    (container/run-viewport initial update view)))

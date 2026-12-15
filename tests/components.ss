@@ -1,4 +1,4 @@
-(import (chezscheme) (prefix (moi ui tree) u:) (prefix (moi layout) l:)
+(import (chezscheme) (prefix (moi container tree) u:) (prefix (moi layout) l:)
         (prefix (moi reactive) r:))
 (define tree (u:make-tree))
 (define box (l:bounds 0 0 300 160))

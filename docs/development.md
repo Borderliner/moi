@@ -119,7 +119,7 @@ The numeric `profile` export omits the named activity log. Choose it for sharing
 Use the running UI session as a canvas for a throwaway component. Pass a sample model directly or import an exported view from a project library loaded by the session. These commands create a sample, edit its root properties, restore its original styling and return to the app.
 
 ```powershell
-moi preview --target windows --expression '(import (prefix (moi ui) ui/)) (defstruct Sample [title]) (defview tile [s] (ui/button :action s.title (quote (save)))) (tile (Sample "Save draft"))' --width 320 --height 96 --theme day
+moi preview --target windows --expression '(import (prefix (moi container) container/)) (defstruct Sample [title]) (defview tile [s] (container/button :action s.title (quote (save)))) (tile (Sample "Save draft"))' --width 320 --height 96 --theme day
 moi preview --target windows --theme night --radius 18 --font-size 21 --selected
 moi preview --target windows --restore
 moi preview --target windows --reset

@@ -43,18 +43,18 @@ Each override is a list of group, name and value. Later changes take precedence.
 
 ## Theme inheritance
 
-Import `(prefix (moi ui tree) ui:)` for headless tests. The default theme is Night. Apply `(ui:themed garden element)` at the root or on any subtree. A nested theme replaces the inherited theme for that branch. Use `t:derive` when you only need a few local changes. The modifier adds no node. A new theme recalculates inherited sizes and movement while preserving the identities, focus, editing state and capture of surviving controls.
+Import `(prefix (moi container tree) container/)` for headless tests. The default theme is Night. Apply `(container/themed garden element)` at the root or on any subtree. A nested theme replaces the inherited theme for that branch. Use `t:derive` when you only need a few local changes. The modifier adds no node. A new theme recalculates inherited sizes and movement while preserving the identities, focus, editing state and capture of surviving controls.
 
 - Supply a spacing token such as `'md` in place of a numeric row or column gap or inset padding. The container resolves it against its theme.
-- `(ui:type-style 'title element)` sets the element's type role. Labels default to body. Controls default to control. Their default heights grow with type size. Explicit `ui:size` constraints take priority, including #f for flexible space.
-- Pass `'move`, `'quick` or `'bounce` in place of a curve in `ui:transition` or `ui:animate`. Each node resolves inherited motion names in its own theme. System reduced motion still takes priority.
-- `(ui:surface key finish padding child)` centers its child inside a padded container. Choose `'solid` or `'glass`. Inspect the resolved theme, type role and surface treatment with `ui:node-theme`, `ui:node-type` and `ui:node-finish`.
+- `(container/type-style 'title element)` sets the element's type role. Labels default to body. Controls default to control. Their default heights grow with type size. Explicit `container/size` constraints take priority, including #f for flexible space.
+- Pass `'move`, `'quick` or `'bounce` in place of a curve in `container/transition` or `container/animate`. Each node resolves inherited motion names in its own theme. System reduced motion still takes priority.
+- `(container/surface key finish padding child)` centers its child inside a padded container. Choose `'solid` or `'glass`. Inspect the resolved theme, type role and surface treatment with `container/node-theme`, `container/node-type` and `container/node-finish`.
 
 ## Default painters and transparency
 
-`(moi ui)` re-exports the theme modifiers. The root theme supplies the window background. Buttons, fields, checkboxes, labels, focus rings and the text cursor use the resolved theme. Captions use the muted color. A field uses the same face and size for drawing, scrolling, measuring the caret and reporting the keyboard area. In custom painters, read `(ui:node-theme node)` to use the same palette.
+`(moi container)` re-exports the theme modifiers. The root theme supplies the window background. Buttons, fields, checkboxes, labels, focus rings and the text cursor use the resolved theme. Captions use the muted color. A field uses the same face and size for drawing, scrolling, measuring the caret and reporting the keyboard area. In custom painters, read `(container/node-theme node)` to use the same palette.
 
-Solid surfaces use the surface color and panel radius. A glass surface adds a translucent tint and a fine rim. The responsive SDL GPU renderer can also [blur the backdrop](canvas.md#backdrop-blur-glass-and-shadows). Visible glass panels share one capture of the scene behind the first panel. Other accelerated renderers keep the tint and rim. Call `(ui:transparency? #f)` to force opaque surfaces. Software rendering and the High Contrast preset also use opaque surfaces.
+Solid surfaces use the surface color and panel radius. A glass surface adds a translucent tint and a fine rim. The responsive SDL GPU renderer can also [blur the backdrop](canvas.md#backdrop-blur-glass-and-shadows). Visible glass panels share one capture of the scene behind the first panel. Other accelerated renderers keep the tint and rim. Call `(container/transparency? #f)` to force opaque surfaces. Software rendering and the High Contrast preset also use opaque surfaces.
 
 `(t:glass-opacity theme accelerated? allowed?)` returns the requested opacity only if text, muted, accent and focus clear the contrast thresholds over the full estimated sRGB backdrop range. Otherwise it returns 1. This safeguard assumes standard alpha compositing. Keep content inside the rim with padding. Supply a suitable opaque color if you change the theme, and check custom text separately.
 
@@ -81,13 +81,13 @@ This view uses Day for the page and Night for the button.
 ```scheme
 (import
   (chezscheme)
-  (prefix (moi ui) ui:)
+  (prefix (moi container) container/)
   (prefix (moi theme) t:))
 (define (view count)
-  (ui:themed t:day
-    (ui:inset 'page 'xl
-      (ui:column 'main 'md 'center
-        (ui:type-style 'title (ui:label 'value (format "Count  ~a" count)))
-        (ui:themed t:night (ui:button 'add "Add one" '(add)))))))
-(ui:run 0 (lambda (n event) (if (eq? (car event) 'add) (+ n 1) n)) view)
+  (container/themed t:day
+    (container/inset 'page 'xl
+      (container/column 'main 'md 'center
+        (container/type-style 'title (container/label 'value (format "Count  ~a" count)))
+        (container/themed t:night (container/button 'add "Add one" '(add)))))))
+(container/run 0 (lambda (n event) (if (eq? (car event) 'add) (+ n 1) n)) view)
 ```

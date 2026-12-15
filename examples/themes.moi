@@ -1,6 +1,6 @@
 (import
   (prefix (moi theme) t/)
-  (prefix (moi ui) ui/)
+  (prefix (moi container) container/)
   (prefix (moi layout) l/))
 
 (defmodel settings [palette 'night] [name ""] [square? #f] [large? #f])
@@ -29,28 +29,28 @@
   (def theme (appearance model))
   (def name model.name)
   (defview choice [key title]
-    (ui/selected (eq? key model.palette)
-      (ui/button key title (list 'palette key))))
+    (container/selected (eq? key model.palette)
+      (container/button key title (list 'palette key))))
   (defview preview []
-    (ui/column 'preview 'sm 'center
-      (ui/type-style 'title
-        (ui/label 'hello (if (string=? name "") "Hello, moi!" (format "Hello, ~a!" name))))
-      (ui/field 'name "Your name" name (fn [text] (list 'rename text)))
-      (ui/checkbox 'shape "Square corners" model.square? '(shape))
-      (ui/checkbox 'scale "Larger type" model.large? '(scale))))
-  (ui/themed theme
-    (ui/inset 'page 'lg
-      (ui/stack 'frame 'center 'center
-        (ui/size (l/flex 1 0 460) #f
-          (ui/transition 'move
-            (ui/column 'studio 'md 'center
-              (ui/spacer 'top)
-              (ui/type-style 'display (ui/label 'title "Theme studio"))
-              (ui/row 'palettes 'xs 'center
+    (container/column 'preview 'sm 'center
+      (container/type-style 'title
+        (container/label 'hello (if (string=? name "") "Hello, moi!" (format "Hello, ~a!" name))))
+      (container/field 'name "Your name" name (fn [text] (list 'rename text)))
+      (container/checkbox 'shape "Square corners" model.square? '(shape))
+      (container/checkbox 'scale "Larger type" model.large? '(scale))))
+  (container/themed theme
+    (container/inset 'page 'lg
+      (container/stack 'frame 'center 'center
+        (container/size (l/flex 1 0 460) #f
+          (container/transition 'move
+            (container/column 'studio 'md 'center
+              (container/spacer 'top)
+              (container/type-style 'display (container/label 'title "Theme studio"))
+              (container/row 'palettes 'xs 'center
                 (choice 'night "Night") (choice 'day "Day") (choice 'contrast "Contrast"))
-              (ui/size #f (if model.large? 286 260)
-                (ui/surface 'panel 'glass 'lg (preview)))
-              (ui/button 'reset "Reset preview" '(reset))
-              (ui/spacer 'bottom))))))))
+              (container/size #f (if model.large? 286 260)
+                (container/surface 'panel 'glass 'lg (preview)))
+              (container/button 'reset "Reset preview" '(reset))
+              (container/spacer 'bottom))))))))
 
-(ui/run initial update view)
+(container/run initial update view)

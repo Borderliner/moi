@@ -70,26 +70,26 @@ Directory mode copies regular project files and assets and converts `.ss` and
 
 ```scheme
 (import
-  (prefix (moi ui) ui/)
+  (prefix (moi container) container/)
   (app model))
 (defview view [task]
-  (ui/button task.id task.title (toggle-task task.id)))
-(ui/run (make-Task) update view)
+  (container/button task.id task.title (toggle-task task.id)))
+(container/run (make-Task) update view)
 ```
 
 Read a view from the outside in. Identify the control, the source of each value and the event it sends. Compare the same expression under three prefix conventions.
 
 | Prefix | Button in the view |
 | --- | --- |
-| `ui/` | `(ui/button task.id task.title (list 'open task.id))` |
-| `ui:` | `(ui:button task.id task.title (list 'open task.id))` |
-| `ui::` | `(ui::button task.id task.title (list 'open task.id))` |
+| `container/` | `(container/button task.id task.title (list 'open task.id))` |
+| `container:` | `(container:button task.id task.title (list 'open task.id))` |
+| `container::` | `(container::button task.id task.title (list 'open task.id))` |
 
 Use **`/` for an import, `.` for a field, and a leading `:` for a literal**. That gives three visually distinct jobs to three characters. Keep `?` for predicates and `!` for operations with side effects.
 
 ## Modules and vocabulary
 
-A program starts with one `(import ...)`. A library has one `(library (name ...) (export ...) (import ...) body ...)`. Use the usual `only`, `except`, `rename` and `prefix` import sets. For example, `(prefix (rename (only (shop) price) (price total)) cart/)` binds `cart/total`. Declare a prefix only once per import block. Unqualified imports must agree on each shared binding. Chez resolves the entire identifier after import transformations. A slash never splits a call into multiple expressions. Division `(/ width 2)`, `call/cc` and `call/1cc` still work. Existing library code can keep internal prefixes like `ui:`. Give exported dotted Scheme names a plain local name via `rename`.
+A program starts with one `(import ...)`. A library has one `(library (name ...) (export ...) (import ...) body ...)`. Use the usual `only`, `except`, `rename` and `prefix` import sets. For example, `(prefix (rename (only (shop) price) (price total)) cart/)` binds `cart/total`. Declare a prefix only once per import block. Unqualified imports must agree on each shared binding. Chez resolves the entire identifier after import transformations. A slash never splits a call into multiple expressions. Division `(/ width 2)`, `call/cc` and `call/1cc` still work. Existing library code can keep internal prefixes like `container:`. Give exported dotted Scheme names a plain local name via `rename`.
 
 The application prelude supplies ordinary Chez expressions, data and procedures plus [the syntax forms](syntax.md). Keep `let`, `let*`, `if`, `cond`, `case`, `when`, `unless`, `and`, `or`, `map` and `filter`. Put low-level Scheme definitions and macros in a `.sls` library and import its public bindings. This vocabulary is a readability constraint. Applications and their dependencies are trusted native code.
 

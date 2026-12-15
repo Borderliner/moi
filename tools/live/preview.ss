@@ -65,18 +65,18 @@
     (error 'preview "Expected positive logical dimensions up to 8192."))
   (let* ([text (or expr (sample-expression preview))]
          [el (component text width height theme)]
-         [el (if radius (ui:corner-radius radius el) el)]
-         [el (if size (ui:typography size #f #f el) el)]
-         [el (if disabled (ui:disabled #t el) el)]
-         [el (if selected (ui:selected #t el) el)]
+         [el (if radius (tree:corner-radius radius el) el)]
+         [el (if size (tree:typography size #f #f el) el)]
+         [el (if disabled (tree:disabled #t el) el)]
+         [el (if selected (tree:selected #t el) el)]
          [area (l:bounds 0 0 width height)]
-         [trial (ui:make-tree)])
+         [trial (tree:make-tree)])
     ;; Only swap after successful evaluation and layout.
-    (ui:set-reduced-motion! trial (ui:reduced-motion? tree))
-    (ui:reconcile! trial (ui:themed theme el) area)
+    (tree:set-reduced-motion! trial (tree:reduced-motion? tree))
+    (tree:reconcile! trial (tree:themed theme el) area)
     (reset-picker!)
     (set! preview-failure #f)
-    (set! preview (make-sample text options trial area (ui:make-frame-painter)))
+    (set! preview (make-sample text options trial area (tree:make-frame-painter)))
     (format "Preview ~a × ~a · ~a" width height theme-name)))
 
 (define (draw-preview draw screen)

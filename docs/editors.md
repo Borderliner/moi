@@ -42,11 +42,11 @@ Hover over a view, UI control or language form to see its public arguments, purp
 
 ```scheme
 (import
-  (prefix (moi views) ui/)
-  (prefix (moi ui) host/))
+  (prefix (moi ui) ui/)
+  (prefix (moi container) container/))
 
 (ui/button "Save" (on-click '(save)))
-(host/button :save "Save" '(save))
+(container/button :save "Save" '(save))
 ```
 
 Hover over `on-change` inside a checkbox or field to see what the control expects. A checkbox takes an event. A field takes a function that converts new text into an event.
@@ -54,7 +54,7 @@ Hover over `on-change` inside a checkbox or field to see what the control expect
 Common Chez Scheme procedures and forms have the same help. Try `list`, `map`, `filter`, `let` or `format`. In an import clause, hover over `import`, `prefix`, `only`, `except` or `rename` to see which names become available.
 
 ```scheme
-(import (prefix (only (moi views) text) ui/))
+(import (prefix (only (moi ui) text) ui/))
 (ui/text (format "~a open" (length (list 'read 'walk))))
 ```
 
@@ -70,7 +70,7 @@ For your own code and other libraries, the server shows the signature and any av
 
 1. Open [Tasks](../examples/tasks/main.moi). Use **Go to Definition** on `task-card` to open the view in [card.moi](../examples/tasks/tasks/card.moi).
 2. In the view, type `task.` to see the fields. Navigate from `task.completed?` to its declaration. Undo the edit.
-3. Return to `main.moi`. Go to the definition of `host/run` in the imported Scheme library. Use **Find All References** there to locate the application call.
+3. Return to `main.moi`. Go to the definition of `container/run` in the imported Scheme library. Use **Find All References** there to locate the application call.
 4. Hover over `ui/text` and then `font-size` to compare help for a view and one of its properties. Try **Format Document** to preview two-space indentation.
 
 For external dependencies, run `moi deps MyApp` once to populate the local source cache. The server follows import sets, re-exports, aliases and local bindings. Field inference works best with directly constructed records and simple aliases. A parameter named `task` can receive hints from a visible `Task` type. Only a known receiver produces a missing-field diagnostic. A custom macro or an arbitrary function can return a value whose type the editor cannot infer.

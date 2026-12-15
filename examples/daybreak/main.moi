@@ -1,6 +1,6 @@
 (import
   (prefix (moi) moi/)
-  (prefix (moi ui) ui/)
+  (prefix (moi container) container/)
   (moi storage)
   (day model)
   (day store)
@@ -60,4 +60,4 @@
 
 ;; A windowed Windows launch has no console for the Chez banner.
 (suppress-greeting #t)
-(ui/run-viewport (make-state (today)) update view)
+(container/run-viewport (make-state (today)) update view)

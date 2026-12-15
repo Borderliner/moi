@@ -20,8 +20,8 @@
                  (equal? (map raw (buffer-forms before)) (map raw (buffer-forms after))))
       (error 'format "unexpected or unstable formatting" source result))))
 (check-format
-  "(import (prefix (moi) moi/) (prefix (moi ui) ui/)\r\n       (only (shop) price total))\r\n"
-  "(import\r\n  (prefix (moi) moi/)\r\n  (prefix (moi ui) ui/)\r\n  (only (shop) price total))\r\n")
+  "(import (prefix (moi) moi/) (prefix (moi container) container/)\r\n       (only (shop) price total))\r\n"
+  "(import\r\n  (prefix (moi) moi/)\r\n  (prefix (moi container) container/)\r\n  (only (shop) price total))\r\n")
 (check-format
   "(library (shop)\r\n  (export\r\n    a\r\n    b\r\n    c\r\n    d\r\n    e)\r\n  (import))"
   "(library (shop)\r\n  (export a b c d e)\r\n  (import))")
@@ -41,7 +41,7 @@
   "(import (a) ; keep this\n       (b) #| note |# (c)\n\n  #; (ignored) (d)) (def x 1)"
   "(import\n  (a) ; keep this\n  (b) #| note |#\n  (c)\n\n  #; (ignored)\n  (d))\n(def x 1)")
 (for-each (lambda (s) (check-format s s))
-          '("(import)" "(import (prefix (moi ui) ui/))"
+          '("(import)" "(import (prefix (moi container) container/))"
             "(library (x)\n  (export one)\n  (import))"
             "(import)\n(def data '((import (a) (b)) (export a b)))"
             "(import)\n(def x (list (import a b) (export x y)))"))
@@ -49,7 +49,7 @@
 (assert (null? (issues "(import) (def x 'define) (defn sum [x] (+ x 1))")))
 (assert (= 10 (issue-from (car (issues "(import) (define bad 1)")))))
 (assert (equal? "unsupported property"
-                (issue-message (car (issues "(import (prefix (moi views) ui/)) (ui/text 3 (bad 4))")))))
+                (issue-message (car (issues "(import (prefix (moi ui) ui/)) (ui/text 3 (bad 4))")))))
 (assert (pair? (issues "(import (prefix (shop) shop:))")))
 ;; No app code is evaluated by an editor or lint pass.
 (assert (null? (issues "(import) (error 'test \"must not run\")")))
@@ -70,7 +70,8 @@
 (assert-resolved "tests/language/main.moi" "store/sample.owner.name" "tests/language/shop.moi" "name")
 (assert-resolved "tests/language/main.moi" "twice" "tests/language/sample.sls" "twice")
 (assert-resolved "examples/palette/main.moi" "ramp" "packages/swatches/1.0.0/src/swatches.sls" "ramp")
-(assert-resolved "examples/tasks/main.moi" "host/button" "scheme/moi/ui/tree.sls" "button")
+(assert-resolved "examples/tasks/main.moi" "container/button" "scheme/moi/container/tree.sls" "button")
+(assert-resolved "examples/tasks/main.moi" "ui/button" "scheme/moi/ui.sls" "button")
 (define (check s) (diagnostics (read-buffer (path+ sdk-root "test.moi") s)))
 (assert (null? (check "(import) (defstruct Task [id]) (defn view [task] task.unknown)")))
 (assert (equal? "Task has no field missing"
@@ -116,14 +117,14 @@
               (for-each visit (buffer-forms b))
               (unless found? (error 'help "missing call in example" name example)))))))
     entries))
-(for-each check-help '((moi syntax) (moi views) (moi ui) (moi controls) (moi navigation ui)
+(for-each check-help '((moi syntax) (moi ui) (moi container) (moi controls) (moi navigation ui)
                        (moi layout) (moi motion) (moi theme) (moi reactive) (moi state)
                        (moi) (moi draw) (moi device) (moi canvas) (moi navigation)))
-(let* ([ui (exports-for sdk-root (module-path sdk-root '(moi ui)))]
-       [tree (lookup ui "make-tree")] [direction (lookup ui "node-direction")])
+(let* ([container (exports-for sdk-root (module-path sdk-root '(moi container)))]
+       [tree (lookup container "make-tree")] [direction (lookup container "node-direction")])
   (assert (equal? (detail "make-tree" tree) "(make-tree)"))
   (assert (equal? (detail "node-direction" direction) "(node-direction node)"))
-  (assert (not (eq? (guide-for direction) (guide-for (lookup ui "direction"))))))
+  (assert (not (eq? (guide-for direction) (guide-for (lookup container "direction"))))))
 ;; Chez exposes a bit per accepted argument count. Check our public call
 ;; shapes against the runtime without invoking any of the procedures.
 (define (signature-mask args)

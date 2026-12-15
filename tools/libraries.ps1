@@ -250,6 +250,12 @@ function Expand-MoiLibraries($project, $pins, $directory, $platform = $null) {
         } finally { $zip.Dispose() }
         $spec = Read-MoiLibraryManifest ([IO.File]::ReadAllText("$directory/$name.moi-package.json"))
         if ($spec.name -cne $name -or $spec.version -cne $pin.version) { throw "Wrong package version or identity for $name" }
+        # Swatches 1.0.0 predates the 0.35 library rename. Adapt only its
+        # verified build copy. The published sources and pin stay immutable.
+        if ($pin.source -ceq 'sdk:swatches' -and $pin.version -ceq '1.0.0') {
+            $legacy = "$directory/swatches.sls"
+            [IO.File]::WriteAllText($legacy, [IO.File]::ReadAllText($legacy).Replace('(moi ui)', '(moi container)'))
+        }
         if ($declared.Count -ne $spec.assets.Count -or ($spec.assets -and ($spec.assets | Where-Object { !$declared.Contains($_) }))) {
             throw "Missing or undeclared assets for $name"
         }

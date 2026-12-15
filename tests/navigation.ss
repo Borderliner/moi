@@ -43,7 +43,7 @@
   '(#f "" "file://note/1" "folio://note/" "folio://../a" "folio://user@a" "folio://x?a" "folio://a/%2F"))
 (display "PASS explicit deep-link scheme, path components and malformed input\n")
 
-(import (prefix (moi ui tree) u:) (prefix (moi motion) m:) (prefix (moi layout) l:))
+(import (prefix (moi container tree) u:) (prefix (moi motion) m:) (prefix (moi layout) l:))
 (define tree (u:make-tree))
 (define area (l:bounds 0 0 320 520))
 (define curve (m:tween 1 'linear))

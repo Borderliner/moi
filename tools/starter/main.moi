@@ -1,20 +1,21 @@
 (import
   (prefix (moi ui) ui/)
-  (prefix (moi theme) t/)
+  (prefix (moi container) container/)
+  (prefix (moi theme) theme/)
   (app model))
 
-;; Choose t/day or t/high-contrast, or derive a custom theme.
-(def appearance t/night)
+;; Choose theme/day or theme/high-contrast, or derive a custom theme.
+(def appearance theme/night)
 
 (defview view [count]
-  (ui/themed appearance
-    (ui/inset 'page :xl
-      (ui/column 'counter :md :center
-        (ui/spacer 'top)
-        (ui/type-style :title (ui/label 'hello "Hello, moi!"))
-        (ui/label 'count (format "Taps  ~a" count))
-        (ui/selected #t (ui/button 'add "Add one" '(increment)))
-        (ui/disabled (zero? count) (ui/button 'reset "Reset" '(reset)))
-        (ui/spacer 'bottom)))))
+  (container/themed appearance
+    (container/inset 'page :xl
+      (ui/column (options (key :counter) (gap :md) (align :center))
+        (ui/spacer (key :top))
+        (ui/text "Hello, moi!" (key :hello) (font-size :title))
+        (ui/text (format "Taps  ~a" count) (key :count))
+        (ui/button "Add one" (key :add) (selected #t) (on-click '(increment)))
+        (ui/button "Reset" (key :reset) (disabled (zero? count)) (on-click '(reset)))
+        (ui/spacer (key :bottom))))))
 
-(ui/run initial update view)
+(container/run initial update view)

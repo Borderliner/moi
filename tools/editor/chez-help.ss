@@ -5,21 +5,21 @@
  '((import (("import-set ..."))
     "Choose the libraries available to this file. A .moi file already has the application prelude. Use `(import)` when no extra libraries are needed."
     "Brings the selected names into scope. Use `prefix`, `only`, `except` or `rename` to control which names are visible."
-    "(@ (prefix (moi views) ui/))\n(ui/text \"Today\")")
+    "(@ (prefix (moi ui) ui/))\n(ui/text \"Today\")")
    (prefix (("import-set" "prefix"))
     "Qualify every name in an import set. In .moi use a namespace ending in `/`, such as `ui/`. Nest `only` inside `prefix` to select names first."
     "Imports `text` as `ui/text` in this example. The original name stays unbound by this import."
-    "(import (@ (moi views) ui/))\n(ui/text \"Hello\")")
+    "(import (@ (moi ui) ui/))\n(ui/text \"Hello\")")
    (only (("import-set" "name ..."))
     "Keep just the listed names from a library or another import set."
-    "Imports those names with their current spelling." "(import (@ (moi views) text button))\n(text \"Ready\")")
+    "Imports those names with their current spelling." "(import (@ (moi ui) text button))\n(text \"Ready\")")
    (except (("import-set" "name ..."))
     "Leave out the listed names, for example to avoid conflicts with another library."
-    "Imports all remaining bindings." "(import (@ (moi views) button))")
+    "Imports all remaining bindings." "(import (@ (moi ui) button))")
    (rename (("import-set" "(original local) ..."))
     "Give selected imports new names. Use `only` first if the other exports should stay out of scope."
     "Replaces each original spelling with the local spelling and keeps the remaining imports."
-    "(import (@ (only (moi views) text) (text title)))\n(title \"Today\")")
+    "(import (@ (only (moi ui) text) (text title)))\n(title \"Today\")")
    (library (("(name ...)" "(export ...)" "(import ...)" "body ..."))
     "Define a reusable library. Put the public names in `export` and dependencies in `import`. Match the library name to its path."
     "Makes the exported bindings available to other files." "(@ (shop prices)\n  (export total)\n  (import)\n  (defn total [items] (apply + items)))")

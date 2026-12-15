@@ -78,15 +78,15 @@ try {
     $null = Test-EditorRequest textDocument/hover 'x.oops'
     if ($reports[$uri][0].message -notmatch 'no field oops' -or
         $reports[$uri][0].range.start.character -ne $text.IndexOf('oops')) { throw 'Wrong field diagnostic' }
-    Set-EditorBuffer '(import (prefix (moi ui) host/)) (host/row :r 8 :center (host/button :b "Save" (quote (save)))) (host/scroll-view :s body)'
-    $button = Test-EditorRequest textDocument/signatureHelp 'host/button '
-    $row = Test-EditorRequest textDocument/signatureHelp 'host/row '
-    $scroll = Test-EditorRequest textDocument/signatureHelp 'host/scroll-view '
+    Set-EditorBuffer '(import (prefix (moi container) container/)) (container/row :r 8 :center (container/button :b "Save" (quote (save)))) (container/scroll-view :s body)'
+    $button = Test-EditorRequest textDocument/signatureHelp 'container/button '
+    $row = Test-EditorRequest textDocument/signatureHelp 'container/row '
+    $scroll = Test-EditorRequest textDocument/signatureHelp 'container/scroll-view '
     if ($button.signatures[0].label -notmatch 'key name message' -or
         $row.signatures[0].label -notmatch 'key gap align .*children' -or $scroll.signatures.Count -ne 2) {
         throw 'Missing fixed, variadic or overloaded UI constructor signature'
     }
-    Set-EditorBuffer '(import (prefix (moi views) ui/)) (ui/text  "Title")'
+    Set-EditorBuffer '(import (prefix (moi ui) ui/)) (ui/text  "Title")'
     $hint = (Test-EditorRequest textDocument/hover 'ui/text' -2).contents.value
     if ($hint -notmatch 'ui/text string' -or $hint -notmatch 'font-size' -or
         $hint -notmatch 'Returns' -or $hint -notmatch 'Example' -or
@@ -103,28 +103,28 @@ try {
     if ($headerEdit.newText -cne $wanted) { throw 'Expected five exports and one import per line with CRLF' }
     Set-EditorBuffer $wanted
     if (Test-EditorRequest textDocument/formatting 'import') { throw 'Formatted headers produced further edits' }
-    Set-EditorBuffer '(import (prefix (rename (moi views) (button save)) v/) (prefix (moi ui) ui/)) (v/save "OK" (on-click (quote (ok)))) (ui/button :save "OK" (quote (ok)))'
+    Set-EditorBuffer '(import (prefix (rename (moi ui) (button save)) v/) (prefix (moi container) container/)) (v/save "OK" (on-click (quote (ok)))) (container/button :save "OK" (quote (ok)))'
     $named = (Test-EditorRequest textDocument/hover 'v/save').contents.value
-    $positional = (Test-EditorRequest textDocument/hover 'ui/button').contents.value
+    $positional = (Test-EditorRequest textDocument/hover 'container/button').contents.value
     $sig = Test-EditorRequest textDocument/signatureHelp 'v/save "OK" '
     if ($named -notmatch 'v/save "Save"' -or $named -notmatch 'on-click message' -or
-        $positional -notmatch 'ui/button key name message' -or $positional -match 'on-click' -or
+        $positional -notmatch 'container/button key name message' -or $positional -match 'on-click' -or
         $sig.activeParameter -ne 1 -or $sig.signatures[0].documentation.value -notmatch 'Returns') {
         throw "Wrong help for renamed views or positional controls. $named $positional"
     }
-    Set-EditorBuffer '(import (prefix (moi views) u/)) (u/field "Note" (value title) (on-change edit))'
+    Set-EditorBuffer '(import (prefix (moi ui) u/)) (u/field "Note" (value title) (on-change edit))'
     if ((Test-EditorRequest textDocument/hover 'on-change').contents.value -notmatch 'proposed text') {
         throw 'Field callback must explain its text argument'
     }
-    Set-EditorBuffer '(import (prefix (moi views) u/)) (u/checkbox (checked done?) (on-change msg))'
+    Set-EditorBuffer '(import (prefix (moi ui) u/)) (u/checkbox (checked done?) (on-change msg))'
     if ((Test-EditorRequest textDocument/hover 'on-change').contents.value -notmatch 'toggled') {
         throw 'Checkbox must explain its event value'
     }
-    Set-EditorBuffer '(import (prefix (moi views) u/)) (u/column (options (gap 8)) (u/text title))'
+    Set-EditorBuffer '(import (prefix (moi ui) u/)) (u/column (options (gap 8)) (u/text title))'
     if ((Test-EditorRequest textDocument/hover 'gap').contents.value -notmatch 'spacing between') {
         throw 'Missing contextual layout option help'
     }
-    Set-EditorBuffer '(import (prefix (moi views) u/)) (let ([u/text (fn "Local formatter." [s] s)]) (u/text "hi"))'
+    Set-EditorBuffer '(import (prefix (moi ui) u/)) (let ([u/text (fn "Local formatter." [s] s)]) (u/text "hi"))'
     $local = (Test-EditorRequest textDocument/hover 'u/text').contents.value
     if ($local -notmatch 'Local formatter' -or $local -match 'font-size') { throw "Shadowed name. $local" }
     Set-EditorBuffer '(import) (defn scale "Adjust a quantity." case [[x] x] [[x y] (* x y)]) (scale 2 3)'
@@ -134,14 +134,14 @@ try {
     if ((Test-EditorRequest textDocument/hover 'defn').contents.value -notmatch 'Defines') {
         throw 'Missing language form reference'
     }
-    Set-EditorBuffer '(import (prefix (moi views) u/)) (u/text (font-size x)) (quote (u/text x))'
+    Set-EditorBuffer '(import (prefix (moi ui) u/)) (u/text (font-size x)) (quote (u/text x))'
     if ((Test-EditorRequest textDocument/hover 'font-size') -or (Test-EditorRequest textDocument/hover 'u/text')) {
         throw 'Unexpected hover on an ordinary call or quoted data'
     }
-    Set-EditorBuffer '(import (prefix (moi views) v/)) (v/tex'
+    Set-EditorBuffer '(import (prefix (moi ui) v/)) (v/tex'
     $choice = Test-EditorRequest textDocument/completion 'v/tex' | Where-Object label -eq 'v/text'
     if ($choice.documentation.value -notmatch 'v/text "Today"') { throw 'Missing documentation during completion' }
-    Set-EditorBuffer '(import (prefix (only (moi views) text) ui/)) (list 1 2 3)'
+    Set-EditorBuffer '(import (prefix (only (moi ui) text) ui/)) (list 1 2 3)'
     $core = (Test-EditorRequest textDocument/hover 'list').contents.value
     $listSig = Test-EditorRequest textDocument/signatureHelp 'list 1 2 '
     if ($core -notmatch 'list value' -or $core -notmatch 'proper list' -or $core -notmatch 'Example' -or
@@ -157,14 +157,14 @@ try {
             throw "Missing header documentation for $word. $help"
         }
     }
-    Set-EditorBuffer '(import (prefix (moi views) ui/'
+    Set-EditorBuffer '(import (prefix (moi ui) ui/'
     if ((Test-EditorRequest textDocument/signatureHelp 'prefix ').signatures[0].label -ne '(prefix import-set prefix)') {
         throw 'Missing signature in incomplete import'
     }
     Set-EditorBuffer '(import (pref'
     $prefix = Test-EditorRequest textDocument/completion 'pref' | Where-Object label -eq 'prefix'
     if ($prefix.documentation.value -notmatch 'ui/text') { throw 'Missing import completion reference' }
-    Set-EditorBuffer '(import (list tools) (prefix (only (moi views) text) ui/))'
+    Set-EditorBuffer '(import (list tools) (prefix (only (moi ui) text) ui/))'
     if ((Test-EditorRequest textDocument/hover 'list') -or
         (Test-EditorRequest textDocument/hover 'text').contents.value -notmatch 'font-weight') {
         throw 'Confused a library name with a procedure or lost an import selector'

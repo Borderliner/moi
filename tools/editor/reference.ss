@@ -1,6 +1,6 @@
 ;; Entries are (name [call shapes] description result example). Procedures
 ;; use their declared parameters. Macros supply their public call syntax.
-(document! "views"
+(document! "ui"
  '((text (("string" "properties ..."))
     "Display a string as a label. Use a numeric font size or a theme token and a weight such as `:medium` or `:bold`."
     "A text element." "(@ \"Today\" (font-size :title) (font-weight :bold))")

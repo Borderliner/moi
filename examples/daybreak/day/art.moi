@@ -13,7 +13,7 @@
   (import
     (prefix (moi canvas) c/)
     (prefix (moi layout) l/)
-    (prefix (moi ui) ui/)
+    (prefix (moi container) container/)
     (prefix (moi motion) m/)
     (prefix (moi theme) t/))
 
@@ -54,19 +54,19 @@
       (list 'color 'outline (mix (line n) (muted n) .2))))
   (def flow (m/spring 3.2 .88))
   (def pop (m/spring 4 .54))
-  (def track ui/root-animation)
-  (def at ui/at)
+  (def track container/root-animation)
+  (def at container/at)
   ;; The painter knows the visible shape. Keep the larger hit target invisible.
   (defn feedback [tree node base tint]
-    (case (ui/interaction tree node)
+    (case (container/interaction tree node)
       [(pressed) (mix base tint .23)]
       [(focus) (mix base tint .28)]
       [(hover) (mix base tint .11)]
       [else base]))
   (defview widget [draw el]
-    (ui/paint-local [tree node w h] el (draw tree node w h (track tree 'night))))
-  (defview layer [key draw] (widget draw (ui/spacer key)))
-  (defview tap [key name event draw] (widget draw (ui/button key name event)))
+    (container/paint-local [tree node w h] el (draw tree node w h (track tree 'night))))
+  (defview layer [key draw] (widget draw (container/spacer key)))
+  (defview tap [key name event draw] (widget draw (container/button key name event)))
 
   (defn measure [str size font] (l/width (c/measure-text size str font)))
   (defn text [x y str size font color]

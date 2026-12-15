@@ -30,8 +30,8 @@ foreach ($bad in '../outside.svg','a\bad.png','aux.ttf','bad.exe','x:bad.ttf','.
     $msg = & "$root/moi.ps1" publish $dir --output $work 2>&1
     if (!$LASTEXITCODE -or ($msg -join ' ') -notmatch 'asset path|executable base') { throw "Invalid asset accepted $bad" }
 }
-[IO.File]::WriteAllText("$app/main.moi",'(import (shapes) (prefix (moi ui) ui/))
-(ui/run 0 (fn [m e] m) (fn [m] (ui/label :page caption)))')
+[IO.File]::WriteAllText("$app/main.moi",'(import (shapes) (prefix (moi container) container/))
+(container/run 0 (fn [m e] m) (fn [m] (container/label :page caption)))')
 $config = Get-Content "$app/moi.json" -Raw | ConvertFrom-Json
 Invoke-AssetCli build $app --release --target $Target
 $ext = if ($Target -eq 'windows') { '*-windows-x64.zip' } else { "*-$Target*.apk" }

@@ -1,6 +1,6 @@
 (import
-  (prefix (moi ui) ui/)
-  (prefix (moi views) v/))
+  (prefix (moi container) container/)
+  (prefix (moi ui) ui/))
 
 (defmodel Form [name ""] [excited? #f])
 
@@ -12,17 +12,17 @@
 
 (defview view [model]
   (let ([empty? (string=? model.name "")])
-    (ui/inset :page 20
-      (v/column (options (key :form) (gap 10))
-        (v/spacer (key :top))
-        (v/text (format "Hello, ~a~a" (if empty? "moi" model.name)
+    (container/inset :page 20
+      (ui/column (options (key :form) (gap 10))
+        (ui/spacer (key :top))
+        (ui/text (format "Hello, ~a~a" (if empty? "moi" model.name)
             (if model.excited? "!" "."))
           (key :hello))
-        (v/field "Your name" (key :name) (value model.name)
+        (ui/field "Your name" (key :name) (value model.name)
           (on-change (fn [text] (list :rename text))))
-        (ui/checkbox :excited "Add excitement" model.excited? '(toggle))
-        (v/button "Reset" (key :reset) (disabled (and empty? (not model.excited?)))
+        (container/checkbox :excited "Add excitement" model.excited? '(toggle))
+        (ui/button "Reset" (key :reset) (disabled (and empty? (not model.excited?)))
           (on-click '(reset)))
-        (v/spacer (key :bottom))))))
+        (ui/spacer (key :bottom))))))
 
-(ui/run (make-Form) update view)
+(container/run (make-Form) update view)

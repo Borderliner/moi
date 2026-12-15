@@ -97,14 +97,14 @@ An unknown field, opaque record or non-record raises an assertion. Use a
 
 `->` places the previous value first in each call. `->>` places it last. A bare procedure takes the value as its only argument. `as->` binds a name for each successive expression. The input and each step run once.
 
-In a UI library importing `(prefix (moi ui) ui:)`, use `defview` for functions that return an element.
+In a UI library importing `(prefix (moi container) container/)`, use `defview` for functions that return an element.
 
 ```scheme
 (defview count-label [s [key 'value]]
-  (ui:label key (-> s Counter-count number->string)))
+  (container/label key (-> s Counter-count number->string)))
 ```
 
-`defview` delegates to `ui:define-component`. Its arguments are required names followed by optional `[name default]` pairs. Use `bind` inside the body for destructuring. The returned element owns the key, without an extra node. Use `defn` for helpers that return data, draw directly or return multiple values.
+`defview` delegates to `container/define-component`. Its arguments are required names followed by optional `[name default]` pairs. Use `bind` inside the body for destructuring. The returned element owns the key, without an extra node. Use `defn` for helpers that return data, draw directly or return multiple values.
 
 [Sona](../examples/sona) uses these forms in [application modules](language.md). See the [track model](../examples/sona/sona/model.moi), [event handlers](../examples/sona/sona/app.moi) and [player views](../examples/sona/sona/view.moi).
 

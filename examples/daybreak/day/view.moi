@@ -7,7 +7,7 @@
     (day sheets)
     (day sky)
     (prefix (moi layout) l/)
-    (prefix (moi ui) ui/)
+    (prefix (moi container) container/)
     (prefix (moi motion) m/))
 
   (defview view [s screen safe]
@@ -23,17 +23,17 @@
         [items (all-tasks s)] [total (length items)] [done (length (filter Task-done? items))]
         [mode (if s.night 1 0)] [intro (if s.loaded 1 0)]
         [tab (case s.filter [(open) 1] [(done) 2] [else 0])])
-      (ui/system-bars! (zero? mode) (zero? mode))
+      (container/system-bars! (zero? mode) (zero? mode))
       (let ([board (agenda s w h hero total done)])
-        (ui/with ([ui/themed (forms mode)]
-            [ui/on-back (and modal '(back))]
-            [ui/animate 'veil (if modal 1 0) (m/tween .21)]
-            [ui/animate 'time s.wind (m/tween 18 'linear)]
-            [ui/animate 'intro intro (m/tween .65 'ease-out)]
-            [ui/animate 'night mode (m/tween .47)]
-            [ui/animate 'tab tab flow]
-            [ui/animate 'progress (if (zero? total) 0 (* intro (/ done total))) flow])
-          (ui/stack 'root 'center 'start
+        (container/with ([container/themed (forms mode)]
+            [container/on-back (and modal '(back))]
+            [container/animate 'veil (if modal 1 0) (m/tween .21)]
+            [container/animate 'time s.wind (m/tween 18 'linear)]
+            [container/animate 'intro intro (m/tween .65 'ease-out)]
+            [container/animate 'night mode (m/tween .47)]
+            [container/animate 'tab tab flow]
+            [container/animate 'progress (if (zero? total) 0 (* intro (/ done total))) flow])
+          (container/stack 'root 'center 'start
             (landscape (+ top hero) top)
-            (ui/inert modal (at 0 top w h board))
+            (container/inert modal (at 0 top w h board))
             (sheets s aw ah top bottom w)))))))

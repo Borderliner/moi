@@ -10,7 +10,7 @@
   (reset-picker!)
   (set! picking? #t))
 (define (selected-node)
-  (and tree selection (find (lambda (n) (= selection (ui:node-id n))) (ui:nodes tree))))
+  (and tree selection (find (lambda (n) (= selection (tree:node-id n))) (tree:nodes tree))))
 (define (pick-event! event)
   (if preview
       (when (and (eq? (car event) 'key) (memq (cadr event) '(escape back))) (reset-preview!))
@@ -20,10 +20,10 @@
     [(down move hover up)
      (let ([hit (find
                   (lambda (n)
-                    (and (l:contains? (ui:node-visible-bounds n) (cadr event) (caddr event))
-                         (not (ui:hidden-source? tree n))))
-                  (reverse (ui:nodes tree)))])
-       (set! selection (and hit (ui:node-id hit)))
+                    (and (l:contains? (tree:node-visible-bounds n) (cadr event) (caddr event))
+                         (not (tree:hidden-source? tree n))))
+                  (reverse (tree:nodes tree)))])
+       (set! selection (and hit (tree:node-id hit)))
        (when (eq? (car event) 'up) (set! picking? #f)))]
     [(key) (when (memq (cadr event) '(escape back)) (reset-picker!))]
     [(cancel blur) (reset-picker!)]))
@@ -34,13 +34,13 @@
   (when tree
     (when (capture?)
       (close-menu!)
-      (when (ui:pressed tree) (ui:input! tree '(cancel))))
-    (back! (if (or (capture?) (ui:back-message tree)) 1 0))))
+      (when (tree:pressed tree) (tree:input! tree '(cancel))))
+    (back! (if (or (capture?) (tree:back-message tree)) 1 0))))
 (define (overlay! draw current screen)
   (draw current screen)
   (let ([node (selected-node)])
     (when node
-      (let* ([b (ui:node-visible-bounds node)] [x (l:x b)] [y (l:y b)]
+      (let* ([b (tree:node-visible-bounds node)] [x (l:x b)] [y (l:y b)]
              [w (l:width b)] [h (l:height b)] [dx (min w 2)] [dy (min h 2)])
         (define (edge x y w h) (c:rectangle (l:bounds x y w h) #x08c693))
         (when (and (positive? w) (positive? h))
@@ -50,7 +50,7 @@
     (when (or node picking?)
       (let* ([safe (c:safe-area)] [x (+ (l:x safe) 8)] [y (+ (l:y safe) 8)]
              [label (if picking? "Pick a control"
-                        (format "#~a  ~a   ~a × ~a" selection (ui:node-role node)
+                        (format "#~a  ~a   ~a × ~a" selection (tree:node-role node)
                           (exact (round (list-ref (bounds node) 2)))
                           (exact (round (list-ref (bounds node) 3)))))]
              [w (min (max 0 (- (l:width safe) 16)) (+ 24 (l:width (c:measure-text 14 label))))])
@@ -75,11 +75,11 @@
                  (cons "max" (if (caddr dims) (inexact (caddr dims)) 'null))))
   (let ([dims (node-limits n)])
     (json:object
-      (cons "id" (ui:node-id n)) (cons "depth" depth)
-      (cons "key" (format "~a" (ui:node-key n))) (cons "role" (symbol->string (ui:node-role n)))
-      (cons "name" (ui:node-name n)) (cons "flags" (list->vector (map symbol->string (flags n))))
-      (cons "bounds" (geometry (ui:node-bounds n)))
-      (cons "visible" (geometry (ui:node-visible-bounds n)))
+      (cons "id" (tree:node-id n)) (cons "depth" depth)
+      (cons "key" (format "~a" (tree:node-key n))) (cons "role" (symbol->string (tree:node-role n)))
+      (cons "name" (tree:node-name n)) (cons "flags" (list->vector (map symbol->string (flags n))))
+      (cons "bounds" (geometry (tree:node-bounds n)))
+      (cons "visible" (geometry (tree:node-visible-bounds n)))
       (cons "width" (axis (car dims))) (cons "height" (axis (cadr dims)))
       (cons "source" (location n)))))
 (define (describe-cell entry)
@@ -92,7 +92,7 @@
   (define nodes '())
   (define (walk n depth)
     (set! nodes (cons (describe-node n depth) nodes))
-    (for-each (lambda (child) (walk child (+ depth 1))) (ui:node-children n)))
+    (for-each (lambda (child) (walk child (+ depth 1))) (tree:node-children n)))
   (when (root) (walk (root) 0))
   (json:stringify
     (json:object (cons "schema" 1) (cons "picking" picking?)

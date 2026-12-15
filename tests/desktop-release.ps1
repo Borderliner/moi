@@ -19,7 +19,7 @@ $app | ConvertTo-Json | Set-Content "$project/moi.json"
 # Catch stdout failures both during boot and at the Scheme greeting.
 $file = "$project/main.moi"
 $entry = Get-Content -LiteralPath $file
-$entry = $entry -replace '^\(ui/run ', '(display "app started") (flush-output-port) (ui/run '
+$entry = $entry -replace '^\(container/run ', '(display "app started") (flush-output-port) (container/run '
 $entry | Set-Content -LiteralPath $file
 & "$root/moi.ps1" build $project --release --target windows
 if ($LASTEXITCODE) { throw 'Release failed' }

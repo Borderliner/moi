@@ -3,7 +3,7 @@
   (import
     (prefix (moi canvas) c/)
     (prefix (moi-icons) icon/)
-    (prefix (moi ui) ui/)
+    (prefix (moi container) container/)
     (sona model)
     (sona art))
 
@@ -15,11 +15,11 @@
       (icon/draw kind x y (* 28 scale) col)))
 
   (defview icon-button [key name event kind scale col selected]
-    (ui/selected selected
+    (container/selected selected
       (button key name event
         (fn [tree node w h]
           (let* ([x (* w .5)] [y (* h .5)] [r (min x y 23)]
-              [pressed (eq? node (ui/pressed tree))])
+              [pressed (eq? node (container/pressed tree))])
             (veil (active? tree node) (- x r) (- y r) (* 2 r) (* 2 r) r col)
             (let* ([love? (memq kind '(heart filled))]
                 [v (if love? (track tree 'favorite) 0)]

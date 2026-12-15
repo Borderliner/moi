@@ -140,7 +140,7 @@ Use [`(moi files)`](services.md#app-files) for relative paths, directories and a
 
 ## Public libraries
 
-Choose import prefixes at the call site. For example, `(prefix (moi ui) ui:)` gives you `ui:button`. The UI and canvas libraries both export `with`, so use distinct prefixes when combining them. Libraries under `(moi private …)` are internal.
+Use `(prefix (moi ui) ui/)` for controls with named properties and `(prefix (moi container) container/)` for the application loop, layout and positional constructors. Both produce the same elements. Libraries under `(moi private …)` are internal.
 
 | Import | Purpose | Example |
 | --- | --- | --- |
@@ -149,7 +149,8 @@ Choose import prefixes at the call site. For example, `(prefix (moi ui) ui:)` gi
 | `(moi async)` | [Conditional workers](async.md#conditional-work), cancellation, deadlines and progress | [Characters](../examples/characters/characters/model.moi) |
 | `(moi playback)`, `(mpv)` | [Platform playback](services.md#audio-and-video) and an [optional libmpv backend](services.md#optional-movie-codecs) | [Sona](../examples/sona) |
 | `(moi)` | Application loop, state helpers, drawing, logging and basic device access | [Daybreak entry point](../examples/daybreak/main.moi) |
-| `(moi ui)`, `(moi ui tree)` | [Controls and composition](ui.md#modifiers-components-and-lists), including `ui:with`, `ui:for` and `ui:define-component`. The tree library supports headless tests. | [Keyed task rows](../examples/daybreak/day/agenda.moi) |
+| `(moi ui)` | [Declarative controls](views.md) with named properties, including `ui/card`, `ui/text` and `ui/button`. | [Task card](../examples/tasks/tasks/card.moi) |
+| `(moi container)`, `(moi container tree)` | [Layout, positional controls and the application loop](ui.md#modifiers-components-and-lists). The tree library supports headless tests. | [Keyed task rows](../examples/daybreak/day/agenda.moi) |
 | `(moi layout)`, `(moi canvas)` | [Geometry](layout.md), assets, text, paths and [scoped drawing](canvas.md#scoped-drawing) with `c:with` | [Daybreak sky](../examples/daybreak/day/sky.moi) |
 | `(moi theme)`, `(moi motion)` | [Theme inheritance](themes.md), [tweens and springs](motion.md) | [Theme studio](../examples/themes.moi) |
 | `(moi files)`, `(moi storage)`, `(moi database)` | [Persistence](services.md) in the app’s writable directory | [SQLite tests](../tests/services/database.ss) |
@@ -164,9 +165,9 @@ Choose import prefixes at the call site. For example, `(prefix (moi ui) ui:)` gi
 | --- | --- | --- |
 | Add timers after a nested update | [`extend-effects`](#composing-updates) preserves existing effects. Use `effects` directly for a single stage. | Timer keys, intervals and when playback needs polling |
 | Replace or cancel a preview | [`perform-when`](async.md#conditional-work) chooses between `perform` and `cancel` using one key. | What to load, the deadline and how to display stale content during exit |
-| Slide a custom sheet or toolbar | [`ui:slide`](motion.md#sliding-a-panel) combines entry, retargeting and input exclusion. Use [modal controls](controls.md) for standard dialogs. | Geometry, scrim, Back policy and the lifetime of outgoing content |
-| Scroll a long label | [`ui:marquee`](motion.md#scrolling-a-title) uses the paint clock only while text overflows and motion is allowed. | Measurement, clipping, typography and the reduced-motion fallback |
-| Interpret pointer gestures | Match [`ui:gestures` messages](ui.md#pointer-gestures-and-tests) with `event-case`. | Double-tap timing, drag thresholds and the action assigned to each region |
+| Slide a custom sheet or toolbar | [`container/slide`](motion.md#sliding-a-panel) combines entry, retargeting and input exclusion. Use [modal controls](controls.md) for standard dialogs. | Geometry, scrim, Back policy and the lifetime of outgoing content |
+| Scroll a long label | [`container/marquee`](motion.md#scrolling-a-title) uses the paint clock only while text overflows and motion is allowed. | Measurement, clipping, typography and the reduced-motion fallback |
+| Interpret pointer gestures | Match [`container/gestures` messages](ui.md#pointer-gestures-and-tests) with `event-case`. | Double-tap timing, drag thresholds and the action assigned to each region |
 
 [Packages](libraries.md) can provide Scheme libraries and optional native plugins. Importing the helpers above does not select a media backend. A project that imports `(moi playback)` gets platform playback. Run `moi add mpv` and import `(mpv)` to include libmpv.
 

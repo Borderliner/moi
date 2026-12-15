@@ -6,7 +6,7 @@
     (day sky)
     (prefix (moi canvas) c/)
     (prefix (moi layout) l/)
-    (prefix (moi ui) ui/)
+    (prefix (moi container) container/)
     (prefix (moi motion) m/))
 
   (defview tabs [s w h total done]
@@ -14,7 +14,7 @@
     (defview tab [i key str count]
       (let ([active (eq? s.filter key)] [number (if (> count 99) "99+" (number->string count))])
         (at (+ 12 (* i step)) 0 step h
-          (ui/selected active
+          (container/selected active
             (tap key (format "~a, ~a" str count) (list 'filter key)
               (fn [tree node w h n]
                 (let* ([a (- 1 (unit (abs (- i (track tree 'tab)))))]
@@ -24,7 +24,7 @@
                     (feedback tree node (mix (line n) (action n) a) (if active (inverse n) (ink n))))
                   (center (+ x 1) mid number (if (> count 99) 9 11) bold (mix (muted n) (inverse n) a)))))))))
     (at 0 0 w h
-      (ui/stack 'tabs 'start 'start
+      (container/stack 'tabs 'start 'start
         (layer 'rail (fn [tree node w h n]
             (tile 20 (- h 1) (- w 40) 1 0 (line n))
             (let* ([v (track tree 'tab)] [end (unit v)] [p (unit (- v 1))])
@@ -48,26 +48,26 @@
           (stroke x1 y1 (+ x1 (* 3 (cos a))) (+ y1 (* 3 (sin a)))
             (* 2.2 (- 1 v)) (if (odd? i) (accent n) (sun n)))))))
   (defview check-control [t s]
-    (ui/animate 'check (if t.done? 1 0) (m/tween .4 'ease-out)
+    (container/animate 'check (if t.done? 1 0) (m/tween .4 'ease-out)
       (widget
         (fn [tree node w h n]
-          (let* ([v (ui/animated node 'check)] [q (unit (* v 1.6))]
+          (let* ([v (container/animated node 'check)] [q (unit (* v 1.6))]
               [r (+ 10.1 (* 1.8 (sin (* v pi))))] [x 32] [y (half h)]
               [green (mix #x4a9982 #x79d8be n)])
             (ring x y r 1.6 (mix (mix #xb4a9b5 #x9589a4 n) green q)
               (feedback tree node (mix (paper n) green q) (ink n)))
             (when (> q .01) (tick x y (* 9.7 q) (mix green (paper n) q)))
             (when (eqv? s.burst t.id) (burst x y v n))))
-        (ui/checkbox 'check t.title t.done? (list 'toggle t.id)))))
+        (container/checkbox 'check t.title t.done? (list 'toggle t.id)))))
 
   (defview details [t w]
     (let* ([tag-name (vector-ref labels t.tag)] [time (clock-label t.minutes)]
         [name (fit-text t.title 16 bold (- w 8))]
         [len (measure name 16 bold)] [chip (+ 26 (measure tag-name 11 medium))])
-      (ui/animate 'strike (if t.done? 1 0) (m/tween .35)
+      (container/animate 'strike (if t.done? 1 0) (m/tween .35)
         (tap 'edit (format "Edit ~a, ~a, ~a" t.title tag-name time) (list 'edit t.id)
           (fn [tree node w h n]
-            (let* ([v (ui/animated node 'strike)] [y (- (half h) 11)] [meta (+ y 24)]
+            (let* ([v (container/animated node 'strike)] [y (- (half h) 11)] [meta (+ y 24)]
                 [color (mix (ink n) (mix #x938a95 #xa698b2 n) v)]
                 [fg (mix (tag-ink t.tag n) (muted n) v)]
                 [bg (mix (tag-bg t.tag n) (line n) v)])
@@ -80,23 +80,23 @@
               (text (+ chip 31) meta time 11.5 medium (muted n))))))))
 
   (defview favorite [t]
-    (ui/animate 'star (if t.starred? 1 0) pop
-      (ui/selected t.starred?
+    (container/animate 'star (if t.starred? 1 0) pop
+      (container/selected t.starred?
         (tap 'star (string-append (if t.starred? "Unstar " "Star ") t.title)
           (list 'star t.id)
           (fn [tree node w h n]
             (dot (- w 32) (half h) 16 (feedback tree node (paper n) (sun n)))
-            (star (- w 32) (half h) 9.65 (ui/animated node 'star) n))))))
+            (star (- w 32) (half h) 9.65 (container/animated node 'star) n))))))
   (defview row [t s w h last?]
     (defn hold [e] (and (eq? 'long-press (car e)) (list 'edit t.id)))
-    (defview place [x width el] (at x 0 width h (ui/gestures hold el)))
-    (ui/transition flow
+    (defview place [x width el] (at x 0 width h (container/gestures hold el)))
+    (container/transition flow
       (at 0 (if s.loaded 0 12) w h
-        (ui/stack t.id 'start 'start
+        (container/stack t.id 'start 'start
           ;; Each moving row carries its paper so titles stay legible in a reorder.
-          (ui/animate 'lift (if (eqv? s.burst t.id) 1 0) (m/tween .4 'ease-out)
+          (container/animate 'lift (if (eqv? s.burst t.id) 1 0) (m/tween .4 'ease-out)
             (layer 'base (fn [tree node w h n]
-                (let* ([v (ui/animated node 'lift)]
+                (let* ([v (container/animated node 'lift)]
                     [flash (cond [(eqv? s.highlight t.id) .5]
                         [(eqv? s.burst t.id) (sin (* pi v))]
                         [else 0])])
@@ -124,7 +124,7 @@
                 (cond [s.stars "Use the sliders to show all tasks."]
                   [(eq? 'done s.filter) "Check off a task to see it here."]
                   [else "Enjoy the quiet or plan something new."]) 13 medium (muted n)))))
-        (ui/size #f #f (ui/label 'empty str)))))
+        (container/size #f #f (container/label 'empty str)))))
 
   (defview footer [s w h more?]
     (defview arrow [up?]
@@ -133,22 +133,22 @@
           (at (if up? 12 (- w 56)) 6 44 48
             (tap name (if up? "Scroll up" "Scroll down") (list 'scroll (if up? -1 1))
               (fn [tree node w h n]
-                (let* ([list-node (find (fn [el] (eq? 'tasks (ui/node-key el))) (ui/nodes tree))]
-                    [pos (ui/scroll-position list-node)]
-                    [edge? (if up? (<= pos 0) (>= pos (ui/scroll-limit list-node)))])
+                (let* ([list-node (find (fn [el] (eq? 'tasks (container/node-key el))) (container/nodes tree))]
+                    [pos (container/scroll-position list-node)]
+                    [edge? (if up? (<= pos 0) (>= pos (container/scroll-limit list-node)))])
                   (dot 22 24 18 (feedback tree node (line n) (ink n)))
                   (chevron 22 24 (if up? pi 0) 5 (if edge? (muted n) (ink n)))))))
-          (ui/spacer name))))
+          (container/spacer name))))
     (let* ([undo s.undo] [notice s.notice] [x (if (and more? (not notice)) 62 20)])
-      (ui/stack 'foot 'start 'start
+      (container/stack 'foot 'start 'start
         (arrow #t) (arrow #f)
-        (ui/transition flow
+        (container/transition flow
           (at x 0 (- w (* 2 x)) h
             (tap 'add (cond [undo "Undo"] [notice "Dismiss warning"] [else "Add task"])
               (cond [undo '(undo)] [notice '(timeout)] [else '(add)])
               (fn [tree node w h n]
                 (let* ([mid (half w)] [y 30] [fg (inverse n)]
-                    [scale (if (eq? node (ui/pressed tree)) .975 1)])
+                    [scale (if (eq? node (container/pressed tree)) .975 1)])
                   (c/translate (* mid (- 1 scale)) 0 (fn []
                       (c/scale scale 1 (fn []
                           (c/opacity .21 (fn []
@@ -167,8 +167,8 @@
         [space (max 1 (- h hero bar foot))]
         [height (max 56 (min 76 (/ space (max 1 (floor (/ space 56))))))]
         [last (and (pair? tasks) (car (last-pair tasks)))]
-        [seek (if s.relative ui/scroll-by ui/scroll-to)])
-      (ui/stack 'agenda 'start 'start
+        [seek (if s.relative container/scroll-by container/scroll-to)])
+      (container/stack 'agenda 'start 'start
         (heading s hero total done)
         (theme-switch s w)
         (at 0 hero w bar
@@ -178,11 +178,11 @@
             (tabs s w bar total done)))
         (at 0 (+ hero bar) w space
           (if (null? tasks) (empty-state s)
-            (ui/memo 'tasks
+            (container/memo 'tasks
               (list tasks w height (c/display-scale) s.loaded s.burst
                 s.highlight s.relative s.offset s.scroll-id)
               (fn []
                 (seek (* height s.offset) s.scroll-id
-                  (ui/lazy-column 'tasks tasks Task-id
+                  (container/lazy-column 'tasks tasks Task-id
                     (fn [t] (row t s w height (eq? t last))) height))))))
         (at 0 (- h foot) w foot (footer s w foot (> (* height count) space)))))))

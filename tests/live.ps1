@@ -173,11 +173,11 @@ try {
         if (!$hit -or $hit.role -ne 'button' -or $snapshot.picking -or
             $hit.bounds[2] -le 0 -or $hit.width.weight -le 0 -or
             [IO.Path]::GetFullPath($hit.source.file) -ne [IO.Path]::GetFullPath($file) -or $hit.source.line -lt 1 -or
-            !(Get-Content $file)[$hit.source.line-1].Substring($hit.source.column-1).StartsWith('ui/button') -or
+            !(Get-Content $file)[$hit.source.line-1].Substring($hit.source.column-1).StartsWith('container/button') -or
             (Get-LiveReport) -notmatch '^First 0 ') { throw "Invalid pick. $($snapshot | ConvertTo-Json -Depth 6)" }
         Invoke-LiveCommand inspect --reset
         'PASS on-screen selection, constraints and original source without dispatch'
-        $example = '(import (prefix (moi ui) ui/) (counter)) (defview sample [s] (ui/button :sample (number->string s.count) (quote (increment)))) (sample (make-counter))'
+        $example = '(import (prefix (moi container) container/) (counter)) (defview sample [s] (container/button :sample (number->string s.count) (quote (increment)))) (sample (make-counter))'
         Invoke-LiveCommand preview --expression $example --theme night --width 320 --height 480
         Invoke-LiveCommand preview --selected --radius 0 --font-size 21
         Send-TestTap

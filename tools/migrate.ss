@@ -54,9 +54,19 @@
        (if (member (cadr s) '((chezscheme) (moi syntax)))
            (review spec "replace the prefixed prelude import manually")
            (begin
-             (when (member (cadr s) '((moi) (moi ui) (moi ui tree) (moi state) (moi model)))
+             (when (member (cadr s) '((moi) (moi ui) (moi container) (moi container tree) (moi state) (moi model)))
                (set! framework-prefixes (cons (symbol->string (caddr s)) framework-prefixes)))
-             (namespace (caddr (parts spec)))))]
+             ;; Legacy .ss projects used the positional UI library.
+             (let* ([lib (cadr s)] [id (caddr (parts spec))]
+                    [target (cond [(equal? lib '(moi ui)) "container"]
+                                  [(equal? lib '(moi views)) "ui"]
+                                  [else #f])])
+               (if target
+                   (let ([new (string-append target "/")])
+                     (edit (cadr (parts (cadr (parts spec)))) target)
+                     (set! prefixes (cons (cons (symbol->string (raw id)) new) prefixes))
+                     (edit id new))
+                   (namespace id)))))]
       [(and (pair? s) (memq (car s) '(only except for rename rnrs scheme)))
        (review spec "check selected or renamed imports and their bindings")])))
 (define (renamed id)

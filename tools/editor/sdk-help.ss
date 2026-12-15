@@ -50,9 +50,9 @@
 
 (document! "theme"
  '((theme? (("value")) "Test whether a value is a theme." "A boolean." "(@ palette)")
-   (day "Use the built-in light palette." "A theme value." "(ui/themed @ page)")
-   (night "Use the built-in dark palette." "A theme value." "(ui/themed @ page)")
-   (high-contrast "Use the built-in high contrast palette." "A theme value." "(ui/themed @ page)")
+   (day "Use the built-in light palette." "A theme value." "(container/themed @ page)")
+   (night "Use the built-in dark palette." "A theme value." "(container/themed @ page)")
+   (high-contrast "Use the built-in high contrast palette." "A theme value." "(container/themed @ page)")
    (derive "Override existing tokens with lists of group, key and value. Later changes take precedence."
     "A theme that leaves the base unchanged." "(@ %day '(color accent #x08735b) '(space md 14))")
    (color "Look up a palette key such as `:background`, `:text` or `:accent`." "An RGB integer." "(@ %night :accent)")

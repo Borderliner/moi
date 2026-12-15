@@ -3,30 +3,30 @@
     sheet-motion library-sheet sliding-panel panel-duration side-sheet
     scrim)
   (import
-    (prefix (moi ui tree) ui/)
+    (prefix (moi container tree) tree/)
     (prefix (moi motion) m/))
 
   (def sheet-motion (m/tween .246 'ease-out))
   (def panel-duration .22)
 
   (defview sliding-panel [open? x y bottom w h content]
-    (ui/slide open?
+    (tree/slide open?
       [x y (m/tween panel-duration 'ease-out)]
       [x (+ bottom 12) (m/tween .17 'ease-in)]
-      (ui/size w h content)))
+      (tree/size w h content)))
 
   ;; A plain button gets the theme's control height. Give the backdrop
   ;; the entire viewport on both sides of the transition.
   (defview scrim [enabled? w h draw]
     ;; Inert buttons still occlude touch targets below them. Only a
     ;; noninteractive spacer may remain while the scrim fades out.
-    (ui/size w h (ui/paint draw
-        (if enabled? (ui/button 'scrim "Dismiss panel" '(back)) (ui/spacer 'dimmer)))))
+    (tree/size w h (tree/paint draw
+        (if enabled? (tree/button 'scrim "Dismiss panel" '(back)) (tree/spacer 'dimmer)))))
 
   (defview side-sheet [open? x y right w h content]
-    (ui/slide open? [x y sheet-motion] [(+ right 12) y sheet-motion]
-      (ui/size w h content)))
+    (tree/slide open? [x y sheet-motion] [(+ right 12) y sheet-motion]
+      (tree/size w h content)))
 
   (defview library-sheet [open? x y bottom w h content]
-    (ui/slide open? [x y sheet-motion] [x (+ bottom 12) sheet-motion]
-      (ui/size w h content))))
+    (tree/slide open? [x y sheet-motion] [x (+ bottom 12) sheet-motion]
+      (tree/size w h content))))

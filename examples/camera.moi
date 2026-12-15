@@ -1,6 +1,6 @@
 (import
   (prefix (moi) moi/)
-  (prefix (moi ui) ui/)
+  (prefix (moi container) container/)
   (prefix (moi layout) l/)
   (prefix (moi theme) t/)
   (prefix (moi camera) cam/)
@@ -36,7 +36,7 @@
 
 (defn preview [tree node]
   (when (positive? (cam/width))
-    (let* ([box (ui/node-bounds node)]
+    (let* ([box (container/node-bounds node)]
         [scale (min (/ (l/width box) (cam/width)) (/ (l/height box) (cam/height)))]
         [w (* scale (cam/width))] [h (* scale (cam/height))])
       (cam/preview
@@ -54,14 +54,14 @@
       [(denied) "Permission denied"]
       [(disconnected unavailable) "Camera unavailable"]
       [else "Camera"]))
-  (ui/themed t/night
-    (ui/inset 'page 'lg
-      (ui/column 'camera 'md 'center
-        (ui/type-style 'title (ui/label 'title title))
-        (ui/size #f (l/flex 1) (ui/canvas 'frame preview))
+  (container/themed t/night
+    (container/inset 'page 'lg
+      (container/column 'camera 'md 'center
+        (container/type-style 'title (container/label 'title title))
+        (container/size #f (l/flex 1) (container/canvas 'frame preview))
         (if (eq? mode 'preview)
-          (ui/selected #t (ui/button 'save "Save photo" '(save)))
-          (ui/disabled (eq? mode 'pending) (ui/button 'open "Open camera" '(open))))
-        (ui/disabled (not (memq mode '(pending preview))) (ui/button 'close "Close" '(close)))))))
+          (container/selected #t (container/button 'save "Save photo" '(save)))
+          (container/disabled (eq? mode 'pending) (container/button 'open "Open camera" '(open))))
+        (container/disabled (not (memq mode '(pending preview))) (container/button 'close "Close" '(close)))))))
 
-(ui/run (make-screen) update view)
+(container/run (make-screen) update view)

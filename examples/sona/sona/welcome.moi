@@ -1,7 +1,7 @@
 (library (sona welcome)
   (export welcome welcome-action)
   (import
-    (prefix (moi ui) ui/)
+    (prefix (moi container) container/)
     (prefix (moi layout) l/)
     (prefix (moi canvas) c/)
     (sona art)
@@ -22,7 +22,7 @@
         [x (- mid (* .5 width))] [small? (< h 460)]
         [top (* .5 (- h (if small? 242 432)))]
         [y (+ top (if small? 14 204))])
-      (ui/stack 'welcome 'start 'start
+      (container/stack 'welcome 'start 'start
         (layer 'identity
           (fn [t n w h]
             (unless small?

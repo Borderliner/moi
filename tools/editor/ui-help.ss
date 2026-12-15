@@ -1,6 +1,6 @@
 ;; Public UI constructors, modifiers and mounted state. Keep examples in
 ;; application syntax, even for procedures implemented in Scheme.
-(document! "ui"
+(document! "container"
  '((run "Start the UI with an initial model, an update function taking model and event, and a view taking the model. The optional error handler receives a failure."
     "Registers the application entry point. The host owns the event loop." "(@ initial update view)")
    (run-sized "Like `run`, but the view takes the model and the safe layout rectangle. Rebuilds when the available area changes."
@@ -19,7 +19,7 @@
    (transparency? (() ("flag")) "Read or set permission to use translucent surfaces. Use `#f` to request solid backgrounds."
     "A boolean when read." "(@ #f)")))
 
-(document! "ui/tree"
+(document! "container/tree"
  '((button "Create a keyed button. Use a unique sibling key, a visible string and an event message to send on activation."
     "A button element." "(@ :save \"Save\" '(save))")
    (text-button "Use a text-only button for secondary actions. Supply a stable key, label and activation message."
@@ -120,7 +120,7 @@
    (tooltip "Supply a nonempty hint for hover, keyboard focus and press. It also contributes to the accessible label."
     "The element with a tooltip." "(@ \"Save this draft\" save-button)")))
 
-(document! "ui/tree"
+(document! "container/tree"
  '((scroll-view "Place one child in a scrollable viewport. The default axis is `:vertical`. Supply `:horizontal` for a sideways list."
     "A scrollable element." "(@ :feed (%column :items 8 :start first second))")
    (lazy-column "Render visible rows from a list or vector. `key-of` and `render` take one item each. The fixed row height defaults to 56."
@@ -184,7 +184,7 @@
    (composition "Read the current IME composition. Password text is masked." "A string." "(@ tree)")))
 
 ;; Node queries share the same single-argument call shape.
-(document! "ui/tree"
+(document! "container/tree"
   (map (lambda (item) (list (car item) '(("node")) (cadr item) (caddr item) "(@ node)"))
     '((node-id "Read the runtime identity assigned on mount." "An integer ID.")
       (node-key "Read the key used for reconciliation among siblings." "A symbol, string or exact integer.")

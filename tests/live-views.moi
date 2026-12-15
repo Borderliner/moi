@@ -1,4 +1,4 @@
-(import (prefix (moi ui) host/) (prefix (moi views) ui/)
+(import (prefix (moi container) container/) (prefix (moi ui) ui/)
         (prefix (moi motion) motion/) (moi storage) (counter))
 
 ;; The watcher recompiles this file twice. Select one letter on the first
@@ -11,20 +11,20 @@
 (defn report [tree node]
   (when select?
     (set! select? #f)
-    (host/input! tree '(key end))
-    (host/input! tree '(key left shift)))
-  (host/default-paint tree node)
+    (container/input! tree '(key end))
+    (container/input! tree '(key left shift)))
+  (container/default-paint tree node)
   (call-with-output-file path
     (fn [port]
-      (fprintf port "Editor ~a ~a ~a ~a ~a" revision (host/node-id node)
-               (eq? node (host/focused tree)) (host/selected-text tree)
-               (exact (floor (host/animated node :progress)))))
+      (fprintf port "Editor ~a ~a ~a ~a ~a" revision (container/node-id node)
+               (eq? node (container/focused tree)) (container/selected-text tree)
+               (exact (floor (container/animated node :progress)))))
     'replace))
 
 (defview editor []
-  (host/paint report
-    (host/animate :progress (if (= revision 0) 0 30000) (motion/tween 30 :linear)
-      (host/autofocus (ui/field "Note" (value "text") (on-change list))))))
+  (container/paint report
+    (container/animate :progress (if (= revision 0) 0 30000) (motion/tween 30 :linear)
+      (container/autofocus (ui/field "Note" (value "text") (on-change list))))))
 
 (defview view [state]
   (ui/column (options (animate :spring))
@@ -32,4 +32,4 @@
       (key id)
       (if (= id 1) (editor) (ui/text (number->string id))))))
 
-(host/run (make-counter) update view)
+(container/run (make-counter) update view)

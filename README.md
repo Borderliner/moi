@@ -116,22 +116,22 @@ The [single-file counter](examples/minimal.moi) shows the whole event path. The 
 
 ```scheme
 (import
-  (prefix (moi views) ui/)
-  (prefix (moi ui) host/))
+  (prefix (moi ui) ui/)
+  (prefix (moi container) container/))
 
 (defevent update [count event]
   [(increment) (+ count 1)]
   [else count])
 
 (defview view [count]
-  (host/inset :page 20
+  (container/inset :page 20
     (ui/column (options (gap :md))
       (ui/spacer (key :top))
       (ui/text (format "Count  ~a" count))
       (ui/button "Add one" (on-click '(increment)))
       (ui/spacer (key :bottom)))))
 
-(host/run 0 update view)
+(container/run 0 update view)
 ```
 
 Save it as `Count.moi` and run `moi check Count.moi`. Use `moi run Count.moi -Target windows` to open a desktop window or `moi build Count.moi` to make an Android APK. Standalone scripts share the mascot demo’s Android package ID.

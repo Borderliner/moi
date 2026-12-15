@@ -116,8 +116,8 @@ Invoke-RegistryCli add story@1.0.0 @flags
 $state = Read-State
 if ($state.words.source -ne '../words-1.0.0.zip' -or !$state.words.indirect) { throw 'Wrong relative pin' }
 Assert-RegistryFailure 'requires words' remove words --project $project
-[IO.File]::WriteAllText("$project/main.ss",'(import (chezscheme) (story) (prefix (moi ui) ui:))
-(ui:run 0 (lambda (m event) m) (lambda (m) (ui:label (quote page) caption)))')
+[IO.File]::WriteAllText("$project/main.ss",'(import (chezscheme) (story) (prefix (moi container) container:))
+(container:run 0 (lambda (m event) m) (lambda (m) (container:label (quote page) caption)))')
 Build-Offline
 $hash = $entries[2].sha256
 $entries[2].sha256 = 'f' * 64

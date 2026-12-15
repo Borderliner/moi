@@ -19,24 +19,24 @@ Use finite real values and nonnegative time intervals. Clamp samples for propert
 
 ## Keyed elements
 
-Use `(prefix (moi ui tree) ui:)` for a headless tree. Layout calculates the destination. The current `node-bounds` is the box used by painters, accessible nodes, keyboard placement and pointer input.
+Use `(prefix (moi container tree) container/)` for a headless tree. Layout calculates the destination. The current `node-bounds` is the box used by painters, accessible nodes, keyboard placement and pointer input.
 
 ```scheme
 (define (chip x dragging?)
-  (ui:transition (and (not dragging?) (m:spring))
-    (ui:offset x 0 (ui:size 96 48 (ui:button 'chip "Slide" '(slide))))))
+  (container/transition (and (not dragging?) (m:spring))
+    (container/offset x 0 (container/size 96 48 (container/button 'chip "Slide" '(slide))))))
 ```
 
 - `transition` applies a curve to changes in position and size. Descendants inherit the curve unless they specify their own. Use `#f` while dragging and restore a spring on release. `offset` shifts an element and its contents after space has been allocated, leaving siblings in place. Size is clamped at zero during overshoot.
-- `(ui:animate 'angle degrees curve element)` adds a scalar for a custom painter to read with `(ui:animated node 'angle)`. Names are unique symbols per element. A painted transform only changes pixels. Use a layout transition to move a control's hit area.
+- `(container/animate 'angle degrees curve element)` adds a scalar for a custom painter to read with `(container/animated node 'angle)`. Names are unique symbols per element. A painted transform only changes pixels. Use a layout transition to move a control's hit area.
 - On first appearance an element starts at its destination. Keep the parent, key and kind stable to animate later changes. Removing the element drops its animation. Replacement and reparenting create fresh nodes.
-- In headless tests call `(ui:advance! tree elapsed-seconds)` between reconciliations. It returns the new `(ui:animating? tree)` state. Draw the final sample even when this returns `#f`. `(ui:set-reduced-motion! tree #t)` finishes active tracks and snaps future changes until disabled. Read the setting with `(ui:reduced-motion? tree)`.
+- In headless tests call `(container/advance! tree elapsed-seconds)` between reconciliations. It returns the new `(container/animating? tree)` state. Draw the final sample even when this returns `#f`. `(container/set-reduced-motion! tree #t)` finishes active tracks and snaps future changes until disabled. Read the setting with `(container/reduced-motion? tree)`.
 
 ## Running on Windows and Android
 
-`(moi ui)` re-exports the tree API. `ui:run` advances the existing tree with foreground elapsed time before reconciling changed targets. A long idle interval cannot consume a new animation. Motion frames reuse the view description, publish changed accessibility bounds and request another frame only while tracks remain active. Presentation uses [SDL renderer VSync](https://wiki.libsdl.org/SDL3/SDL_GetRenderVSync) when enabled, with a 60 Hz timer fallback. Resuming starts with a zero time step.
+`(moi container)` re-exports the tree API. `container/run` advances the existing tree with foreground elapsed time before reconciling changed targets. A long idle interval cannot consume a new animation. Motion frames reuse the view description, publish changed accessibility bounds and request another frame only while tracks remain active. Presentation uses [SDL renderer VSync](https://wiki.libsdl.org/SDL3/SDL_GetRenderVSync) when enabled, with a 60 Hz timer fallback. Resuming starts with a zero time step.
 
-The UI checks [Windows client-area animation](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-systemparametersinfow) and [Android animator enablement](https://developer.android.com/reference/android/animation/ValueAnimator#areAnimatorsEnabled()) on redraw. When disabled, the next frame shows the destination. Positive Android duration scales all use the app's timing. Call `(ui:reduce-motion? #t)` to request reduced motion within your app. `#f` restores the system preference. A painter can consult `(ui:reduced-motion? tree)` for custom effects. Standalone tracks in `(moi motion)` are pure and have no access to OS preferences.
+The UI checks [Windows client-area animation](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-systemparametersinfow) and [Android animator enablement](https://developer.android.com/reference/android/animation/ValueAnimator#areAnimatorsEnabled()) on redraw. When disabled, the next frame shows the destination. Positive Android duration scales all use the app's timing. Call `(container/reduce-motion? #t)` to request reduced motion within your app. `#f` restores the system preference. A painter can consult `(container/reduced-motion? tree)` for custom effects. Standalone tracks in `(moi motion)` are pure and have no access to OS preferences.
 
 ## Try the demo
 
@@ -44,14 +44,14 @@ Run `./moi.ps1 run examples/hello.moi -Target windows`. Tap the mascot to make i
 
 ## Screen entry and shared elements
 
-`(ui:enter-from dx dy curve element)` animates a newly mounted subtree from a relative offset. Children inherit the offset and transition. A surviving key continues from its current bounds. Use a fresh screen identity for each visit.
+`(container/enter-from dx dy curve element)` animates a newly mounted subtree from a relative offset. Children inherit the offset and transition. A surviving key continues from its current bounds. Use a fresh screen identity for each visit.
 
-Wrap matching controls on the source and destination screens in `(ui:shared key element)`. A unique visible source with this key supplies the starting position and size, including scroll offsets. The destination keeps its own identity, actions, focus and appearance. Pick the same logical item on both screens. A missing or ambiguous source falls back to the normal entry transition.
+Wrap matching controls on the source and destination screens in `(container/shared key element)`. A unique visible source with this key supplies the starting position and size, including scroll offsets. The destination keeps its own identity, actions, focus and appearance. Pick the same logical item on both screens. A missing or ambiguous source falls back to the normal entry transition.
 
 ```scheme
-(ui:enter-from 320 0 'move
-  (ui:stack 'details 'center 'start
-    (ui:shared 'cover (ui:size 200 200 cover))))
+(container/enter-from 320 0 'move
+  (container/stack 'details 'center 'start
+    (container/shared 'cover (container/size 200 200 cover))))
 ```
 
 Input and accessibility follow the animated bounds. Reduced motion skips the transition.
@@ -63,32 +63,32 @@ A panel needs a destination, an offscreen position and a way to stop receiving i
 ```scheme
 (let ([open? (panel-open? model)])
   (if open?
-      (ui:enter-from 0 (- bottom y) rise (ui:offset x y panel))
-      (ui:inert #t (ui:transition fall (ui:offset x bottom panel)))))
+      (container/enter-from 0 (- bottom y) rise (container/offset x y panel))
+      (container/inert #t (container/transition fall (container/offset x bottom panel)))))
 ```
 
-After, `ui:slide` groups each position with its arrival curve.
+After, `container/slide` groups each position with its arrival curve.
 
 ```scheme
-(ui:slide (panel-open? model)
+(container/slide (panel-open? model)
   [x y (m:spring 3.5 .89)]
   [x bottom (m:tween .19 'ease-in)]
   panel)
 ```
 
-Coordinates are offsets from the child’s normal layout position. The macro evaluates the condition, both coordinate pairs, the selected curve and the child once in that order. Use finite coordinates and the same curves or theme tokens as `ui:transition`. Keep the child mounted with a stable key during dismissal so a reversal starts at the current position. A visible first mount enters from the hidden point. A hidden first mount starts there immediately. Dismissal immediately excludes the subtree from pointer input, keyboard focus and accessibility. Reduced motion snaps to the destination.
+Coordinates are offsets from the child’s normal layout position. The macro evaluates the condition, both coordinate pairs, the selected curve and the child once in that order. Use finite coordinates and the same curves or theme tokens as `container/transition`. Keep the child mounted with a stable key during dismissal so a reversal starts at the current position. A visible first mount enters from the hidden point. A hidden first mount starts there immediately. Dismissal immediately excludes the subtree from pointer input, keyboard focus and accessibility. Reduced motion snaps to the destination.
 
 The slide animates its origin as a unit. Its contents use local coordinates, so a row mounted halfway through the slide appears inside the moving panel. A resize or tab change lays out the new contents immediately. Put an explicit `transition` on a child for a separate animation within the panel. A settled hidden slide stays hidden on resize.
 
 For a dialog that should unmount after dismissal, keep a keyed
-`ui/presence` slot in the parent stack and change its visibility.
+`container/presence` slot in the parent stack and change its visibility.
 Place a sized child relative to the slot's top left.
 
 ```scheme
-(ui/presence 'library open?
-  (ui/slide-in 'right (motion/spring 3.2 .88))
-  (ui/slide-out 'right (motion/tween .18 'ease-in))
-  (ui/at x y width height (library-view model)))
+(container/presence 'library open?
+  (container/slide-in 'right (motion/spring 3.2 .88))
+  (container/slide-out 'right (motion/tween .18 'ease-in))
+  (container/at x y width height (library-view model)))
 ```
 
 The child expression runs only while open. Closing releases keyboard focus,
@@ -97,28 +97,28 @@ slides to the chosen edge (`left`, `right`, `top` or `bottom`) and no longer
 blocks taps. Reopen during the exit to reverse from the current position.
 Once the track settles, or immediately under reduced motion, the slot
 releases its child. Put the scrim alongside the slot and drive its opacity
-from a root animation. Use `ui/slide` for panels that should stay mounted.
+from a root animation. Use `container/slide` for panels that should stay mounted.
 
 Use [a modal control](controls.md) when you need a scrim and Back handling. A custom slide moves only its own child. Choose an offscreen position and mark background content inert yourself for a custom modal.
 
 ## Continuous motion in a custom painter
 
-Inside a `ui:paint` callback, `(ui:animation-time key)` requests another frame and returns elapsed seconds. The first call returns zero. The same key shares a clock across callbacks in that view. Time excludes app suspension. With reduced motion enabled the call returns `#f` and requests no frames.
+Inside a `container/paint` callback, `(container/animation-time key)` requests another frame and returns elapsed seconds. The first call returns zero. The same key shares a clock across callbacks in that view. Time excludes app suspension. With reduced motion enabled the call returns `#f` and requests no frames.
 
 Use a stable key such as `(list 'title track-id)`. Call it only while the animation is visible and needed. For example, measure a title first and request time only if it overflows its available width. A frame without a request drops that key, so showing the title again starts at the beginning. This keeps redraws independent of model changes and playback speed.
 
 ### Scrolling a title
 
-Call `ui:marquee` inside a painter. Supply a stable identity and the amount by which the text exceeds the available width. The result is a nonnegative offset to subtract from the text position, or `#f` if the text fits or motion is reduced. Zero is a valid offset in Scheme. Clip the text to its available region and choose how to render the static fallback.
+Call `container/marquee` inside a painter. Supply a stable identity and the amount by which the text exceeds the available width. The result is a nonnegative offset to subtract from the text position, or `#f` if the text fits or motion is reduced. Zero is a valid offset in Scheme. Clip the text to its available region and choose how to render the static fallback.
 
 ```scheme
 (let* ([overflow (- text-width available)]
-       [dx (ui:marquee (list 'title id name) overflow)])
+       [dx (container/marquee (list 'title id name) overflow)])
   (if dx
       (draw-clipped-title (- x dx) name)
       (draw-fitted-title x name)))
 ```
 
-The title holds at each end for 1.45 seconds and travels at up to 43 logical units per second. `(ui:marquee key overflow speed hold)` sets a positive speed and nonnegative pause in seconds. A new key, distance or timing restarts the motion. Fitting or reduced titles request no frames. Use `(m:marquee-offset overflow seconds)` or `(m:marquee-offset overflow seconds speed hold)` from `(moi motion)` to sample the same trajectory without a UI clock. Nonpositive distances sample as zero.
+The title holds at each end for 1.45 seconds and travels at up to 43 logical units per second. `(container/marquee key overflow speed hold)` sets a positive speed and nonnegative pause in seconds. A new key, distance or timing restarts the motion. Fitting or reduced titles request no frames. Use `(m:marquee-offset overflow seconds)` or `(m:marquee-offset overflow seconds speed hold)` from `(moi motion)` to sample the same trajectory without a UI clock. Nonpositive distances sample as zero.
 
 [Sona’s title painter](../examples/sona/sona/transport.moi) handles the font, clipping, edge fades and ellipsis locally.

@@ -1,4 +1,4 @@
-(import (chezscheme) (prefix (moi ui tree) u:) (prefix (moi layout) l:) (prefix (moi motion) m:)
+(import (chezscheme) (prefix (moi container tree) u:) (prefix (moi layout) l:) (prefix (moi motion) m:)
         (prefix (moi theme) t:))
 (define tree (u:make-tree))
 (define area (l:bounds 0 0 320 480))
@@ -345,7 +345,7 @@
 
 (define (invalid-slide? form)
   (guard (e [(syntax-violation? e) #t])
-    (expand form (environment '(chezscheme) '(moi ui tree))) #f))
+    (expand form (environment '(chezscheme) '(moi container tree))) #f))
 (assert (invalid-slide? '(slide #t [1 2] [0 0 #f] a)))
 (assert (invalid-slide? '(slide #t [1 2 #f] [0 0 #f] a b)))
 (define slide-calls '())

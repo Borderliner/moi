@@ -5,7 +5,7 @@
     (day art)
     (prefix (moi canvas) c/)
     (prefix (moi layout) l/)
-    (prefix (moi ui) ui/))
+    (prefix (moi container) container/))
 
   (defn bird [x y r t n]
     (let ([dy (* r (+ .35 (* .22 (sin (* t 3)))))] [col (mix #x734050 #xffe6cd n)])
@@ -15,7 +15,7 @@
             (stroke (+ x (* d .46)) (- y dy) (+ x d) (- y dy .35) 1 col)))
         '(-1 1))))
   (defn sky [tree n sx sy top]
-    (let* ([time (if (ui/reduced-motion? tree) 0 (track tree 'time))]
+    (let* ([time (if (container/reduced-motion? tree) 0 (track tree 'time))]
         [sway (sin (* .63 time))] [lift (cos (* 1.16 time))]
         [intro (track tree 'intro)] [scene (l/bounds 0 0 360 204)])
       (when (< n 1) (c/image "dawn.png" scene))

@@ -73,9 +73,9 @@ function New-Workload($name, $id, $renderers) {
             Set-Content "$project/bench/scroll.sls"
         $view = "$project/folio/view.moi"
         Set-FixtureText $view '(folio model)' '(bench scroll) (folio model)'
-        Set-FixtureText $view "(ui/memo 'notes items" "(ui/memo 'notes (cons (offset) items)"
-        $list = "(ui/lazy-column 'notes (list->vector items) note-id card 106)"
-        Set-FixtureText $view $list "(ui/scroll-to (offset) (offset) $list)"
+        Set-FixtureText $view "(container/memo 'notes items" "(container/memo 'notes (cons (offset) items)"
+        $list = "(container/lazy-column 'notes (list->vector items) note-id card 106)"
+        Set-FixtureText $view $list "(container/scroll-to (offset) (offset) $list)"
     }
     if ($name -eq 'sona') {
         $null = [IO.Directory]::CreateDirectory("$project/tests")

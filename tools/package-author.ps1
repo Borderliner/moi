@@ -16,9 +16,9 @@ function New-MoiPackageProject($directory,$kind) {
         $code = @'
 (library (@name)
   (export greeting)
-  (import (chezscheme) (prefix (moi ui) ui:))
+  (import (chezscheme) (prefix (moi container) container:))
   (define (greeting key name)
-    (ui:label key (string-append "Hello, " name "!"))))
+    (container:label key (string-append "Hello, " name "!"))))
 '@
     } elseif ($kind -eq 'native') {
         $spec.native = [ordered]@{

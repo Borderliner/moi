@@ -1,6 +1,6 @@
 (import
   (tasks card)
-  (prefix (moi ui tree) tree/)
+  (prefix (moi container tree) tree/)
   (prefix (moi layout) layout/))
 
 (defn exercise-card [build task]
