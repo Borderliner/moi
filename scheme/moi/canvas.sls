@@ -1,7 +1,7 @@
 (library (moi canvas)
   (export responsive! window-size! viewport safe-area display-scale backend accelerated? texture-limit
           with translate rotate scale opacity clip composite
-          backdrop backdrop-blur glass shadow
+          backdrop backdrop-layer backdrop-blur glass shadow
           rectangle rounded-rect linear-gradient radial-gradient sweep-gradient fill-path
           asset-bytes make-bitmap bitmap? image image-size image-region fitted-image masked-image shader-image image-effect svg animation-info animated-image camera-preview
           label measure-text fit-text)
@@ -211,6 +211,29 @@
   (define panel (foreign-procedure "moi_panel" (u8* u8* int) int))
   (define capturing? (make-parameter #f))
   (define last-layer #f)
+  (define last-overlay #f)
+  (define start-overlay (foreign-procedure "moi_overlay_begin" (int int) int))
+  (define end-overlay (foreign-procedure "moi_overlay_end" (int) int))
+  (define backdrop-layer
+    (case-lambda
+      [(key draw) (backdrop-layer key 'draw draw)]
+      [(key mode draw)
+       (unless (memq mode '(draw prepare)) (error 'backdrop-layer "expected draw or prepare" mode))
+       (paint-overlay key (if (eq? mode 'draw) 1 0) draw)]))
+  (define (paint-overlay key show draw)
+    (when (capturing?) (error 'backdrop-layer "cannot nest captures"))
+    (unless (procedure? draw) (error 'backdrop-layer "expected a drawing procedure"))
+    (let ([stamp (and key last-layer (zero? (blend)) (list key (pack-state)))] [mode 1])
+      (parameterize ([capturing? #t])
+        (dynamic-wind
+          (lambda ()
+            (when stamp
+              (set! mode (start-overlay (if (equal? stamp last-overlay) 1 0) show))
+              (check 'backdrop-layer mode)
+              (set! last-overlay #f)))
+          (lambda () (when (or (= mode 2) (and (= mode 1) (= show 1))) (draw)))
+          (lambda () (when (= mode 2) (check 'backdrop-layer (end-overlay show))))))
+      (if (= mode 1) 'fallback (begin (set! last-overlay stamp) 'gpu))))
   (define backdrop
     (case-lambda
       [(color thunk) (backdrop color #f thunk)]
@@ -227,6 +250,7 @@
         (dynamic-wind
           (lambda ()
             (set! last-layer #f)
+            (set! last-overlay #f)
             (set! result (start-layer (rgb color)))
             (check 'backdrop result))
           thunk

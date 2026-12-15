@@ -18,12 +18,17 @@ static SDL_GPURenderState *extra_panels[15];
 static int panel_count;
 static SDL_Texture *backdrop;
 static SDL_Texture *frost;
+static SDL_Texture *overlay;
+static bool overlay_valid;
 static float frost_x, frost_y;
 static bool reused;
 static float captured_sx, captured_sy;
 static bool capturing, ready, attempted;
 
 static void discard_backdrop(void) {
+    if (overlay) SDL_DestroyTexture(overlay);
+    overlay = NULL;
+    overlay_valid = false;
     if (frost) SDL_DestroyTexture(frost);
     frost = NULL;
     frost_x = frost_y = 0;
@@ -203,6 +208,7 @@ static bool capture_target(void) {
 // Draw the background once, without reading any pixels back to the CPU.
 // The fallback path renders the very same commands directly to the window.
 int moi_backdrop_begin(int rgb) {
+    overlay_valid = false;
     frost_x = frost_y = 0;
     reused = false;
     ready = false;
@@ -243,6 +249,45 @@ void moi_effects_end_frame(bool presented) {
     ready = false;
 }
 
+// An overlay contains the source-over result on transparent black. Its
+// RGB is already multiplied by alpha, including at rounded panel edges.
+// 1 draws directly, 2 captures, 3 replayed an existing layer.
+int moi_overlay_begin(int replay, int show) {
+    if (!ready || !backdrop || SDL_GetRenderTarget(renderer)) return 1;
+    if (replay && overlay_valid && (!show || SDL_RenderTexture(renderer, overlay, NULL, NULL))) return 3;
+    overlay_valid = false;
+    if (!overlay) {
+        overlay = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_TARGET,
+                                    backdrop->w, backdrop->h);
+        if (!overlay) return 1;
+        if (!SDL_SetTextureBlendMode(overlay, SDL_BLENDMODE_BLEND_PREMULTIPLIED)) {
+            SDL_DestroyTexture(overlay);
+            overlay = NULL;
+            return 1;
+        }
+    }
+    if (!SDL_SetRenderTarget(renderer, overlay)) return 1;
+    if (SDL_SetRenderScale(renderer, captured_sx, captured_sy) &&
+        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 0) && SDL_RenderClear(renderer)) return 2;
+    return SDL_SetRenderTarget(renderer, NULL) ? 1 : 0;
+}
+
+int moi_overlay_end(int show) {
+    if (!SDL_SetRenderTarget(renderer, NULL)) return 0;
+    if (show) overlay_valid = SDL_RenderTexture(renderer, overlay, NULL, NULL);
+    else {
+        // Preparing the texture alone still leaves the first premultiplied
+        // blend pipeline to be created on the animation's last frame.
+        // Prime that path with transparent black, a source-over no-op.
+        const SDL_FColor clear = {0, 0, 0, 0};
+        const SDL_Vertex v[] = {
+            {{0, 0}, clear, {0, 0}}, {{1, 0}, clear, {1, 0}}, {{0, 1}, clear, {0, 1}}
+        };
+        overlay_valid = SDL_RenderGeometry(renderer, overlay, v, 3, NULL, 0);
+    }
+    return overlay_valid;
+}
+
 static bool bind_panel(const float values[8]) {
     if (panel_count == 1 + SDL_arraysize(extra_panels)) {
         if (!SDL_FlushRenderer(renderer)) return false;
@@ -270,6 +315,7 @@ static int filter_backdrop(float rx, float ry) {
                                   (backdrop->w + 3) / 4, (backdrop->h + 3) / 4);
         if (!frost) return 0;
     }
+    SDL_Texture *previous = SDL_GetRenderTarget(renderer);
     if (!SDL_SetRenderTarget(renderer, frost)) return 0;
     float values[8] = {backdrop->w / rx, backdrop->h / ry, -1, 1, 0, 0, 1, 1};
     bool ok = bind_panel(values);
@@ -277,7 +323,7 @@ static int filter_backdrop(float rx, float ry) {
         ok = SDL_RenderTexture(renderer, backdrop, NULL, NULL);
         ok = moi_program_end() && ok;
     }
-    if (!SDL_SetRenderTarget(renderer, NULL)) return -1;
+    if (!SDL_SetRenderTarget(renderer, previous)) return -1;
     if (!ok) return 0;
     frost_x = rx;
     frost_y = ry;

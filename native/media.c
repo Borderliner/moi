@@ -556,6 +556,7 @@ void moi_media_register(void) {
     BIND(moi_label); BIND(moi_measure); BIND(moi_carets);
     BIND(moi_texture_uploads);
     BIND(moi_backdrop_begin); BIND(moi_backdrop_end); BIND(moi_backdrop_reuse); BIND(moi_panel);
+    BIND(moi_overlay_begin); BIND(moi_overlay_end);
     BIND(moi_asset); BIND(moi_image_size); BIND(moi_image);
     BIND(moi_shader_image); BIND(moi_region); BIND(moi_masked); BIND(moi_bitmap);
     BIND(moi_image_effect); BIND(moi_svg); BIND(moi_gif);

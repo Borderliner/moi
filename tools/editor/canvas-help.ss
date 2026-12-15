@@ -28,6 +28,8 @@
     "The function's result." "(@ :add (fn [] (draw-glow)))")
    (backdrop "Clear the frame with an RGB color and call a drawing function once. Draw glass or blur after the capture. Captures cannot nest."
     "`:gpu` or `:fallback`." "(@ #x141326 (fn [] (draw-background)))")
+   (backdrop-layer "Cache one transparent layer over a keyed backdrop. Include every changing input in the key. Use 'prepare before the callback to warm the layer without showing it."
+    "`:gpu` for a capture or replay, `:fallback` for direct drawing or skipped preparation." "(@ (list 'panel width height) (fn [] (draw-glass)))")
    (backdrop-blur "Sample the last backdrop into a rounded rectangle. Use a nonnegative corner radius and a positive blur radius."
     "`:gpu` if drawn or `:fallback` if the area was left unchanged." "(@ panel 20 12)")
    (glass "Blur a captured backdrop in a rounded rectangle, then add an RGB tint with opacity from 0 to 1. Draw controls afterward."

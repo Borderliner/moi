@@ -22,5 +22,7 @@ bool moi_custom_bind(const char *name, const double *values);
 int moi_backdrop_begin(int rgb);
 int moi_backdrop_reuse(void);
 int moi_backdrop_end(void);
+int moi_overlay_begin(int replay, int show);
+int moi_overlay_end(int show);
 int moi_panel(const MoiPaint *paint, const double *box, int tint);
 void moi_effects_end_frame(bool presented);

@@ -140,6 +140,19 @@ For static artwork, use `(canvas/backdrop color key draw)`. Supply an immutable 
 
 When the GPU reuses a keyed backdrop, it can cache one blur radius of at least 16 physical pixels on both axes. It filters at a quarter of the width and height, then samples that layer as panels move. This costs about 0.60 MiB for a 1080 × 2340 surface. Fine detail behind the glass may look slightly softer. Panel edges, controls and text remain at full resolution. Other radii use direct sampling. Recapturing the background invalidates the filtered layer.
 
+Use `backdrop-layer` for a stationary decoration over a keyed backdrop. Put changing controls, video and scrolling content outside the callback.
+
+```scheme
+(canvas/backdrop #x141326 cover-id draw-cover)
+(canvas/backdrop-layer (list 'panel width height day?)
+  (fn [] (draw-panel width height day?)))
+(draw-rows)
+```
+
+The GPU caches one transparent, full-resolution layer in addition to the backdrop. This costs about 9.64 MiB at 1080 × 2340. Use ordinary source-over drawing inside it. Include every changing input in the immutable key. Transform, clip, opacity and backdrop changes invalidate the result. Draw moving panels directly until they settle. Captures cannot nest.
+
+`(canvas/backdrop-layer key 'prepare draw)` prepares the same layer without displaying it. Use the same coordinates and clip as the later draw. Both forms return `'gpu` on capture or reuse. A missing keyed backdrop, a false key or an unsupported renderer returns `'fallback`. The usual form then draws directly and preparation skips the callback.
+
 `backdrop-blur` takes a rectangle, corner radius and positive sampling radius in logical units. It draws a rounded, 13-sample blur of the last completed backdrop in this frame, including translation and axis-aligned scaling. Both shaders use a center tap and two rings of fixed offsets, avoiding trigonometry per pixel. Rotation, a missing capture or an unsupported renderer leaves the area alone. `glass` adds an RGB tint and opacity from 0 to 1. Its fallback fills the shape with an opaque tint. Draw text and controls after the glass. Overlapping panels sample the original scene, so glass can cover intervening drawings. For adaptive surfaces including reduced transparency, see [themes](themes.md).
 
 `shadow` takes a rectangle, corner radius, positive spread and RGB color. Offset its rectangle to place the shadow and use `opacity` to soften it. The GPU computes coverage by distance from the rounded edge in a single draw. Other renderers use four translucent shapes. Include the spread in your clip. All four operations return `'gpu` or `'fallback`.
