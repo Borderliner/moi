@@ -359,7 +359,8 @@ Daybreak reached 357 ms on Windows and 645 ms on ARM64 with the faster renderer 
 - [x] Add `defsignal`, `defcomputed`, `defmemo` and tracked `@name` reads. Cover the [signal counter](examples/signals.moi) and Reading Log in the docs and both editor clients.
 - [x] Add a [Linux x64 desktop target](docs/linux.md) with a native Chez kernel, SDL3, Pango and AT-SPI. Keep the desktop toolchain independent of Android downloads.
 - [x] Run extracted Counter, Tasks and Characters releases on [Ubuntu 24.04](https://github.com/moi-meta/moi/actions/runs/49505529934). Check X11 input, Unicode text, AT-SPI actions, live changes, the REPL, SDL_GPU with software Vulkan and a first frame on headless Wayland. Verify packaged fonts with two typefaces from Daybreak.
-- [ ] Check WSLg and a native desktop. Verify hardware GPU selection, performance, accessibility with a screen reader, input methods and scaling.
+- [x] Run all three release apps under [WSLg](docs/linux.md#check-graphics-under-wslg) with Wayland and X11. Verify AT-SPI actions and check the active graphics device. Mesa's D3D12 driver used the Quadro P3200 for OpenGL. The default OpenGL and Vulkan paths used software rendering on the test machine.
+- [ ] Check a native Linux desktop. Measure hardware performance and verify screen readers, input methods and scaling.
 - [ ] Extend the package and service matrix. Keep unsupported targets explicit and test real package pins before advertising compatibility.
 
 ### 0.41.0 · macOS desktop
