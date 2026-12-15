@@ -61,7 +61,15 @@
         (tree:node-name node) (bounds node) (flags node))
       (for-each (lambda (child) (walk child (+ depth 1))) (tree:node-children node)))
     (if (root)
-        (with-output-to-string (lambda () (walk (root) 0) (print-ui-graph)))
+        (with-output-to-string (lambda ()
+          (walk (root) 0)
+          (let* ([n (selected-node)] [sites (if n (node-sites n) '())])
+            (when n
+              (printf "Picked #~a ~a [~s]~%" selection (or (site-component sites) (tree:node-role n)) (tree:node-key n))
+              (for-each (lambda (s)
+                          (printf "  ~a ~a  ~a:~a:~a~%" (list-ref s 3) (list-ref s 4) (car s) (cadr s) (caddr s)))
+                        sites)))
+          (print-ui-graph)))
         "No mounted UI tree."))
   (define (incomplete? e)
     (let* ([text (with-output-to-string (lambda () (display-condition e)))]

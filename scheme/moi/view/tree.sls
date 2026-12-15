@@ -35,7 +35,7 @@
   ;; The cache belongs to one mounted tree and follows keyed sibling moves.
   (define (memo key inputs build)
     (unless (procedure? build) (error 'memo "expected a build procedure" key))
-    (make-element key 'memo (list (cons 'component (cons inputs build))) '()))
+    (make-element key 'memo (list (cons 'component (cons inputs (keep-owner build)))) '()))
   (define-record-type branch (fields key inputs cell raw options result children))
   (define (component-cell key thunk)
     (r:computed (trace:built 'component thunk) (if (or (string? key) (symbol? key)) key #f)))
@@ -93,12 +93,12 @@
          (let loop ([args (syntax->list #'(arg ...))] [params '()] [clauses '()])
            (with-syntax ([(param ...) (reverse params)] [(clause ...) (reverse clauses)])
              (if (null? args)
-                 #'(define name
+                 #'(define-owner name
                      (rec invoke
                        (case-lambda
                          clause ...
                          [(param ...)
-                          (let ([result (let () body more ...)])
+                          (let ([result (with-owner name (let () body more ...))])
                             (unless (element? result)
                               (assertion-violation 'name "expected a UI element" result))
                             result)])))
@@ -351,7 +351,7 @@
                     (procedure? render) (length-value? extent) (positive? extent))
          (error 'lazy-column "expected items, key and row procedures and a positive row height"))
        (with (group key 'lazy-column '() '()) 'source
-         (make-source (if (vector? items) items (list->vector items)) key-of render extent))]))
+         (make-source (if (vector? items) items (list->vector items)) key-of (keep-owner render) extent))]))
   (define (request who amount token el)
     (unless (and (memq (element-kind el) '(scroll lazy-column))
                  (real? amount) (finite? (inexact amount)))
@@ -1263,5 +1263,7 @@
       [else (error 'input! "unknown UI event" event)]))
 
   (bind-tree! (lambda (el site) (with el 'origin site))
-              (lambda (n) (option (node-el n) 'origin #f))
+              (lambda (n) (map cdr (filter (lambda (p) (eq? (car p) 'origin))
+                                           (element-options (node-el n)))))
+              (lambda (el) (and (element? el) (option el 'origin #f)))
               (lambda (n) (constraint (node-el n) (node-theme n)))))

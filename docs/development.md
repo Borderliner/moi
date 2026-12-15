@@ -94,11 +94,11 @@ moi inspect --target windows --json
 moi inspect --target windows --reset
 ```
 
-Click or tap once to outline the frontmost visible element and open its definition. The picker consumes that gesture. Choose `--editor code` for VS Code. With an editor the CLI waits up to one minute. Use `--pick` alone to arm the picker and return immediately, then `--editor zed` to open the last selection. Escape cancels a pick. Reset clears the outline. Successful reloads clear the selection.
+Click or tap once to outline the frontmost visible element and open the call that created it. The picker consumes that gesture. Choose `--editor code` for VS Code. With an editor the CLI waits up to one minute. Use `--pick` alone to arm the picker and return immediately, then `--editor zed` to open the last selection. Escape cancels a pick. Reset clears the outline. Successful reloads clear the selection.
 
 The JSON snapshot lists nodes in tree order with depth, identity, label, flags, full and clipped bounds, requested width and height constraints and a source location when available. Each axis gives a flex weight, minimum and maximum. Zero weight means fixed size and a null maximum means unbounded. The actual rectangle also depends on the parent and available space. Coordinates use logical units.
 
-Direct constructor calls and shorthand views carry their original file and one-based line and column. A shared definition can produce many instances. Generated forms, calls through procedure values and REPL expressions may have no source. The picker needs a mounted UI tree. Treat snapshots as private because they can include local paths and visible labels.
+`source` points to the outer component call, shorthand or direct constructor. `definition` points to the shared constructor. `sites` lists the intervening calls with one-based lines and columns, including the invocation and template for an annotated macro. `component` identifies the view and `path` gives the keys from the root, so two rows can each contain an `edit` button. Use `moi inspect` for the selected call chain or search by key or component in the HTML report. Calls through procedure values, generated forms without reader annotations and REPL expressions may lack a location. The picker needs a mounted UI tree. Treat snapshots as private because they can include local paths and visible labels.
 
 ## Trace a rebuild
 

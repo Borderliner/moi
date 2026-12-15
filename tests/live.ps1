@@ -380,11 +380,16 @@ try {
         }
         $fieldId = $sample.id
         $controls = (Invoke-LiveCommand inspect --json | ConvertFrom-Json).nodes
-        $site = ($controls | Where-Object id -eq $fieldId).source
-        if (!$site -or !(Get-Content $view)[$site.line-1].Substring($site.column-1).StartsWith('ui/field')) {
-            throw "Lost shorthand field location. $($site | ConvertTo-Json)"
+        $field = $controls | Where-Object id -eq $fieldId
+        $site = $field.source
+        $definition = $field.definition
+        $lines = Get-Content $view
+        if ($field.component -ne 'editor' -or $field.path[-1] -ne '1' -or
+            !$site -or !$lines[$site.line-1].Substring($site.column-1).StartsWith('editor)') -or
+            !$definition -or !$lines[$definition.line-1].Substring($definition.column-1).StartsWith('ui/field')) {
+            throw "Lost component call or shorthand definition. $($field | ConvertTo-Json -Depth 6)"
         }
-        'PASS shorthand view source after reload'
+        'PASS keyed component call and shorthand definition after reload'
         [IO.File]::WriteAllText($view,$editor.Replace('def revision 0','def revision 1'))
         Wait-LiveTest 'reload inserts and reorders while retaining selection' {
             if ((Get-LiveReport) -match "^Editor 1 $fieldId #t t (\d+)$") {

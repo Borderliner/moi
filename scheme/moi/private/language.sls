@@ -1,6 +1,6 @@
 (library (moi private language)
   (export moi-source moi-form)
-  (import (chezscheme) (moi fields) (only (moi state) define-model event-case)
+  (import (chezscheme) (moi fields) (only (moi private instrument) preserve-form) (only (moi state) define-model event-case)
           (only (moi view tree) define-component) (only (moi reactive) get))
 
   ;; Retain the reader's original annotations, including those on nested
@@ -85,7 +85,8 @@
                                   (begin (check! name)
                                          (if read? #`(get #,name) name)))])
                    (if (= i n) read (loop (+ i 1) (+ i 1) read)))]))))
-      (define (walk x depth)
+      (define (walk x depth) (walk-form x depth #f))
+      (define (walk-form x depth top?)
         (define (each xs d)
           (syntax-case xs ()
             [() #'()]
@@ -110,8 +111,8 @@
                    [_ (void)]))
                (syntax->list #'(spec ...)))
              (each x depth))]
-          [(a . b) (each x depth)]
+          [(a . b) (if top? (each x depth) (preserve-form x (each x depth)))]
           [id (and (= depth 0) (identifier? #'id)) (identifier #'id)]
           [_ x]))
       (syntax-case form ()
-        [(_ input) (walk #'input 0)]))))
+        [(_ input) (walk-form #'input 0 #t)]))))

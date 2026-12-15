@@ -126,7 +126,7 @@
       (let ([el (wrap 'disabled #'u:disabled
                   (wrap 'selected #'u:selected
                     (wrap 'corner-radius #'u:corner-radius base)))])
-        (mark-control (car (syntax->list form))
+        (mark-control form
           (if (assq 'animate props)
               #`(u:transition #,(motion-value (get 'animate)) #,el)
               el)))))

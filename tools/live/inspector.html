@@ -293,9 +293,14 @@ function inspect(data) {
     fact("Visible",bounds(n.visible));
     fact("Width",axis(n.width));
     fact("Height",axis(n.height));
-    const s = n.source;
-    $("detail").append(summary,el("h3","Definition"),
-      el("p",s ? s.file + ":" + s.line + ":" + s.column : "No source location recorded.","path"));
+    $("detail").append(summary,el("h3",n.component || "Element"),
+      el("p",n.path.join(" / "),"path"));
+    if (!n.sites.length) $("detail").append(el("p","No source location recorded."));
+    for (const [i,s] of n.sites.entries()) {
+      const kind = {component:"Component",control:"Constructor",macro:"Macro call"}[s.kind];
+      $("detail").append(el("h3",(i ? kind : "Call site") + " · " + s.name),
+        el("p",s.file + ":" + s.line + ":" + s.column,"path"));
+    }
   }
   function populate() {
     for (const id of ["dependencies","elements"]) $(id).setAttribute("aria-pressed",mode === id);
@@ -309,7 +314,7 @@ function inspect(data) {
       const ref = (tree ? "#" : "@") + item.id;
       const label = item.name || item.key || item.kind;
       const kind = item.role || item.kind;
-      if (![label,kind,ref,item.key].join(" ").toLowerCase().includes(term)) continue;
+      if (![label,kind,ref,item.key,item.component,...(item.path || [])].join(" ").toLowerCase().includes(term)) continue;
       const button = el("button");
       button.setAttribute("aria-pressed",item.id === current());
       const caption = el("span",undefined,"identity");
