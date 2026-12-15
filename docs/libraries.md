@@ -49,7 +49,7 @@ Only use trusted packages. The hash verifies the archive against the pin you sup
 - Use lowercase ASCII names starting with a letter, followed by letters, digits or hyphens. The package owns its namespace. For example, `(amounts tax)` lives at `src/amounts/tax.sls`. Use only `.sls` files under `src/`. The framework and standard Scheme namespaces are reserved.
 - A library can declare `"requires": {"amounts": "1.0.0"}`. Registry installs resolve these pins automatically. When adding a standalone ZIP, install its dependencies first or pass `--registry` to resolve them. A single exact version of each must satisfy all requirements.
 - Include at most 512 entries and 8 MiB uncompressed per archive. Application builds copy each package’s `LICENSE` into `NOTICES.txt`. Packages cannot provide build scripts. Native plugins may contain the declarative inputs described below.
-- `check`, `test`, `build`, `run`, `dev` and project releases use the same pins. Restart live development after changing dependencies. The [integration test](../tests/libraries.ps1) shows a project with two packages.
+- `check`, `test`, `build`, `run`, `dev` and project releases use the same pins. Restart live development after changing dependencies. The [integration test](../tests/integration/libraries.ss) shows a project with two packages.
 
 ## Test dependencies
 

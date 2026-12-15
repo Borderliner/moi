@@ -67,4 +67,4 @@ See [Authoring](../docs/plugins.md) and [Contributing and running a registry](CO
 
 ## Check release packaging
 
-After building [Palette](../examples/palette) and [Sona](../examples/sona) with `--release`, run `./tests/package-distribution.ps1 -Targets windows,arm64-v8a,x86_64` in PowerShell from the SDK root. Select the targets you built. Add `-Signed` for signed Android builds. The check inspects notices, native libraries and sample media, then launches any selected Windows builds in smoke mode.
+After building [Palette](../examples/palette) and [Sona](../examples/sona) with `--release`, run `moi test --suite package-distribution --target windows` from the SDK root. Repeat with `--target arm64-v8a` or `--target x86_64` for each APK you built. Add `--signed` for signed Android builds. The check inspects notices, native libraries and sample media, then launches any selected Windows builds in smoke mode.

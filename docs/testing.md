@@ -8,7 +8,7 @@ For [release performance checks](performance.md#release-workloads), use the dedi
 
 Workloads and build-speed tests keep logs, traces and measurements in `build/workloads` and `build/speed`. Their temporary SDKs, projects and compiled files go in a separate `build/scratch` directory for each run. Packaging, native service probes and release isolation checks also discard their temporary files on success or failure. After a process interruption, use [`moi clean --dry-run`](projects.md#clean-build-outputs) to check for leftovers. Installer tests use the separate SDK directory you supply.
 
-Run `pwsh -File tests/package-assets.ps1 -Target windows` and repeat with `arm64-v8a` or `x86_64` to check namespaced assets, binary fidelity, decoder inclusion, rejected paths and unused pins in release artifacts.
+Run `moi test --suite package-assets --target windows` and repeat with `arm64-v8a` or `x86_64` to check namespaced assets, binary fidelity, decoder inclusion, rejected paths and unused pins in release artifacts.
 
 Run `moi test --suite ecosystem` on Windows to install the six independent packages, run a component test, build all three release targets without an index, inspect packaged SVGs and notices and launch the Windows ZIP. Use `--registry https://moi-meta.github.io/moi-registry/registry-v1.json` for the live directory or `--source path/to/zips` for the same six local ZIPs. The [test project](../tests/ecosystem) includes both preview packages.
 
@@ -68,7 +68,7 @@ The [Stability workflow](../.github/workflows/stability.yml) runs the Windows pa
 | `moi test --suite android-release` | Build a new project with and without a temporary key. Check APK and bundle signatures, versions and native symbols. Add `--serial emulator-5584` for a launch test on moi16k. |
 | `moi test --suite profile-compare --baseline before --candidate after` | Compare matching [frame traces](profile.md#comparing-builds). The host suite checks this comparison with synthetic regressions. |
 | `moi test --suite profile` | Record a timer-driven view, a cached component, a forced collection and phase timings. Also run with `--target x86_64 --serial emulator-5584` or `--target arm64-v8a --serial emulator-5584`. |
-| `pwsh -File tests/libraries.ps1` | Build and import two pinned source packages, check notices, reject missing requirements, malformed paths and incorrect hashes. Add `-Target arm64-v8a` to cross-compile. Run `tests/live.ps1 -Library` for reload coverage. |
+| `moi test --suite libraries` | Build and import two pinned source packages, check notices, reject missing requirements, malformed paths and incorrect hashes. Add `--target arm64-v8a` to cross-compile. Run `tests/live.ps1 -Library` for reload coverage. |
 | `moi test --suite diagnostics` | Crash a release callback with sensitive fixture data. Check local redaction, recovery after relaunch and removal. |
 | `moi test --suite desktop-release` | Inspect the ZIP, executable name, GUI subsystem and symbols and run the extracted release. |
 | `moi test --suite themes` | Check three palettes, nested themes and opaque fallbacks. |
@@ -178,7 +178,7 @@ For performance work, see [Android startup and memory](performance.md) and [Dayb
 
 ## Packages and plugins
 
-Run `tests/package-cli.ps1`, `moi tools test-cli` and `tests/package-author.ps1` with PowerShell 7.4 or newer. The tests cover transactional edits, checksums, target compatibility, archive constraints, scaffolding, stable publication and cached HTTPS sources. Use `tests/native-services.ps1 -Suite plugin` to run the native bridge.
+Run `moi test --suite package-cli`, `moi tools test-cli` and `moi test --suite package-author`. The tests cover transactional edits, checksums, target compatibility, archive constraints, scaffolding, stable publication and cached HTTPS sources. Use `tests/native-services.ps1 -Suite plugin` to run the native bridge.
 
 For the real [Palette project](../examples/palette), run `tests/access.ps1 -Palette -Background` on Windows. Run `tests/palette.ps1 -Target arm64-v8a -Serial emulator-5580` on a dedicated moi emulator, adjusting the serial and ABI as needed. This test publishes the packages into a scratch project, installs and runs that app, selects a color and copies a hex value to the emulator clipboard. It removes its own app afterward.
 
