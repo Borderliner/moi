@@ -21,9 +21,9 @@ Counter/
 └── moi.json         Application name, ID and build settings
 ```
 
-Read the [application language guide](language.md) for field access, imports and migration. Start with the [view](../tools/starter/main.moi) and [model](../tools/starter/app/model.moi). The view imports `app/model` from `app/model.moi` and calls `model/update`. For another library, declare `(library (app settings) ...)` in `app/settings.moi` and import `app/settings`. The SDK supplies the Android activity, Windows entry point and SDL3 integration.
+Read the [application language guide](language.md) for field access, imports and migration. Start with the [view](../tools/starter/main.moi) and [model](../tools/starter/app/model.moi). The view imports `app/model` from `app/model.moi` and calls `model/update`. For another library, declare `(library (app settings) ...)` in `app/settings.moi` and import `app/settings`. The SDK supplies the Android activity, desktop entry points and SDL3 integration.
 
-Set `appearance` in `main.moi` to `theme/night`, `theme/day`, `theme/high-contrast` or a [custom theme](themes.md). Put images and fonts in `assets/`. Both targets package these files under `content/`. For example, load `assets/art/robot.png` as `"art/robot.png"` with the [canvas API](canvas.md#project-assets). Use [app-private storage](services.md#app-files) for data that changes at runtime.
+Set `appearance` in `main.moi` to `theme/night`, `theme/day`, `theme/high-contrast` or a [custom theme](themes.md). Put images and fonts in `assets/`. All targets package these files under `content/`. For example, load `assets/art/robot.png` as `"art/robot.png"` with the [canvas API](canvas.md#project-assets). Use [app-private storage](services.md#app-files) for data that changes at runtime.
 
 ## Project settings
 
@@ -47,7 +47,7 @@ The generator writes `moi.json`. This example adds the optional `renderer` setti
 | `linkScheme` | Optional lowercase custom URI scheme for [Android deep links](navigation.md#platform-delivery), such as `moi-folio`. |
 | `version` | Application SemVer, initially `0.1.0` for a new project. Used as the Android version name. |
 | `versionCode` | Independent Android integer from 1 to 2100000000. New projects start at 1. Increase it on each release. |
-| `executable` | Optional Windows release executable name without `.exe`. Defaults to the last part of the application ID. Use up to 63 ASCII letters, digits, underscores or hyphens, beginning with a letter or digit. |
+| `executable` | Optional desktop release executable name without an extension. Defaults to the last part of the application ID. Use up to 63 ASCII letters, digits, underscores or hyphens, beginning with a letter or digit. |
 | `dependencies` | Optional map of [pinned Scheme libraries](libraries.md). Validate with `moi deps Counter`. |
 | `renderer` | Optional. Choose `default`, `gpu` or `software`. A command-line `-Renderer` overrides the project for that invocation. See [renderer selection and fallback](canvas.md#choosing-a-renderer). |
 
@@ -66,6 +66,7 @@ Older projects inherit the framework value for each omitted version setting. Whe
 | `moi build Counter --release --target windows` | Create a GUI executable and a portable [release archive](distribution.md). |
 | `moi run Counter -Serial DEVICE_ID` | Build, install and launch on an authorized ARM64 device. |
 | `moi run Counter -Target x86_64 -Serial EMULATOR_ID` | Build, install and launch on an x86-64 emulator. |
+| `pwsh ./moi.ps1 run Counter --target linux` | Run the [Linux x64 desktop preview](linux.md) from a source checkout. |
 | `moi run Counter -Target windows` | Build and open the desktop app on Windows x64. |
 | `moi dev Counter -Target windows` | Start a live session. See [hot reload, inspection and the REPL](development.md) for all targets. |
 
@@ -90,6 +91,7 @@ Each build writes into the SDK’s `build/` directory, or the repository’s `bu
 | Target | File | How to use it |
 | --- | --- | --- |
 | `arm64-v8a` (default) | `build/moi-arm64-v8a.apk` | Install on an ARM64 Android device. |
+| `linux` | `build/linux/native/moi` | Run on Linux x64. Use `--release` for the portable archive. |
 | `x86_64` | `build/moi-x86_64.apk` | Install on a matching Android emulator. |
 | `windows` | `build/moi-windows-x64.zip` | Extract the entire ZIP. Keep `moi.exe` with the DLLs, boot images and any `content/` directory. |
 

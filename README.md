@@ -2,7 +2,7 @@
   <a href="https://github.com/moi-meta"><img src="https://raw.githubusercontent.com/moi-meta/.github/main/profile/horizon.svg" width="100%" alt="moi — the mint pixel robot at sunrise over a mountain lake"></a>
 </p>
 
-**moi is a reactive UI framework for Android and Windows built with Chez Scheme and SDL3.** Write your model, event handlers and views once in Scheme. moi manages the window, input, rendering and packaging for both platforms.
+**moi is a reactive UI framework built with Chez Scheme and SDL3.** Write your model, event handlers and views once in Scheme. The stable SDK targets Android and Windows. This checkout also includes a [Linux desktop preview](docs/linux.md).
 
 [Install](#installation) · [Create a project](#create-a-project) · [VS Code and Zed](docs/editors.md) · [Live development](docs/development.md) · [Guides](#guides) · [Downloads](https://github.com/moi-meta/moi/releases/latest) · [Release notes for 0.39.0](CHANGELOG.md)
 
@@ -15,7 +15,7 @@
 
 ## Installation
 
-The installer verifies the latest stable SDK and prepares Chez Scheme for editing, checking and testing. Fresh Windows x64 installations use a prebuilt toolchain. Linux and macOS build Chez from source. The installer supplies a private copy of PowerShell 7 if needed. The first app build downloads tools for its target. Allow several GB for Android, or run `moi setup` ahead of time to install all platform tools.
+The installer verifies the latest stable SDK and prepares Chez Scheme for editing, checking and testing. Fresh Windows x64 installations use a prebuilt toolchain. Linux and macOS build Chez from source. The installer supplies a private copy of PowerShell 7 if needed. The first app build downloads tools for its target. Allow several GB for Android, or run `moi setup` ahead of time to install the Android toolchain.
 
 | Build host | Prerequisites | App targets |
 | --- | --- | --- |
