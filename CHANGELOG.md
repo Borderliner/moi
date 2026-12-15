@@ -1,5 +1,10 @@
 # Release notes
 
+## 0.40.0 · In development
+
+- The [Linux x64 preview](docs/linux.md) supports native Chez and SDL3 applications, live development, accessibility, native packages and playback providers. The checkout uses Android version code 44. The latest published SDK remains 0.39.0.
+- [Reactive declarations](docs/reactive.md) add `defsignal`, `defcomputed`, `defmemo` and tracked reads. Editor help follows the new forms.
+
 ## 0.39.0 · Windows and Android performance
 
 - On a Galaxy A34, Sona went from 32.5 to 55.3 FPS scrolling 432 titles over paused video. Queue scrolling reached 54.6 FPS. Opening the library still has a slow third frame and its p95 rose from 40.91 to 49.26 ms. See the [five-run comparison and traces](docs/performance.md#sona-over-paused-video).
