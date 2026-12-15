@@ -35,6 +35,8 @@ The [host matrix](https://github.com/moi-meta/moi/actions/runs/49342876794) meas
 
 ## Design choices
 
+On Windows, the CLI reuses an existing release ZIP only after checking SHA-256 digests of the archive and all input names and bytes. It still stages content, checks native dependencies and copies private symbols separately. The test in `tests/desktop-release.ps1` damages the test ZIP and adds an asset to verify both cases rebuild correctly.
+
 The Android release task graph uses Gradle's configuration cache. Project metadata and module declarations are tracked file inputs, so changing a package ID, version, renderer or native feature reconfigures the graph. The Android tools still check native dependencies and package contents. Signing remains a separate CLI step. Set `MOI_CACHE=off` to omit the CLI's configuration cache flag.
 
 Release builds use LZ4 for local objects. Windows converts the stripped images to LZ4-compressed Chez VFASL. Android keeps the standard cross-compiled FASL representation with gzip inside each boot asset. The target's stripped Petite runtime is shared across entry edits. Its cache key includes the compiler, target, tool sources and original boot image. Each restore verifies the bytes. A damaged or missing runtime forces regeneration. With `MOI_BUILD_TRACE=1`, look for `Whole program` to separate linking time from the rest of the build.

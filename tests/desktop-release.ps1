@@ -26,13 +26,24 @@ if ($LASTEXITCODE) { throw 'Release failed' }
 $env:MOI_BUILD_TRACE = '1'
 $repeat = & "$root/moi.ps1" build $project --release --target windows
 if ($LASTEXITCODE -or $repeat -notcontains 'Reused Scheme boot files' -or
+    $repeat -notcontains 'Reused verified Windows archive' -or
     $repeat -notcontains 'Ninja confirmed Windows native outputs are current') {
     throw "Unexpected work on a repeat release build: $repeat"
 }
 $base = "$root/build/release/$id/Archive-1.2.3-beta.1-windows-x64"
 if (!(Test-Path "$base.pdb")) { throw 'Missing private symbols' }
+# Corruption and content-only changes must each force a fresh archive,
+# even if the native executable and both boot images are unchanged.
+[IO.File]::WriteAllText("$base.zip",'damaged')
+$repair = & "$root/moi.ps1" build $project --release --target windows
+if ($LASTEXITCODE -or $repair -contains 'Reused verified Windows archive') { throw 'Reused damaged ZIP' }
+$null = [IO.Directory]::CreateDirectory("$project/assets")
+[IO.File]::WriteAllText("$project/assets/note.txt",'new asset')
+$changed = & "$root/moi.ps1" build $project --release --target windows
+if ($LASTEXITCODE -or $changed -contains 'Reused verified Windows archive') { throw 'Missed asset edit' }
 $dest = "$project/unpacked"
 [IO.Compression.ZipFile]::ExtractToDirectory("$base.zip", $dest)
+if ([IO.File]::ReadAllText("$dest/content/note.txt") -ne 'new asset') { throw 'Missing asset' }
 $exe = "$dest/Archive.exe"
 $bytes = [IO.File]::ReadAllBytes($exe)
 $pe = [BitConverter]::ToInt32($bytes, 60)

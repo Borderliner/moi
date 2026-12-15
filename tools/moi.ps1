@@ -454,13 +454,31 @@ function Build-MoiWindows {
         # Keep the PDB private alongside the package for postmortem debugging.
         [IO.File]::Copy("$native/moi.pdb", "$releaseDir/$exe-$appVersion-windows-x64.pdb", $true)
     }
+    $files += 'SDL3.dll','csv1041.dll'
+    $reuseZip = $Release -and $env:MOI_CACHE -ne 'off'
+    if ($reuseZip) {
+        . "$PSScriptRoot/cache.ps1"
+        $stampPath = "$work/windows-zip.txt"
+        $inputs = foreach ($file in $files) {
+            $file
+            Get-MoiFileDigest "$native/$file"
+        }
+        $signature = Get-MoiDigest (@('zip-v1',"$exe.exe",(Get-MoiFileDigest "$native/moi.exe")) + $inputs)
+        if ([IO.File]::Exists($stampPath) -and [IO.File]::Exists($zipPath) -and
+            [IO.File]::ReadAllText($stampPath) -ceq ($signature + (Get-MoiFileDigest $zipPath))) {
+            if ($env:MOI_BUILD_TRACE) { 'Reused verified Windows archive' }
+            "Built $zipPath"
+            return
+        }
+    }
     $zip = [IO.Compression.ZipArchive]::new([IO.File]::Create($zipPath), 'Create')
     try {
         $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, "$native/moi.exe", "$exe.exe")
-        foreach ($file in $files + @('SDL3.dll','csv1041.dll')) {
+        foreach ($file in $files) {
             $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, "$native/$file", $file)
         }
     } finally { $zip.Dispose() }
+    if ($reuseZip) { [IO.File]::WriteAllText($stampPath, $signature + (Get-MoiFileDigest $zipPath)) }
     if ($Release) { "Built $zipPath"; return }
     "Built $native/moi.exe"
     if ($Action -eq 'run') { Invoke-MoiTool "$native/moi.exe" }
