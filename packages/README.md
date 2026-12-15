@@ -62,3 +62,7 @@ The [0.24.0 release](https://github.com/moi-meta/moi/releases/tag/v0.24.0) also 
 Read the terms for [mpv](https://github.com/moi-meta/mpv/blob/v2.0.0/LICENSE), [Spectrum](https://github.com/moi-meta/spectrum/blob/v1.0.1/LICENSE) and [Swatches](https://github.com/moi-meta/swatches/blob/v2.0.0/LICENSE). Media builds also carry third-party notices and terms. A registry listing makes no grant of rights.
 
 See [Authoring](../docs/plugins.md) and [Contributing and running a registry](CONTRIBUTING.md).
+
+## Check release packaging
+
+After building [Palette](../examples/palette) and [Sona](../examples/sona) with `--release`, run `./tests/package-distribution.ps1 -Targets windows,arm64-v8a,x86_64` in PowerShell from the SDK root. Select the targets you built. Add `-Signed` for signed Android builds. The check inspects notices, native libraries and sample media, then launches any selected Windows builds in smoke mode.
