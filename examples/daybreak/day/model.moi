@@ -7,11 +7,10 @@
     plan-tasks plan-next plan-today plan-day plan-night
     plan-filter plan-sort plan-stars plan-offset plan-relative
     plan-scroll-id plan-sheet plan-draft plan-month plan-clock
-    plan-error plan-notice plan-undo plan-loaded
-    plan-wind plan-awake plan-active plan-highlight
-    plan-burst plan-update make-state reduce visible-tasks
-    listed-tasks all-tasks empty-task update-task editing?
-    encode decode)
+    plan-error plan-notice plan-undo plan-loaded plan-wind
+    plan-awake plan-active plan-highlight plan-burst plan-update
+    make-state reduce visible-tasks listed-tasks all-tasks
+    empty-task update-task editing? encode decode)
   (import
     (prefix (moi state) moi/)
     (prefix (moi-forms) form/))
