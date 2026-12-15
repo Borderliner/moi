@@ -13,6 +13,7 @@
           keyed typography corner-radius checkmark icon-button
           node-font-size node-font-weight node-text-color node-radius node-icon
           disabled inert selected paint gestures focus-visible? at interaction root-animation
+          presence slide-in slide-out
           make-tree reconcile! nodes semantics focused hovered pressed composition cursor
           node-id node-key node-role node-name node-value node-bounds
           node-enabled? node-selected? node-painter node-children
@@ -196,6 +197,25 @@
                        (inert #t (transition curve (offset hidden-x hidden-y el))))
                    'slide (if shown 'open 'closed)))]
         [_ (syntax-violation 'slide "expected visible? [x y enter-curve] [x y exit-curve] element" form)])))
+  (define-record-type edge-motion (fields kind edge curve))
+  (define (edge-spec who edge curve)
+    (unless (memq edge '(top right bottom left))
+      (error who "expected top, right, bottom or left" edge))
+    (check-curve who curve)
+    (make-edge-motion who edge curve))
+  (define (slide-in edge curve) (edge-spec 'slide-in edge curve))
+  (define (slide-out edge curve) (edge-spec 'slide-out edge curve))
+  (define-syntax presence
+    (syntax-rules ()
+      [(_ key visible? entering leaving child)
+       (let* ([id key] [open? visible?] [enter entering] [exit leaving])
+         (make-presence id enter exit (and open? child)))]))
+  (define (make-presence key enter exit child)
+    (unless (and (edge-motion? enter) (eq? (edge-motion-kind enter) 'slide-in)
+                 (edge-motion? exit) (eq? (edge-motion-kind exit) 'slide-out))
+      (error 'presence "expected slide-in and slide-out"))
+    (with (group key 'stack '(left start) (if child (list child) '()))
+          'presence (cons enter exit)))
   (define (shared key el)
     (unless (or (string? key) (symbol? key) (fixnum? key))
       (error 'shared "expected a string, symbol or integer identity" key))
@@ -689,12 +709,15 @@
       (refresh-scroll! tree)))
   (define (sample! tree step)
     (define moved? #f)
+    (define retired? #f)
     (define (sample-node! n)
       (when (node-geometry n)
         (set! moved? #t)
         (let* ([next (map step (node-geometry n))]
                [moving (and (exists m:moving? next) next)])
           (node-geometry-set! n moving)
+          (when (and (not moving) (option (node-el n) 'departing #f))
+            (set! retired? #t))
           (node-raw-set! n
             (if moving
                 (l:bounds (m:value (car next)) (m:value (cadr next))
@@ -706,8 +729,10 @@
     ;; Include the last, settled sample. Painter-only channels do not
     ;; change bounds and can reuse the last accessibility snapshot.
     (when moved? (tree-revision-set! tree (+ 1 (tree-revision tree))))
-    (tree-moving-set! tree (filter in-flight? (tree-moving tree)))
-    (refresh-hover! tree)
+    (if retired?
+        (arrange-tree! tree (node-el (tree-root tree)) (tree-area tree) #t)
+        (begin (tree-moving-set! tree (filter in-flight? (tree-moving tree)))
+               (refresh-hover! tree)))
     (animating? tree))
   (define (advance! tree dt)
     (unless (and (real? dt) (finite? dt) (>= dt 0))
@@ -740,6 +765,34 @@
         (when (and old (< (l:height area) (l:height old)) n (eq? (node-role n) 'field))
           (reveal! tree n)))
       tree))
+  ;; The slot stores only the requested child. Its outgoing description
+  ;; lives on the mounted node, never in the next model or a global cache.
+  (define (presence-layout slot spec same box reduced?)
+    (let* ([open? (pair? (element-children slot))]
+           [old (and same (pair? (node-children same)) (car (node-children same)))]
+           [motion (if open? (car spec) (cdr spec))]
+           [curve (edge-motion-curve motion)]
+           [source (if open? (car (element-children slot))
+                       (and old curve (not reduced?)
+                            (or (node-geometry old) (not (option (node-el old) 'departing #f)))
+                            (option (node-el old) 'presence-source #f)))])
+      (if (not source) slot
+          (let* ([offset (option source 'offset '(0 . 0))]
+                 [x (car offset)] [y (cdr offset)]
+                 [w (l:width box)] [h (l:height box)]
+                 [edge (edge-motion-edge motion)]
+                 [dx (case edge [(left) (- (or (option source 'width #f) w))]
+                                  [(right) w] [else x])]
+                 [dy (case edge [(top) (- (or (option source 'height #f) h))]
+                                  [(bottom) h] [else y])]
+                 [child (slide open? [x y curve] [dx dy curve]
+                          (with source 'presence-source source))])
+            (make-element (element-key slot) 'stack (element-options slot)
+              (list (if open? child (with child 'departing #t))))))))
+  (define (departing? n)
+    (and (node-inert? n)
+         (or (option (node-el n) 'departing #f)
+             (and (node-frame n) (departing? (node-frame n))))))
   (define (arrange-tree! tree el area scrolling?)
     (define last-id (tree-serial tree))
     (define serial last-id)
@@ -824,9 +877,14 @@
                           (window-elements n same src) (iota (- (cdr window) (car window)))))]
                   [lane (list (place (car (element-children el)) (content-box n)))]
                   [else
-                   (let ([layout (arrange el box theme parents dir)])
-                     (map (lambda (child) (place child (l:bounds-of layout (element-key child))))
-                          (element-children el)))]))
+                   (let* ([spec (option el 'presence #f)]
+                          [container (if spec (presence-layout el spec same box (reduced-motion? tree)) el)]
+                          [layout (arrange container box theme parents dir)]
+                          [children (map (lambda (child) (place child (l:bounds-of layout (element-key child))))
+                                         (element-children container))])
+                     (if (and spec (pair? children) (option (node-el (car children)) 'departing #f)
+                              (not (node-geometry (car children))))
+                         '() children))]))
               n))))
     (define (flatten n rest) (cons n (fold-right flatten rest (node-children n))))
     (constraint el t:night)
@@ -861,7 +919,8 @@
       (lambda (hit n)
         (if (and (or (control? n) (scrollable? n) (option (node-el n) 'gestures #f))
                  (l:contains? (node-visible-bounds n) x y))
-            (cond [(available? n) n]
+            (cond [(departing? n) hit]
+                  [(available? n) n]
                   [(not (node-inert? n))
                    (find (lambda (p) (and (available? p) (scrollable? p))) (node-parents n))]
                   [else #f])

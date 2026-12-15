@@ -137,6 +137,13 @@
     "An element with a layout transition." "(@ :move panel)")
    (enter-from "Animate from an initial horizontal and vertical displacement to the element's layout position."
     "An element with an entry transition." "(@ 0 48 :move panel)")
+   (presence (("key" "visible?" "enter" "exit" "element"))
+    "Keep this slot mounted. It builds the child only while visible, releases input on close and removes the child when its exit completes."
+    "A keyed overlay slot." "(@ :dialog visible? (%slide-in 'bottom 'move) (%slide-out 'bottom 'move) panel)")
+   (slide-in "Choose the starting edge of a presence slot and the arrival curve."
+    "An entry transition." "(@ 'bottom 'move)")
+   (slide-out "Choose the destination edge of a presence slot and the departure curve."
+    "An exit transition." "(@ 'right 'move)")
    (slide (("visible?" "[x y enter-curve]" "[off-x off-y exit-curve]" "element"))
     "Move one keyed element between visible and hidden offsets. Keep it mounted during exit. Hiding stops input immediately."
     "An interruptible sliding element." "(@ open? [0 0 :move] [0 420 :quick] sheet)")

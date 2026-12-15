@@ -80,6 +80,25 @@ Coordinates are offsets from the child’s normal layout position. The macro eva
 
 The slide animates its origin as a unit. Its contents use local coordinates, so a row mounted halfway through the slide appears inside the moving panel. A resize or tab change lays out the new contents immediately. Put an explicit `transition` on a child for a separate animation within the panel. A settled hidden slide stays hidden on resize.
 
+For a dialog that should unmount after dismissal, keep a keyed
+`ui/presence` slot in the parent stack and change its visibility.
+Place a sized child relative to the slot's top left.
+
+```scheme
+(ui/presence 'library open?
+  (ui/slide-in 'right (motion/spring 3.2 .88))
+  (ui/slide-out 'right (motion/tween .18 'ease-in))
+  (ui/at x y width height (library-view model)))
+```
+
+The child expression runs only while open. Closing releases keyboard focus,
+pointer capture and accessibility immediately. The last mounted content
+slides to the chosen edge (`left`, `right`, `top` or `bottom`) and no longer
+blocks taps. Reopen during the exit to reverse from the current position.
+Once the track settles, or immediately under reduced motion, the slot
+releases its child. Put the scrim alongside the slot and drive its opacity
+from a root animation. Use `ui/slide` for panels that should stay mounted.
+
 Use [a modal control](controls.md) when you need a scrim and Back handling. A custom slide moves only its own child. Choose an offscreen position and mark background content inert yourself for a custom modal.
 
 ## Continuous motion in a custom painter

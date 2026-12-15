@@ -8,7 +8,7 @@
           text-area input-mode validation-error direction selection selected-text
           node-input-mode node-error node-multiline? node-direction
           disabled inert selected paint gestures focus-visible? default-paint
-          at paint-local interaction root-animation
+          at paint-local interaction root-animation presence slide-in slide-out
           transition enter-from slide shared offset animate animated animation-time marquee advance! animating? reduced-motion? set-reduced-motion!
           reduce-motion? transparency?
           themed type-style surface node-theme node-type node-finish

@@ -7,7 +7,7 @@
     deck-results deck-language deck-configured deck-request deck-attached
     deck-light deck-chrome deck-hud deck-tap deck-drag
     adjust-video seek-offset double-tap? deck-picker deck-panel
-    deck-outgoing deck-message local-music deck Track
+    deck-message local-music deck Track
     Track-source Track-title Track-artist Track-art Track-video?
     Track-seconds Track-bundled? timecode collection current
     liked? playing? sequence-step adjacent cycle-loop
@@ -31,7 +31,7 @@
     [light .5] [chrome #t] [hud #f] [tap #f] [drag #f]
     [audio-list '()] [sub-list '()] [audio -1] [sub -1] [results '()]
     [language "en"] [configured #f] [request "en"] [attached #f]
-    [picker #f] [panel #f] [outgoing #f] [message #f]
+    [picker #f] [panel #f] [message #f]
     [history '()] [playing-video #f] [sleeve #f] [scrub #f] [seek-until 0])
 
   (defn display-position [d] (or d.scrub d.position))

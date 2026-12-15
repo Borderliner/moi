@@ -9,11 +9,7 @@
     (mark key)))
 (define (transition n s event then)
   (mark n)
-  (let ([next (reduce s event)])
-    (if (plan-sheet next)
-        (moi:with-effects next (moi:after 'shown .02) (moi:after then .85))
-        (moi:with-effects (plan-update next [leaving (plan-update s [shown #f])])
-          (moi:after 'closed .21) (moi:after then .85)))))
+  (moi:with-effects (reduce s event) (moi:after then .85)))
 (define (update s event)
   (moi:event-case event
     [(start) (moi:with-effects s (moi:after 'intro .02) (moi:after 'open-calendar .95))]
@@ -31,13 +27,13 @@
         (ui:reduce-motion? #t)
         (moi:with-effects (plan-update s [wind 0] [awake #f]) (moi:after 'still 1.25))]
        [(still)
-        (moi:with-effects (plan-update (reduce s '(calendar)) [shown #t])
+        (moi:with-effects (reduce s '(calendar))
           (moi:after 'calendar-shot 1.0))]
        [(calendar-shot)
         (capture 5)
         (moi:with-effects (plan-update s [active #t]) (moi:after 'editor .12))]
        [(editor)
-        (moi:with-effects (plan-update (reduce s '(edit 3)) [shown #t])
+        (moi:with-effects (reduce s '(edit 3))
           (moi:after 'editor-shot 1.5))]
        [(editor-shot)
         (capture 6)

@@ -17,8 +17,7 @@
     (sona tracks)
     (sona subtitles)
     (sona model)
-    (sona view)
-    (sona sheet))
+    (sona view))
 
   (def root #f)
   (defn restore [initial]
@@ -308,7 +307,6 @@
     [(timer name elapsed)
       (case name
         [(player-keys) (if (using-keys? d) (handle-player-key d) d)]
-        [(retire-panel) (deck-update d [outgoing #f])]
         [(refresh-tracks) (if d.playing-video (refresh-tracks d) d)]
         [(tap)
           (if (and d.tap d.full)
@@ -377,8 +375,7 @@
           [ready? (and (eq? d.status 'loading)
               (memq next.status '(paused playing))
               next.playing-video (not (Track-bundled? (current next))))])
-        (m/effects (if leaving (deck-update next [outgoing d.panel]) next)
-          [leaving (m/after 'retire-panel panel-duration)]
+        (m/effects next
           [(and leaving (eq? d.panel 'playlists)) (a/cancel 'load-music)]
           [keys-changed?
             (fn [send!] (v/player-keys! keys?))]

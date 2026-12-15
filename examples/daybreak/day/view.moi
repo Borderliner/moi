@@ -11,7 +11,7 @@
     (prefix (moi motion) m/))
 
   (defview view [s screen safe]
-    (let* ([modal (or s.leaving (and s.sheet s))]
+    (let* ([modal s.sheet]
         [aw (l/width screen)] [ah (l/height screen)]
         [top (l/y safe)] [bottom (max 0 (- ah top (l/height safe)))]
            ;; Most controls already have a 20-unit margin. Apply only
@@ -27,6 +27,7 @@
       (let ([board (agenda s w h hero total done)])
         (ui/with ([ui/themed (forms mode)]
             [ui/on-back (and modal '(back))]
+            [ui/animate 'veil (if modal 1 0) (m/tween .21)]
             [ui/animate 'time s.wind (m/tween 18 'linear)]
             [ui/animate 'intro intro (m/tween .65 'ease-out)]
             [ui/animate 'night mode (m/tween .47)]
@@ -35,6 +36,4 @@
           (ui/stack 'root 'center 'start
             (landscape (+ top hero) top)
             (ui/inert modal (at 0 top w h board))
-            (if modal (ui/inert s.leaving
-                (sheets modal s.sheet aw ah top bottom w))
-              (ui/spacer 'no-sheet))))))))
+            (sheets s aw ah top bottom w)))))))

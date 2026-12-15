@@ -9,19 +9,16 @@
      (case (cadr event)
        [(open)
         (stage! 'calendar)
-        (m:with-effects (reduce s '(calendar)) (m:after 'shown .02) (m:after 'close .60))]
-       [(shown) (plan-update s [shown #t])]
+        (m:with-effects (reduce s '(calendar)) (m:after 'close .60))]
        [(close)
         (stage! 'dismiss)
-        (m:with-effects (plan-update (reduce s '(back)) [leaving (plan-update s [shown #f])])
-          (m:after 'closed .21) (m:after 'rest .65))]
-       [(closed) (plan-update s [leaving #f])]
+        (m:with-effects (reduce s '(back)) (m:after 'rest .65))]
        [(rest) (idle!) (m:with-effects s (m:after 'still 4.0))]
        [(still)
         (stop!)
         (ui:reduce-motion? #t)
         (snapshot)
-        (m:with-effects (plan-update (reduce s '(calendar)) [shown #t]) (m:after 'done .25))]
+        (m:with-effects (reduce s '(calendar)) (m:after 'done .25))]
        [(done) (finish!) s]
        [else s])]
     [else s]))

@@ -7,8 +7,8 @@
     plan-tasks plan-next plan-today plan-day plan-night
     plan-filter plan-sort plan-stars plan-offset plan-relative
     plan-scroll-id plan-sheet plan-draft plan-month plan-clock
-    plan-error plan-notice plan-undo plan-shown plan-loaded
-    plan-leaving plan-wind plan-awake plan-active plan-highlight
+    plan-error plan-notice plan-undo plan-loaded
+    plan-wind plan-awake plan-active plan-highlight
     plan-burst plan-update make-state reduce visible-tasks
     listed-tasks all-tasks empty-task update-task editing?
     encode decode)
@@ -75,7 +75,7 @@
     [tasks '()] [next 6] [today 0] [day 0] [night #f]
     [filter 'all] [sort 'plan] [stars #f] [offset 0] [relative #f] [scroll-id 0] [sheet #f] [draft #f]
     [month 0] [clock ""] [error #f] [notice #f] [undo #f]
-    [shown #f] [loaded #f] [leaving #f] [wind 0] [awake #f] [active #f]
+    [loaded #f] [wind 0] [awake #f] [active #f]
     [highlight #f] [burst #f])
   (defn make-state [day]
     (plan-update (make-plan) [tasks (samples day)] [today day] [day day]
@@ -100,10 +100,10 @@
   (defn seek [s amount relative?]
     (plan-update s [offset amount] [relative relative?] [scroll-id (+ 1 s.scroll-id)]))
   (defn dismiss [s]
-    (plan-update s [sheet #f] [draft #f] [error #f] [shown #f] [highlight #f] [clock ""]))
+    (plan-update s [sheet #f] [draft #f] [error #f] [highlight #f] [clock ""]))
   (defn open-sheet [s key]
     ;; Reuse the open panel when the editor switches to the calendar.
-    (plan-update s [sheet key] [shown (and s.sheet s.shown)]
+    (plan-update s [sheet key]
       [notice #f] [error #f] [undo #f]))
   (defn redraw [s] (seek s 0 #f))
   (defn edit [s t]
@@ -147,8 +147,6 @@
 
   (defevent reduce [s event]
     [(intro) (plan-update s [loaded #t])]
-    [(shown) (if s.sheet (plan-update s [shown #t]) s)]
-    [(closed) (plan-update s [leaving #f])]
     [(tick now)
       (if (= now s.today) s
         (plan-update s [today now] [day (if (= s.day s.today) now s.day)]))]

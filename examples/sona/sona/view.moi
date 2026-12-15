@@ -183,7 +183,12 @@
           [ui/animate 'tab tab (m/spring 3.9 .96)])
         (ui/stack 'stage 'start 'start
           (ui/inert panel (player-view d screen safe))
-          (if (or panel d.outgoing) (menu d screen safe) (ui/spacer 'no-menu))))))
+          (layer 'night
+            (fn [t n w h] (veil (* .68 (track t 'dialog)) 0 0 w h 0 #x060911)))
+          (ui/presence 'menu panel
+            (ui/slide-in 'bottom (m/tween panel-duration 'ease-out))
+            (ui/slide-out 'bottom (m/tween .17 'ease-in))
+            (menu d screen safe))))))
   (defview player-view [d screen safe]
     (let* ([sw (l/width screen)] [sh (l/height screen)]
         [left (max 0 (- (l/x safe) 12))]

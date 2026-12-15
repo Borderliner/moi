@@ -153,8 +153,8 @@
     [(drag-end x y dx dy) (and (> dy 48) '(back))]
     [else #f])
 
-  (defview sheets [s open? aw ah safe-top safe-bottom w]
-    (let* ([kind s.sheet] [shown? s.shown]
+  (defview sheets [s aw ah safe-top safe-bottom w]
+    (let* ([kind s.sheet]
         [h (max 1 (- ah safe-top safe-bottom))]
         [top (if (< h 390) 48 73)]
         [bottom (if (< h 390) 4 18)]
@@ -168,17 +168,15 @@
             [(calendar) "Choose a date"] [else "Organize"])])
       (ui/stack 'modal 'center 'start
         (ui/size #f #f
-          (ui/animate 'veil (if shown? 1 0) (m/tween .21)
-            (tap 'dismiss "Cancel" '(back)
-              (fn [tree node w h n]
-                (c/opacity (* .40 (ui/animated node 'veil))
-                  (fn [] (tile 0 0 w h 0 #x1c1227)))))))
-        ;; Mount the editor active so autofocus works on the first frame.
-        ;; Only the scrim needs a second render to animate its opacity.
-        (ui/slide open?
-          [0 y (m/spring 3.5 .89)]
-          [0 (+ safe-top h (min safe-bottom 56)) (m/tween .19 'ease-in)]
-          (ui/size width height
+          (widget (fn [tree node w h n]
+              (let ([p (track tree 'veil)])
+                (when (> p 0) (c/opacity (* .40 p)
+                    (fn [] (tile 0 0 w h 0 #x1c1227))))))
+            (if kind (ui/button 'dismiss "Cancel" '(back)) (ui/spacer 'veil))))
+        (ui/presence 'sheet kind
+          (ui/slide-in 'bottom (m/spring 3.5 .89))
+          (ui/slide-out 'bottom (m/tween .19 'ease-in))
+          (at (* .5 (- aw width)) y width height
             (ui/stack 'panel 'center 'start
               (ui/gestures
                 (fn [event] (dismiss-drag #f event))
