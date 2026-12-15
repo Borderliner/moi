@@ -151,7 +151,7 @@ Use `moi/ui` for controls with named properties and `moi/view` for the applicati
 | `(moi)` | Application loop, state helpers, drawing, logging and basic device access | [Daybreak entry point](../examples/daybreak/main.moi) |
 | `(moi ui)` | [Declarative controls](views.md) with named properties, including `ui/card`, `ui/text` and `ui/button`. | [Task card](../examples/tasks/tasks/card.moi) |
 | `(moi view)`, `(moi view tree)` | [Layout, positional controls and the application loop](ui.md#modifiers-components-and-lists). The tree library supports headless tests. | [Keyed task rows](../examples/daybreak/day/agenda.moi) |
-| `(moi layout)`, `(moi canvas)` | [Geometry](layout.md), assets, text, paths and [scoped drawing](canvas.md#scoped-drawing) with `c:with` | [Daybreak sky](../examples/daybreak/day/sky.moi) |
+| `(moi layout)`, `(moi canvas)` | [Geometry](layout.md), assets, text, paths and [scoped drawing](canvas.md#scoped-drawing) with `canvas/with` | [Daybreak sky](../examples/daybreak/day/sky.moi) |
 | `(moi theme)`, `(moi motion)` | [Theme inheritance](themes.md), [tweens and springs](motion.md) | [Theme studio](../examples/themes.moi) |
 | `(moi files)`, `(moi storage)`, `(moi database)` | [Persistence](services.md) in the app’s writable directory | [SQLite tests](../tests/services/database.ss) |
 | `(moi device)`, `(moi android)` | [Sensors, battery and haptics](services.md#sensors-power-and-haptics), Android permissions | [Permission fixture](../tests/permission.ss) |

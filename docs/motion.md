@@ -1,19 +1,19 @@
 # Motion
 
-Import `(prefix (moi motion) m:)` to sample a scalar in pure Scheme. A track is immutable. Keep the result of each operation.
+In `.moi`, import `moi/motion`. In Scheme, import `(prefix (moi motion) motion/)` to sample a scalar in pure Scheme. A track is immutable. Keep the result of each operation.
 
 ```scheme
-(define rise (m:retarget (m:at 0) 48 (m:spring 3 .75)))
-(define halfway (m:advance rise .10))
-(define fall (m:retarget halfway 0 (m:spring 3 .75)))
-(m:value (m:advance fall .05))
+(define rise (motion/retarget (motion/at 0) 48 (motion/spring 3 .75)))
+(define halfway (motion/advance rise .10))
+(define fall (motion/retarget halfway 0 (motion/spring 3 .75)))
+(motion/value (motion/advance fall .05))
 ```
 
 - `at` creates a stationary track. Read `value`, `target`, `velocity` (units per second) and `moving?`. `finish` returns the exact target at rest.
 - `advance` takes elapsed seconds, including any skipped frames. Pass zero to freeze. The implementation evaluates the trajectory from its initial conditions, so frame rate does not set the speed.
 - `retarget` starts at the current position. Springs carry the previous velocity through a reversal. Supply an optional fourth argument for an explicit release velocity. Repeating the same destination and curve without a velocity preserves progress. Use `#f` for direct manipulation.
-- `(m:spring)` defaults to 3 Hz and a damping ratio of 0.75. `(m:spring hz ratio)` accepts 0.001–1000 Hz and ratios from 0.001 to 100. Ratios below one allow overshoot. One is critically damped. Higher values settle more slowly. Springs snap to rest within 0.0001 units and 0.001 units per second of rest.
-- `(m:tween seconds)` uses cubic smoothstep. An optional second argument selects `'linear`, `'ease-in`, `'ease-out` or `'ease-in-out`. A tween starts its own easing when interrupted. Zero duration snaps. `curve?` recognizes both kinds of curve.
+- `(motion/spring)` defaults to 3 Hz and a damping ratio of 0.75. `(motion/spring hz ratio)` accepts 0.001–1000 Hz and ratios from 0.001 to 100. Ratios below one allow overshoot. One is critically damped. Higher values settle more slowly. Springs snap to rest within 0.0001 units and 0.001 units per second of rest.
+- `(motion/tween seconds)` uses cubic smoothstep. An optional second argument selects `'linear`, `'ease-in`, `'ease-out` or `'ease-in-out`. A tween starts its own easing when interrupted. Zero duration snaps. `curve?` recognizes both kinds of curve.
 
 Use finite real values and nonnegative time intervals. Clamp samples for properties with hard limits such as opacity. A spring may cross its target several times before settling.
 
@@ -23,7 +23,7 @@ Use `moi/view/tree:view` for a headless tree. Layout calculates the destination.
 
 ```scheme
 (define (chip x dragging?)
-  (view/transition (and (not dragging?) (m:spring))
+  (view/transition (and (not dragging?) (motion/spring))
     (view/offset x 0 (view/size 96 48 (view/button 'chip "Slide" '(slide))))))
 ```
 
@@ -71,8 +71,8 @@ After, `view/slide` groups each position with its arrival curve.
 
 ```scheme
 (view/slide (panel-open? model)
-  [x y (m:spring 3.5 .89)]
-  [x bottom (m:tween .19 'ease-in)]
+  [x y (motion/spring 3.5 .89)]
+  [x bottom (motion/tween .19 'ease-in)]
   panel)
 ```
 
@@ -119,6 +119,6 @@ Call `view/marquee` inside a painter. Supply a stable identity and the amount by
       (draw-fitted-title x name)))
 ```
 
-The title holds at each end for 1.45 seconds and travels at up to 43 logical units per second. `(view/marquee key overflow speed hold)` sets a positive speed and nonnegative pause in seconds. A new key, distance or timing restarts the motion. Fitting or reduced titles request no frames. Use `(m:marquee-offset overflow seconds)` or `(m:marquee-offset overflow seconds speed hold)` from `(moi motion)` to sample the same trajectory without a UI clock. Nonpositive distances sample as zero.
+The title holds at each end for 1.45 seconds and travels at up to 43 logical units per second. `(view/marquee key overflow speed hold)` sets a positive speed and nonnegative pause in seconds. A new key, distance or timing restarts the motion. Fitting or reduced titles request no frames. Use `(motion/marquee-offset overflow seconds)` or `(motion/marquee-offset overflow seconds speed hold)` from `(moi motion)` to sample the same trajectory without a UI clock. Nonpositive distances sample as zero.
 
 [Sona’s title painter](../examples/sona/sona/transport.moi) handles the font, clipping, edge fades and ellipsis locally.

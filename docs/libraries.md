@@ -40,7 +40,7 @@ To make the same change by hand, add the following field to `Counter/moi.json`, 
 }
 ```
 
-Run `moi deps Counter` to check all pins without compiling. Use `(prefix (amounts) a:)` in your import list. `(a:add-tax 100 17)` now evaluates to `117`.
+Run `moi deps Counter` to check all pins without compiling. Add `amounts` to the import list in `main.moi`. `(amounts/add-tax 100 17)` now evaluates to `117`.
 
 Only use trusted packages. The hash verifies the archive against the pin you supply. Scheme macros can execute during compilation. HTTPS archives are cached by digest under `moi-cache/libraries` in the SDK. Local files are resolved relative to `moi.json`. A changed archive, incorrect version, namespace collision or missing requirement fails before compilation. When editing by hand, update the version, source and digest together.
 
@@ -65,7 +65,7 @@ Declare individual public files relative to the package's `assets/` directory in
 { "name": "symbols", "version": "0.1.0", "assets": ["ui/dot.svg", "body.ttf"] }
 ```
 
-In a library importing `(prefix (moi canvas) c:)`, call `(c:svg "packages/symbols/ui/dot.svg" bounds tint)`. Use `c:asset-bytes` for raw data. The namespace is `packages/<package>/<declared path>`. Keep this path free in the app. Importing any library in that namespace activates its declared files and the required SVG or GIF decoder. An unimported dependency contributes no assets. Restart live development after changing asset imports. Project Android exclusions apply only to app assets.
+In a `.moi` file importing `moi/canvas`, call `(canvas/svg "packages/symbols/ui/dot.svg" bounds tint)`. Use `canvas/asset-bytes` for raw data. The namespace is `packages/<package>/<declared path>`. Keep this path free in the app. Importing any library in that namespace activates its declared files and the required SVG or GIF decoder. An unimported dependency contributes no assets. Restart live development after changing asset imports. Project Android exclusions apply only to app assets.
 
 Paths use lowercase ASCII letters, numbers, dashes and underscores with forward slashes. Begin each segment with a letter or digit. The [allowlist](../tools/package-assets.ps1) includes fonts, pictures, audio and data. Packaging a font or a data format does not add a renderer for it. Linked files, duplicate declarations, unsafe names, missing files and extra archive assets fail verification. The existing per-package size and entry limits apply. Include any required notices in LICENSE.
 
@@ -102,7 +102,7 @@ Windows targets can specify `"exports": {"example.dll": ["example_init"]}` to li
 
 ## Migrating media projects
 
-The [mpv package](https://github.com/moi-meta/mpv) provides libmpv playback. Version 2 requires SDK 0.36.0 or later in 0.x and is listed in the 0.37.0 catalog. Run `moi add mpv@2.0.0` for a new project or `moi update mpv@2.0.0` to migrate a pinned installation. Keep `(moi playback)` and import `(prefix (mpv) mpv/)` as in [Sona](../examples/sona). Projects still using `(moi cinema)` should replace that import and update the prefix at call sites. Restart the development host after changing native packages.
+The [mpv package](https://github.com/moi-meta/mpv) provides libmpv playback. Version 2 requires SDK 0.36.0 or later in 0.x and is listed in the 0.37.0 catalog. Run `moi add mpv@2.0.0` for a new project or `moi update mpv@2.0.0` to migrate a pinned installation. Import `moi/playback` and `mpv` as in [Sona](../examples/sona). Projects still using `(moi cinema)` should replace that import and update the prefix at call sites. Restart the development host after changing native packages.
 
 New releases pin the SHA-256 of the GitHub release ZIP. The SDK keeps the [1.0.0 sources](../packages/mpv/1.0.0) for existing projects. A `sdk:mpv` pin records the exact package version and the SHA-256 of a UTF-8 index containing one `path sha256` line per packaged file in ordinal path order, with lowercase hex and LF endings. Native archives are separate downloads. The first build fetches only the headers and selected ABI. Only one plugin may declare `"role": "playback"`. Its descriptor supplies [command, display and close callbacks](../native/moi_playback.h) and its Scheme bindings must import `(moi playback)`.
 

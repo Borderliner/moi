@@ -6,13 +6,13 @@
 (import
   (chezscheme)
   (prefix (moi) moi:)
-  (prefix (moi async) a:))
+  (prefix (moi async) async/))
 
 (define (update model event)
   (case (car event)
     [(start)
      (moi:with-effects model
-       (a:perform 'count
+       (async/perform 'count
          (lambda (progress! cancelled?)
            (let loop ([i 0])
              (cond [(cancelled?) #f]
@@ -21,7 +21,7 @@
                     (when (zero? (mod i 1000)) (progress! i))
                     (loop (+ i 1))])))
          5))]
-    [(stop-count) (moi:with-effects model (a:cancel 'count))]
+    [(stop-count) (moi:with-effects model (async/cancel 'count))]
     [(worker)
      (case (caddr event)
        [(progress done) (cadddr event)]
@@ -29,7 +29,7 @@
     [else model]))
 ```
 
-`(a:perform key work [timeout [lane]])` accepts a timeout in seconds or `#f`. Use an immutable key. Starting another job with an equal key cancels the previous one. `a:cancel` suppresses future delivery and signals the worker. Events already in the application queue can still arrive.
+`(async/perform key work [timeout [lane]])` accepts a timeout in seconds or `#f`. Use an immutable key. Starting another job with an equal key cancels the previous one. `async/cancel` suppresses future delivery and signals the worker. Events already in the application queue can still arrive.
 
 | Event | Meaning |
 | --- | --- |
@@ -50,15 +50,15 @@ When a selection changes, load its preview or cancel the previous request if not
 
 ```scheme
 (if path
-    (a:perform 'preview
+    (async/perform 'preview
       (lambda (report stopped?) (read-preview path stopped?)) 12)
-    (a:cancel 'preview))
+    (async/cancel 'preview))
 ```
 
 After, `perform-when` constructs one effect for that key.
 
 ```scheme
-(a:perform-when path ['preview 12] (report stopped?)
+(async/perform-when path ['preview 12] (report stopped?)
   (read-preview path stopped?))
 ```
 

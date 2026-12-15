@@ -1,22 +1,22 @@
 # Canvas and display
 
-Import `(prefix (moi canvas) c:)` and `(prefix (moi layout) l:)`. Call `(c:responsive!)` once before `moi:run` to draw in density-independent units across the whole window. The default keeps the 360 × 640 letterboxed canvas. Windows apps that opt in can resize their window.
+In `.moi`, import `moi/canvas` and `moi/layout`. In Scheme, import `(prefix (moi canvas) canvas/)` and `(prefix (moi layout) layout/)`. Call `(canvas/responsive!)` once before `moi/run` to draw in density-independent units across the whole window. The default keeps the 360 × 640 letterboxed canvas. Windows apps that opt in can resize their window.
 
-A desktop app can request an initial size in logical units with `(c:window-size! 1024 740)` in its `start` handler. This centers a responsive Windows window and limits it to the usable display. Windows shows the window after the first successful frame, so intermediate startup sizes stay hidden. It returns `#f` on Android or when resizing is unavailable. Continue using the reported viewport as the user resizes the window.
+A desktop app can request an initial size in logical units with `(canvas/window-size! 1024 740)` in its `start` handler. This centers a responsive Windows window and limits it to the usable display. Windows shows the window after the first successful frame, so intermediate startup sizes stay hidden. It returns `#f` on Android or when resizing is unavailable. Continue using the reported viewport as the user resizes the window.
 
-Use `(c:viewport)` for backgrounds and `(c:safe-area)` for interactive content. Both return layout rectangles. Query them again when drawing or hit testing. Resize, scale, safe-area and renderer changes request a fresh frame. Tap events use the current logical coordinates. `(c:display-scale)` gives the pixel scale in responsive mode and 1 on the compatibility canvas.
+Use `(canvas/viewport)` for backgrounds and `(canvas/safe-area)` for interactive content. Both return layout rectangles. Query them again when drawing or hit testing. Resize, scale, safe-area and renderer changes request a fresh frame. Tap events use the current logical coordinates. `(canvas/display-scale)` gives the pixel scale in responsive mode and 1 on the compatibility canvas.
 
-SDL selects its rendering backend at startup. `(c:backend)` returns its name. `(c:accelerated?)` distinguishes SDL's accelerated backends from its software renderer. A driver or emulator may implement a graphics API in software. `(c:texture-limit)` returns the reported maximum texture dimension, or zero when unknown.
+SDL selects its rendering backend at startup. `(canvas/backend)` returns its name. `(canvas/accelerated?)` distinguishes SDL's accelerated backends from its software renderer. A driver or emulator may implement a graphics API in software. `(canvas/texture-limit)` returns the reported maximum texture dimension, or zero when unknown.
 
 ## Choosing a renderer
 
 Set `"renderer": "gpu"` in `moi.json` or run `moi build Counter -Renderer gpu`. The command-line selection overrides the project for that build. The choices are `default` (SDL's normal selection), `gpu` (SDL GPU with the same canvas operations) and `software`. The `MOI_RENDERER` environment variable can override the packaged choice for a desktop process.
 
-On GPU startup failure, moi retries SDL's normal selection, then software. Check `(c:backend)` or the startup log to see what actually ran. A renderer reset invalidates cached textures. An unrecoverable device-loss event switches to a software renderer and redraws using the current model, viewport and UI state. On Windows, run `pwsh -File tests/renderers.ps1 -RequireGPU` to exercise readback, forced loss and a missing driver.
+On GPU startup failure, moi retries SDL's normal selection, then software. Check `(canvas/backend)` or the startup log to see what actually ran. A renderer reset invalidates cached textures. An unrecoverable device-loss event switches to a software renderer and redraws using the current model, viewport and UI state. On Windows, run `pwsh -File tests/renderers.ps1 -RequireGPU` to exercise readback, forced loss and a missing driver.
 
 ## Image filters
 
-Use `(c:image-effect "art/robot.png" box 'grayscale)` or `'invert` in place of `c:image`. The filter affects that draw alone. It preserves alpha, clipping and transforms and returns `'gpu` for a fragment shader or `'cpu` for a cached, filtered copy. The latter shares the texture cache's pixel budget.
+Use `(canvas/image-effect "art/robot.png" box 'grayscale)` or `'invert` in place of `canvas/image`. The filter affects that draw alone. It preserves alpha, clipping and transforms and returns `'gpu` for a fragment shader or `'cpu` for a cached, filtered copy. The latter shares the texture cache's pixel budget.
 
 The native build compiles GLSL to SPIR-V with the Android NDK and HLSL to DXIL with the Windows SDK. If a shader compiler or a matching GPU backend is unavailable, the CPU path stays usable. Run the renderer checks once with the default GPU driver and once with `SDL_GPU_DRIVER=vulkan` on a Windows machine with Vulkan support.
 
@@ -25,7 +25,7 @@ The native build compiles GLSL to SPIR-V with the Android NDK and HLSL to DXIL w
 Place fragment programs directly in the project's `shaders/` folder. Use a matching basename for `swap.frag` (GLSL for Vulkan) and `swap.hlsl` (HLSL for Direct3D 12). See the [GLSL](../tests/shaders/swap.frag) and [HLSL](../tests/shaders/swap.hlsl) fixtures. The build invokes the NDK's `glslc` and, for HLSL on Windows, the Windows SDK's `dxc`. Rebuild after changing shader code.
 
 ```scheme
-(c:shader-image "tiles.png" box "swap" '(1 1 .5 1))
+(canvas/shader-image "tiles.png" box "swap" '(1 1 .5 1))
 ```
 
 The PNG supplies the first sampler. The fragment program receives vertex color and texture coordinates followed by a single four-float uniform block. Multiply by vertex color to respect tint and opacity. Entry point `main` uses texture and sampler slot 0 in space 2, and uniform slot 0 in space 3. Supply the program name without a file extension. Bytecode is limited to 1 MiB per program per backend.
@@ -35,13 +35,13 @@ The call returns `'gpu` when the program ran and `'fallback` when it drew the or
 ## Drawing
 
 ```scheme
-(c:clip (c:safe-area)
+(canvas/clip (canvas/safe-area)
   (lambda ()
-    (c:translate 20 24
+    (canvas/translate 20 24
       (lambda ()
-        (c:rounded-rect (l:bounds 0 0 160 60) 18
-          (c:linear-gradient 'horizontal #x65f7cc #x69c7ff))
-        (c:fill-path '((20 14) (38 30) (20 46)) #x142134)))))
+        (canvas/rounded-rect (layout/bounds 0 0 160 60) 18
+          (canvas/linear-gradient 'horizontal #x65f7cc #x69c7ff))
+        (canvas/fill-path '((20 14) (38 30) (20 46)) #x142134)))))
 ```
 
 Use `rectangle`, `rounded-rect` and `fill-path` with an RGB integer or a two-stop `horizontal` or `vertical` gradient in local coordinates. A path is one simple polygon of 3–512 distinct points in either winding. The contour closes automatically. Concave polygons work. Holes, intersecting edges and degenerate contours are unsupported.
@@ -52,13 +52,13 @@ Run `pwsh -File tests/canvas.ps1` for a Windows software-renderer pixel test.
 
 ### Color stops
 
-Use `(c:linear-gradient 'vertical start end)` for a two-color fill. Rectangles, rounded rectangles and closed paths also accept stops.
+Use `(canvas/linear-gradient 'vertical start end)` for a two-color fill. Rectangles, rounded rectangles and closed paths also accept stops.
 
 ```scheme
 (define sky '((0 #x1b274f) (.58 #x994870) (1 #xffc27a)))
-(c:rounded-rect card 18 (c:linear-gradient .6 sky))
-(c:rectangle glow (c:radial-gradient .4 .3 .65 '((0 #xffeeac) (1 #xffeeac 0))))
-(c:rectangle dial (c:sweep-gradient .5 .5 0 sky))
+(canvas/rounded-rect card 18 (canvas/linear-gradient .6 sky))
+(canvas/rectangle glow (canvas/radial-gradient .4 .3 .65 '((0 #xffeeac) (1 #xffeeac 0))))
+(canvas/rectangle dial (canvas/sweep-gradient .5 .5 0 sky))
 ```
 
 Use two to sixteen `(offset rgb [alpha])` entries. Offsets must increase strictly and stay between 0 and 1. Alpha defaults to one. The first and last colors extend to the edges. Linear direction accepts `'horizontal`, `'vertical` or clockwise radians from the positive x-axis. Radial and sweep centers use fractions of the shape's bounding box. Radial distance uses that same coordinate space, so a nonsquare box gives an ellipse. A sweep makes one clockwise turn from its starting angle.
@@ -67,13 +67,13 @@ The renderer caches a 256-sample color field for each definition, shared across 
 
 ### Scoped drawing
 
-With `(prefix (moi canvas) c:)`, use `c:with` to nest transformations without writing a callback at each level. The first scope is outermost. The five keywords inside the list are unprefixed, even when a local variable has the same name.
+Use `canvas/with` to nest transformations without writing a callback at each level. The first scope is outermost. The five keywords inside the list are unprefixed, even when a local variable has the same name.
 
 ```scheme
-(c:with ([clip area] [translate x y] [rotate angle]
+(canvas/with ([clip area] [translate x y] [rotate angle]
          [scale zoom zoom] [opacity alpha])
   (draw-shadow)
-  (c:image "balloon.png" bounds))
+  (canvas/image "balloon.png" bounds))
 ```
 
 Each scope uses its existing procedure and restores the previous state when the body returns or raises. The body can contain multiple expressions. Unknown operations and incorrect argument counts are expansion errors.
@@ -82,18 +82,18 @@ Each scope uses its existing procedure and restores the previous state when the 
 
 Put files for distribution in the project's `assets/` directory. A build copies them into `content/` beside the Windows executable or `assets/content/` inside the APK, preserving subdirectories. Keep private data outside this directory. Links are rejected. Use ordinary filenames without a leading dot. The builder checks packaged Android files against their inputs. Rebuilding replaces the target's generated content directory. Standalone scripts do not collect nearby files.
 
-For pixels decoded at runtime, `(c:make-bitmap width height rgba)` copies a tightly packed bytevector of red, green, blue and alpha bytes into an immutable bitmap. Pass it to `image`, `image-size`, `image-region`, `fitted-image` or `masked-image` in place of the PNG name. Mask assets must match the bitmap dimensions. Keep the bitmap in the model while it is needed so the renderer can restore it after texture eviction.
+For pixels decoded at runtime, `(canvas/make-bitmap width height rgba)` copies a tightly packed bytevector of red, green, blue and alpha bytes into an immutable bitmap. Pass it to `image`, `image-size`, `image-region`, `fitted-image` or `masked-image` in place of the PNG name. Mask assets must match the bitmap dimensions. Keep the bitmap in the model while it is needed so the renderer can restore it after texture eviction.
 
-Use `(c:image "art/robot.png" box)` to draw a PNG into a layout rectangle. `(c:image-size "art/robot.png")` returns a rectangle rooted at zero with the original pixel dimensions. Textures load on demand. The renderer keeps up to 128 recently used textures totaling at most 2,097,152 pixels (about 8 MiB at four bytes per pixel, excluding decoding, driver and upload overhead). A larger single image raises a Scheme error. Use `(c:asset-bytes "data/info.json")` for raw files up to 32 MiB. Names use forward slashes relative to the project assets directory. Absolute paths, empty segments and dot-prefixed segments are invalid.
+Use `(canvas/image "art/robot.png" box)` to draw a PNG into a layout rectangle. `(canvas/image-size "art/robot.png")` returns a rectangle rooted at zero with the original pixel dimensions. Textures load on demand. The renderer keeps up to 128 recently used textures totaling at most 2,097,152 pixels (about 8 MiB at four bytes per pixel, excluding decoding, driver and upload overhead). A larger single image raises a Scheme error. Use `(canvas/asset-bytes "data/info.json")` for raw files up to 32 MiB. Names use forward slashes relative to the project assets directory. Absolute paths, empty segments and dot-prefixed segments are invalid.
 
 ### Cropping, masks and compositing
 
 ```scheme
-(c:image-region "tiles.png" (l:bounds 32 0 32 32) icon #x88eace)
-(c:fitted-image "cover.png" card 'cover)
-(c:masked-image "photo.png" "frame.png" card 'alpha)
-(c:with ([composite 'add] [opacity .3])
-  (c:image "glow.png" card))
+(canvas/image-region "tiles.png" (layout/bounds 32 0 32 32) icon #x88eace)
+(canvas/fitted-image "cover.png" card 'cover)
+(canvas/masked-image "photo.png" "frame.png" card 'alpha)
+(canvas/with ([composite 'add] [opacity .3])
+  (canvas/image "glow.png" card))
 ```
 
 `image-region` takes a source rectangle in PNG pixels, a destination rectangle and an optional RGB tint multiplied into the source. `fitted-image` centers a PNG. Choose `'contain` to preserve the entire image or `'cover` to center-crop it. Combine the usual translate, rotate and scale scopes for reflections or rotation around a pivot.
@@ -107,9 +107,9 @@ Use `(c:image "art/robot.png" box)` to draw a PNG into a layout rectangle. `(c:i
 A project with `.svg` or `.gif` assets links the SVG and GIF decoders from [SDL3_image 3.4.10](https://github.com/libsdl-org/SDL_image/releases/tag/release-3.4.10). Run `moi setup` to update an older SDK. Rebuild when adding the first such file. Apps without these assets leave the decoders out. Use small, trusted project assets.
 
 ```scheme
-(c:svg "art/mark.svg" (l:bounds 16 24 96 96))
-(let-values ([(bounds frames seconds) (c:animation-info "art/pulse.gif")])
-  (c:animated-image "art/pulse.gif" destination (min elapsed seconds) #f))
+(canvas/svg "art/mark.svg" (layout/bounds 16 24 96 96))
+(let-values ([(bounds frames seconds) (canvas/animation-info "art/pulse.gif")])
+  (canvas/animated-image "art/pulse.gif" destination (min elapsed seconds) #f))
 ```
 
 `svg` fits and centers a static vector image inside the destination, rasterizing it for the display scale and current transform. The optional third argument multiplies the raster’s RGB channels, so a white icon can take any theme color. The cache key includes the raster size and is shared across tints. Axis-aligned SVGs at their raster size align to device pixels after translation to keep small icons sharp. Convert text to outlines and use SVG paths and fills. Browser scripts, external styles and animation are outside the supported subset.
@@ -122,16 +122,16 @@ Both formats accept up to 8 MiB per file. An SVG raster fits the two-megapixel t
 
 ```scheme
 ;; Once at startup
-(c:responsive!)
+(canvas/responsive!)
 ;; In the frame callback
-(define panel (l:bounds 36 96 288 120))
-(c:backdrop #x141326
+(define panel (layout/bounds 36 96 288 120))
+(canvas/backdrop #x141326
   (lambda ()
-    (c:rectangle (c:viewport)
-      (c:linear-gradient 'horizontal '((0 #x903868) (.55 #x33478b) (1 #x151331))))))
-(c:opacity .2 (lambda () (c:shadow (l:bounds 36 104 288 120) 22 12 #x090018)))
-(c:glass panel 22 8 #xffffff .88)
-(c:label 56 136 22 #x201730 "Good morning")
+    (canvas/rectangle (canvas/viewport)
+      (canvas/linear-gradient 'horizontal '((0 #x903868) (.55 #x33478b) (1 #x151331))))))
+(canvas/opacity .2 (lambda () (canvas/shadow (layout/bounds 36 104 288 120) 22 12 #x090018)))
+(canvas/glass panel 22 8 #xffffff .88)
+(canvas/label 56 136 22 #x201730 "Good morning")
 ```
 
 `backdrop` clears the frame and calls the drawing procedure once. Use it at the start of the frame. Nested captures raise an error. On the responsive SDL GPU canvas it retains the background in one reusable RGBA texture, up to 4,194,304 pixels (16 MiB of pixel data). Larger windows, unavailable shaders and other renderers draw straight to the window. No pixels travel back to the CPU.
@@ -144,11 +144,11 @@ Both formats accept up to 8 MiB per file. An SVG raster fits the two-megapixel t
 
 ```scheme
 (define hello "سلام دنیا")
-(define box (c:measure-text 24 hello))
-(c:label (- 180 (/ (l:width box) 2)) 48 24 #x9bf1c9 hello)
-(c:label 16 104 18 #xffffff "Custom type" "fonts/regular.ttf")
-(c:measure-text 18 "Favorite" #f 'medium)
-(c:label 16 136 18 #xffffff "Favorite" #f 'medium)
+(define box (canvas/measure-text 24 hello))
+(canvas/label (- 180 (/ (layout/width box) 2)) 48 24 #x9bf1c9 hello)
+(canvas/label 16 104 18 #xffffff "Custom type" "fonts/regular.ttf")
+(canvas/measure-text 18 "Favorite" #f 'medium)
+(canvas/label 16 136 18 #xffffff "Favorite" #f 'medium)
 ```
 
 `label` takes the top-left position, size in logical units, RGB tint, text and optional font asset path. `measure-text` takes the size, text and the same optional font. It returns a layout rectangle at zero including the rasterizer's padding. Measuring a string does not upload a texture. Center with these dimensions and remeasure on display changes.

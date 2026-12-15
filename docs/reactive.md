@@ -5,32 +5,32 @@ Keep navigation and durable state in the app model. For a value with many reader
 ```scheme
 (import
   (chezscheme)
-  (prefix (moi reactive) r:))
+  (prefix (moi reactive) reactive/))
 
-(define price (r:signal 4 'price))
-(define quantity (r:signal 2 'quantity))
-(define total (r:computed (lambda () (* (r:get price) (r:get quantity))) 'total))
+(define price (reactive/signal 4 'price))
+(define quantity (reactive/signal 2 'quantity))
+(define total (reactive/computed (lambda () (* (reactive/get price) (reactive/get quantity))) 'total))
 
 (define stop
-  (r:watch! total (lambda (new old) (printf "~a -> ~a\n" old new))))
+  (reactive/watch! total (lambda (new old) (printf "~a -> ~a\n" old new))))
 
-(r:batch
-  (r:set-value! price 5)
-  (r:update! quantity add1))  ; prints 8 -> 15 once
+(reactive/batch
+  (reactive/set-value! price 5)
+  (reactive/update! quantity add1))  ; prints 8 -> 15 once
 (stop)
 ```
 
-A signal owns a value. A computed value owns a zero-argument procedure. Both accept an optional name for inspection. Use `r:signal?` and `r:computed?` to distinguish them.
+A signal owns a value. A computed value owns a zero-argument procedure. Both accept an optional name for inspection. Use `reactive/signal?` and `reactive/computed?` to distinguish them.
 
-- `r:get` records the inputs a calculation actually reads. Choosing a different branch replaces the previous dependencies. `r:peek` reads the current value without subscribing to it.
+- `reactive/get` records the inputs a calculation actually reads. Choosing a different branch replaces the previous dependencies. `reactive/peek` reads the current value without subscribing to it.
 - Computations run on demand. A computation that produces an equal result lets its consumers reuse their previous result. Keep computations free of side effects. Reading a cycle or writing a signal during computation raises a condition.
-- `r:set-value!` replaces a signal’s value. `r:update!` applies a procedure to the current value. Treat stored data as immutable. Mutating a vector in place bypasses change detection.
-- `r:batch` defers notifications through nested updates. Reads inside a batch already see the latest writes. A batch does not roll back changes if its body raises a condition.
-- `r:watch!` takes a cell and a callback accepting the new and previous values. The callback runs synchronously on changes. Call the returned procedure to unsubscribe when the owner goes away. Avoid cycles between watchers.
+- `reactive/set-value!` replaces a signal’s value. `reactive/update!` applies a procedure to the current value. Treat stored data as immutable. Mutating a vector in place bypasses change detection.
+- `reactive/batch` defers notifications through nested updates. Reads inside a batch already see the latest writes. A batch does not roll back changes if its body raises a condition.
+- `reactive/watch!` takes a cell and a callback accepting the new and previous values. The callback runs synchronously on changes. Call the returned procedure to unsubscribe when the owner goes away. Avoid cycles between watchers.
 
 Cells belong to their creating thread. In a UI app, update them from the application thread. Pass ordinary values into a [worker](async.md) and handle its result in the update procedure.
 
-`r:dependencies` returns the cells read during the last successful evaluation. `r:describe` returns an association list with the cell’s ID, name, kind, version, evaluation count, measured microseconds and input IDs. Inspection neither reads the stored value nor forces a calculation. Use [the live inspector](development.md#repl-and-inspector) to see the graph, build counts and time spent in each mounted component.
+`reactive/dependencies` returns the cells read during the last successful evaluation. `reactive/describe` returns an association list with the cell’s ID, name, kind, version, evaluation count, measured microseconds and input IDs. Inspection neither reads the stored value nor forces a calculation. Use [the live inspector](development.md#repl-and-inspector) to see the graph, build counts and time spent in each mounted component.
 
 ## Memoized UI
 
@@ -40,12 +40,12 @@ Return `(view/memo key inputs build)` where you would return an element. It defe
 (import
   (chezscheme)
   (prefix (moi view) view/)
-  (prefix (moi reactive) r:))
+  (prefix (moi reactive) reactive/))
 
-(define count (r:signal 0 'count))
+(define count (reactive/signal 0 'count))
 
 (define (update heading event)
-  (when (eq? (car event) 'increment) (r:update! count add1))
+  (when (eq? (car event) 'increment) (reactive/update! count add1))
   heading)
 
 (define (view heading)
@@ -53,7 +53,7 @@ Return `(view/memo key inputs build)` where you would return an element. It defe
     (view/label 'heading heading)
     (view/memo 'counter '()
       (lambda ()
-        (view/button 'tap (format "Count ~a" (r:get count)) '(increment))))))
+        (view/button 'tap (format "Count ~a" (reactive/get count)) '(increment))))))
 
 (view/run "Counter" update view)
 ```

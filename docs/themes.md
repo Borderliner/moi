@@ -1,31 +1,31 @@
 # The moi design system
 
-Import `(prefix (moi theme) t:)`. Each theme is an immutable Scheme value. Keep the chosen theme in your model and reuse it between frames. The library works without SDL.
+In `.moi`, import `moi/theme`. In Scheme, import `(prefix (moi theme) theme/)`. Each theme is an immutable Scheme value. Keep the chosen theme in your model and reuse it between frames. The library works without SDL.
 
 | Theme | Background | Surface | Text | Accent | Text on background | Text on accent |
 | --- | --- | --- | --- | --- | ---: | ---: |
-| `t:night` | #111B25 | #1E2E3C | #EFF8F6 | #9BF1C9 | 16.09 | 13.10 |
-| `t:day` | #F2F7F5 | #FFFFFF | #102F30 | #00634E | 13.18 | 7.25 |
-| `t:high-contrast` | #000000 | #101010 | #FFFFFF | #87FFE3 | 21.00 | 17.44 |
+| `theme/night` | #111B25 | #1E2E3C | #EFF8F6 | #9BF1C9 | 16.09 | 13.10 |
+| `theme/day` | #F2F7F5 | #FFFFFF | #102F30 | #00634E | 13.18 | 7.25 |
+| `theme/high-contrast` | #000000 | #101010 | #FFFFFF | #87FFE3 | 21.00 | 17.44 |
 
 ## Deriving a theme
 
 ```scheme
 (import
   (chezscheme)
-  (prefix (moi theme) t:)
-  (prefix (moi motion) m:))
+  (prefix (moi theme) theme/)
+  (prefix (moi motion) motion/))
 (define garden
-  (t:derive t:day
+  (theme/derive theme/day
     '(color accent #x4056a1)
     '(type title 28)
     '(space lg 18)
     '(radius control 8)
-    (list 'motion 'move (m:tween .18))))
-(assert (null? (t:contrast-issues garden)))
+    (list 'motion 'move (motion/tween .18))))
+(assert (null? (theme/contrast-issues garden)))
 ```
 
-Each override is a list of group, name and value. Later changes take precedence. Unknown names, invalid values and unsafe font paths raise an error. Read tokens with `(t:color garden 'accent)`, `(t:type-size garden 'title)`, `(t:space garden 'lg)`, `(t:radius garden 'control)`, `(t:motion garden 'move)` or `(t:font garden)`.
+Each override is a list of group, name and value. Later changes take precedence. Unknown names, invalid values and unsafe font paths raise an error. Read tokens with `(theme/color garden 'accent)`, `(theme/type-size garden 'title)`, `(theme/space garden 'lg)`, `(theme/radius garden 'control)`, `(theme/motion garden 'move)` or `(theme/font garden)`.
 
 | Group | Tokens and defaults |
 | --- | --- |
@@ -39,11 +39,11 @@ Each override is a list of group, name and value. Later changes take precedence.
 
 ## Checking contrast
 
-`(t:contrast-ratio a b)` takes two packed RGB colors. `(t:contrast-issues theme)` returns a list of failing foreground/background token pairs. The automatic checks use [relative luminance](https://www.w3.org/TR/WCAG22/#dfn-relative-luminance) and target [4.5 to 1 for text](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) and [3 to 1 for outlines and focus](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html). Check custom painters, gradients, disabled states and text over images separately. Deriving a theme never silently changes your colors.
+`(theme/contrast-ratio a b)` takes two packed RGB colors. `(theme/contrast-issues theme)` returns a list of failing foreground/background token pairs. The automatic checks use [relative luminance](https://www.w3.org/TR/WCAG22/#dfn-relative-luminance) and target [4.5 to 1 for text](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) and [3 to 1 for outlines and focus](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html). Check custom painters, gradients, disabled states and text over images separately. Deriving a theme never silently changes your colors.
 
 ## Theme inheritance
 
-Import `(prefix (moi view tree) view/)` for headless tests. The default theme is Night. Apply `(view/themed garden element)` at the root or on any subtree. A nested theme replaces the inherited theme for that branch. Use `t:derive` when you only need a few local changes. The modifier adds no node. A new theme recalculates inherited sizes and movement while preserving the identities, focus, editing state and capture of surviving controls.
+Import `(prefix (moi view tree) view/)` for headless tests. The default theme is Night. Apply `(view/themed garden element)` at the root or on any subtree. A nested theme replaces the inherited theme for that branch. Use `theme/derive` when you only need a few local changes. The modifier adds no node. A new theme recalculates inherited sizes and movement while preserving the identities, focus, editing state and capture of surviving controls.
 
 - Supply a spacing token such as `'md` in place of a numeric row or column gap or inset padding. The container resolves it against its theme.
 - `(view/type-style 'title element)` sets the element's type role. Labels default to body. Controls default to control. Their default heights grow with type size. Explicit `view/size` constraints take priority, including #f for flexible space.
@@ -56,7 +56,7 @@ Import `(prefix (moi view tree) view/)` for headless tests. The default theme is
 
 Solid surfaces use the surface color and panel radius. A glass surface adds a translucent tint and a fine rim. The responsive SDL GPU renderer can also [blur the backdrop](canvas.md#backdrop-blur-glass-and-shadows). Visible glass panels share one capture of the scene behind the first panel. Other accelerated renderers keep the tint and rim. Call `(view/transparency? #f)` to force opaque surfaces. Software rendering and the High Contrast preset also use opaque surfaces.
 
-`(t:glass-opacity theme accelerated? allowed?)` returns the requested opacity only if text, muted, accent and focus clear the contrast thresholds over the full estimated sRGB backdrop range. Otherwise it returns 1. This safeguard assumes standard alpha compositing. Keep content inside the rim with padding. Supply a suitable opaque color if you change the theme, and check custom text separately.
+`(theme/glass-opacity theme accelerated? allowed?)` returns the requested opacity only if text, muted, accent and focus clear the contrast thresholds over the full estimated sRGB backdrop range. Otherwise it returns 1. This safeguard assumes standard alpha compositing. Keep content inside the rim with padding. Supply a suitable opaque color if you change the theme, and check custom text separately.
 
 ## Try the mascot demo
 
@@ -82,12 +82,12 @@ This view uses Day for the page and Night for the button.
 (import
   (chezscheme)
   (prefix (moi view) view/)
-  (prefix (moi theme) t:))
+  (prefix (moi theme) theme/))
 (define (view count)
-  (view/themed t:day
+  (view/themed theme/day
     (view/inset 'page 'xl
       (view/column 'main 'md 'center
         (view/type-style 'title (view/label 'value (format "Count  ~a" count)))
-        (view/themed t:night (view/button 'add "Add one" '(add)))))))
+        (view/themed theme/night (view/button 'add "Add one" '(add)))))))
 (view/run 0 (lambda (n event) (if (eq? (car event) 'add) (+ n 1) n)) view)
 ```

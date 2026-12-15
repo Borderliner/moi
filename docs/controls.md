@@ -37,14 +37,14 @@ Android exposes a switch, radio button, seek bar, progress bar or spinner, with 
 
 ## Search, options and dates
 
-Import `(prefix (moi controls) ctl:)` for controls composed from ordinary UI elements. Their input arguments represent the current state. Message constructors should be pure because the view can call them while building an action.
+In `.moi`, import `moi/controls`. In Scheme, import `(prefix (moi controls) controls/)`. These controls combine ordinary UI elements. Their input arguments represent the current state. Message constructors should be pure because the view can call them while building an action.
 
 ```scheme
-(ctl:search-field 'query "Search notes" text (lambda (s) (list 'query s)))
-(ctl:dropdown 'place "Room" '((a . "Atrium") (b . "Balcony"))
+(controls/search-field 'query "Search notes" text (lambda (s) (list 'query s)))
+(controls/dropdown 'place "Room" '((a . "Atrium") (b . "Balcony"))
   place open? '(toggle) (lambda (key) (list 'choose key)))
-(ctl:date-picker 'day "Visit" '(2024 2 29) (lambda (ymd) (list 'date ymd)) 1)
-(ctl:time-picker 'clock "Start" 570 (lambda (minutes) (list 'time minutes)))
+(controls/date-picker 'day "Visit" '(2024 2 29) (lambda (ymd) (list 'date ymd)) 1)
+(controls/time-picker 'clock "Start" 570 (lambda (minutes) (list 'time minutes)))
 ```
 
 - A nonempty search field includes a clear button that sends the empty string. The field keeps its identity as the button appears. See [Folio](../examples/folio/folio/view.moi).
@@ -59,19 +59,19 @@ Use `view/text-button` for a borderless button with the same arguments and seman
 [Studio](../examples/studio.moi) is a rehearsal planner that combines a calendar, room grid, time picker and confirmation flow. Run `moi run examples/studio.moi -Target windows` and resize the window. Pass the available content width after padding. Use `view/run-viewport` for edge-to-edge sheets. Size the page controls from the safe area and let the overlay cover the viewport. For a layout contained entirely in the safe area, use `view/run-sized`.
 
 ```scheme
-(ctl:split-view 'panes width 640 12 calendar details)
-(ctl:grid 'rooms width 146 104 8 room-buttons)
-(ctl:card 'summary 16 content)
+(controls/split-view 'panes width 640 12 calendar details)
+(controls/grid 'rooms width 146 104 8 room-buttons)
+(controls/card 'summary 16 content)
 ```
 
 `split-view` places equal panes side by side at or above the breakpoint and stacks them below it. Give the split a height when using it inside a vertical scroll view. `grid` chooses a column count from the available width, minimum cell width and gap. Its height follows the row count and cell height. Both keep the same keyed children through reflow. Cell contents are centered and constrained to their cell. Apply `(view/size #f #f child)` to fill it. `card` adds a solid themed surface with optional padding.
 
-Use `(ctl:tabs key items current choose)` for a row of destinations. `ctl:navigation-bar` adds a padded surface. Both take the same key and label pairs as a dropdown. Use [the navigation model](navigation.md) for per-tab history and restoration.
+Use `(controls/tabs key items current choose)` for a row of destinations. `controls/navigation-bar` adds a padded surface. Both take the same key and label pairs as a dropdown. Use [the navigation model](navigation.md) for per-tab history and restoration.
 
 ```scheme
-(ctl:drawer 'side page (and menu-open? (view/size 264 #f menu)) '(close) 'left)
-(ctl:dialog 'prompt page (and asking? (view/size 300 200 prompt)) '(close))
-(ctl:bottom-sheet 'review page (and reviewing? (view/size #f 220 summary)) '(close))
+(controls/drawer 'side page (and menu-open? (view/size 264 #f menu)) '(close) 'left)
+(controls/dialog 'prompt page (and asking? (view/size 300 200 prompt)) '(close))
+(controls/bottom-sheet 'review page (and reviewing? (view/size #f 220 summary)) '(close))
 ```
 
 Keep the wrapper mounted and supply `#f` while closed. The page stays mounted and becomes inert when a panel opens. The drawer uses a physical `'left` or `'right` edge, independent of text direction. Escape, Android Back and a scrim tap send the dismissal message. Include a visible close action in the panel. The wrappers share the implementation in `(moi navigation ui)`.
@@ -80,27 +80,27 @@ For a sheet that reaches under Android's gesture bar, use `view/run-viewport` an
 
 ```scheme
 (define (view model screen safe)
-  (ctl:bottom-sheet 'review
-    (ctl:safe-content 'page safe (page model))
+  (controls/bottom-sheet 'review
+    (controls/safe-content 'page safe (page model))
     (and (open? model)
-         (ctl:sheet-panel 'panel screen safe 180 (actions model)))
+         (controls/sheet-panel 'panel screen safe 180 (actions model)))
     '(close)))
 ```
 
 ## Loading and feedback
 
 ```scheme
-(ctl:loading 'results (and pending? "Opening notes…")
+(controls/loading 'results (and pending? "Opening notes…")
   (lambda () (results-view model)))
 
-(ctl:tooltip "Show the selected date and room"
+(controls/tooltip "Show the selected date and room"
   (view/button 'review "Review" '(review)))
 
-(ctl:toast 'notice "Restored")
-(ctl:snackbar 'notice "Archived" "Undo" '(undo))
+(controls/toast 'notice "Restored")
+(controls/snackbar 'notice "Archived" "Undo" '(undo))
 ```
 
-`loading` displays a status label and three placeholder shapes while its status is a string. The placeholders stay out of the accessibility tree. Passing `#f` builds the content and forwards its Back and wheel handlers. Use `(ctl:skeleton key height)` for individual placeholders in a custom layout.
+`loading` displays a status label and three placeholder shapes while its status is a string. The placeholders stay out of the accessibility tree. Passing `#f` builds the content and forwards its Back and wheel handlers. Use `(controls/skeleton key height)` for individual placeholders in a custom layout.
 
 Keep tooltips short. A hint appears near its control on hover, keyboard focus or pointer press. It is also part of the accessible name. The tooltip takes no focus.
 

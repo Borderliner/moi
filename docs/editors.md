@@ -54,7 +54,7 @@ Hover over `on-change` inside a checkbox or field to see what the control expect
 Common Chez Scheme procedures and forms have the same help. Try `list`, `map`, `filter`, `let` or `format`. In an import clause, hover over `import`, `open`, `prefix`, `only`, `except` or `rename` to see which names become available.
 
 ```scheme
-(import (prefix (only (moi ui) text) ui/))
+(import moi/ui)
 (ui/text (format "~a open" (length (list 'read 'walk))))
 ```
 

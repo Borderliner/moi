@@ -2,10 +2,10 @@
 
 For `.moi` applications, [views with named properties](views.md) offer shorter forms for common controls and layouts. This guide covers the underlying constructors and the full interaction API.
 
-Use `moi/view` in applications. Headless tests can import `moi/view/tree` to work without SDL. A view returns one immutable element. Use ordinary Scheme functions to compose elements and pass data down from your model. Events travel back to the same update function as timers and effects. [Memoized components](reactive.md#memoized-ui) can also track local signals and update independently.
+Use `moi/view` in applications. For headless tests, import `moi/view/tree:view` to keep the same `view/` calls without SDL. A view returns one immutable element. Use ordinary Scheme functions to compose elements and pass data down from your model. Events travel back to the same update function as timers and effects. [Memoized components](reactive.md#memoized-ui) can also track local signals and update independently.
 
 ```scheme
-(define (view count)
+(defview view [count]
   (view/inset 'page 20
     (view/column 'counter 12 'center
       (view/spacer 'top)
@@ -77,7 +77,7 @@ The last argument is the row height in logical units, defaulting to 56. The key 
 
 ## Drawing a control in local coordinates
 
-Use a start-aligned stack and `view/at` to position a control. The offset is
+Import `moi/canvas` for drawing. Use a start-aligned stack and `view/at` to position a control. The offset is
 relative to its normal layout position. `view/paint-local` moves the drawing
 origin to its top left for the duration of the body. The control keeps its
 key, hit target, keyboard handling and accessible name.
@@ -87,7 +87,7 @@ key, hit target, keyboard handling and accessible name.
   (view/paint-local [tree node w h] (view/button 'open title '(open))
     (let ([color (case (view/interaction tree node)
                    [(pressed focus hover) #x64d6b3] [else #xffffff])])
-      (c/label 8 10 16 color (c/fit-text title 16 #f (- w 16))))))
+      (canvas/label 8 10 16 color (canvas/fit-text title 16 #f (- w 16))))))
 ```
 
 `view/interaction` returns the dominant state in priority order, `disabled`,
@@ -95,7 +95,7 @@ key, hit target, keyboard handling and accessible name.
 to sample a channel defined with `view/animate` on the root. Local painting
 doesn't clip shadows or strokes. Add a canvas clip when you need one.
 
-`(c/fit-text text size font width)` accepts a final optional font weight.
+`(canvas/fit-text text size font width)` accepts a final optional font weight.
 It preserves the full string when it fits, otherwise it removes whole
 grapheme clusters and adds an ellipsis. It returns an empty string when
 there is no room for the ellipsis. Keep the original text in the model

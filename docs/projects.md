@@ -21,9 +21,9 @@ Counter/
 └── moi.json         Application name, ID and build settings
 ```
 
-Read the [application language guide](language.md) for field access, imports and migration. Start with the [view](../tools/starter/main.moi) and [model](../tools/starter/app/model.moi). The view imports `(app model)` from `app/model.moi`. Use the same convention for new libraries. For example, put `(app settings)` in `app/settings.moi`. The SDK supplies the Android activity, Windows entry point and SDL3 integration.
+Read the [application language guide](language.md) for field access, imports and migration. Start with the [view](../tools/starter/main.moi) and [model](../tools/starter/app/model.moi). The view imports `app/model` from `app/model.moi` and calls `model/update`. For another library, declare `(library (app settings) ...)` in `app/settings.moi` and import `app/settings`. The SDK supplies the Android activity, Windows entry point and SDL3 integration.
 
-Set `appearance` in `main.moi` to `t/night`, `t/day`, `t/high-contrast` or a [custom theme](themes.md). Put images and fonts in `assets/`. Both targets package these files under `content/`. For example, load `assets/art/robot.png` as `"art/robot.png"` with the [canvas API](canvas.md#project-assets). Use [app-private storage](services.md#app-files) for data that changes at runtime.
+Set `appearance` in `main.moi` to `theme/night`, `theme/day`, `theme/high-contrast` or a [custom theme](themes.md). Put images and fonts in `assets/`. Both targets package these files under `content/`. For example, load `assets/art/robot.png` as `"art/robot.png"` with the [canvas API](canvas.md#project-assets). Use [app-private storage](services.md#app-files) for data that changes at runtime.
 
 ## Project settings
 

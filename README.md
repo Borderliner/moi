@@ -15,6 +15,8 @@
 
 ## Installation
 
+The short imports in the examples on `main` require the [source checkout](docs/projects.md#building-from-source). For the stable 0.37.0 SDK, use the [matching examples](https://github.com/moi-meta/moi/tree/v0.37.0/examples).
+
 The installer verifies the latest stable SDK and prepares Chez Scheme for editing, checking and testing. Fresh Windows x64 installations use a prebuilt toolchain. Linux and macOS build Chez from source. The installer supplies a private copy of PowerShell 7 if needed. The first app build downloads tools for its target. Allow several GB for Android, or run `moi setup` ahead of time to install all platform tools.
 
 | Build host | Prerequisites | App targets |

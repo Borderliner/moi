@@ -9,12 +9,12 @@ Import each service in the Scheme library or program that uses it. The code belo
 ```scheme
 (import
   (chezscheme)
-  (prefix (moi files) fs:))
-(define files (fs:open-root "Notes"))
-(unless (fs:exists? files "drafts") (fs:create-directory! files "drafts"))
-(fs:write-text! files "drafts/first.txt" "Hello, moi!")
-(fs:read-text files "drafts/first.txt")
-(fs:entries files "drafts")
+  (prefix (moi files) files/))
+(define files (files/open-root "Notes"))
+(unless (files/exists? files "drafts") (files/create-directory! files "drafts"))
+(files/write-text! files "drafts/first.txt" "Hello, moi!")
+(files/read-text files "drafts/first.txt")
+(files/entries files "drafts")
 ```
 
 `open-root` creates a data directory under the SDL preferences directory. Choose a stable name of 1–127 ASCII letters, digits, hyphens or underscores. Windows stores preferences under the user's roaming application data. Android uses the installed app's private files. Files survive app restarts. Clearing app data or uninstalling the Android app removes them.
@@ -34,24 +34,24 @@ The [SQLite amalgamation](https://www.sqlite.org/download.html) is pinned in the
 ```scheme
 (import
   (chezscheme)
-  (prefix (moi files) fs:)
-  (prefix (moi database) db:))
-(define files (fs:open-root "Notes"))
+  (prefix (moi files) files/)
+  (prefix (moi database) database/))
+(define files (files/open-root "Notes"))
 (define migrations
   (list
-    (lambda (d) (db:execute! d "CREATE TABLE notes (id INTEGER PRIMARY KEY, title TEXT NOT NULL)"))
-    (lambda (d) (db:execute! d "ALTER TABLE notes ADD COLUMN done INTEGER NOT NULL DEFAULT 0"))))
-(db:with-database files "notes.db" migrations
+    (lambda (d) (database/execute! d "CREATE TABLE notes (id INTEGER PRIMARY KEY, title TEXT NOT NULL)"))
+    (lambda (d) (database/execute! d "ALTER TABLE notes ADD COLUMN done INTEGER NOT NULL DEFAULT 0"))))
+(database/with-database files "notes.db" migrations
   (lambda (d)
-    (db:execute! d "INSERT INTO notes(title) VALUES (?)" "First note")
-    (db:query d "SELECT id, title FROM notes WHERE done=? ORDER BY id" #f)))
+    (database/execute! d "INSERT INTO notes(title) VALUES (?)" "First note")
+    (database/query d "SELECT id, title FROM notes WHERE done=? ORDER BY id" #f)))
 ```
 
 Append one migration procedure per schema version. Opening runs the missing steps in a transaction and records progress in SQLite's `user_version`. An error rolls back the upgrade. Opening a newer database with older code raises a condition. Keep previously shipped migrations unchanged.
 
-`with-database` closes the connection on return or error. For a long-lived connection use `open-database` with the same first three arguments, then `close!` on stop. Run `(db:transaction d thunk)` for a batch of writes. Nested calls use savepoints. An exception or nonlocal exit rolls back that scope. Let the library manage transaction boundaries.
+`with-database` closes the connection on return or error. For a long-lived connection use `open-database` with the same first three arguments, then `close!` on stop. Run `(database/transaction d thunk)` for a batch of writes. Nested calls use savepoints. An exception or nonlocal exit rolls back that scope. Let the library manage transaction boundaries.
 
-Pass exactly one statement and bind values to `?` placeholders. `query` returns a list of row vectors. `execute!` returns SQLite's most recent change count for inserts, updates and deletes. `last-insert-id` returns the last inserted row ID. Parameters support signed 64-bit integers, finite numbers, booleans (0 or 1), UTF-8 strings, bytevectors and `db:sql-null`. Catch SQLite failures with `database-error?` and inspect `database-error-code`. The API is synchronous. Keep work on the app thread short.
+Pass exactly one statement and bind values to `?` placeholders. `query` returns a list of row vectors. `execute!` returns SQLite's most recent change count for inserts, updates and deletes. `last-insert-id` returns the last inserted row ID. Parameters support signed 64-bit integers, finite numbers, booleans (0 or 1), UTF-8 strings, bytevectors and `database/sql-null`. Catch SQLite failures with `database-error?` and inspect `database-error-code`. The API is synchronous. Keep work on the app thread short.
 
 Run the service tests with `-Suite database` for bound values, duplicate keys, savepoints, upgrade recovery and reopen checks.
 
@@ -62,54 +62,54 @@ Declare an immutable record and its table together. The first field is an intege
 ```scheme
 (import
   (chezscheme)
-  (prefix (moi files) fs:)
-  (prefix (moi database) db:))
-(define files (fs:open-root "Notes"))
-(db:define-entity task "tasks" [id integer primary-key] [title text] [done boolean])
-(define (create-tasks d) (db:create-table! d task-entity))
-(db:with-database files "tasks.db" (list create-tasks)
+  (prefix (moi files) files/)
+  (prefix (moi database) database/))
+(define files (files/open-root "Notes"))
+(database/define-entity task "tasks" [id integer primary-key] [title text] [done boolean])
+(define (create-tasks d) (database/create-table! d task-entity))
+(database/with-database files "tasks.db" (list create-tasks)
   (lambda (d)
-    (db:save! d task-entity (make-task 1 "Buy lemons" #f))
-    (let ([row (db:find-by-id d task-entity 1)])
+    (database/save! d task-entity (make-task 1 "Buy lemons" #f))
+    (let ([row (database/find-by-id d task-entity 1)])
       (when row (display (task-title row))))
-    (db:query-entities d task-entity "SELECT id, title, done FROM tasks WHERE done=?" #f)))
+    (database/query-entities d task-entity "SELECT id, title, done FROM tasks WHERE done=?" #f)))
 ```
 
 The example generates `make-task`, `task?`, field accessors and `task-entity`. Constructors check field types. `save!` inserts or updates by key. `find-by-id` returns the record or `#f`. `all` returns records ordered by key. `delete-by-id!` returns the affected row count. Select fields in declaration order when using `query-entities`. Use raw `query` for joins, nullable columns and aggregates. When changing a deployed entity, keep the old schema in the original migration and append an explicit upgrade.
 
 ## Audio and video
 
-Import `(prefix (moi playback) p:)` to add a single local media player. Windows uses [MediaPlayer in frame server mode](https://learn.microsoft.com/en-us/uwp/api/windows.media.playback.mediaplayer.copyframetovideosurface). Android uses [MediaPlayer](https://developer.android.com/reference/android/media/MediaPlayer) and a TextureView. Available codecs depend on the OS. Use H.264 with AAC in an MP4 container for the sample video.
+In `.moi`, import `moi/playback`. In Scheme, import `(prefix (moi playback) playback/)` to add a single local media player. Windows uses [MediaPlayer in frame server mode](https://learn.microsoft.com/en-us/uwp/api/windows.media.playback.mediaplayer.copyframetovideosurface). Android uses [MediaPlayer](https://developer.android.com/reference/android/media/MediaPlayer) and a TextureView. Available codecs depend on the OS. Use H.264 with AAC in an MP4 container for the sample video.
 
 ```scheme
-(p:load-asset! "intro.mp4")
+(playback/load-asset! "intro.mp4")
 ;; In the update loop, wait for the first paused state before playing.
-;; In the painter, supply an absolute rectangle in viewport units.
-(p:video! (l:bounds 0 64 360 204))
+;; Import moi/layout for bounds in viewport units.
+(playback/video! (layout/bounds 0 64 360 204))
 ```
 
-- Call `(p:choose!)` on the application thread. When it returns `#t`, poll `(p:selection)` on a timer. It returns `#f` while the dialog is open, then a list of Windows paths or Android content URIs. An empty list means no files. The list is consumed once. Use `(p:load-file! path)` with each selection. Android access may expire when the app exits.
-- Call `(p:choose-directory!)` and poll `(p:directory-selection)` for `#f` while pending, an empty list on cancellation or a singleton list with the selected path. Use one picker at a time. Windows starts in Music. Android requests read access to a document tree and retains the grant. Check for a pending result at startup too, since Android can recreate the app while the picker is in front. Reading a result consumes it.
-- On a worker, `(p:directory-entries path)` lists one level as `(directory? path display-name)` triples. Use the returned paths intact. Windows skips reparse points. An unreadable directory or listing over 4 MiB returns `#f`. Bound recursive scans and skip repeated paths. `(p:media-tags path)` returns `(title artist album seconds)` from the platform, with empty strings or zero for missing fields, or `#f` on failure.
-- `(p:directory-entries path 'versioned)` adds a fourth field for incremental indexing. It is an opaque string derived from the last modification time and size available in the listing, or `#f` for directories and providers without either field. Compare it only for the same path. A file can change without changing this hint. `(p:cover-rgba path side)` gives the packed RGBA8 bytes behind `cover-art` for caching, or `#f` if unavailable.
-- Use `(p:display-name path)` in a worker to get the filename for a selection. Android may need to query the document provider and returns `#f` if no name is available. Keep the original selection for playback.
-- Call `(p:cover-art path side)` on a worker to read artwork without interrupting playback. It returns a square [canvas bitmap](canvas.md) with a side of 1–1024 pixels, or `#f` if no usable image is available. The crop is centered. Windows requests an [image-only shell thumbnail](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-ishellitemimagefactory-getimage) and falls back to the picture in an ID3v2.4 tag. Android reads [embedded artwork](https://developer.android.com/reference/android/media/MediaMetadataRetriever#getEmbeddedPicture()) or a representative video frame. Keep a small thumbnail for each row and request a larger image only for the current item.
-- Both load calls replace the current item and prepare asynchronously. `(p:status)` returns `empty`, `loading`, `paused`, `playing`, `ended` or `failed`. An accepted load can still fail, for example when a codec is unavailable. Call `(p:play!)` once prepared. Pause on lifecycle suspension with `(p:pause!)` and release resources with `(p:close!)` on stop.
-- `(p:position)` and `(p:duration)` use seconds. Use `(p:seek! seconds)`, `(p:volume! level)` from 0 to 1, and `(p:speed! rate)` from 0.5 to 2. Position can lag an asynchronous seek. Android requests audio focus and pauses on loss.
-- `(p:fullscreen! #t)` requests a fullscreen window and landscape video on Android. Pass `#f` to return to the windowed layout and restore portrait mode on Android. Recalculate the display rectangle on resize.
-- `(p:video-size)` returns a layout box with zero width and height for audio. `p:video!` preserves the aspect ratio. Reserve the entire rectangle for video. On Android it sits above the SDL surface and ignores canvas transformations, clipping and opacity. Use `(p:hide-video!)` before covering the player with a sheet or changing screens. On Windows call `p:video!` on each frame to composite the latest texture.
+- Call `(playback/choose!)` on the application thread. When it returns `#t`, poll `(playback/selection)` on a timer. It returns `#f` while the dialog is open, then a list of Windows paths or Android content URIs. An empty list means no files. The list is consumed once. Use `(playback/load-file! path)` with each selection. Android access may expire when the app exits.
+- Call `(playback/choose-directory!)` and poll `(playback/directory-selection)` for `#f` while pending, an empty list on cancellation or a singleton list with the selected path. Use one picker at a time. Windows starts in Music. Android requests read access to a document tree and retains the grant. Check for a pending result at startup too, since Android can recreate the app while the picker is in front. Reading a result consumes it.
+- On a worker, `(playback/directory-entries path)` lists one level as `(directory? path display-name)` triples. Use the returned paths intact. Windows skips reparse points. An unreadable directory or listing over 4 MiB returns `#f`. Bound recursive scans and skip repeated paths. `(playback/media-tags path)` returns `(title artist album seconds)` from the platform, with empty strings or zero for missing fields, or `#f` on failure.
+- `(playback/directory-entries path 'versioned)` adds a fourth field for incremental indexing. It is an opaque string derived from the last modification time and size available in the listing, or `#f` for directories and providers without either field. Compare it only for the same path. A file can change without changing this hint. `(playback/cover-rgba path side)` gives the packed RGBA8 bytes behind `cover-art` for caching, or `#f` if unavailable.
+- Use `(playback/display-name path)` in a worker to get the filename for a selection. Android may need to query the document provider and returns `#f` if no name is available. Keep the original selection for playback.
+- Call `(playback/cover-art path side)` on a worker to read artwork without interrupting playback. It returns a square [canvas bitmap](canvas.md) with a side of 1–1024 pixels, or `#f` if no usable image is available. The crop is centered. Windows requests an [image-only shell thumbnail](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-ishellitemimagefactory-getimage) and falls back to the picture in an ID3v2.4 tag. Android reads [embedded artwork](https://developer.android.com/reference/android/media/MediaMetadataRetriever#getEmbeddedPicture()) or a representative video frame. Keep a small thumbnail for each row and request a larger image only for the current item.
+- Both load calls replace the current item and prepare asynchronously. `(playback/status)` returns `empty`, `loading`, `paused`, `playing`, `ended` or `failed`. An accepted load can still fail, for example when a codec is unavailable. Call `(playback/play!)` once prepared. Pause on lifecycle suspension with `(playback/pause!)` and release resources with `(playback/close!)` on stop.
+- `(playback/position)` and `(playback/duration)` use seconds. Use `(playback/seek! seconds)`, `(playback/volume! level)` from 0 to 1, and `(playback/speed! rate)` from 0.5 to 2. Position can lag an asynchronous seek. Android requests audio focus and pauses on loss.
+- `(playback/fullscreen! #t)` requests a fullscreen window and landscape video on Android. Pass `#f` to return to the windowed layout and restore portrait mode on Android. Recalculate the display rectangle on resize.
+- `(playback/video-size)` returns a layout box with zero width and height for audio. `playback/video!` preserves the aspect ratio. Reserve the entire rectangle for video. On Android it sits above the SDL surface and ignores canvas transformations, clipping and opacity. Use `(playback/hide-video!)` before covering the player with a sheet or changing screens. On Windows call `playback/video!` on each frame to composite the latest texture.
 
-Use `(p:brightness! level)` during fullscreen playback. Values between 0 and 1 control the video gain on Windows or the app window’s brightness on Android. Leaving fullscreen restores normal output.
+Use `(playback/brightness! level)` during fullscreen playback. Values between 0 and 1 control the video gain on Windows or the app window’s brightness on Android. Leaving fullscreen restores normal output.
 
 ### Optional movie codecs
 
-Run `moi add mpv` to install the [mpv package](https://github.com/moi-meta/mpv), then import `(prefix (mpv) mpv/)` alongside `(moi playback)` to decode selected files and packaged assets with libmpv. Projects importing only `(moi playback)` keep the platform player. The first build downloads checksum-pinned [headers](https://github.com/mpv-player/mpv/tree/v0.41.0/include/mpv) and the [Windows](https://github.com/shinchiro/mpv-winbuild-cmake/releases/tag/20261210) or [Android](https://github.com/yuroyami/libmpv-kotlin-multiplatform/releases/tag/v0.3.0) runtime into the SDK. Only projects importing this library ship the additional codecs. Review the [upstream licenses](https://github.com/mpv-player/mpv/blob/v0.41.0/Copyright) and the specific build and dependency licenses before distributing your application.
+Run `moi add mpv` to install the [mpv package](https://github.com/moi-meta/mpv), then import `mpv` alongside `moi/playback` in your `.moi` file to decode selected files and packaged assets with libmpv. Projects importing only `(moi playback)` keep the platform player. The first build downloads checksum-pinned [headers](https://github.com/mpv-player/mpv/tree/v0.41.0/include/mpv) and the [Windows](https://github.com/shinchiro/mpv-winbuild-cmake/releases/tag/20261210) or [Android](https://github.com/yuroyami/libmpv-kotlin-multiplatform/releases/tag/v0.3.0) runtime into the SDK. Only projects importing this library ship the additional codecs. Review the [upstream licenses](https://github.com/mpv-player/mpv/blob/v0.41.0/Copyright) and the specific build and dependency licenses before distributing your application.
 
 The player reads local selections through SDL streams and requests MediaCodec or Direct3D 11 hardware decoding with a software fallback. A separate worker uses libmpv's software render API to composite subtitles and frames up to 1920 × 1080. The SDL renderer draws the last completed texture on every repaint, including during paused playback. This path still includes a CPU frame copy.
 
 Once a local file is ready, `(mpv/audio-tracks)` and `(mpv/subtitle-tracks)` return lists of `(id . label)` pairs. Pass an ID to `mpv/select-audio!` or `mpv/select-subtitle!`, or pass `-1` to disable subtitles. `mpv/audio-track` and `mpv/subtitle-track` report the selected IDs. Selection and opening tracks are asynchronous. Requery after switching files. `(mpv/attach-subtitle! absolute-path)` adds and selects a local subtitle. Copy a document URI into private storage before attaching it.
 
-Use `(mpv/pick! kind)` for `'playlist`, `'save` or `'subtitle`, then poll `p:selection`. On a worker, `mpv/read-document` and `mpv/write-document!` transfer up to 4 MiB of bytes from or to the selected path. `mpv/movie-hash` returns the OpenSubtitles fingerprint of a seekable file at least 128 KiB long. `mpv/relative-document` resolves a sibling name. On Android use `mpv/retain-document!` for saved selections. For siblings, launch `mpv/choose-folder!` and poll `mpv/folder-result` for `"ready"`, `"cancel"` or `"denied"`. Resolution depends on the system document provider and the granted folder.
+Use `(mpv/pick! kind)` for `'playlist`, `'save` or `'subtitle`, then poll `playback/selection`. On a worker, `mpv/read-document` and `mpv/write-document!` transfer up to 4 MiB of bytes from or to the selected path. `mpv/movie-hash` returns the OpenSubtitles fingerprint of a seekable file at least 128 KiB long. `mpv/relative-document` resolves a sibling name. On Android use `mpv/retain-document!` for saved selections. For siblings, launch `mpv/choose-folder!` and poll `mpv/folder-result` for `"ready"`, `"cancel"` or `"denied"`. Resolution depends on the system document provider and the granted folder.
 
 Use `(mpv/player-keys! #t)` to route SDL keyboard events to the active player. Disable routing on exit or before showing a modal. Poll `mpv/player-action` for `#f`, `sync` or a host command (`leave`, `controls`, `queue`, `open`, `next`, `previous`, `first`, `last`, `ontop`, `remember`, `quit`). Use `mpv/player-level`, `mpv/player-muted?`, `mpv/player-rate` and the playback position and status to synchronize controls. Use `mpv/set-player-muted!`, `mpv/toggle-on-top!` and `mpv/quit!` to change mute, toggle the desktop window's stacking order or post a quit event.
 
@@ -127,13 +127,13 @@ From the repository root, run [the camera sample](../examples/camera.moi) with `
 
 Tap **Open camera** to start a preview. **Save photo** writes the latest frame to the app's private `snapshot.png` and closes the stream.
 
-Import `(prefix (moi camera) cam:)` to use the service. On Android this import adds the optional camera feature and permission to the APK. Rebuild when adding or removing it. Android requests runtime permission on open. The user can deny it. On Windows the OS can also restrict camera access. The service uses [Camera2](https://developer.android.com/ndk/reference/group/camera) on Android to respect each color plane's stride, and [SDL camera capture](https://wiki.libsdl.org/SDL3/SDL_OpenCamera) on Windows.
+In `.moi`, import `moi/camera`. In Scheme, import `(prefix (moi camera) camera/)` to use the service. On Android this import adds the optional camera feature and permission to the APK. Rebuild when adding or removing it. Android requests runtime permission on open. The user can deny it. On Windows the OS can also restrict camera access. The service uses [Camera2](https://developer.android.com/ndk/reference/group/camera) on Android to respect each color plane's stride, and [SDL camera capture](https://wiki.libsdl.org/SDL3/SDL_OpenCamera) on Windows.
 
-1. Enumerate `(cam:devices)` and inspect `device-id`, `device-name` and `device-position` (`front`, `back` or `unknown`). An empty list means no devices were found.
-2. After an explicit user action call `(cam:open! device)` or supply a preferred width and height in sensor coordinates. The default is 640 by 480. One stream can be open at a time. A second open returns `busy`.
-3. Poll `(cam:status)` on a timer. Handle `pending`, `ready`, `denied`, `disconnected`, `unavailable` and `closed`. Call `(cam:update!)` when ready. It returns true when a new frame is available. Redraw only then.
-4. Draw `(cam:preview bounds)` in a canvas painter. It respects the current transform, clip and opacity. Use `(cam:width)` and `(cam:height)` for the upright image dimensions. Both are zero until the first frame.
-5. `(cam:png)` returns a bytevector. `(cam:save! root name)` uses the atomic file writer. Both require a frame. Call `(cam:close!)` when leaving the preview. The runtime also closes the stream on pause and exit. Reopen after resume when the user requests it.
+1. Enumerate `(camera/devices)` and inspect `device-id`, `device-name` and `device-position` (`front`, `back` or `unknown`). An empty list means no devices were found.
+2. After an explicit user action call `(camera/open! device)` or supply a preferred width and height in sensor coordinates. The default is 640 by 480. One stream can be open at a time. A second open returns `busy`.
+3. Poll `(camera/status)` on a timer. Handle `pending`, `ready`, `denied`, `disconnected`, `unavailable` and `closed`. Call `(camera/update!)` when ready. It returns true when a new frame is available. Redraw only then.
+4. Draw `(camera/preview bounds)` in a canvas painter. It respects the current transform, clip and opacity. Use `(camera/width)` and `(camera/height)` for the upright image dimensions. Both are zero until the first frame.
+5. `(camera/png)` returns a bytevector. `(camera/save! root name)` uses the atomic file writer. Both require a frame. Call `(camera/close!)` when leaving the preview. The runtime also closes the stream on pause and exit. Reopen after resume when the user requests it.
 
 Run `tests/native-services.ps1 -Suite camera` with a Windows target for a synthetic rotated surface, device absence and simulated disconnect. The Android test needs an emulator configured with emulated front and back cameras. It checks permission denial, capture, saving, background release and reopening. The Windows test never opens a webcam.
 
@@ -146,26 +146,26 @@ controller bindings when no imported library uses them. SDL itself is shared.
 ```scheme
 (import
   (chezscheme)
-  (prefix (moi clipboard) clip:)
-  (prefix (moi gamepad) pad:))
-(define (copy-note title) (clip:write-text! title))
+  (prefix (moi clipboard) clipboard/)
+  (prefix (moi gamepad) gamepad/))
+(define (copy-note title) (clipboard/write-text! title))
 (define (jump? controller)
-  (and (pad:connected? controller) (pad:pressed? controller 'south)))
+  (and (gamepad/connected? controller) (gamepad/pressed? controller 'south)))
 ```
 
-Ask for clipboard data in response to a paste action. `clip:read-text` returns text or `#f` when unavailable. The OS may restrict access in the background. `clip:write-text!` and `clip:clear!` return a success flag. Clipboard text cannot contain a NUL character.
+Ask for clipboard data in response to a paste action. `clipboard/read-text` returns text or `#f` when unavailable. The OS may restrict access in the background. `clipboard/write-text!` and `clipboard/clear!` return a success flag. Clipboard text cannot contain a NUL character.
 
-`pad:devices` lists controllers. Each has a `device-id` and `device-name`. Call `pad:open!` on a chosen device and check its result. Poll an open controller on a timer. `pad:pressed?` accepts face buttons `south`, `east`, `west`, `north`, directions `up`, `down`, `left`, `right`, and the [other SDL gamepad controls](../scheme/moi/gamepad.sls). `pad:axis` returns a normalized stick value between -1 and 1 for `left-x`, `left-y`, `right-x` or `right-y`. The two triggers, `left-trigger` and `right-trigger`, range from 0 to 1.
+`gamepad/devices` lists controllers. Each has a `device-id` and `device-name`. Call `gamepad/open!` on a chosen device and check its result. Poll an open controller on a timer. `gamepad/pressed?` accepts face buttons `south`, `east`, `west`, `north`, directions `up`, `down`, `left`, `right`, and the [other SDL gamepad controls](../scheme/moi/gamepad.sls). `gamepad/axis` returns a normalized stick value between -1 and 1 for `left-x`, `left-y`, `right-x` or `right-y`. The two triggers, `left-trigger` and `right-trigger`, range from 0 to 1.
 
-`(pad:rumble! controller 0.3 0.6 120)` sends low and high motor strengths and duration in milliseconds. It returns false for unsupported devices. Use `pad:close!` when done. A disconnect or pause also closes the controller. Check `pad:connected?` and enumerate again on resume. Closed inputs read as false or zero.
+`(gamepad/rumble! controller 0.3 0.6 120)` sends low and high motor strengths and duration in milliseconds. It returns false for unsupported devices. Use `gamepad/close!` when done. A disconnect or pause also closes the controller. Check `gamepad/connected?` and enumerate again on resume. Closed inputs read as false or zero.
 
 The `peripherals` test suite creates and disconnects a virtual SDL controller. It uses SDL's dummy video driver for an isolated clipboard on Windows. Use a disposable emulator for Android clipboard tests.
 
 ## Sensors, power and haptics
 
-Import `(prefix (moi device) device:)`. `(device:battery)` returns a percentage or `#f`. `(device:accelerometer)` returns a three-axis vector in meters per second squared. `(device:gyroscope)` returns angular velocity in radians per second. Both sensors return `#f` on unavailable hardware and open on first use. Call `(device:close-sensor)` to release both. The event loop also closes them on pause and exit.
+In `.moi`, import `moi/device`. In Scheme, import `(prefix (moi device) device/)`. `(device/battery)` returns a percentage or `#f`. `(device/accelerometer)` returns a three-axis vector in meters per second squared. `(device/gyroscope)` returns angular velocity in radians per second. Both sensors return `#f` on unavailable hardware and open on first use. Call `(device/close-sensor)` to release both. The event loop also closes them on pause and exit.
 
-`(device:haptic)` requests a short Android tap response subject to system settings. It is a no-op on Windows. Use `(moi:haptic-effect)` from `(moi)` to schedule the same feedback as an effect.
+`(device/haptic)` requests a short Android tap response subject to system settings. It is a no-op on Windows. Use `(moi:haptic-effect)` from `(moi)` to schedule the same feedback as an effect.
 
 ## Verification
 

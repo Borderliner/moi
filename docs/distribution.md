@@ -39,7 +39,7 @@ Incomplete settings stop the build. After Gradle finishes, moi signs APKs with `
 
 Release builds link the application as a whole program and strip Scheme inspector, source and profiling annotations. Keep a copy of the exact source revision and private symbols for each shipped version.
 
-Import `(prefix (moi diagnostics) d:)` to offer an error detail screen after a restart. In a project release, `d:release-info` is an association list with string values under `id`, `version` and `target`. `(d:last-failure)` returns the most recent uncaught Scheme callback failure as a string, or `#f`. `(d:clear-failure!)` removes it. In development the release and failure values are `#f` and the normal verbose error log remains available.
+In `.moi`, import `moi/diagnostics`. In Scheme, import `(prefix (moi diagnostics) diagnostics/)` to offer an error detail screen after a restart. In a project release, `diagnostics/release-info` is an association list with string values under `id`, `version` and `target`. `(diagnostics/last-failure)` returns the most recent uncaught Scheme callback failure as a string, or `#f`. `(diagnostics/clear-failure!)` removes it. In development the release and failure values are `#f` and the normal verbose error log remains available.
 
 Only one report is retained in local application storage, keyed by application ID. It contains the callback phase, condition category, build metadata and UTC timestamp. It excludes event payloads, user text and exception messages. Storage failure leaves the normal error callback available. The framework sends no report over the network. The optional error handler still receives the original condition so your own logging policy matters.
 
