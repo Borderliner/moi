@@ -147,7 +147,7 @@ Use a checkout when modifying moi or running its integration tests. Install the 
 ./moi.ps1 build examples/daybreak -Target arm64-v8a
 ```
 
-From Bash or Zsh, use `pwsh -NoProfile -File ./moi.ps1` in place of `./moi.ps1`. The checkout uses the same `MOI_SDK` override and default toolchain location. Use `setup --host-only` and `prepare --host-only` for a minimal source installation, `setup --target windows` for desktop tools or `setup` for all dependencies. Check a specific target with `doctor --target windows` or `doctor --target arm64-v8a`. The first build fetches missing target tools, including the NDK if a Windows project uses fragment shaders. Gradle also downloads dependencies on its first run.
+From Bash or Zsh, use `pwsh -NoProfile -File ./moi.ps1` in place of `./moi.ps1`. The checkout uses the same `MOI_SDK` override and default toolchain location. Use `setup --host-only` and `prepare --host-only` for a minimal source installation, `setup --target windows`, `setup --target linux` or `setup --target macos` for native desktop tools or `setup` for all dependencies. Check a specific target with `doctor --target windows` or `doctor --target arm64-v8a`. The first build fetches missing target tools, including the NDK if a Windows project uses fragment shaders. Gradle also downloads dependencies on its first run.
 
 For older scripts, `python tools/setup.py` and `python tools/moi.py` forward to PowerShell 7. The SDK installer, CLI and application builds work without Python.
 

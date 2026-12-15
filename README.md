@@ -2,9 +2,9 @@
   <a href="https://github.com/moi-meta"><img src="https://raw.githubusercontent.com/moi-meta/.github/main/profile/horizon.svg" width="100%" alt="moi — the mint pixel robot at sunrise over a mountain lake"></a>
 </p>
 
-**moi is a reactive UI framework built with Chez Scheme and SDL3.** Write your model, event handlers and views once in Scheme. Build for Android and Windows, or try the [Linux desktop preview](docs/linux.md).
+**moi is a reactive UI framework built with Chez Scheme and SDL3.** Write your model, event handlers and views once in Scheme. Build for Android and Windows, or try the [Linux](docs/linux.md) and [macOS](docs/macos.md) desktop previews.
 
-[Install](#installation) · [Create a project](#create-a-project) · [VS Code and Zed](docs/editors.md) · [Live development](docs/development.md) · [Guides](#guides) · [Downloads](https://github.com/moi-meta/moi/releases/latest) · [Release notes for 0.40.0](CHANGELOG.md)
+[Install](#installation) · [Create a project](#create-a-project) · [VS Code and Zed](docs/editors.md) · [Live development](docs/development.md) · [Guides](#guides) · [Downloads](https://github.com/moi-meta/moi/releases/latest) · [Release notes for 0.41.0](CHANGELOG.md)
 
 <p align="center">
   <img src="docs/daybreak.png" width="240" alt="Daybreak task list at sunrise with a hot air balloon above the mountains">
@@ -21,7 +21,7 @@ The installer verifies the latest stable SDK and prepares Chez Scheme for editin
 | --- | --- | --- |
 | Windows x64 | Visual Studio 2022 with **Desktop development with C++** and the Windows SDK | Android and Windows x64 |
 | Linux x64 | glibc, a C compiler, Make, curl, tar, unzip and ICU | Android and [Linux desktop preview](docs/linux.md) from source |
-| macOS on Intel or Apple silicon | Xcode Command Line Tools. Some Android tools may require Rosetta on Apple silicon. | Android |
+| macOS on Intel or Apple silicon | Xcode Command Line Tools, CMake and Ninja. Some Android tools may require Rosetta on Apple silicon. | Android and [macOS desktop preview](docs/macos.md) from source |
 
 **Windows PowerShell 5.1 or PowerShell 7**
 
@@ -59,6 +59,7 @@ The starter includes a view, a model and a test that runs without opening a wind
 | Run on | Command |
 | --- | --- |
 | Windows x64 | `moi run Counter -Target windows` |
+| macOS on Intel or Apple silicon | `moi run Counter --target macos` |
 | ARM64 Android phone | `moi run Counter -Serial DEVICE_ID` |
 | x86-64 Android emulator | `moi run Counter -Target x86_64 -Serial EMULATOR_ID` |
 
@@ -84,9 +85,10 @@ Import `(swatches)` to use the controls. The CLI pins the UI library and its Spe
 moi build Counter --release
 moi package Counter --format aab
 moi build Counter --release --target windows
+moi build Counter --release --target macos
 ```
 
-Set your application version in `moi.json`. Android produces an ARM64 APK or App Bundle. Configure [signing](docs/distribution.md#signing) to obtain signed files. Windows builds a [portable ZIP](docs/distribution.md#windows) with a console-free executable.
+Set your application version in `moi.json`. Android produces an ARM64 APK or App Bundle. Configure [signing](docs/distribution.md#signing) to obtain signed files. Windows builds a [portable ZIP](docs/distribution.md#windows) with a console-free executable. On a Mac, the ZIP contains an [ad-hoc signed app](docs/macos.md) for the host CPU.
 
 To reclaim build space, preview with `moi clean --dry-run` and run `moi clean`. This [removes intermediate files](docs/projects.md#clean-build-outputs) for the active SDK and keeps release packages. Add `--cache` to clear compiled Scheme objects too.
 

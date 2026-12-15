@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.41.0 · macOS desktop preview
+
+- Build the same Scheme project on Apple silicon and Intel Macs with `moi build Counter --target macos --release`. The [macOS guide](docs/macos.md) covers setup, native builds and testing.
+- Cocoa windows support Retina scaling, text input and Command shortcuts. Core Text renders system and packaged fonts. AppKit exposes control labels, focus, values and actions to accessibility clients.
+- SDL GPU supports Metal filters, glass, shadows and [project shaders](docs/canvas.md#project-shaders). Rendering falls back when a GPU device is unavailable.
+- [Native plugins](docs/plugins.md) can declare `macos-arm64` and `macos-x64` with C or Objective-C sources. Networking, playback providers and packages without Mac targets remain unavailable in this preview.
+- The Mac demos use local ad-hoc signatures. They have no Developer ID signature or notarization. Gatekeeper can block downloaded copies. Build from verified source on a Mac for local testing.
+- Both Android ABIs use version name 0.41.0 and version code 45. Standard and legacy demo APKs retain their respective signing certificates.
+
 ## 0.40.0 · Linux desktop preview, reactive declarations and build cleanup
 
 - The [Linux x64 preview](docs/linux.md) builds native Chez and SDL3 applications with live development, AT-SPI and native packages. Ubuntu and WSLg tests cover X11 and Wayland. Hardware performance, screen readers, input methods and scaling on a native desktop still need verification.
