@@ -45,6 +45,7 @@ The [host matrix](https://github.com/moi-meta/moi/actions/runs/49342876794) meas
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Ubuntu 24.04 x64 | 214 s | 96.5 MiB | 70.54 s | 3.51 s | 1.87 s | 106 ms |
 | macOS 15 arm64 | 299 s | 95.2 MiB | 132.44 s | 5.17 s | 3.64 s | 242 ms |
+| [macOS 15 Intel](https://github.com/moi-meta/moi/actions/runs/49342876794/job/151855176251) | 748 s | 95.9 MiB | 182.90 s | 7.40 s | 5.38 s | 256 ms |
 
 ## Design choices
 
