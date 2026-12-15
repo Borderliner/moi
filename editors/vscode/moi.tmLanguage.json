@@ -3,6 +3,116 @@
   "scopeName": "source.moi",
   "patterns": [
     {
+      "include": "#comments"
+    },
+    {
+      "include": "#string"
+    },
+    {
+      "name": "constant.language.moi",
+      "match": "(?<![^\\s(\\[])(?:#t|#f|:[^\\s()\\[\\]\";]+)(?=$|[\\s()\\[\\]\";])"
+    },
+    {
+      "name": "constant.numeric.moi",
+      "match": "(?<![\\w/])[-+]?\\b\\d+(?:\\.\\d+)?\\b"
+    },
+    {
+      "begin": "(?<=\\()\\s*(defn|defview|defevent|fn)(?=$|[\\s()\\[\\]\";])",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.declaration.moi"
+        }
+      },
+      "end": "(?<=\\])|(?=[()])|(?<!\\S)(case)(?=$|[\\s()\\[\\]\";])",
+      "endCaptures": {
+        "1": {
+          "name": "keyword.control.moi"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#string"
+        },
+        {
+          "include": "#parameters"
+        },
+        {
+          "name": "entity.name.function.moi",
+          "match": "[^\\s()\\[\\]\"';,\\x60]+"
+        }
+      ]
+    },
+    {
+      "begin": "(?<=\\()\\s*(defstruct|defmodel)(?=$|[\\s()\\[\\]\";])",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.declaration.moi"
+        }
+      },
+      "end": "([^\\s()\\[\\]\"';,\\x60]+)|(?=[()\\[\\]\"])",
+      "endCaptures": {
+        "1": {
+          "name": "entity.name.type.moi"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comments"
+        }
+      ]
+    },
+    {
+      "begin": "(?<=\\()\\s*(def)(?=$|[\\s()\\[\\]\";])",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.declaration.moi"
+        }
+      },
+      "end": "([^\\s()\\[\\]\"';,\\x60]+)|(?=[()\\[\\]\"])",
+      "endCaptures": {
+        "1": {
+          "name": "variable.other.constant.moi"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comments"
+        }
+      ]
+    },
+    {
+      "name": "keyword.control.moi",
+      "match": "(?<=\\()\\s*(?:import|open|library|export|rename|only|prefix|except|if|let\\*?|cond|when|case|unless|bind|fields|if-let|when-let|->>?|as->)(?=$|[\\s()\\[\\]\";])"
+    },
+    {
+      "name": "entity.name.function.call.moi",
+      "match": "(?<=\\()[^\\s()\\[\\]\"';,\\x60]+"
+    },
+    {
+      "name": "variable.other.property.moi",
+      "match": "(?<=\\.)[\\w!?-]+"
+    },
+    {
+      "name": "variable.other.readwrite.moi",
+      "match": "[^\\s()\\[\\]\"';,.\\x60]+"
+    }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "include": "#nested"
+        },
+        {
+          "name": "comment.line.semicolon.moi",
+          "match": ";.*$"
+        }
+      ]
+    },
+    "nested": {
       "name": "comment.block.moi",
       "begin": "#\\|",
       "end": "\\|#",
@@ -12,11 +122,7 @@
         }
       ]
     },
-    {
-      "name": "comment.line.semicolon.moi",
-      "match": ";.*$"
-    },
-    {
+    "string": {
       "name": "string.quoted.double.moi",
       "begin": "\"",
       "end": "\"",
@@ -27,46 +133,26 @@
         }
       ]
     },
-    {
-      "name": "constant.language.moi",
-      "match": "(?<!\\S)(?:#t|#f|:[^\\s()\\[\\]]+)"
-    },
-    {
-      "name": "constant.numeric.moi",
-      "match": "(?<![\\w/])[-+]?\\b\\d+(?:\\.\\d+)?\\b"
-    },
-    {
-      "match": "(?<=\\()(defn|def|defview|defevent|defmodel|defstruct)\\s+([^\\s()\\[\\]]+)",
-      "captures": {
-        "1": {
-          "name": "storage.type.moi"
-        },
-        "2": {
-          "name": "entity.name.function.moi"
-        }
-      }
-    },
-    {
-      "name": "keyword.control.moi",
-      "match": "(?<=\\()(?:import|library|export|rename|only|prefix|except|if|let\\*?|cond|when|case|unless|bind|fields|if-let|when-let|fn|->>?|as->)(?=\\s|\\))"
-    },
-    {
-      "name": "entity.name.function.call.moi",
-      "match": "(?<=\\()[^\\s()\\[\\]'\";]+"
-    },
-    {
-      "name": "variable.other.property.moi",
-      "match": "(?<=\\.)[\\w!?-]+"
-    }
-  ],
-  "repository": {
-    "nested": {
-      "name": "comment.block.moi",
-      "begin": "#\\|",
-      "end": "\\|#",
+    "parameters": {
+      "begin": "\\[",
+      "end": "\\]",
       "patterns": [
         {
-          "include": "#nested"
+          "include": "#comments"
+        },
+        {
+          "include": "#string"
+        },
+        {
+          "include": "#parameters"
+        },
+        {
+          "name": "keyword.control.moi",
+          "match": "(?<=\\()(?:fields|list|vector)(?=$|[\\s()\\[\\]\";])|(?<!\\S)(?:as|&)(?=$|[\\s()\\[\\]\";])"
+        },
+        {
+          "name": "variable.parameter.moi",
+          "match": "[^\\s()\\[\\]\"';,\\x60]+"
         }
       ]
     }

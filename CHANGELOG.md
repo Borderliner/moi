@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- VS Code and Zed clients 0.31.1 [highlight moi declarations](docs/editors.md#highlighting-moi-declarations) with distinct keywords and function names. Parameters in square brackets share the same identifier styling.
 - [Short imports](docs/language.md#imports) in `.moi` files give `moi/canvas` the namespace `canvas/`. Use `moi-forms:forms` for an alias, `(only app/model update)` for selected names or `(open app/model)` for direct access to every export.
 - Import `moi/ui` for named controls and `moi/view` for the view tree and app loop. Existing `(moi container)` and `(moi container tree)` imports still work.
 - Run `moi migrate MyApp` to preview updated imports. Use `--output MyAppUpdated` to write a separate copy. The starter and all examples now use descriptive namespaces.

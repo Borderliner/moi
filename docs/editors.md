@@ -2,6 +2,19 @@
 
 Install the [moi SDK](../README.md#installation) 0.31.0 or later. Open a new terminal and run `moi help` to check that `lsp`, `lint` and `fmt` are available. The [release](https://github.com/moi-meta/moi/releases/tag/v0.31.0) includes a VS Code extension and a Zed development extension. Both run the same Chez Scheme server on your computer. An Android device is optional.
 
+## Highlighting moi declarations
+
+The clients in this checkout are version 0.31.1. The 0.31.0 downloads below
+predate the highlighting fix. [Build the clients](#building-the-clients) to
+use it with an existing SDK. Updating the language server alone leaves the
+editor's syntax rules unchanged.
+
+Open [the counter](../examples/minimal.moi) and check the language mode is
+**moi**. In `(defevent update [count event] ...)`, `defevent` is a keyword,
+`update` is a function name and both parameters are identifiers. The theme
+chooses the colors. The same rules apply to `defn` and `defview`, even when
+the name and parameter list are on different lines.
+
 ## VS Code
 
 Download [moi-language-0.31.0.vsix](https://github.com/moi-meta/moi/releases/download/v0.31.0/moi-language-0.31.0.vsix). Choose **Extensions → … → Install from VSIX…**, or run the following command.
@@ -98,6 +111,16 @@ This stages a clean VSIX and Zed source ZIP under `build/editors`. Use `-Checkou
 ```sh
 rustup target add wasm32-wasip2
 cargo build --manifest-path editors/zed/Cargo.toml --locked --release --target wasm32-wasip2
+```
+
+To test highlighting, point the grammar tests at the `scheme.wasm` built by
+Zed for this extension. A development installation normally places it in
+`editors/zed/grammars`. The tests run VS Code's TextMate tokenizer and Zed's
+Tree-sitter queries against the same declarations, bindings and calls.
+
+```sh
+npm ci --prefix editors/test
+node editors/test/highlights.cjs editors/zed/grammars/scheme.wasm
 ```
 
 `moi test` exercises the shared reader, formatter, import index and stdio protocol. To run the VS Code test, install the extension dependencies with `npm ci --prefix editors/vscode` and run the [extension test host](https://code.visualstudio.com/api/working-with-extensions/testing-extension) with `editors/vscode` as its development path and `editors/vscode/test/extension.js` as its test path. Use a fresh profile with the SDK on PATH. To check Zed's diagnostic updates, open a scratch file and enter the following.

@@ -1,0 +1,12 @@
+{
+  "name": "moi-grammar-tests",
+  "private": true,
+  "scripts": {
+    "test": "node highlights.cjs"
+  },
+  "devDependencies": {
+    "vscode-oniguruma": "2.0.1",
+    "vscode-textmate": "9.4.1",
+    "web-tree-sitter": "0.27.3"
+  }
+}
