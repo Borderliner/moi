@@ -57,8 +57,7 @@
               [pos (and (get params "position") (offset-of text (get params "position")))])
          (case name
            [(textDocument/completion) (completions b pos)]
-           [(textDocument/definition)
-            (let ([d (source-target b pos)]) (if d (decl-location d) 'null))]
+           [(textDocument/definition) (definition-at b pos)]
            [(textDocument/references) (references b pos (get params "context" "includeDeclaration"))]
            [(textDocument/hover) (hover b pos)]
            [(textDocument/signatureHelp) (signatures b pos)]

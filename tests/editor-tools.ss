@@ -97,6 +97,10 @@
     (hashtable-set! opened path
       (read-buffer path "(library (swatches) (export ramp) (import (chezscheme)) (define (ramp h) h))")))
   (assert-resolved "examples/palette/main.moi" "ramp" expected "ramp")
+  (let* ([b (get-buffer (path+ sdk-root "examples/palette/main.moi"))]
+         [spec (car (last-pair (children (imports b))))]
+         [link (definition-at b (start (cadr (children spec))))])
+    (assert (equal? (get link "uri") (path->uri path))))
   (hashtable-delete! opened path))
 (assert-resolved "examples/tasks/main.moi" "view/button" "scheme/moi/view/tree.sls" "button")
 (assert-resolved "examples/tasks/main.moi" "ui/button" "scheme/moi/ui.sls" "button")

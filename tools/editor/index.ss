@@ -140,13 +140,14 @@
       [else
        (let ([file (module-path root spec)])
          (if file (exports-for root file) '()))])))
+(define (lower-import b spec)
+  (if (equal? "moi" (path-extension (buffer-path b)))
+      (car (application-imports "import" (list spec))) spec))
 (define (import-bindings b root)
   (define (resolve-set spec)
     ;; An incomplete entry must not hide the rest of the file's bindings.
     (guard (e [else '()])
-      (import-set root
-        (if (equal? "moi" (path-extension (buffer-path b)))
-            (car (application-imports "import" (list spec))) spec))))
+      (import-set root (lower-import b spec))))
   (let ([specs (raw (imports b))])
     (if (and (list? specs) (pair? specs) (eq? (car specs) 'import))
         (apply append (map resolve-set (cdr specs))) '())))
@@ -194,6 +195,27 @@
   (let loop ([xs (buffer-forms b)] [acc '()])
     (let ([a (find (lambda (a) (inside? a i)) xs)])
       (if a (loop (children a) (cons a acc)) acc))))
+
+;; Follow only the library operand of an import set. A selector, a prefix
+;; and the names of a rename pair can all look like real module names.
+(define (imported-library b forms)
+  (define header (imports b))
+  (define token (nth forms 0))
+  (define (operand a)
+    (and (memq a forms)
+         (if (memq (head a) '(open only except rename prefix for library))
+             (operand (nth (children a) 1))
+             (or (eq? a token) (memq token (children a))))))
+  (and (eq? (head header) 'import) (memq header forms) (id token)
+       (let ([entry (find operand (cdr (children header)))])
+         (and entry
+              (guard (e [else #f])
+                (let loop ([spec (lower-import b (raw entry))])
+                  (if (memq (car spec) '(only except rename prefix for library))
+                      (loop (cadr spec))
+                      (let* ([file (module-path (project-root b) spec)]
+                             [lib (and file (get-buffer file))])
+                        (and lib (equal? spec (raw (nth (children (library-form lib)) 1))) lib)))))))))
 
 (define (locals b forms pos)
   (define (local arg value)

@@ -45,6 +45,12 @@ If a checkout provides your CLI, use an absolute PowerShell executable path in Z
 }
 ```
 
+## Open an imported module
+
+Use **Go to Definition** on a path in `import` (Ctrl+click on Windows). For example, `moi` opens `scheme/moi.sls`, `moi/view` opens `scheme/moi/view.sls` and `(open sona/model)` opens the project's `sona/model.moi`. Both sides of `moi/canvas:draw` lead to the same module. Hover over the path for a preview of its exports. A selected name in `(only moi/view at)` takes you to the individual definition.
+
+For a package such as `mpv`, run `moi deps examples/sona` once from this checkout. The editor opens the verified source for the version pinned in `moi.json`. It never downloads dependencies in response to a click. A missing package or a built-in Chez library has no local link.
+
 ## Hover and signature help
 
 Both editors get help from the SDK's `moi lsp`. If your editor still shows generated code on hover, check which SDK the launcher uses and restart the language server after updating it. The original 0.31.0 extensions work with the updated server.

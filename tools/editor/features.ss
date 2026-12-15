@@ -42,7 +42,15 @@
                 (map cdr xs))))))
 (include "tools/editor/help.ss")
 (define (source-target b pos)
-  (let ([d (target b pos)]) (and d (decl-source d) d)))
+  (let* ([forms (ancestors b pos)]
+         [d (help-binding b #f forms (lambda () (target b pos)))])
+    (and d (decl-source d) d)))
+(define (definition-at b pos)
+  (let ([lib (imported-library b (ancestors b pos))])
+    (if lib
+        (let ([name (nth (children (library-form lib)) 1)])
+          (location lib (start name) (end name)))
+        (let ([d (source-target b pos)]) (if d (decl-location d) 'null)))))
 (define (help-binding b form forms fallback)
   (let ([tag (head form)] [header (imports b)])
     (cond
@@ -176,6 +184,18 @@
   (cond
     [(or (not (id (nth forms 0)))
          (exists literal? (if operator? (cddr forms) forms))) 'null]
+    [(imported-library b forms)
+     => (lambda (lib)
+          (let* ([header (children (library-form lib))]
+                 [entries (exports-for (project-root b) (buffer-path lib))]
+                 [count (length entries)])
+            (show (format "(library ~s)" (raw (nth header 1)))
+              (string-append
+                (format "**~a export~a**  " count (if (= count 1) "" "s"))
+                (join (map (lambda (p) (format "`~a`" (car p)))
+                           (list-head entries (min count 8))) ", ")
+                (if (> count 8) ", …" "")
+                "\n\nUse **Go to Definition** to open the module."))))]
     [(property-at b forms)
      => (lambda (info)
           (show (label name (list (car info)))

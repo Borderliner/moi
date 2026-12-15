@@ -71,6 +71,25 @@ try {
     if ($sig.signatures.Count -ne 2) { throw 'Missing overload' }
     $refs = @(Test-EditorRequest textDocument/references 'twice' -1)
     if ($refs.Count -lt 2) { throw 'Missing cross-language references' }
+    Set-EditorBuffer '(import moi moi/view moi/layout moi/files moi/canvas:draw moi/playback moi/async (open shop) (prefix (only (sample) twice) test/))'
+    foreach ($path in 'moi','moi/view','moi/layout','moi/files','moi/canvas:draw','moi/playback','moi/async','shop','sample') {
+        $marker = if ($path -eq 'moi') { '(import moi' } else { $path }
+        $file = if ($path -eq 'shop') { 'shop.moi' } else { $path.Split(':')[0] + '.sls' }
+        $dest = Test-EditorRequest textDocument/definition $marker -1
+        $help = (Test-EditorRequest textDocument/hover $marker -1).contents.value
+        if (!$dest.uri.EndsWith("/$file") -or $dest.range.start.character -ne 9 -or
+            $help -notmatch 'library' -or $help -notmatch 'export') { throw "Missing module navigation or hover for $path" }
+    }
+    if ((Test-EditorRequest textDocument/definition 'test/') -or
+        (Test-EditorRequest textDocument/definition 'twice').range.start.line -eq 0) {
+        throw 'A prefix or selected name was treated as a module'
+    }
+    Set-EditorBuffer '(import (prefix (moi layout) layout/) missing moi/view'
+    if ((Test-EditorRequest textDocument/definition 'missing') -or
+        (Test-EditorRequest textDocument/definition 'moi layout').uri -notmatch '/moi/layout.sls$' -or
+        (Test-EditorRequest textDocument/definition 'moi/view').uri -notmatch '/moi/view.sls$') {
+        throw 'Expected independent module links inside an unfinished header'
+    }
     Set-EditorBuffer "(import) (defstruct Task [id title]) (defview view [task] task."
     $choices = @(Test-EditorRequest textDocument/completion 'task.')
     if ($choices.label -notcontains 'title' -or $choices.label -notcontains 'id') { throw 'Incomplete receiver' }
