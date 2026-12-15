@@ -166,5 +166,8 @@ function Invoke-MoiCompile([string[]]$Arguments) {
     if ($Release -and $Action -ne 'check' -and !$reuseBase) {
         $null = Save-MoiObjects $base @("$assets/petite.boot")
     }
-    if ($link) { $null = Save-MoiObjects $result $program }
+    if ($link) {
+        $null = Save-MoiObjects $result $program
+        $script:writtenProfile = $outputName
+    }
 }

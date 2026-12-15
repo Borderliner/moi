@@ -3,11 +3,13 @@
 [CmdletBinding()]
 param(
     [Parameter(Position=0)]
-    [ValidateSet('help','setup','doctor','prepare','new','migrate','fmt','lint','lsp','publish','search','info','check','build','package','deps','add','update','remove','run','test','dev','profile','restart','stop','inspect','preview','repl')]
+    [ValidateSet('help','setup','doctor','prepare','clean','new','migrate','fmt','lint','lsp','publish','search','info','check','build','package','deps','add','update','remove','run','test','dev','profile','restart','stop','inspect','preview','repl')]
     [string]$Action = 'help',
     [Parameter(Position=1)][string]$Path,
     [Alias('-registry')][string]$Registry,
     [Alias('-check')][switch]$Check,
+    [Alias('-dry-run','dry-run')][switch]$DryRun,
+    [Alias('-cache')][switch]$Cache,
     [Alias('-dev')][switch]$Dev,
     [Alias('-json')][switch]$Json,
     [Alias('-kind')][ValidateSet('scheme','ui','native')][string]$Kind,
@@ -47,6 +49,7 @@ moi • Chez Scheme and SDL3
   ./moi.ps1 setup [--host-only | --target windows|linux|arm64-v8a|x86_64]
   ./moi.ps1 doctor [--host-only | --target windows|linux|arm64-v8a|x86_64]
   ./moi.ps1 prepare [--host-only | --target windows|linux|arm64-v8a|x86_64] [--release]
+  ./moi.ps1 clean [--dry-run] [--cache] [--target windows|linux|arm64-v8a|x86_64]
   ./moi.ps1 new Counter [-Name "Tap Counter"] [-Id com.example.counter]
   ./moi.ps1 new counter.moi
   ./moi.ps1 migrate project-or-file [--output new-path]
@@ -85,6 +88,16 @@ The default target is arm64-v8a. Omit the entry file for the mascot demo.
 }
 
 $root = Split-Path $PSScriptRoot
+. "$PSScriptRoot/clean.ps1"
+if ($Action -eq 'clean') {
+    foreach ($key in $PSBoundParameters.Keys) {
+        if ($key -notin 'Action','DryRun','Cache','Target') { throw "Unexpected clean argument $key. Run moi help." }
+    }
+    $selection = if ($PSBoundParameters.ContainsKey('Target')) { $Target }
+    Invoke-MoiClean -Target $selection -Cache:$Cache -DryRun:$DryRun
+    return
+}
+if ($DryRun -or $Cache) { throw 'Use --dry-run and --cache with clean.' }
 if ($Check -and $Action -notin 'fmt','lint') { throw 'Use --check with fmt or lint.' }
 if ($RawScheme -and $Action -ne 'repl') { throw 'Use --scheme with repl.' }
 . "$PSScriptRoot/project.ps1"
@@ -733,6 +746,8 @@ $env:MOI_ASSET_NAMES = $null
 $env:MOI_NATIVE_NAMES = $null
 $env:MOI_LIBRARY_ROOT = $null
 $libraryDir = $null
+$script:writtenProfile = $null
+$buildLease = Open-MoiBuildLock
 try {
     if ($config.Contains('dependencies') -and $Action -notin 'test','deps') {
         foreach ($name in @($config.dependencies.psbase.Keys)) {
@@ -801,6 +816,7 @@ try {
         Invoke-MoiSuite examples/sona/tests/queue.moi @('scheme','examples/sona')
         Invoke-MoiTool pwsh -NoProfile -File tests/language.ps1
         Invoke-MoiTool pwsh -NoProfile -File tests/lsp.ps1
+        Invoke-MoiTool pwsh -NoProfile -File tests/clean.ps1
         Invoke-MoiTool pwsh -NoProfile -File tests/build-cache.ps1
         Invoke-MoiTool pwsh -NoProfile -File tests/sdk-profiles.ps1
         Invoke-MoiTool pwsh -NoProfile -File tests/sdk-pin.ps1
@@ -822,6 +838,11 @@ try {
     elseif ($buildTarget -eq 'linux') { Build-MoiLinux }
     else { Build-MoiAndroid }
 } finally {
+    $buildLease.Dispose()
+    if ($script:writtenProfile) {
+        try { Limit-MoiProgramCache $script:writtenProfile }
+        catch { Write-Verbose "Skipping automatic cache cleanup. $($_.Exception.Message)" }
+    }
     if ($libraryDir -and (Test-Path -LiteralPath $libraryDir)) {
         $actual = (Resolve-Path -LiteralPath $libraryDir).Path
         if ((Split-Path $actual) -eq (Join-Path $root 'build/packages') -and (Split-Path $actual -Leaf) -match '^[a-f0-9]{32}$') {

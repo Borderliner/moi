@@ -88,6 +88,8 @@ moi build Counter --release --target windows
 
 Set your application version in `moi.json`. Android produces an ARM64 APK or App Bundle. Configure [signing](docs/distribution.md#signing) to obtain signed files. Windows builds a [portable ZIP](docs/distribution.md#windows) with a console-free executable.
 
+To reclaim build space, preview with `moi clean --dry-run` and run `moi clean`. This [removes intermediate files](docs/projects.md#clean-build-outputs) for the active SDK and keeps release packages. Add `--cache` to clear compiled Scheme objects too.
+
 ## Edit a running app
 
 Start `moi dev Counter -Target windows` on Windows or `moi dev Counter -Serial DEVICE_ID` for an ARM64 phone. Leave the command running.

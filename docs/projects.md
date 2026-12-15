@@ -97,6 +97,25 @@ Each build writes into the SDK’s `build/` directory, or the repository’s `bu
 
 The CLI creates debuggable APKs for development. Android requires the same signing key for an in-place upgrade. A locally built demo can have a different signature from the GitHub download. Use a separate project ID to keep both installations and their data. See [demo packaging](testing.md#release-packages) for the non-debuggable samples.
 
+## Clean build outputs
+
+Run these commands from any directory. They operate on the SDK that provided the command. From a checkout, use `pwsh ./moi.ps1 clean`. All projects using that SDK version share these build directories.
+
+```sh
+moi clean --dry-run
+moi clean --target windows
+moi clean
+moi clean --cache
+```
+
+The preview reports paths, file counts and logical bytes. Free space on disk can differ. Combine `--dry-run` with either option. Stop active builds and development sessions first.
+
+- `clean` removes the intermediate directories for normal, development and release builds, including files inside those directories. It also removes Android's shared Gradle and CMake outputs and abandoned temporary runs under `build/scratch`.
+- `--target windows|linux|arm64-v8a|x86_64` limits cleanup to one target and leaves shared Android outputs and temporary runs alone.
+- `--cache` also removes the selected Scheme compiler caches. The next build recompiles those objects. By default, moi keeps reusable libraries and automatically retains the 16 newest linked programs per build profile when the cache is idle.
+
+Keep personal files outside the intermediate directories. Cleanup leaves `build/release/`, `dist/`, package downloads, benchmark reports, signing stores outside the build tree and installed toolchains in place. If a selected directory contains a link or a signing store, inspect the reported path before retrying.
+
 ## SDK locations
 
 The [installer](../install.ps1) reads the latest stable GitHub release, checks the SHA-256 digest of `moi-source.zip` against its release manifest and installs the matching SDK sources. [Setup](../tools/setup.ps1) checks downloaded dependency archives against [pinned digests](../tools/packages.json) and reuses existing installation directories.
