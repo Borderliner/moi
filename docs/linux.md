@@ -41,7 +41,7 @@ Build the planner with `./moi build examples/daybreak --target linux --release`.
 
 ## HTTP and WebSockets
 
-Install `libsoup-3.0-dev` and `glib-networking` for projects using `moi/http` or `moi/websocket`. Include the system TLS backend and trusted certificates on the destination. Each connection runs on its owning worker. [Request limits and URL restrictions](async.md) also apply on Linux. Run `pwsh tests/network.ps1 -Target linux` to test a release build against a local server.
+Install `libsoup-3.0-dev` and `glib-networking` for projects using `moi/http` or `moi/websocket`. Include the system TLS backend and trusted certificates on the destination. Each connection runs on its owning worker. [Request limits and URL restrictions](async.md) also apply on Linux. Run `dotnet run --project tests/services/NetworkFixture.csproj` to test a release build against a local server.
 
 ## Media playback
 

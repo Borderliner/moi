@@ -70,7 +70,7 @@
           "type": "string",
           "default": "",
           "scope": "machine",
-          "description": "Absolute path to the moi executable or tools/moi.ps1. Leave empty to use the installed CLI."
+          "description": "Absolute path to the moi launcher (moi.cmd on Windows). Leave empty to use the installed CLI."
         }
       }
     }

@@ -6,7 +6,7 @@ A local music and video player for Windows, Linux and Android, built with moi, C
 
 ## Try it
 
-On Linux x64 install the [desktop](../../docs/linux.md#build-a-first-app), [network](../../docs/linux.md#http-and-websockets) and [playback](../../docs/linux.md#media-playback) dependencies. Run `pwsh ./moi.ps1 build examples/sona --target linux --release` and extract the archive under `build/release/org.moi.sona/`. Keep the `lib/` directory beside `Sona`. The app loads its bundled mpv engine when a file opens.
+On Linux x64 install the [desktop](../../docs/linux.md#build-a-first-app), [network](../../docs/linux.md#http-and-websockets) and [playback](../../docs/linux.md#media-playback) dependencies. Run `./moi build examples/sona --target linux --release` and extract the archive under `build/release/org.moi.sona/`. Keep the `lib/` directory beside `Sona`. The app loads its bundled mpv engine when a file opens.
 
 Use the CLI from the same checkout as Sona. Run these commands from the repository root in PowerShell.
 

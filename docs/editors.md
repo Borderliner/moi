@@ -15,7 +15,7 @@ the name and parameter list are on different lines.
 
 Both 0.33.0 editor clients highlight `defmemo` as a
 function declaration and `defsignal` and `defcomputed` as value declarations.
-Use SDK 0.43.0 or later for reactive syntax. In the
+Use SDK 0.40.0 or later for reactive syntax. In the
 [signal counter](../examples/signals.moi), go to the definition of `@caption`
 to see how the button caption is calculated.
 
