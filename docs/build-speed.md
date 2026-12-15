@@ -67,7 +67,7 @@ The [desktop release run](https://github.com/moi-meta/moi/actions/runs/496315487
 
 The CLI hashes the entry point, planned library sources and compiler inputs before restoring objects. A complete program cache hit verifies the linked boot images and native module list and skips staging intermediate library objects. Edits still check each reused library and its dependencies. Use `MOI_BUILD_TRACE=1` to distinguish skipped libraries from reused objects.
 
-On Windows, the CLI reuses an existing release ZIP only after checking SHA-256 digests of the archive and all input names and bytes. It still stages content, checks native dependencies and copies private symbols separately. The test in `tests/desktop-release.ps1` damages the test ZIP and adds an asset to verify both cases rebuild correctly.
+On Windows, the CLI reuses an existing release ZIP only after checking SHA-256 digests of the archive and all input names and bytes. It still stages content, checks native dependencies and copies private symbols separately. The test in `moi test --suite desktop-release` damages the test ZIP and adds an asset to verify both cases rebuild correctly.
 
 The Android release task graph uses Gradle's configuration cache. Project metadata and module declarations are tracked file inputs, so changing a package ID, version, renderer or native feature reconfigures the graph. The Android tools still check native dependencies and package contents. Signing remains a separate CLI step. Set `MOI_CACHE=off` to omit the CLI's configuration cache flag.
 

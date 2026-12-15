@@ -65,12 +65,12 @@ The [Stability workflow](../.github/workflows/stability.yml) runs the Windows pa
 | `./tests/access.ps1 -Sona -Background` | Playback, volume, favorites, filtering and media transitions in Sona. |
 | `moi test --suite projects` | Generate a project in a path with spaces. Verify overwrite protection, app metadata and assets on Windows and Android. |
 | `moi test --suite canvas` | Check clipping, paths, gradients, PNGs, multilingual labels and a local Arial font. |
-| `pwsh -File tests/android-release.ps1` | Build a new project with and without a temporary key. Check APK and bundle signatures, versions and native symbols. Add `-Serial emulator-5584` for a launch test on moi16k. |
+| `moi test --suite android-release` | Build a new project with and without a temporary key. Check APK and bundle signatures, versions and native symbols. Add `--serial emulator-5584` for a launch test on moi16k. |
 | `moi test --suite profile-compare --baseline before --candidate after` | Compare matching [frame traces](profile.md#comparing-builds). The host suite checks this comparison with synthetic regressions. |
 | `pwsh -File tests/profile.ps1` | Record a timer-driven view, a cached component, a forced collection and phase timings. Also run with `-Target x86_64 -Serial emulator-5584` or `-Target arm64-v8a -Serial emulator-5584`. |
 | `pwsh -File tests/libraries.ps1` | Build and import two pinned source packages, check notices, reject missing requirements, malformed paths and incorrect hashes. Add `-Target arm64-v8a` to cross-compile. Run `tests/live.ps1 -Library` for reload coverage. |
 | `pwsh -File tests/diagnostics.ps1` | Crash a release callback with sensitive fixture data. Check local redaction, recovery after relaunch and removal. |
-| `pwsh -File tests/desktop-release.ps1` | Inspect the ZIP, executable name, GUI subsystem and symbols and run the extracted release. |
+| `moi test --suite desktop-release` | Inspect the ZIP, executable name, GUI subsystem and symbols and run the extracted release. |
 | `moi test --suite themes` | Check three palettes, nested themes and opaque fallbacks. |
 | `pwsh -File tests/native-services.ps1 -Suite playback` | Prepare a silent two-second color test, play, display, pause, seek, change speed and reach the end. Use `-Target x86_64 -Serial emulator-5584` or `-Target arm64-v8a -Serial emulator-5584` for Android. |
 | `pwsh -File tests/native-services.ps1 -Suite workers` | Run 128 short jobs while the UI thread keeps executing. Add `-Target x86_64 -Serial emulator-5582` or `-Target arm64-v8a -Serial emulator-5582` to exercise Android thread teardown. |
