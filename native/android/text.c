@@ -4,6 +4,11 @@
 // NewStringUTF uses modified UTF-8. Decode real UTF-8 first, including
 // supplementary characters, then pass UTF-16 code units to the JVM.
 static jstring string(JNIEnv *env, const char *utf8) {
+    // UTF-8 and JNI modified UTF-8 agree up to the first supplementary
+    // character in a NUL-terminated string. Avoid iconv on common labels.
+    const unsigned char *p = (const unsigned char *)utf8;
+    while (*p && *p < 0xf0) ++p;
+    if (!*p) return (*env)->NewStringUTF(env, utf8);
     jchar *wide = (jchar *)SDL_iconv_string("UTF-16LE", "UTF-8", utf8, SDL_strlen(utf8) + 1);
     if (!wide) return NULL;
     int count = 0;

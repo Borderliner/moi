@@ -10,6 +10,7 @@ import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.view.View;
 import android.graphics.Typeface;
+import android.text.BoringLayout;
 import android.text.Layout;
 import android.text.StaticLayout;
 import android.text.TextPaint;
@@ -17,6 +18,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.HapticFeedbackConstants;
 import android.util.Log;
+import android.util.LruCache;
 import org.libsdl.app.SDLActivity;
 
 public final class MoiActivity extends SDLActivity {
@@ -182,25 +184,37 @@ public final class MoiActivity extends SDLActivity {
         return super.sendCommand(command, data);
     }
 
-    // Only private offscreen resources are touched by the SDL thread.
-    private StaticLayout shapeLine(String text, String font, int pixels, int weight) {
-        TextPaint paint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG | TextPaint.SUBPIXEL_TEXT_FLAG);
-        paint.setColor(0xffffffff);
-        paint.setTextSize(pixels);
+    // Private to this activity's SDL thread. Opening a sheet can measure and
+    // draw several dozen labels before the first few frames are presented.
+    private final LruCache<String, TextPaint> paints = new LruCache<>(24);
+    private final LruCache<String, StaticLayout> measuredLines = new LruCache<>(8);
+
+    private TextPaint textPaint(String font, int pixels, int weight) {
+        String key = pixels + ":" + weight + ":" + font;
+        TextPaint cached = paints.get(key);
+        if (cached != null) return cached;
         Typeface face = font.isEmpty() ? Typeface.DEFAULT : Typeface.createFromAsset(getAssets(), font);
         if (weight != 400) {
             if (Build.VERSION.SDK_INT >= 28) face = Typeface.create(face, weight, false);
             else if (weight == 500 && font.isEmpty()) face = Typeface.create("sans-serif-medium", Typeface.NORMAL);
             else if (weight >= 600) face = Typeface.create(face, Typeface.BOLD);
         }
+        TextPaint paint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG | TextPaint.SUBPIXEL_TEXT_FLAG);
+        paint.setColor(0xffffffff);
+        paint.setTextSize(pixels);
         paint.setTypeface(face);
+        paints.put(key, paint);
+        return paint;
+    }
+
+    private StaticLayout shapeLine(String text, TextPaint paint) {
         int line = Math.max(1, (int)Math.ceil(Layout.getDesiredWidth(text, paint)));
         return StaticLayout.Builder.obtain(text, 0, text.length(), paint, line)
                 .setIncludePad(true).build();
     }
 
     public double[] textStops(String text, String font, int pixels) {
-        StaticLayout layout = shapeLine(text, font, pixels, 400);
+        StaticLayout layout = shapeLine(text, textPaint(font, pixels, 400));
         int pad = 1 + pixels / 8;
         double[] out = new double[2 * text.length() + 2];
         out[0] = layout.getWidth() + 2*pad;
@@ -219,18 +233,34 @@ public final class MoiActivity extends SDLActivity {
     }
 
     public int[] renderText(String text, String font, int pixels, int weight, boolean measureOnly) {
-        StaticLayout layout = shapeLine(text, font, pixels, weight);
-        int line = layout.getWidth();
+        // Keep short measurements through fit-text's ellipsis search. Once
+        // painted, the native texture cache owns subsequent draws.
+        TextPaint paint = textPaint(font, pixels, weight);
+        BoringLayout.Metrics metrics = BoringLayout.isBoring(text, paint);
+        StaticLayout layout = null;
+        int line, height;
+        if (metrics != null) {
+            line = Math.max(1, metrics.width);
+            height = metrics.bottom - metrics.top;
+        } else {
+            String key = text.length() <= 256 ? pixels + ":" + weight + ":" + font.length() + ":" + font + text : null;
+            layout = key == null ? null : measuredLines.remove(key);
+            if (layout == null) layout = shapeLine(text, paint);
+            if (measureOnly && key != null) measuredLines.put(key, layout);
+            line = layout.getWidth();
+            height = layout.getHeight();
+        }
         int pad = 1 + pixels / 8;
         int w = line + 2 * pad;
-        int h = layout.getHeight() + 2 * pad;
+        int h = height + 2 * pad;
         if (measureOnly) return new int[]{w, h};
-        if (line > 8192 || layout.getHeight() > 4096 || w * h > 2097152) return null;
+        if (line > 8192 || height > 4096 || w * h > 2097152) return null;
         Bitmap image = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         try {
             Canvas canvas = new Canvas(image);
             canvas.translate(pad, pad);
-            layout.draw(canvas);
+            if (layout != null) layout.draw(canvas);
+            else canvas.drawText(text, 0, -metrics.top, paint);
             int[] data = new int[w * h + 2];
             data[0] = w;
             data[1] = h;

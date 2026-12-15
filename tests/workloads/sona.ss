@@ -1,4 +1,5 @@
 (import (chezscheme) (prefix (moi) m:) (prefix (moi container) container/)
+        (prefix (moi canvas) canvas/)
         (prefix (moi layout) l:) (sona sheet) (sona collection) (sona transport)
         (moi private trace) (sona model) (sona view) (sona app) (tests fixtures catalog))
 
@@ -21,6 +22,21 @@
 (define swipe! (foreign-procedure "bench_swipe" (double double) int))
 (define (list-lane)
   (find (lambda (n) (eq? (container/node-role n) 'lazy-column)) (container/nodes mounted)))
+;; After the timed phases, compare layout against the dimensions of the
+;; painted texture, including complex scripts, font changes and UTF-16 pairs.
+(define (check-labels)
+  (define (check text size font weight)
+    (let ([before (canvas/measure-text size text font weight)])
+      (canvas/opacity 0 (lambda () (canvas/label 0 0 size 0 text font weight)))
+      (let ([after (canvas/measure-text size text font weight)])
+        (assert (and (= (l:width before) (l:width after))
+                     (= (l:height before) (l:height after)))))))
+  (for-each
+    (lambda (text)
+      (check text 14 "fonts/Outfit_500Medium.ttf" 'normal)
+      (check text 14 #f 'bold)
+      (check text 17 #f 'medium))
+    '("Track 10 – Live…" "café" "آهنگ ۴۲" "A 🤖 שלום" "Line 1\nLine 2")))
 ;; Inspect the production shelf outside the timed phases. Change pages
 ;; while the panel is opening and reverse it while its rows are moving.
 (define (check-shelf wide?)
@@ -148,6 +164,7 @@
         (let ([travel (container/scroll-position (list-lane))])
           (note! (format "SWIPE ~a" (exact (round travel))))
           (assert (if (container/reduced-motion? mounted) (< (abs (- travel 120)) 1) (> travel 400))))
+        (check-labels)
         (check-shelf #f) (check-shelf #t)
         (check-scrub (lambda (d w) (transport d w 280)) 370 280)
         (check-scrub film-controls 920 112)
