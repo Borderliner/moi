@@ -1,20 +1,23 @@
 (import
   moi/reactive
+  moi/ui
   moi/view)
 
-(def clicks (reactive/signal 0 :clicks))
+(defsignal clicks 0)
+(defcomputed caption (format "Clicks  ~a" @clicks))
 
 (defevent update [heading event]
   [(increment) (reactive/update! clicks add1) heading]
   [else heading])
 
+(defmemo counter []
+  (ui/button @caption (on-click '(increment))))
+
 (defview page [heading]
   (view/column :page 12 :center
     (view/spacer :top)
     (view/label :heading heading)
-    (view/memo :counter '()
-      (fn []
-        (view/button :tap (format "Clicks  ~a" (reactive/get clicks)) '(increment))))
+    (counter)
     (view/spacer :bottom)))
 
 (view/run "Signal counter" update page)

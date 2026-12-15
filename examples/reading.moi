@@ -3,9 +3,9 @@
   moi/theme
   moi/reactive)
 
-(def dark? (reactive/signal #f 'dark))
-(def pages (reactive/signal 8 'pages))
-(def minutes (reactive/signal 15 'minutes))
+(defsignal dark? #f)
+(defsignal pages 8)
+(defsignal minutes 15)
 (defn amount [mode] (if (eq? mode 'pages) pages minutes))
 (defn goal [mode] (if (eq? mode 'pages) 30 60))
 
@@ -16,8 +16,19 @@
   [(more) (reactive/update! (amount mode) (fn [n] (min (goal mode) (+ 1 n)))) mode]
   [else mode])
 
+(defmemo reader [mode]
+  (def n (reactive/get (amount mode)))
+  (def max-n (goal mode))
+  (def action (if (eq? mode 'pages) "Add a page" "Add a minute"))
+  (view/column 'metrics 10 'center
+    (view/type-style 'title (view/label 'summary (format "~a of ~a ~a" n max-n mode)))
+    (view/slider 'read "Read today" n 0 max-n 1 (fn [value] (list 'amount value)))
+    (view/progress-bar 'goal "Daily goal" (/ n max-n))
+    (view/disabled (= n max-n)
+      (view/selected #t (view/button 'more action '(more))))))
+
 (defview view [mode]
-  (def night? (reactive/get dark?))
+  (def night? @dark?)
   (def p? (eq? mode 'pages))
   (view/system-bars! (not night?) (not night?))
   (view/themed (if night? theme/night theme/day)
@@ -29,14 +40,6 @@
           (view/row 'units 6 'center
             (view/radio 'pages "Pages" p? '(unit pages) 'units)
             (view/radio 'minutes "Minutes" (not p?) '(unit minutes) 'units))
-          (view/memo 'reader mode
-            (fn []
-              (let ([n (reactive/get (amount mode))] [max-n (goal mode)])
-                (view/column 'metrics 10 'center
-                  (view/type-style 'title (view/label 'summary (format "~a of ~a ~a" n max-n mode)))
-                  (view/slider 'read "Read today" n 0 max-n 1 (fn [value] (list 'amount value)))
-                  (view/progress-bar 'goal "Daily goal" (/ n max-n))
-                  (view/disabled (= n max-n)
-                    (view/selected #t (view/button 'more (if p? "Add a page" "Add a minute") '(more)))))))))))))
+          (reader mode))))))
 
 (view/run 'pages update view)

@@ -67,6 +67,13 @@ exports.run = async function () {
     const collection = await vscode.workspace.openTextDocument(path.join(sona, "collection.moi"));
     await vscode.window.showTextDocument(collection);
     await checkHover(collection, "(at ", 2, /at x y width height el[\s\S]*positioned element/);
+    const signals = await vscode.workspace.openTextDocument(path.resolve(sona, "../../signals.moi"));
+    await vscode.window.showTextDocument(signals);
+    await checkHover(signals, "defmemo", 3, /memoized view[\s\S]*Example/);
+    await checkHover(signals, "@caption", 3, /computed cell/);
+    const cells = await run("vscode.executeDefinitionProvider", signals.uri, at(signals, "@clicks", 2));
+    assert.ok(cells.some(link => link.uri.fsPath === signals.uri.fsPath &&
+        link.range.start.isEqual(at(signals, "defsignal clicks", "defsignal ".length))), "signal read");
     if (process.env.MOI_EDITOR_REPORT) {
         require("node:fs").writeFileSync(process.env.MOI_EDITOR_REPORT, "PASS");
     }

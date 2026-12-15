@@ -1,6 +1,6 @@
 # Signals and computed values
 
-Keep navigation and durable state in the app model. A signal is useful for a value that changes often, such as a slider position or a playback counter. Import `moi/reactive`, create the signal once and read it inside the smallest part of the view that needs it.
+Keep navigation and durable state in the app model. A signal is useful for a value that changes often, such as a slider position or a playback counter. In `.moi`, `clicks` is the cell and `@clicks` reads its current value. The three declarations below come from the application prelude. Import `moi/reactive` for operations such as updating the signal.
 
 ## A counter that only rebuilds its button
 
@@ -9,42 +9,46 @@ Run [signals.moi](../examples/signals.moi) with `moi run examples/signals.moi --
 ```scheme
 (import
   moi/reactive
+  moi/ui
   moi/view)
 
-(def clicks (reactive/signal 0 :clicks))
+(defsignal clicks 0)
+(defcomputed caption (format "Clicks  ~a" @clicks))
 
 (defevent update [heading event]
   [(increment) (reactive/update! clicks add1) heading]
   [else heading])
 
+(defmemo counter []
+  (ui/button @caption (on-click '(increment))))
+
 (defview page [heading]
   (view/column :page 12 :center
     (view/spacer :top)
     (view/label :heading heading)
-    (view/memo :counter '()
-      (fn []
-        (view/button :tap (format "Clicks  ~a" (reactive/get clicks)) '(increment))))
+    (counter)
     (view/spacer :bottom)))
 
 (view/run "Signal counter" update page)
 ```
 
-1. **Create once.** `(reactive/signal 0 :clicks)` holds the initial value `0`. The optional name `:clicks` identifies the signal in the inspector. Creating it inside `page` would create a new cell on every rebuild.
-2. **Update on an event.** The handler calls `reactive/update!` and returns the same heading. To reset the value directly, use `(reactive/set-value! clicks 0)`.
-3. **Read inside the builder.** `reactive/get` subscribes the computation currently running. Inside `view/memo`, that computation builds the button. Reading the value in `page` before calling `view/memo` would subscribe the entire page instead.
+1. **Create once.** `defsignal` initializes a writable cell named `clicks`. Declaring it inside `page` would create a new cell on every rebuild.
+2. **Derive a value.** `defcomputed` waits for the first read of `@caption` to format the label. The read of `@clicks` tells it when to recalculate.
+3. **Read inside the button.** `defmemo` gives the button its own tracked computation. Reading `@caption` in `page` and passing the string to `counter` would subscribe the entire page.
+4. **Update on an event.** The handler passes `clicks` to `reactive/update!` and returns the same heading. To reset the count, use `(reactive/set-value! clicks 0)`.
 
-The visible button uses the outer key `:counter`. The key stays stable across taps. The empty list `'()` means the builder captures no changing model values. If it also uses a changing `unit` string, pass `unit` as the second argument. A later model update can then refresh that part of the label too.
+The mounted button uses the component name as its key, `:counter`. The empty argument list `[]` means the component needs no model inputs. If the label also depends on a changing `unit` string, declare `(defmemo counter [unit] ...)` and call `(counter unit)`. A change to that argument also refreshes the button.
 
 ## Which API should I reach for?
 
 | Need | API | What changes |
 | --- | --- | --- |
-| Store a local value | `reactive/signal` | Readers are notified when the value changes. |
-| Derive a reusable value | `reactive/computed` | The calculation runs on demand and tracks its own reads. |
-| Reuse one mounted part of a view | `view/memo` | The builder tracks signal reads and compares its explicit inputs. |
+| Store a local value | `defsignal` | Readers are notified when the value changes. |
+| Derive a reusable value | `defcomputed` | The calculation runs on demand and tracks its own reads. |
+| Reuse one mounted part of a view | `defmemo` | The builder tracks signal reads and compares the arguments. |
 | Read once without subscribing | `reactive/peek` | The read creates no dependency. |
 
-`defview` defines a component function. Calling a function alone doesn't create an independent subscription. `view/memo` gives its result a place in the mounted tree. For a real example, [Reading Log](../examples/reading.moi) reads its theme at the root and its page or minute count inside the progress panel.
+Use `defview` by default. Choose `defmemo` when a subtree benefits from an independent subscription. [Reading Log](../examples/reading.moi) reads its theme at the root and its page or minute count inside the progress panel. When the `mode` argument changes, the panel starts tracking the other signal.
 
 ## Derived values and batching
 
@@ -52,12 +56,9 @@ The visible button uses the outer key `:counter`. The key stays stable across ta
 (import
   moi/reactive)
 
-(def price (reactive/signal 4 :price))
-(def quantity (reactive/signal 2 :quantity))
-(def total
-  (reactive/computed
-    (fn [] (* (reactive/get price) (reactive/get quantity)))
-    :total))
+(defsignal price 4)
+(defsignal quantity 2)
+(defcomputed total (* @price @quantity))
 
 (def stop
   (reactive/watch! total (fn [new old] (printf "~a -> ~a\n" old new))))
@@ -68,7 +69,7 @@ The visible button uses the outer key `:counter`. The key stays stable across ta
 (stop)
 ```
 
-A signal owns a value. A computed value owns a zero-argument procedure. Both accept an optional name for inspection. Use `reactive/signal?` and `reactive/computed?` to distinguish them.
+Both declarations name the cell after the binding for inspection. For a dynamically created cell, call `(reactive/signal 4 :price)` or `(reactive/computed (fn [] (* @price @quantity)) :total)` directly. Use `reactive/signal?` and `reactive/computed?` to distinguish them.
 
 - `reactive/get` records the inputs a calculation actually reads. Choosing a different branch replaces the previous dependencies. `reactive/peek` reads the current value without subscribing to it.
 - Computations run on demand. A computation that produces an equal result lets its consumers reuse their previous result. Keep computations free of side effects. Reading a cycle or writing a signal during computation raises a condition.
@@ -81,6 +82,8 @@ Cells belong to their creating thread. In a UI app, update them from the applica
 `reactive/dependencies` returns the cells read during the last successful evaluation. `reactive/describe` returns an association list with the cell’s ID, name, kind, version, evaluation count, measured microseconds and input IDs. Inspection neither reads the stored value nor forces a calculation. Use [the live inspector](development.md#repl-and-inspector) to see the graph, build counts and time spent in each mounted component.
 
 ## Memoized UI
+
+Each `defmemo` declaration uses its name as the default key and compares its arguments with `equal?`. Give repeated siblings distinct keys with `view/keyed` or `ui/each`. For example, `(view/keyed :left (counter))` and `(view/keyed :right (counter))` give two buttons separate caches. Both still read the same `clicks` cell. To choose the exact inputs yourself, use `view/memo`.
 
 `(view/memo key inputs build)` returns a deferred element. The mounted tree calls the zero-argument `build` procedure to produce one element. The memo boundary adds no extra layout node. Use keys unique among siblings. A move within the same parent preserves the cache. Removing the component drops it. Hot reload also clears component caches so edited code takes effect.
 

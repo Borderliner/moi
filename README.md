@@ -138,7 +138,17 @@ Save it as `Count.moi` and run `moi check Count.moi`. Use `moi run Count.moi -Ta
 
 ### Update one part of a view
 
-Import `moi/reactive` and create a signal once with `(def clicks (reactive/signal 0 :clicks))`. In the event handler, call `(reactive/update! clicks add1)`. Read the value **inside** a `view/memo` builder to subscribe that subtree. The [signal counter](examples/signals.moi) shows the whole app. The [reactivity guide](docs/reactive.md) explains what rebuilds and when to use a computed value.
+With the SDK from this checkout, import `moi/reactive` alongside `moi/ui` and `moi/view`. The released 0.39.0 SDK uses the [explicit cell and builder APIs](https://github.com/moi-meta/moi/blob/v0.39.0/docs/reactive.md).
+
+```scheme
+(defsignal clicks 0)
+(defcomputed caption (format "Clicks  ~a" @clicks))
+
+(defmemo counter []
+  (ui/button @caption (on-click '(increment))))
+```
+
+In the event handler, call `(reactive/update! clicks add1)`. The button reads `@caption` inside `defmemo`, so a click can update it without rebuilding the page. See the [complete signal counter](examples/signals.moi) and [reactivity guide](docs/reactive.md).
 
 ## Guides
 
