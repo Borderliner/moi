@@ -1,5 +1,8 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
+#ifdef MOI_LINUX
+#include <SDL3/SDL_opengl.h>
+#endif
 #include <scheme.h>
 #include <stdlib.h>
 #include <string.h>
@@ -124,6 +127,26 @@ static SDL_Renderer *create_renderer(const char *choice) {
     return ren;
 }
 
+#ifdef MOI_LINUX
+// A Vulkan or OpenGL renderer can still be software, particularly on WSLg.
+// Query the device used by this frame instead of enumerating host adapters.
+static void log_linux_display(void) {
+    const char *name = SDL_GetRendererName(renderer);
+    const char *adapter = NULL;
+    SDL_Log("moi: video driver %s", SDL_GetCurrentVideoDriver());
+    if (!SDL_strcmp(name, SDL_GPU_RENDERER)) {
+        SDL_GPUDevice *device = SDL_GetGPURendererDevice(renderer);
+        if (device) adapter = SDL_GetStringProperty(SDL_GetGPUDeviceProperties(device),
+                                                   SDL_PROP_GPU_DEVICE_NAME_STRING, NULL);
+    } else if (SDL_strncmp(name, "opengl", 6) == 0 && SDL_GL_GetCurrentContext()) {
+        typedef const GLubyte *(*GetString)(GLenum);
+        GetString get_string = (GetString)SDL_GL_GetProcAddress("glGetString");
+        if (get_string) adapter = (const char *)get_string(GL_RENDERER);
+    }
+    if (adapter && *adapter) SDL_Log("moi: graphics device %s", adapter);
+}
+#endif
+
 static int renderer_lost(void) {
 #ifdef MOI_CAMERA
     moi_camera_rebind(NULL);
@@ -243,6 +266,9 @@ static void moi_present(void) {
 #endif
     if (ok && !presented) {
         presented = true;
+#ifdef MOI_LINUX
+        if (smoke) log_linux_display();
+#endif
         moi_log("first frame");
 #ifndef __ANDROID__
         // The responsive layout and GPU swapchain may both have resized

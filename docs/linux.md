@@ -35,10 +35,28 @@ The preview targets X11 and Wayland. Pango shapes text and maps caret positions,
 
 Use packages that explicitly support `linux-x64` when a pin has target restrictions. Native plugins, network transports and system playback are pending. Existing Windows and Android package constraints still apply. The Tasks example and generated starter need no packages.
 
+## Check graphics under WSLg
+
+Run the extracted app with `--smoke` to capture a few frames and print the active SDL video driver, renderer and graphics device when available. Run it in an empty directory because it writes `frame-0.png` and subsequent frames in the working directory.
+
+```sh
+app="$PWD/build/installed/Tasks"
+(cd "$(mktemp -d)" && "$app" --smoke)
+```
+
+Look for `moi: graphics device` in the output. A device named `llvmpipe` uses the CPU, even if SDL reports OpenGL or Vulkan. If WSLg exposes `/dev/dxg` and Mesa includes its D3D12 driver, try the following for this application only.
+
+```sh
+(cd "$(mktemp -d)" && GALLIUM_DRIVER=d3d12 MOI_RENDERER=default "$app" --smoke)
+GALLIUM_DRIVER=d3d12 MOI_RENDERER=default "$app"
+```
+
+Check for `D3D12` and the adapter name. This selects Mesa's OpenGL path. Check SDL_GPU separately with `MOI_RENDERER=gpu`. The two renderers can use different devices. To test a particular display server, set `SDL_VIDEO_DRIVER=wayland` or `SDL_VIDEO_DRIVER=x11` for that run.
+
 ## Integration tests
 
 Install `xvfb xauth xdotool at-spi2-core libatspi2.0-dev dbus-x11 fonts-noto-color-emoji` alongside the build dependencies. Run `SDL_VIDEO_DRIVER=x11 dbus-run-session -- xvfb-run -a bash tests/linux.sh` from the checkout. The test extracts Counter, Tasks and Characters releases, runs them outside the build tree and drives controls through X11 and an independent AT-SPI client. It checks text editing, Unicode grapheme counts and preservation of the counter model across a live edit. A separate test app loads two fonts from Daybreak and checks that their measurements differ and remain stable after drawing.
 
-Set `MOI_LINUX_VULKAN=1` to check the SDL_GPU path as well. The Ubuntu runner uses Mesa's software Vulkan implementation. The test fails if SDL falls back to another renderer.
+Set `MOI_LINUX_OPENGL=1` and `MOI_LINUX_VULKAN=1` to check OpenGL and SDL_GPU with Vulkan. The Ubuntu runner uses Mesa software drivers. The tests check both the requested renderer and the presence of a device name.
 
 Install `weston` and set `MOI_LINUX_WAYLAND=1` to render the first Tasks frame under a headless Wayland compositor with X11 disabled. The input and accessibility checks still use X11.

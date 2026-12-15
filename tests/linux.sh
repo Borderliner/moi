@@ -52,6 +52,7 @@ for project in "$work/Counter" examples/tasks examples/characters "$work/Fonts";
     (cd "$work"; unset SCHEMEHEAPDIRS MOI_SDK MOI_LIVE_DIR
      MOI_RENDERER=software timeout 20 "$dest/$exe" --smoke 2>&1 | tee "$exe.log"
      grep -q 'after GC: 42' "$exe.log"
+     grep -q '^moi: video driver x11$' "$exe.log"
      grep -q 'first frame' "$exe.log"
      if [[ $exe == fonts ]]; then grep -q 'PASS Linux packaged font metrics and drawing' "$exe.log"; fi
      test -s frame-0.png
@@ -59,10 +60,21 @@ for project in "$work/Counter" examples/tasks examples/characters "$work/Fonts";
 done
 echo 'PASS Linux x64 release packaging, native boot, rendering and GC'
 
+if [[ ${MOI_LINUX_OPENGL:-0} == 1 ]]; then
+    (cd "$work"
+     MOI_RENDERER=default SDL_RENDER_DRIVER=opengl timeout 25 "$work/Tasks installed/Tasks" --smoke 2>&1 | tee opengl.log
+     grep -q '^moi: renderer opengl$' opengl.log
+     grep -q '^moi: graphics device .' opengl.log
+     test -s frame-0.png
+     mv frame-0.png opengl.png)
+    echo 'PASS Linux OpenGL presentation and device reporting'
+fi
+
 if [[ ${MOI_LINUX_VULKAN:-0} == 1 ]]; then
     (cd "$work"
      MOI_RENDERER=gpu SDL_GPU_DRIVER=vulkan timeout 25 "$work/Tasks installed/Tasks" --smoke 2>&1 | tee vulkan.log
      grep -qi 'GPU driver vulkan' vulkan.log
+     grep -q '^moi: graphics device .' vulkan.log
      test -s frame-0.png
      mv frame-0.png vulkan.png)
     echo 'PASS Linux SDL_GPU Vulkan presentation'
@@ -84,6 +96,7 @@ if [[ ${MOI_LINUX_WAYLAND:-0} == 1 ]]; then
      SDL_VIDEO_DRIVER=wayland WAYLAND_DISPLAY=moi-test MOI_RENDERER=software \
          timeout 20 "$work/Tasks installed/Tasks" --smoke 2>&1 | tee wayland.log
      grep -q 'first frame' wayland.log
+     grep -q '^moi: video driver wayland$' wayland.log
      test -s frame-0.png
      mv frame-0.png wayland.png)
     echo 'PASS Linux Wayland first frame'
