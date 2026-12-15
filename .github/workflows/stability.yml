@@ -64,6 +64,8 @@ jobs:
         run: pwsh -NoProfile -File tests/windows.ps1
       - name: Build both ABIs and verify non-debuggable distribution APKs
         run: pwsh -NoProfile -File tools/package-demo.ps1
+      - name: Check mascot identity and release isolation on all three targets
+        run: pwsh -NoProfile -File tests/release-isolation.ps1 -Directory build/distribution
       - name: Build and verify both development APKs and 16 KiB alignment
         run: |
           foreach ($abi in 'arm64-v8a','x86_64') {

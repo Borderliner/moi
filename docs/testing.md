@@ -128,11 +128,12 @@ The packaging script stages the mascot as a project and runs the same `--release
 ```powershell
 pwsh -File tools/package-demo.ps1
 pwsh -File tests/apks.ps1 -ApkDir build/distribution
+pwsh -File tests/release-isolation.ps1 -Directory build/distribution
 ```
 
 For the older signing key, use `pwsh -File tests/apks.ps1 -ApkDir dist/v0.34.0 -Legacy` with the two downloaded legacy APKs. Packaging and APK verification require no Python.
 
-The Windows ZIP is in `build/`. The APKs are in `build/distribution/`. Pass `--apk-dir build/distribution` to `tests/android.py` or `tests/stability.py` to run the exact distribution builds. Android may reject a downgrade or an upgrade signed with another key. Use a fresh test AVD for incompatible installations.
+Stage the Windows ZIP and both APKs from `build/distribution/`. Other Windows builds can overwrite the convenience copy in `build/`. Pass `--apk-dir build/distribution` to `tests/android.py` or `tests/stability.py` to run the exact distribution builds. Android may reject a downgrade or an upgrade signed with another key. Use a fresh test AVD for incompatible installations.
 
 To verify a downloaded release, place `moi-windows-x64.zip`, `moi-arm64-v8a.apk` and `moi-x86_64.apk` together in a directory such as `dist/v0.34.0`. Run this from the matching checkout after preparing the two Android targets.
 

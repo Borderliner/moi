@@ -43,6 +43,16 @@ Invoke-MoiScratch {
         }
         $zip = [IO.Compression.ZipFile]::OpenRead("$release/$file")
         try {
+            # A different app can pass the negative checks below. Identify the
+            # mascot independently of the most recent build in the workspace.
+            $icon = $zip.GetEntry("${prefix}content/moi.png")
+            if (!$icon) { throw "Missing mascot artwork in $file" }
+            $stream = $icon.Open()
+            try {
+                if ((Get-FileHash -InputStream $stream).Hash -ne (Get-FileHash "$root/assets/moi.png").Hash) {
+                    throw "Mismatched mascot artwork in $file"
+                }
+            } finally { $stream.Dispose() }
             $native = if ($target -eq 'windows') { 'moi.exe' } else { "lib/$target/libmain.so" }
             if ($zip.Entries.FullName -match '(^|/)lib(mpv|avcodec|avformat|avfilter|swscale)') {
                 throw "Unexpected optional codec in $file"

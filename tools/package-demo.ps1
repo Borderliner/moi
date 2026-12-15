@@ -51,6 +51,8 @@ Invoke-MoiScratch {
     Build-Mascot windows
     $windows = "build/release/$id/moi-$version-windows-x64.zip"
     Test-MascotAssets $windows windows ''
+    # Keep a distribution copy independent of the next desktop build.
+    Copy-Item $windows "$out/moi-windows-x64.zip" -Force
     Copy-Item $windows "build/moi-windows-x64.zip" -Force
 
     # Retain the demo's Gradle debug certificate across upgrades. Ask Gradle to
