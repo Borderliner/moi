@@ -371,9 +371,9 @@ Daybreak reached 357 ms on Windows and 645 ms on ARM64 with the faster renderer 
 
 ### 0.42.0 · Trace a running UI element back to its source
 
-- [ ] Extend the 0.32.0 picker from a control's definition to the exact call site that created the selected instance. Show the owning component, key, source file and line. Let developers follow a macro-generated control back to the form they wrote.
-- [ ] Support mouse clicks and touch in inspection mode without activating the underlying control. For custom drawing, link to the owning painter and let authors identify individual drawn regions.
-- [ ] Pick a repeated task in [Daybreak](examples/daybreak), follow it into the editor, then repeat after reordering the list and reloading the view. Verify that source locations stay accurate.
+- [x] Extend the 0.32.0 picker from a control's definition to the exact call site that created the selected instance. Show the owning component, key, source file and line. Let developers follow a macro-generated control back to the form they wrote.
+- [x] Support mouse clicks and touch in inspection mode without activating the underlying control. For custom drawing, link to the owning painter and let authors identify individual drawn regions.
+- [x] Pick a repeated task in [Daybreak](examples/daybreak), follow it into the editor, then repeat after reordering the list and reloading the view. Verify that source locations stay accurate.
 
 ### 0.43.0 · Redefine a function in a running app
 

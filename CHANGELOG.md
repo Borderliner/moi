@@ -1,5 +1,12 @@
 # Release notes
 
+## 0.42.0 · Trace a running UI element to its source
+
+- [Pick a control](docs/development.md#pick-a-control) with a click or tap to open its call site in Zed or VS Code. Inspect the owning component, key path and chain of macro and constructor locations. Empty layout slots no longer intercept picks.
+- Jump to the surrounding call, shared definition or painter with `moi inspect --site call|definition|painter`. Add `--editor code` or `--editor zed` to open the selected location.
+- Mark parts of a custom drawing with [canvas/region](docs/canvas.md#inspect-a-drawing). Try the [task title and category chip in Daybreak](examples/daybreak/README.md#inspect-a-task). Standalone builds omit the inspector and region metadata.
+- Both Android ABIs use version name 0.42.0 and version code 46. Standard and legacy demo APKs retain their respective signing certificates. The Mac demos use local ad-hoc signatures without Developer ID or notarization.
+
 ## 0.41.0 · macOS desktop preview
 
 - Build the same Scheme project on Apple silicon and Intel Macs with `moi build Counter --target macos --release`. The [macOS guide](docs/macos.md) covers setup, native builds and testing.

@@ -4,7 +4,7 @@
 
 **moi is a reactive UI framework built with Chez Scheme and SDL3.** Write your model, event handlers and views once in Scheme. Build for Android and Windows, or try the [Linux](docs/linux.md) and [macOS](docs/macos.md) desktop previews.
 
-[Install](#installation) · [Create a project](#create-a-project) · [VS Code and Zed](docs/editors.md) · [Live development](docs/development.md) · [Guides](#guides) · [Downloads](https://github.com/moi-meta/moi/releases/latest) · [Release notes for 0.41.0](CHANGELOG.md)
+[Install](#installation) · [Create a project](#create-a-project) · [VS Code and Zed](docs/editors.md) · [Live development](docs/development.md) · [Guides](#guides) · [Downloads](https://github.com/moi-meta/moi/releases/latest) · [Release notes for 0.42.0](CHANGELOG.md)
 
 <p align="center">
   <img src="docs/daybreak.png" width="240" alt="Daybreak task list at sunrise with a hot air balloon above the mountains">
@@ -104,13 +104,15 @@ Hot reload keeps the current model. If you keep the edit, [update the test](docs
 
 ### Find the code behind a control
 
-Run the first command, then click **Add ten** to open its definition in Zed. Use `--editor code` for VS Code. Omit `--target windows` when inspecting an ARM64 phone.
+Run the first command, then click **Add ten** to open the call that created it in Zed. Use `--editor code` for VS Code. Omit `--target windows` when inspecting an ARM64 phone.
 
 ```sh
 moi inspect --target windows --pick --editor zed
 moi inspect --target windows --output frames.html
 moi inspect --target windows --reset
 ```
+
+For a [repeated Daybreak task](examples/daybreak#inspect-a-task), the [picker](docs/development.md#pick-a-control) identifies its key path, component and individual painted regions. Use `--site definition` or `--site painter` to follow the same selection to its shared code.
 
 Open `frames.html` to [trace a rebuild](docs/development.md#trace-a-rebuild) from a model update or signal change, follow its readers and inspect layout constraints. You can also [preview a component](docs/development.md#preview-a-component) with sample data and [slow down animations](docs/development.md#slow-down-motion). These tools run in the development host and stay out of packaged applications.
 
