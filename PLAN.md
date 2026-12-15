@@ -365,9 +365,9 @@ Daybreak reached 357 ms on Windows and 645 ms on ARM64 with the faster renderer 
 
 ### 0.41.0 · macOS desktop
 
-- [ ] Build and test the same Scheme projects on Apple silicon and Intel GitHub runners. Finish Intel host build measurements.
-- [ ] Integrate native window behavior, text input, accessibility and Metal shaders. Verify application bundles on a Mac.
-- [ ] Document platform requirements for plugin authors. Evaluate xtool separately for cross-compilation and keep native verification.
+- [x] Build and run extracted Counter, mascot, Tasks, Characters, fonts and effects releases on [Apple silicon and Intel GitHub runners](https://github.com/moi-meta/moi/actions/runs/49631548786). Record [desktop and Android host measurements](docs/build-speed.md#hosted-macos-desktop-builds).
+- [x] Verify ad-hoc signed bundles, Cocoa window and input behavior, Core Text, accessibility actions, Metal effects and software fallback. Physical Retina displays, live IME sessions and VoiceOver still need hands-on testing.
+- [x] Document [native plugin requirements](docs/plugins.md#platform-sources) and test an Objective-C plugin on both CPUs. Keep [xtool](docs/macos.md#cross-compilation) as a candidate for iOS work and use native Macs for desktop verification.
 
 ### 0.42.0 · Trace a running UI element back to its source
 

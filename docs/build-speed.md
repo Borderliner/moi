@@ -56,6 +56,13 @@ The [cold desktop run](https://github.com/moi-meta/moi/actions/runs/49626409752)
 | Apple silicon | 316.22 s | 77.64 s |
 | Intel | 941.36 s | 148.09 s |
 
+The [desktop release run](https://github.com/moi-meta/moi/actions/runs/49631548786) restored both toolchains and checked the generated Counter project before building it. Each time includes CLI startup, packaging, icon conversion, ad-hoc signing and verification. These are single observations on hosted machines. The edit changes the greeting in `main.moi`.
+
+| macOS 15 host | First Counter release | Rebuild unchanged | Change a label |
+| --- | ---: | ---: | ---: |
+| [Apple silicon](https://github.com/moi-meta/moi/actions/runs/49631548786/job/152853709102) | 13.69 s | 4.29 s | 4.57 s |
+| [Intel](https://github.com/moi-meta/moi/actions/runs/49631548786/job/152853710026) | 20.87 s | 5.86 s | 6.14 s |
+
 ## Design choices
 
 The CLI hashes the entry point, planned library sources and compiler inputs before restoring objects. A complete program cache hit verifies the linked boot images and native module list and skips staging intermediate library objects. Edits still check each reused library and its dependencies. Use `MOI_BUILD_TRACE=1` to distinguish skipped libraries from reused objects.
