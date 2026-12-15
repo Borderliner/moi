@@ -142,6 +142,14 @@
     "strip": true
   },
   {
+    "url": "https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-3.4.22.tar.gz",
+    "sha": "60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427",
+    "path": "SDL3-3.4.22-linux",
+    "system": "linux",
+    "group": "desktop",
+    "strip": true
+  },
+  {
     "url": "https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-devel-3.4.22-VC.zip",
     "sha": "8e2abf2c6a0d91593b1cc9af6da5368f916da7fc8defae1bb1921247ba30954b",
     "path": "SDL3-3.4.22",

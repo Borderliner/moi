@@ -5,7 +5,7 @@
 extern "C" {
 #endif
 
-#ifdef _WIN32
+#ifndef __ANDROID__
 void moi_text_clear(void);
 #endif
 SDL_Surface *moi_render_text(const char *utf8, const char *font_file, int pixels, int weight);

@@ -66,7 +66,7 @@ void moi_media_clear(void) {
 #ifdef MOI_PLAYBACK
     moi_player_reset();
 #endif
-#ifdef _WIN32
+#ifndef __ANDROID__
     moi_text_clear();
 #endif
     moi_effects_clear();
@@ -153,7 +153,7 @@ SDL_Texture *moi_white_texture(void) {
 
 char *moi_asset_path(const char *name) {
     char *path = NULL;
-#ifdef _WIN32
+#ifndef __ANDROID__
     const char *root = SDL_GetBasePath();
     if (!root) return NULL;
 #else
@@ -534,7 +534,7 @@ static int moi_label(const MoiPaint *p, const char *text, const char *font,
     double scale;
     SDL_Texture *t = label(text, font, size, weight, &scale);
     if (!t) return 0;
-#ifdef _WIN32
+#ifndef __ANDROID__
     // Snap only unscaled, axis-aligned labels, after canvas translation.
     // Linear sampling at half pixels would blur an already antialiased edge.
     if (p->a == 1 && p->d == 1 && p->b == 0 && p->c == 0) {

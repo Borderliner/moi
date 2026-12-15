@@ -16,7 +16,8 @@
 #endif
 #include "effects.h"
 #include "ui.h"
-#ifdef _WIN32
+#include "access.h"
+#ifndef __ANDROID__
 #include "moi-title.h"
 #else
 #define MOI_TITLE "moi"
@@ -172,6 +173,9 @@ static void moi_delay(int ms) { SDL_Delay(ms); }
 // Keep events queued for moi_next. Live commands and plugin redraw callbacks
 // can arrive outside SDL, so keep their existing polling bound.
 static void moi_wait(int ms) {
+#ifdef MOI_LINUX
+    if (moi_access_pump()) ms = SDL_min(ms, 40);
+#endif
 #if defined(MOI_DEVELOPMENT) || defined(MOI_PLUGINS)
     ms = SDL_min(ms, 12);
 #elif defined(MOI_GAMEPAD)
@@ -240,7 +244,7 @@ static void moi_present(void) {
     if (ok && !presented) {
         presented = true;
         moi_log("first frame");
-#ifdef _WIN32
+#ifndef __ANDROID__
         // The responsive layout and GPU swapchain may both have resized
         // during startup. Only expose a fully presented application frame.
         if (!smoke && !SDL_ShowWindow(window))
@@ -252,6 +256,9 @@ static void moi_present(void) {
 // Return normalized events to Scheme. Convert touch coordinates through the
 // same logical viewport as mouse clicks and ignore SDL's synthetic clicks.
 static int moi_next(void) {
+#ifdef MOI_LINUX
+    moi_access_pump();
+#endif
     if (SDL_GetAtomicInt(&stopping)) return 1;
     if (handled != SDL_GetAtomicInt(&transitions)) {
         ++handled;
@@ -480,8 +487,10 @@ int main(int argc, char **argv) {
     SDL_SetAtomicInt(&stopping, 0);
     SDL_SetAtomicInt(&transitions, 0);
     handled = 0;
-#ifdef _WIN32
+#ifndef __ANDROID__
     if (argc == 3 && !SDL_strcmp(argv[1], "--open")) queue_link(argv[2]);
+#endif
+#ifdef _WIN32
     SDL_SetHint(SDL_HINT_WINDOWS_INTRESOURCE_ICON, "1");
     SDL_SetHint(SDL_HINT_WINDOWS_INTRESOURCE_ICON_SMALL, "1");
 #elif defined(__ANDROID__)
@@ -498,7 +507,7 @@ int main(int argc, char **argv) {
 #endif
     SDL_AddEventWatch(lifecycle, NULL);
     int status = 1;
-#ifdef _WIN32
+#ifndef __ANDROID__
     window = SDL_CreateWindow(MOI_TITLE, 360, 640, SDL_WINDOW_HIDDEN);
 #else
     window = SDL_CreateWindow(MOI_TITLE, 360, 640, smoke ? SDL_WINDOW_HIDDEN : 0);

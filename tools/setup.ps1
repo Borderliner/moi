@@ -1,6 +1,6 @@
 #Requires -Version 7.0
 param([ValidateSet('moi16k','moi30','moiarm')][string]$Emulator,
-      [ValidateSet('all','host','windows','shaders')][string]$Profile = 'all')
+      [ValidateSet('all','host','windows','linux','shaders')][string]$Profile = 'all')
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/host.ps1"
 $profileInfo = Get-MoiHostProfile

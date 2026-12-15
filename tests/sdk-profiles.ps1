@@ -8,6 +8,9 @@ foreach ($hostName in 'windows','macos-arm64','macos-x64','linux') {
         $all.path -contains 'android/emulator') { throw "Android selection for $hostName" }
 }
 $desktop = @(Get-MoiPackages windows $null windows)
+$linux = @(Get-MoiPackages linux $null linux)
+if ($linux.Count -ne 4 -or $linux.path -notcontains 'SDL3-3.4.22-linux' -or
+    $linux.path -match 'android|gradle|jdk') { throw 'Linux desktop dependencies' }
 if ($desktop.path -notcontains 'SDL3-3.4.22' -or $desktop.path -notcontains 'android/cmake/3.22.1' -or
     $desktop.path -match 'ndk|gradle|jdk|platform-tools|build-tools|/android$') { throw 'Desktop dependencies' }
 $shader = @(Get-MoiPackages windows $null shaders)

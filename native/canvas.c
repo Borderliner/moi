@@ -44,7 +44,7 @@ static int moi_responsive(void) {
     if (!SDL_SetRenderLogicalPresentation(renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED))
         return 0;
     responsive = true;
-#ifdef _WIN32
+#ifndef __ANDROID__
     SDL_SetWindowResizable(window, true);
     float dpi = SDL_GetWindowDisplayScale(window);
     if (dpi > 1) SDL_SetWindowSize(window, (int)(360 * dpi), (int)(640 * dpi));
@@ -54,7 +54,7 @@ static int moi_responsive(void) {
 }
 
 static int moi_window_size(int width, int height) {
-#ifdef _WIN32
+#ifndef __ANDROID__
     if (!responsive) return 0;
     SDL_Rect room;
     int w = (int)SDL_roundf(width * scale), h = (int)SDL_roundf(height * scale);

@@ -20,7 +20,7 @@ The installer verifies the latest stable SDK and prepares Chez Scheme for editin
 | Build host | Prerequisites | App targets |
 | --- | --- | --- |
 | Windows x64 | Visual Studio 2022 with **Desktop development with C++** and the Windows SDK | Android and Windows x64 |
-| Linux x64 | glibc, a C compiler, Make, curl, tar, unzip and ICU | Android |
+| Linux x64 | glibc, a C compiler, Make, curl, tar, unzip and ICU | Android and [Linux desktop preview](docs/linux.md) from source |
 | macOS on Intel or Apple silicon | Xcode Command Line Tools. Some Android tools may require Rosetta on Apple silicon. | Android |
 
 **Windows PowerShell 5.1 or PowerShell 7**

@@ -49,7 +49,8 @@ function New-MoiProject($directory, $name, $id) {
     [IO.File]::WriteAllText("$directory/moi.json", ($config | ConvertTo-Json) + [char]10)
     "Created $directory ($id)"
     "$cli test `"$directory`""
-    if ($IsWindows) { "$cli run `"$directory`" -Target windows" }
+    if ($IsLinux) { "$cli run `"$directory`" -Target linux" }
+    elseif ($IsWindows) { "$cli run `"$directory`" -Target windows" }
     else { "$cli build `"$directory`"" }
 }
 
@@ -128,6 +129,11 @@ function Write-MoiWindowsResources($config, $directory) {
         [IO.File]::Copy($icon, $dest, $true)
         [IO.File]::SetLastWriteTimeUtc($dest, [DateTime]::UtcNow)
     }
+    Write-MoiDesktopTitle $config $directory
+}
+
+function Write-MoiDesktopTitle($config, $directory) {
+    $null = [IO.Directory]::CreateDirectory($directory)
     # Keep arbitrary UTF-8 titles out of the CMake and compiler command lines.
     $bytes = [Text.Encoding]::UTF8.GetBytes($config.name)
     $encoded = ($bytes | ForEach-Object { '\x{0:x2}' -f $_ }) -join ''

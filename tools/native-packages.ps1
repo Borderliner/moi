@@ -13,6 +13,7 @@ function Test-MoiNativeSpec($spec) {
     if ($n.abi -isnot [long] -or $n.abi -ne 1) { throw "$($spec.name) requires unsupported native ABI. Expected 1." }
     if ($n.targets -isnot [Collections.IDictionary]) { throw 'Expected a native target map' }
     Test-MoiBounds $n.sdk @($n.targets.psbase.Keys)
+    if ($n.targets.Contains('linux-x64')) { throw 'Linux native plugins are not supported yet.' }
     if (!(Test-MoiCompatible $n $null)) {
         throw "$($spec.name) requires moi >= $($n.sdk.min) and < $($n.sdk.before), found $(Get-MoiSdkVersion)"
     }
@@ -104,6 +105,7 @@ function Test-MoiNativeInventory($spec,$base) {
 
 function Get-MoiPluginTarget($target) {
     if ($target -eq 'windows') { return 'windows-x64' }
+    if ($target -eq 'linux') { return 'linux-x64' }
     return "android-$target"
 }
 

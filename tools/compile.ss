@@ -5,7 +5,7 @@
 (define scratch (if unit (path-parent unit) work))
 (define entry (or unit (application-entry source work)))
 ;; Keep the conventional boot format for cross-compiled Android kernels.
-(define native-boot? (and release? (string=? (list-ref args 7) "windows")))
+(define native-boot? (and release? (member (list-ref args 7) '("windows" "linux"))))
 (unless (string=? (car args) "host") (load (car args)))
 (define-syntax timed
   (syntax-rules ()
@@ -55,7 +55,7 @@
       (strip-fasl-file program (output "stripped.so")
         (fasl-strip-options inspector-source profile-source source-annotations))
       (set! program (output "stripped.so")))
-    (if native-boot?
+    (if (and native-boot? (string=? (list-ref args 7) "windows"))
         (begin
           (compile-program "tools/gui.ss" (output "gui.so"))
           (make-boot-file app '("petite") (output "gui.so") program))

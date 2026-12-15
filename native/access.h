@@ -21,6 +21,9 @@ typedef struct {
 // Called on the SDL thread. Copy any snapshot data retained by the OS.
 void moi_access_publish(SDL_Window *window, const MoiItem *items, int count);
 void moi_access_close(void);
+#ifdef MOI_LINUX
+bool moi_access_pump(void);
+#endif
 // Platform callbacks enqueue an SDL event. Only the main loop enters Chez.
 bool moi_access_action(int id, bool activate);
 bool moi_access_progress(int id, float value);

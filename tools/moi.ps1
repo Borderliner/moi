@@ -16,7 +16,7 @@ param(
     [Alias('-format')][ValidateSet('apk','aab','library')][string]$Format,
     [Alias('-release')][switch]$Release,
     [Alias('-host-only','host-only')][switch]$HostOnly,
-    [Alias('-target')][ValidateSet('windows','arm64-v8a','x86_64')][string]$Target = 'arm64-v8a',
+    [Alias('-target')][ValidateSet('windows','linux','arm64-v8a','x86_64')][string]$Target = 'arm64-v8a',
     [ValidateSet('default','gpu','software')][string]$Renderer,
     [Alias('-seconds')][ValidateRange(1,3600)][int]$Seconds = 5,
     [Alias('-output')][string]$Output,
@@ -44,9 +44,9 @@ if ($Action -eq 'help') {
     $usage = @'
 moi • Chez Scheme and SDL3
 
-  ./moi.ps1 setup [--host-only | --target windows|arm64-v8a|x86_64]
-  ./moi.ps1 doctor [--host-only | --target windows|arm64-v8a|x86_64]
-  ./moi.ps1 prepare [--host-only | --target windows|arm64-v8a|x86_64] [--release]
+  ./moi.ps1 setup [--host-only | --target windows|linux|arm64-v8a|x86_64]
+  ./moi.ps1 doctor [--host-only | --target windows|linux|arm64-v8a|x86_64]
+  ./moi.ps1 prepare [--host-only | --target windows|linux|arm64-v8a|x86_64] [--release]
   ./moi.ps1 new Counter [-Name "Tap Counter"] [-Id com.example.counter]
   ./moi.ps1 new counter.moi
   ./moi.ps1 migrate project-or-file [--output new-path]
@@ -66,8 +66,8 @@ moi • Chez Scheme and SDL3
   ./moi.ps1 remove library [--project MyApp]
   ./moi.ps1 deps MyApp
   ./moi.ps1 package MyLibrary --format library
-  ./moi.ps1 build [project|entry.moi|entry.ss] [-Target windows|arm64-v8a|x86_64] [-Renderer default|gpu|software]
-  ./moi.ps1 build MyApp --release [--target windows|arm64-v8a|x86_64]
+  ./moi.ps1 build [project|entry.moi|entry.ss] [-Target windows|linux|arm64-v8a|x86_64] [-Renderer default|gpu|software]
+  ./moi.ps1 build MyApp --release [--target windows|linux|arm64-v8a|x86_64]
   ./moi.ps1 package MyApp --format aab [--target arm64-v8a|x86_64]
   ./moi.ps1 run [project|entry.moi|entry.ss] [-Target ...] [-Renderer ...] [-Serial DEVICE_ID]
   ./moi.ps1 dev [project|entry.moi|entry.ss] [-Target ...] [-Renderer ...] [-Serial DEVICE_ID]
@@ -96,7 +96,7 @@ $exeSuffix = if ($IsWindows) { '.exe' } else { '' }
 $batSuffix = if ($IsWindows) { '.bat' } else { '' }
 $sep = [IO.Path]::PathSeparator
 if ($Action -eq 'package') {
-    if (!$Format -or ($Format -ne 'library' -and $Target -eq 'windows')) {
+    if (!$Format -or ($Format -ne 'library' -and $Target -in 'windows','linux')) {
         throw 'Use --format library or specify apk or aab with an Android target.'
     }
     $Release = $true
@@ -105,6 +105,9 @@ if ($Action -ne 'new' -and ($Name -or $Id)) { throw 'Edit moi.json to change an 
 $buildTarget = $Target.ToLowerInvariant()
 if ($HostOnly -and ($Action -notin 'setup','prepare','doctor' -or $PSBoundParameters.ContainsKey('Target'))) {
     throw 'Use --host-only with setup, prepare or doctor, without --target.'
+}
+if (!$IsLinux -and $buildTarget -eq 'linux' -and $Action -notin 'search','info','add','update','deps') {
+    throw 'Linux desktop builds require a Linux x64 host. On Windows run moi inside WSL 2.'
 }
 if (!$IsWindows -and $buildTarget -eq 'windows' -and $Action -in 'setup','doctor') {
     throw 'Windows desktop builds require a Windows x64 host.'
@@ -123,7 +126,7 @@ if ($pinned) {
 }
 $android = "$sdk/android"
 $chez = "$sdk/csv10.4.1"
-$sdl = "$sdk/SDL3-3.4.22"
+$sdl = if ($buildTarget -eq 'linux') { "$sdk/SDL3-3.4.22-linux" } else { "$sdk/SDL3-3.4.22" }
 $scheme = "$chez/$hostMachine/bin/$hostMachine/scheme$exeSuffix"
 $tools = "$android/build-tools/35.0.0"
 $cmake = "$android/cmake/3.22.1/bin"
@@ -175,8 +178,12 @@ function Test-MoiSetup($profile) {
     $missing = @()
     $files = @()
     if ($profile -ne 'host') {
-        $files += "$sdk/sqlite-amalgamation-3550000/sqlite3.c","$sdk/SDL3_image-3.4.10/CMakeLists.txt",
-                  "$cmake/cmake$exeSuffix","$cmake/ninja$exeSuffix"
+        $files += "$sdk/sqlite-amalgamation-3550000/sqlite3.c","$sdk/SDL3_image-3.4.10/CMakeLists.txt"
+        if ($profile -eq 'linux') {
+            $files += "$sdl/CMakeLists.txt"
+            Get-Command cmake,ninja,pkg-config,tar | Select-Object -ExpandProperty Source
+            Invoke-MoiTool pkg-config --print-errors --exists pangocairo pangoft2 gio-2.0 atk atk-bridge-2.0 liblz4 zlib
+        } else { $files += "$cmake/cmake$exeSuffix","$cmake/ninja$exeSuffix" }
         if ($IsWindows) { $files += "$sdl/lib/x64/SDL3.dll" }
     }
     if ($profile -eq 'all') {
@@ -194,7 +201,7 @@ function Test-MoiSetup($profile) {
     if ($profile -eq 'host' -and [IO.File]::Exists($scheme)) { Invoke-MoiTool $scheme --version; return }
     if ($IsWindows) { Initialize-MoiVisualStudio }
     else { Get-Command cc,make -ErrorAction Stop | Select-Object -ExpandProperty Source }
-    if ($profile -ne 'host') { Invoke-MoiTool "$cmake/cmake$exeSuffix" --version }
+    if ($profile -notin 'host','linux') { Invoke-MoiTool "$cmake/cmake$exeSuffix" --version }
     if ($profile -eq 'all') {
         Invoke-MoiTool "$env:JAVA_HOME/bin/java$exeSuffix" -version
         Invoke-MoiTool $adb devices -l
@@ -260,7 +267,7 @@ function Build-MoiScheme {
         }
         [IO.File]::Copy("$stage/modules.txt", "$work/modules.txt", $true)
         if ($buildTarget -ne 'host') { Write-MoiPlugins $work $libraryDir $buildTarget }
-        $sdlNotice = if ($buildTarget -eq 'windows') { "$sdl/LICENSE.txt" } else { "$sdl/android/LICENSE.txt" }
+        $sdlNotice = if ($buildTarget -in 'windows','linux') { "$sdl/LICENSE.txt" } else { "$sdl/android/LICENSE.txt" }
         $licenses = foreach ($file in "$root/LICENSE","$chez/NOTICE","$chez/LICENSE",$sdlNotice,
                                      "$chez/lz4/lib/LICENSE","$chez/zlib/LICENSE","$root/UNICODE-LICENSE.txt") {
             [IO.File]::ReadAllText($file)
@@ -294,7 +301,7 @@ function Build-MoiScheme {
         if ((Get-Content "$work/modules.txt") -contains 'database') {
             $licenses = @($licenses) + 'SQLite 3.55.0 is in the public domain. https://sqlite.org/copyright.html'
         }
-        if ($buildTarget -ne 'windows' -and (Get-Content "$work/modules.txt") -contains 'network') {
+        if ($buildTarget -notin 'windows','linux' -and (Get-Content "$work/modules.txt") -contains 'network') {
             $licenses = @($licenses) + @(
                 'OkHttp and Okio, Square, Inc. https://square.github.io/okhttp/',
                 'Kotlin standard library, JetBrains. https://kotlinlang.org/',
@@ -318,6 +325,7 @@ function Build-MoiShaders($directory) {
     if ($base.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Linked shader directory' }
     $hostName = if ($IsWindows) { 'windows' } elseif ($IsLinux) { 'linux' } else { 'darwin' }
     $compiler = "$android/ndk/28.2.13676358/shader-tools/$hostName-x86_64/glslc$exeSuffix"
+    if ($buildTarget -eq 'linux') { $compiler = 'glslc' }
     $null = [IO.Directory]::CreateDirectory("$directory/shaders")
     foreach ($file in Get-ChildItem -LiteralPath $base.FullName -File) {
         if ($file.Extension -notin '.hlsl','.frag') { continue }
@@ -365,7 +373,7 @@ function Copy-MoiContent($output) {
             if ($entry.PSIsContainer) { continue }
             $name = [IO.Path]::GetRelativePath($base.FullName, $entry.FullName).Replace('\','/')
             if ($name -match '(^|/)\.') { continue }
-            if ($Release -and $buildTarget -ne 'windows' -and $config.androidReleaseExclude) {
+            if ($Release -and $buildTarget -notin 'windows','linux' -and $config.androidReleaseExclude) {
                 $skip = $false
                 foreach ($pattern in $config.androidReleaseExclude) {
                     if ($name -clike $pattern) { $skip = $true; break }
@@ -384,6 +392,8 @@ function Copy-MoiContent($output) {
     Copy-MoiPackageAssets $directory $work $libraryDir
     Build-MoiShaders $directory
 }
+
+. "$PSScriptRoot/linux.ps1"
 
 function Build-MoiWindows {
     $native = "$work/native"
@@ -630,7 +640,7 @@ if ($Action -eq 'migrate') {
 }
 if ($Action -in 'setup','doctor') {
     $selection = if ($HostOnly) { 'host' }
-        elseif ($buildTarget -eq 'windows') { 'windows' }
+        elseif ($buildTarget -in 'windows','linux') { $buildTarget }
         elseif ($Action -eq 'doctor' -and !$PSBoundParameters.ContainsKey('Target') -and ![IO.File]::Exists($adb)) {
             'Android tools deferred. Run moi setup to provision them now.'
             'host'
@@ -696,7 +706,7 @@ if ($project) {
 }
 if ($Release -and $Action -ne 'prepare') {
     if ($Action -notin 'build','package' -or !$project) { throw 'Use a project directory for a release build.' }
-    if ($buildTarget -ne 'windows') {
+    if ($buildTarget -notin 'windows','linux') {
         . "$PSScriptRoot/distribution.ps1"
         $signing = Get-MoiSigning
         # Older projects used the framework defaults. Keep the same upgrade path.
@@ -716,8 +726,8 @@ if ($HostOnly -or $Action -eq 'test' -or ($Action -eq 'check' -and !$PSBoundPara
     $buildTarget = if ($IsWindows) { 'windows' } else { 'host' }
 }
 if ($buildTarget -eq 'windows' -and !$IsWindows) { throw 'Windows desktop builds require a Windows x64 host.' }
-$machine = @{host=$hostMachine; windows='ta6nt'; 'arm64-v8a'='tarm64le'; x86_64='ta6le'}[$buildTarget]
-$boot = if ($buildTarget -in 'windows','host') { "$chez/$hostMachine/boot/$hostMachine" } else { "$chez/boot/$machine" }
+$machine = @{host=$hostMachine; windows='ta6nt'; linux='ta6le'; 'arm64-v8a'='tarm64le'; x86_64='ta6le'}[$buildTarget]
+$boot = if ($buildTarget -in 'windows','linux','host') { "$chez/$hostMachine/boot/$hostMachine" } else { "$chez/boot/$machine" }
 $patch = if ($machine -eq $hostMachine) { 'host' } else { "$chez/xc-$machine/s/xpatch" }
 $env:MOI_ASSET_NAMES = $null
 $env:MOI_NATIVE_NAMES = $null
@@ -751,7 +761,7 @@ try {
     }
     if ($Action -in 'build','run','package' -or $development) {
         if ($Path -and ![IO.File]::Exists($Path)) { throw "Missing Scheme entry file $Path" }
-        if ($buildTarget -eq 'windows') { Initialize-MoiTools windows }
+        if ($buildTarget -in 'windows','linux') { Initialize-MoiTools $buildTarget }
         else { Initialize-MoiTools all }
     }
     Initialize-MoiChez
@@ -808,7 +818,9 @@ try {
     "Compiling $source ($buildTarget)"
     Build-MoiScheme
     if ($Action -eq 'check') { return }
-    if ($buildTarget -eq 'windows') { Build-MoiWindows } else { Build-MoiAndroid }
+    if ($buildTarget -eq 'windows') { Build-MoiWindows }
+    elseif ($buildTarget -eq 'linux') { Build-MoiLinux }
+    else { Build-MoiAndroid }
 } finally {
     if ($libraryDir -and (Test-Path -LiteralPath $libraryDir)) {
         $actual = (Resolve-Path -LiteralPath $libraryDir).Path

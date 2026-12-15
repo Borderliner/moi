@@ -2,7 +2,7 @@
 # exchanges files with the app, so two editors cannot interleave updates.
 $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($root)))
 $pipeName = "moi-$($hash.Substring(0,16))-$buildTarget"
-$desktop = $buildTarget -eq 'windows'
+$desktop = $buildTarget -in 'windows','linux'
 
 function Send-MoiControl([string]$command) {
     $client = [IO.Pipes.NamedPipeClientStream]::new('.', $pipeName, 'InOut', 'CurrentUserOnly')
@@ -66,7 +66,7 @@ function Build-MoiUpdate($file) {
         # Permissions depend on Android imports. Optional media backends depend on
         # application imports on both platforms, even with a shared host.
         foreach ($module in 'camera','network','playback') {
-            if (($module -eq 'playback' -or !$desktop) -and [IO.File]::Exists("$temp/$module")) {
+            if (($module -eq 'playback' -or !$desktop -or ($module -eq 'network' -and $buildTarget -eq 'linux')) -and [IO.File]::Exists("$temp/$module")) {
                 if ($file -eq 'initial.so') {
                     [IO.File]::AppendAllText("$stage/modules.txt","$module`n")
                 } elseif ((Get-Content "$work/modules.txt") -notcontains $module) {
@@ -84,7 +84,7 @@ function Build-MoiUpdate($file) {
 
 function Initialize-MoiLive($stage) {
     # A running development session can import the database library at any time.
-    [IO.File]::WriteAllText("$stage/modules.txt", $(if ($desktop) { "database`nnetwork`n" } else { "database`n" }))
+    [IO.File]::WriteAllText("$stage/modules.txt", $(if ($buildTarget -eq 'windows') { "database`nnetwork`n" } else { "database`n" }))
     $cache = Join-Path $session 'core'
     $null = [IO.Directory]::CreateDirectory($cache)
     Invoke-MoiTool $scheme --script tools/live/compile.ss $patch $cache host $stage "$assets/app.boot" "$boot/scheme.boot"
@@ -185,11 +185,13 @@ function Start-MoiDevelopment {
         $revision = Get-MoiRevision
         Build-MoiScheme
         if ($desktop) {
-            Build-MoiWindows
+            if ($buildTarget -eq 'linux') { Build-MoiLinux } else { Build-MoiWindows }
             $env:MOI_LIVE_DIR = $session
             if (!$env:DAYBREAK_DATA) { $env:DAYBREAK_DATA = $session }
             $style = if ($profiling -and $env:MOI_PROFILE_HIDDEN -eq '1') { 'Hidden' } else { 'Normal' }
-            $appProcess = Start-Process -WindowStyle $style -FilePath "$work/native/moi.exe" -WorkingDirectory "$work/native" -PassThru
+            $launch = @{FilePath="$work/native/moi$exeSuffix"; WorkingDirectory="$work/native"; PassThru=$true}
+            if ($IsWindows) { $launch.WindowStyle = $style }
+            $appProcess = Start-Process @launch
             "Development process $($appProcess.Id)"
         } else {
             Build-MoiAndroid
@@ -261,7 +263,12 @@ function Start-MoiDevelopment {
     } finally {
         $pipe.Dispose()
         if ($started -or ($appProcess -and !$appProcess.HasExited)) {
-            if ($desktop) { $null = $appProcess.WaitForExit(400); if (!$appProcess.HasExited) { $null = $appProcess.CloseMainWindow() } }
+            if ($desktop) {
+                if (!$appProcess.WaitForExit(400)) {
+                    if ($IsWindows) { $null = $appProcess.CloseMainWindow() }
+                    else { $appProcess.Kill() }
+                }
+            }
             else { & $adb @device shell am force-stop $package }
         }
         if ($appProcess) {
