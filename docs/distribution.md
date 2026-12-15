@@ -8,6 +8,10 @@ Projects can set `androidReleaseExclude` in `moi.json` to an array of case-sensi
 
 Set `executable`, `version` and `id` in [moi.json](projects.md). The executable defaults to the final segment of the ID. The ZIP filename includes the application version. New projects start at `0.1.0`. Old projects without a version use `0.1.0` for desktop filenames. Keep the matching PDB private alongside the archive for native debugging. The ZIP has no PDB, source tree, hot reload service or REPL. The executable is unsigned.
 
+## macOS desktop preview
+
+Run `moi build Counter --release --target macos` on a Mac. The ZIP under `build/release/<id>/` contains an ad-hoc signed `.app` for the host CPU. The macOS demo archives are local testing builds with the same signing limitations. Gatekeeper can block downloaded apps. Build from verified source on your Mac for local testing or use Developer ID signing and notarization for public distribution. See the [macOS guide](macos.md).
+
 ## Linux x64 preview
 
 Run `pwsh ./moi.ps1 build Counter --release --target linux` from the checkout on Linux. Distribute the resulting `build/release/<id>/<executable>-<version>-linux-x64.tar.gz`. Extract it with `tar -xzf` to preserve the executable bit and keep the boot files, notices and content next to the executable. Check the [Linux runtime requirements](linux.md#release-builds) on a clean destination.

@@ -29,9 +29,9 @@ cp "$fonts/400Regular/Outfit_400Regular.ttf" "$work/Fonts/assets/fonts/Sans.ttf"
 cp "$fonts"/*-OFL.txt "$work/Fonts/assets/fonts/"
 
 release() {
-    local project=$1 id=$2 exe=$3
+    local project=$1 id=$2 exe=$3 version=${4:-0.1.0}
     time moi build "$project" --release --target macos
-    local zip="$root/build/release/$id/$exe-0.1.0-macos-$arch.zip"
+    local zip="$root/build/release/$id/$exe-$version-macos-$arch.zip"
     local dest="$work/$exe installed"
     local app="$dest/$exe.app"
     local bin="$app/Contents/MacOS/$exe"
@@ -39,7 +39,7 @@ release() {
     ditto -x -k "$zip" "$dest"
     codesign --verify --deep --strict --verbose=2 "$app"
     test "$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")" = "$id"
-    test "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = 0.1.0
+    test "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = "$version"
     test "$(lipo -archs "$bin")" = "$cpu"
     otool -L "$bin"
     if otool -L "$bin" | tail -n +2 | grep -vE '^[[:space:]]+/(usr/lib|System/Library)/'; then exit 1; fi
@@ -65,6 +65,20 @@ time moi build "$work/Counter" --release --target macos
 echo 'Counter edit'
 sed -i '' 's/Hello, moi!/Hello, macOS!/' "$work/Counter/main.moi"
 time moi build "$work/Counter" --release --target macos
+# Build the SDK demo from this exact checkout, using the same metadata as Android.
+version=$(awk -F"'" '/^ +versionName /{print $2; exit}' android/app/build.gradle)
+code=$(awk '/^ +versionCode /{print $2; exit}' android/app/build.gradle)
+mkdir -p "$work/Mascot/assets"
+cp examples/hello.moi "$work/Mascot/main.moi"
+cp -R examples/demo "$work/Mascot/demo"
+cp assets/moi.png "$work/Mascot/assets/"
+cat > "$work/Mascot/moi.json" <<EOF
+{"id":"org.moi.scheme","name":"moi","executable":"moi","version":"$version","versionCode":$code}
+EOF
+release "$work/Mascot" org.moi.scheme moi "$version"
+grep -q 'taps: 1' "$work/moi installed/moi.log"
+test -s "$work/moi installed/moi.app/Contents/Resources/content/moi.png"
+shasum -a 256 "build/release/org.moi.scheme/moi-$version-macos-$arch.zip"
 release examples/tasks org.moi.examples.tasks Tasks
 release examples/characters org.moi.characters characters
 release "$work/Fonts" test.moi.fonts fonts
