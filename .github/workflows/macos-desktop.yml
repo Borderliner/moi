@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main, codex/macos-desktop]
-    paths: ['native/**', 'tools/**', 'scheme/**', 'tests/macos*', 'tests/macos/**', 'tests/native-services.ps1', 'tests/shaders/**', '.github/workflows/macos-desktop.yml']
+    paths: ['moi', 'native/**', 'tools/**', 'tests/desktop-probes.ss', 'scheme/**', 'tests/macos*', 'tests/macos/**', 'tests/shaders/**', '.github/workflows/macos-desktop.yml']
   pull_request:
-    paths: ['native/**', 'tools/**', 'scheme/**', 'tests/macos*', 'tests/macos/**', 'tests/native-services.ps1', 'tests/shaders/**', '.github/workflows/macos-desktop.yml']
+    paths: ['moi', 'native/**', 'tools/**', 'tests/desktop-probes.ss', 'scheme/**', 'tests/macos*', 'tests/macos/**', 'tests/shaders/**', '.github/workflows/macos-desktop.yml']
 
 permissions:
   contents: read
@@ -40,16 +40,15 @@ jobs:
           xcodebuild -version
           cmake --version
           command -v ninja || brew install ninja
-          pwsh -NoProfile -File tests/sdk-profiles.ps1
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v5.0.2
         with:
           path: ~/.moi/sdk
-          key: macos-desktop-v1-${{ matrix.os }}-${{ hashFiles('tools/packages.json', 'tools/macos-sdl.ps1') }}
+          key: macos-desktop-v1-${{ matrix.os }}-${{ hashFiles('tools/packages.json', 'tools/cli/host.c') }}
       - name: Prepare native Chez and SDL3 without Android
         run: |
-          pwsh -NoProfile -File tools/setup.ps1 -Profile macos
-          time pwsh -NoProfile -File moi.ps1 prepare --host-only
-          time pwsh -NoProfile -File tools/macos-sdl.ps1
+          ./moi setup --target macos
+          ./moi prepare --host-only
+          ./moi tools test-cli
           ls -l "$HOME/.moi/sdk/csv10.4.1/$CHEZ_MACHINE/boot/$CHEZ_MACHINE"
           test ! -d "$HOME/.moi/sdk/android"
           find "$HOME/.moi/sdk" -name '*.a' | head -40

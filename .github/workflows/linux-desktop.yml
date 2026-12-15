@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['native/**', 'tools/**', 'scheme/**', 'tests/linux*', 'examples/tasks/**', 'examples/characters/**', 'examples/daybreak/assets/fonts/**', '.github/workflows/linux-desktop.yml']
+    paths: ['moi', 'native/**', 'tools/**', 'tests/desktop-probes.ss', 'scheme/**', 'tests/linux*', 'examples/tasks/**', 'examples/characters/**', 'examples/daybreak/assets/fonts/**', '.github/workflows/linux-desktop.yml']
   pull_request:
-    paths: ['native/**', 'tools/**', 'scheme/**', 'tests/linux*', 'examples/tasks/**', 'examples/characters/**', 'examples/daybreak/assets/fonts/**', '.github/workflows/linux-desktop.yml']
+    paths: ['moi', 'native/**', 'tools/**', 'tests/desktop-probes.ss', 'scheme/**', 'tests/linux*', 'examples/tasks/**', 'examples/characters/**', 'examples/daybreak/assets/fonts/**', '.github/workflows/linux-desktop.yml']
 
 permissions:
   contents: read
@@ -37,7 +37,7 @@ jobs:
         id: sdk
         with:
           path: ~/.moi/sdk
-          key: linux-desktop-24.04-v1-${{ hashFiles('tools/packages.json', 'tools/linux.ps1') }}
+          key: linux-desktop-24.04-v1-${{ hashFiles('tools/packages.json', 'tools/cli/host.c') }}
       - name: Build and exercise Linux releases
         run: dbus-run-session -- xvfb-run -a bash tests/linux.sh
       - name: Check that the toolchain finished building

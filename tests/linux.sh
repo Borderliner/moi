@@ -5,8 +5,8 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
 mkdir -p build
 work=$(mktemp -d "$root/build/linux-check.XXXXXXXX")
-pwsh -NoLogo -NoProfile -File tests/linux-archives.ps1 -Work "$work"
-moi() { pwsh -NoLogo -NoProfile -File "$root/moi.ps1" "$@"; }
+./moi tools test-tar
+moi() { "$root/moi" "$@"; }
 moi setup --target linux
 moi doctor --target linux
 moi new "$work/Counter" -Id org.moi.counter
@@ -145,7 +145,7 @@ for exe in counter Tasks characters; do
 done
 echo 'PASS Linux AT-SPI control tree, bounds and actions, resize, mouse, keyboard and text input'
 
-pwsh -NoLogo -NoProfile -File ./moi.ps1 dev "$work/Counter" --target linux >"$work/live.log" 2>&1 &
+./moi dev "$work/Counter" --target linux >"$work/live.log" 2>&1 &
 app=$!
 for ((attempt=0; attempt<120; attempt++)); do
     if grep -q 'Ready. Watching' "$work/live.log"; then break; fi
@@ -161,6 +161,6 @@ moi stop --target linux
 wait "$app"
 app=
 echo 'PASS Linux development host, REPL and state-preserving hot reload'
-pwsh -NoLogo -NoProfile -File tests/native-services.ps1 -Suite plugin -Target linux
-pwsh -NoLogo -NoProfile -File tests/native-services.ps1 -Suite provider -Target linux
-pwsh -NoLogo -NoProfile -File tests/network.ps1 -Target linux
+moi tools test-plugin
+moi tools test-provider
+dotnet run --project tests/services/NetworkFixture.csproj

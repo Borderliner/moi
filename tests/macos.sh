@@ -9,7 +9,7 @@ work=$(mktemp -d "$root/build/macos-check.XXXXXXXX")
 cpu=$(uname -m)
 arch=$cpu
 [[ $cpu == x86_64 ]] && arch=x64
-moi() { pwsh -NoLogo -NoProfile -File "$root/moi.ps1" "$@"; }
+moi() { "$root/moi" "$@"; }
 moi setup --target macos
 moi doctor --target macos
 moi new "$work/Counter" -Id org.moi.counter -Name 'Count & Learn'
@@ -83,7 +83,7 @@ shasum -a 256 "build/release/org.moi.scheme/moi-$version-macos-$arch.zip"
 release examples/tasks org.moi.examples.tasks Tasks
 release examples/characters org.moi.characters characters
 release "$work/Fonts" test.moi.fonts fonts
-pwsh -NoProfile -File tests/native-services.ps1 -Suite plugin -Target macos
+moi tools test-plugin
 release "$work/Effects" test.moi.effects effects
 test -s "$work/effects installed/effects.app/Contents/Resources/content/shaders/swap.metallib"
 grep -q 'PASS effects software' "$work/effects installed/effects.log"

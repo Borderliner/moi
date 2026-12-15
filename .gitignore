@@ -7,6 +7,8 @@
 **/.gradle/
 **/.cxx/
 **/build/
+/tests/services/bin/
+/tests/services/obj/
 android/local.properties
 *.iml
 .idea/
