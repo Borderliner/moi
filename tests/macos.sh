@@ -83,6 +83,7 @@ shasum -a 256 "build/release/org.moi.scheme/moi-$version-macos-$arch.zip"
 release examples/tasks org.moi.examples.tasks Tasks
 release examples/characters org.moi.characters characters
 release "$work/Fonts" test.moi.fonts fonts
+pwsh -NoProfile -File tests/native-services.ps1 -Suite plugin -Target macos
 release "$work/Effects" test.moi.effects effects
 test -s "$work/effects installed/effects.app/Contents/Resources/content/shaders/swap.metallib"
 grep -q 'PASS effects software' "$work/effects installed/effects.log"
@@ -99,5 +100,4 @@ grep -q 'PASS effects software' "$work/effects installed/effects.log"
      grep -q 'GPU unavailable, falling back' gpu.log
      echo '::notice::No Metal device. Compiled shaders and exercised fallback rendering.'
  fi)
-pwsh -NoProfile -File tests/native-services.ps1 -Suite plugin -Target macos
 echo "PASS $cpu Cocoa releases, native Chez boot, rendering, fonts and GC"
