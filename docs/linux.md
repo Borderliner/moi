@@ -34,3 +34,7 @@ Keep the executable, boot files, notices and optional `content/` together. The e
 The preview targets X11 and Wayland. Pango shapes text and maps caret positions, and AT-SPI exposes controls through the session bus. Test hardware acceleration, screen readers and input methods on a real Linux desktop before distribution. WSLg and virtual displays do not reproduce every desktop environment.
 
 Use packages that explicitly support `linux-x64` when a pin has target restrictions. Native plugins, network transports and system playback are pending. Existing Windows and Android package constraints still apply. The Tasks example and generated starter need no packages.
+
+## Integration tests
+
+Install `xvfb xauth xdotool at-spi2-core libatspi2.0-dev dbus-x11` alongside the build dependencies. Run `SDL_VIDEO_DRIVER=x11 dbus-run-session -- xvfb-run -a bash tests/linux.sh` from the checkout. The test extracts two release archives, runs them outside the build tree and drives the controls through X11 and an independent AT-SPI client. It also checks that a change to the starter view preserves its count during live development.

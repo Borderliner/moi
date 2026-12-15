@@ -10,6 +10,17 @@ moi setup --target linux
 moi doctor --target linux
 moi new "$work/Counter" -Id org.moi.counter
 moi check "$work/Counter" --target linux
+cc -Wall -o "$work/access" tests/linux-access.c $(pkg-config --cflags --libs atspi-2 gobject-2.0)
+await_control() {
+    for ((attempt=0; attempt<30; attempt++)); do
+        if timeout 4 "$work/access" read "$1" 2>"$work/controls.log"; then return; fi
+        sleep .2
+    done
+    cat "$work/controls.log"
+    return 1
+}
+app=
+trap 'if [[ -n $app ]]; then kill "$app" 2>/dev/null || true; fi' EXIT
 for project in "$work/Counter" examples/tasks; do
     if [[ $project == examples/tasks ]]; then
         id=org.moi.examples.tasks exe=Tasks
@@ -35,3 +46,49 @@ for project in "$work/Counter" examples/tasks; do
      mv frame-0.png "$exe.png")
 done
 echo 'PASS Linux x64 release packaging, native boot, rendering and GC'
+
+export MOI_RENDERER=software
+for exe in counter Tasks; do
+    "$work/$exe installed/$exe" >"$work/$exe-app.log" 2>&1 &
+    app=$!
+    win=$(timeout 15 xdotool search --sync --onlyvisible --pid "$app" | head -1)
+    xdotool windowfocus --sync "$win"
+    if [[ $exe == counter ]]; then
+        await_control 'Add one'
+        xdotool windowsize --sync "$win" 480 760
+        sleep .3
+        read -r x y < <("$work/access" center 'Add one')
+        xdotool mousemove --window "$win" "$x" "$y" click 1
+        await_control 'Taps  1'
+        xdotool key Return
+        await_control 'Taps  2'
+        "$work/access" click Reset
+        await_control 'Taps  0'
+    else
+        await_control '1 of 3 complete'
+        "$work/access" click 'Complete Sketch'
+        await_control '2 of 3 complete'
+    fi
+    xdotool key Escape
+    timeout 6 tail --pid="$app" -f /dev/null
+    wait "$app"
+    app=
+done
+echo 'PASS Linux AT-SPI control tree, bounds and actions, resize, mouse and keyboard'
+
+pwsh -NoLogo -NoProfile -File ./moi.ps1 dev "$work/Counter" --target linux >"$work/live.log" 2>&1 &
+app=$!
+for ((attempt=0; attempt<120; attempt++)); do
+    if grep -q 'Ready. Watching' "$work/live.log"; then break; fi
+    if ! kill -0 "$app" 2>/dev/null; then break; fi
+    sleep 1
+done
+if ! grep -q 'Ready. Watching' "$work/live.log"; then tail -40 "$work/live.log"; exit 1; fi
+moi repl --target linux -Expression "(dispatch! '(increment))"
+await_control 'Taps  1'
+sed -i 's/Taps  /Updated  /' "$work/Counter/main.moi"
+await_control 'Updated  1'
+moi stop --target linux
+wait "$app"
+app=
+echo 'PASS Linux development host, REPL and state-preserving hot reload'
