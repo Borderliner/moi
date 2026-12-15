@@ -7,6 +7,7 @@
   (define emit (foreign-procedure "bench_emit" (string) void))
   (define quit (foreign-procedure "bench_quit" () void))
   (define wake (foreign-procedure "bench_idle" () void))
+  (define section (foreign-procedure "bench_section" (string) void))
   (define (clock) (sample 0))
   (define (gc-us stats)
     (let ([t (sstats-gc-real stats)])
@@ -50,6 +51,7 @@
       [(_ field thunk) (lambda () (track! field) (thunk))]))
   (define (finish-frame!)
     (when phase
+      (section "")
       (let ([now (clock)] [stats (statistics)])
         (set! rows
           (cons (list phase now (- now previous) (- now start)
@@ -62,8 +64,10 @@
                 rows))
         (set! mark #f)
         (set! previous now)
-        (set! before stats))))
+        (set! before stats)
+        (section (symbol->string phase)))))
   (define (stop!)
+    (when phase (section ""))
     (when idle-start
       (set! idle-stats (list (- (clock) idle-start) cycles (- (cpu-time) idle-cpu)))
       (set! idle-start #f))
@@ -72,6 +76,7 @@
   (define (stage! name)
     (stop!)
     (set! phase name)
+    (section (symbol->string name))
     (set! before (statistics))
     (set! mark (clock))
     (set! previous mark))
@@ -84,6 +89,7 @@
   (define (finish!)
     (stop!)
     (emit (format "START ~a ~a ~a ~a" (sample 1) (sample 2) (sample 3) (sample 4)))
+    (emit (format "STARTUP ~a ~a ~a" (sample 6) (sample 7) (sample 8)))
     (when (eq? (machine-type) 'ta6nt) (emit (format "VISIBLE ~a" (sample 5))))
     (when idle-stats (emit (apply format "IDLE ~a ~a ~a" idle-stats)))
     (for-each emit (reverse notes))

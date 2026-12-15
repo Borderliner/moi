@@ -21,6 +21,15 @@ $trials = foreach ($dir in Get-ChildItem -LiteralPath $Directory -Directory) {
     $hz = [math]::Round(1000000 / $period,1)
     if ($rows[0] -notmatch '^START (\d+) (\d+) (\d+) (\d+)$') { throw "Missing launch in $dir" }
     $init,$heap,$present,$peak = 1..4 | ForEach-Object { [double]$Matches[$_] }
+    $sdl = $window = $rendererTime = $null
+    $startup = ($rows -match '^STARTUP ') -join ''
+    if ($startup) {
+        if ($startup -notmatch '^STARTUP (\d+) (\d+) (\d+)$') { throw "Invalid startup markers in $dir" }
+        $sdl = [double]$Matches[1]
+        $window = [double]$Matches[2] - $sdl
+        $rendererTime = [double]$Matches[3] - [double]$Matches[2]
+        if ($window -lt 0 -or $rendererTime -lt 0 -or [double]$Matches[3] -gt $init) { throw "Invalid startup markers in $dir" }
+    }
     if ($heap -lt $init -or $heap -gt $present -or $peak -le 0) { throw "Invalid startup in $dir" }
     $renderer = ($rows -match '^BACKEND ' -replace '^BACKEND ','') -join ''
     if (!$renderer -or ($kind -eq 'gpu' -and $renderer -ne 'gpu') -or
@@ -44,6 +53,9 @@ $trials = foreach ($dir in Get-ChildItem -LiteralPath $Directory -Directory) {
         'tag','phase','time','gap','work','event','view','layout','semantics','draw',
         'present','views','components','bytes','gc','pause'))
     if ($rows[-1] -ne "DONE $($frames.Count)" -or !$frames.Count) { throw "Incomplete samples in $dir" }
+    $sync = @($rows -match '^SYNC ' | ConvertFrom-Csv -Delimiter ' ' -Header 'tag','phase','flush','submit','wait')
+    if ($sync.Count -and $Budget) { throw 'Serialized frames cannot be compared against normal budgets' }
+    if ($sync.Count -and $sync.Count -ne $frames.Count) { throw "Incomplete GPU probe in $dir" }
     $expected = switch ($app) { daybreak { 'calendar','dismiss' } folio { 'scroll','tab','search' } sona { 'library','dismiss' } }
     # Older Sona traces stop after the paused video exercise.
     if ($app -eq 'sona' -and ($frames.phase -match '-scroll$')) {
@@ -52,6 +64,8 @@ $trials = foreach ($dir in Get-ChildItem -LiteralPath $Directory -Directory) {
     }
     foreach ($phase in $expected) {
         $part = @($frames | Where-Object phase -eq $phase)
+        $probe = @($sync | Where-Object phase -eq $phase)
+        if ($sync.Count -and $probe.Count -ne $part.Count) { throw "Incomplete GPU probe for $phase in $dir" }
         $events = @($part | Where-Object { [double]$_.event -gt 0 })
         if (!$events.Count) { throw "No response for $phase in $dir" }
         $work = @($part | ForEach-Object { [double]$_.work })
@@ -63,6 +77,10 @@ $trials = foreach ($dir in Get-ChildItem -LiteralPath $Directory -Directory) {
         [pscustomobject][ordered]@{
             key="$app/$renderer/$phase"; hz=$hz; frames=$part.Count
             launch_ms=[double]$context.launch_ms; native_ms=$present/1000; chez_ms=($heap-$init)/1000
+            sdl_us=$sdl; window_us=$window; renderer_us=$rendererTime
+            flush_us=if ($probe.Count) { Get-Quantile @($probe | ForEach-Object { [double]$_.flush }) .95 }
+            submit_us=if ($probe.Count) { Get-Quantile @($probe | ForEach-Object { [double]$_.submit }) .95 }
+            gpu_wait_us=if ($probe.Count) { Get-Quantile @($probe | ForEach-Object { [double]$_.wait }) .95 }
             peak_mib=$peak/1024; idle_mib=$memory; polls_s=$idle; cpu_pct=$idleCpu
             wake_ms=$wake; wake_present_ms=$response
             frame_ms=(Get-Quantile $work)/1000; p95_ms=(Get-Quantile $work .95)/1000
@@ -80,6 +98,9 @@ $trials = foreach ($dir in Get-ChildItem -LiteralPath $Directory -Directory) {
 if (!$trials) { throw 'No workload samples' }
 $report = foreach ($group in $trials | Group-Object key) {
     $summary = [ordered]@{workload=$group.Name; runs=$group.Count}
+    if (@($group.Group | Where-Object { $null -ne $_.gpu_wait_us }).Count -notin 0,$group.Count) {
+        throw 'Cannot mix serialized and ordinary frames'
+    }
     if (@($group.Group.hz | Select-Object -Unique).Count -ne 1) { throw "Display rate changed for $($group.Name)" }
     foreach ($prop in $group.Group[0].PSObject.Properties.Name | Select-Object -Skip 1) {
         if ($null -eq $group.Group[0].$prop) { $summary[$prop] = $null }

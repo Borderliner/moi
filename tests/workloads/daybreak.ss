@@ -5,6 +5,7 @@
 (define (update s event)
   (case (car event)
     [(start) (m:with-effects s (m:after 'open .35))]
+    [(calendar) (stage! 'touch) (reduce s event)]
     [(timer)
      (case (cadr event)
        [(open)

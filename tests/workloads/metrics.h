@@ -8,6 +8,20 @@
 #endif
 
 static Uint64 bench_start, bench_chez, bench_heap, bench_frame;
+static Uint64 bench_init, bench_window, bench_renderer;
+#ifdef __ANDROID__
+#include <android/trace.h>
+static void bench_section(const char *label) {
+    if (*label) ATrace_beginSection(label);
+    else ATrace_endSection();
+}
+#else
+static void bench_section(const char *label) { (void)label; }
+#endif
+
+#ifdef BENCH_SYNC
+static Uint64 bench_flush, bench_submit, bench_wait;
+#endif
 // Deliver a burst of 12 touch samples at 5 ms intervals through the
 // normal SDL queue. Render speed must not determine release velocity.
 static int bench_swipe(double x, double y) {
@@ -87,6 +101,14 @@ static Uint64 bench_clock(int field) {
     case 1: return bench_chez;
     case 2: return bench_heap;
     case 3: return bench_frame;
+    case 6: return bench_init;
+    case 7: return bench_window;
+    case 8: return bench_renderer;
+#ifdef BENCH_SYNC
+    case 9: return bench_flush;
+    case 10: return bench_submit;
+    case 11: return bench_wait;
+#endif
 #ifdef _WIN32
     case 5: return bench_visible;
 #endif
@@ -113,6 +135,16 @@ static void bench_emit(const char *line) {
         fprintf(file, "%s\n", line);
         fclose(file);
     }
+#elif defined(BENCH_SYNC)
+    // The extra per-frame diagnostics can overflow Android's log rate
+    // limit in the final burst. Store them in this test app's directory.
+    char file[1024];
+    SDL_snprintf(file, sizeof(file), "%s/frames.log", SDL_GetAndroidExternalStoragePath());
+    FILE *stream = fopen(file, SDL_strncmp(line, "START ", 6) ? "a" : "w");
+    if (!stream) abort();
+    fprintf(stream, "%s\n", line);
+    fclose(stream);
+    if (!SDL_strncmp(line, "DONE ", 5)) SDL_Log("WORKLOAD %s", line);
 #else
     SDL_Log("WORKLOAD %s", line);
 #endif

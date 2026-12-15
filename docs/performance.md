@@ -19,6 +19,14 @@ Wait calls fell by about 80%. Display, radio and background activity contribute 
 
 Run `pwsh -NoProfile -File tests/workloads.ps1 -Target arm64-v8a -Serial DEVICE -Battery`. Unplug when prompted, leave the app untouched in front and reconnect after the completion message. The activity keeps its own window awake. Run `tests/idle-summary.ps1 PATH/idle.csv` on the saved samples. The test removes its package after reconnecting.
 
+### Reading the system trace and GPU probe
+
+For Android, append `-SystemTrace` to the [workload command](#reproduce-the-comparison). Each configuration gets an extra process launch after timing. The runner records nine seconds of graphics, view, input and frame timeline events. It taps the date only after checking that the temporary Daybreak window has focus. Use an unlocked test device, leave it untouched and keep the raw traces private. They can contain other process and window names. The runner removes its trace files from the device.
+
+Run `trace_processor_shell query -f tests/workloads/android-trace.sql PATH/system.pftrace` with Perfetto. The query matches numbered buffers accepted and latched by SurfaceFlinger on Android 16. Verify that counts are nonzero and the expected surface is present before interpreting them. A missing latch at a trace boundary can be a pending frame. A slow application can also miss display deadlines even when the compositor latches every submitted buffer. The tap measurement spans Android publishing the event to the end of the first calendar present. It excludes touch hardware and final display scanout.
+
+Use `-SyncProbe -Runs 3` in place of `-CompareRenderers` to run Sona alone. The extra probe flushes the SDL render queue, presents, then waits for the GPU to go idle. The summary reports separate p95 values for `flush_us`, `submit_us` and `gpu_wait_us`. They measure elapsed CPU-side calls. Blocking changes the pipeline and can include display pacing. Do not add independent percentiles or compare these serialized frames with a normal frame budget. Ordinary runs include none of these forced synchronization calls. The `sdl_us`, `window_us` and `renderer_us` columns partition startup through renderer setup.
+
 ### Renderer selection
 
 On the Galaxy A34, Daybreak reached its first frame 481 ms sooner with SDL GPU and used 78.5 MiB more peak memory. On Windows, Direct3D 11 started sooner and had a lower 95th percentile frame time. **SDL GPU stays opt-in.** Measure the app on its target hardware before changing the default.

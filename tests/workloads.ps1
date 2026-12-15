@@ -3,13 +3,19 @@
 param(
     [ValidateSet('windows','arm64-v8a','x86_64')][string]$Target = 'windows',
     [string]$Serial, [ValidateRange(1,20)][int]$Runs = 5, [switch]$CompareRenderers, [switch]$Battery,
-    [ValidateSet('daybreak','folio','sona')][string[]]$App = @('daybreak','folio','sona')
+    [ValidateSet('daybreak','folio','sona')][string[]]$App = @('daybreak','folio','sona'),
+    [switch]$SyncProbe, [switch]$SystemTrace
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $work = Join-Path $root "build/workloads/$([guid]::NewGuid().ToString('N').Substring(0,8))"
 $copy = "$work/sdk"
 $phone = $Target -ne 'windows'
+if ($SystemTrace -and (!$phone -or $Battery -or $SyncProbe)) { throw 'Use -SystemTrace with ordinary Android workloads.' }
+if ($SyncProbe) {
+    if ($Battery -or $CompareRenderers) { throw 'Use -SyncProbe alone for serialized Sona frames.' }
+    $App = @('sona')
+}
 if ($Battery) {
     if (!$phone -or $CompareRenderers) { throw 'Use -Battery alone on an unlocked Android device.' }
     $App = @('daybreak')
@@ -43,11 +49,21 @@ Copy-Item "$PSScriptRoot/workloads/metrics.h" "$copy/native/"
 $main = "$copy/native/main.c"
 Set-FixtureText $main 'static int handled;' 'static int handled;
 #include "metrics.h"'
-Set-FixtureText $main 'BIND(moi_log);' 'BIND(bench_clock); BIND(bench_emit); BIND(bench_quit); BIND(bench_snapshot); BIND(bench_idle); BIND(bench_swipe); BIND(moi_log);'
+Set-FixtureText $main 'BIND(moi_log);' 'BIND(bench_section); BIND(bench_clock); BIND(bench_emit); BIND(bench_quit); BIND(bench_snapshot); BIND(bench_idle); BIND(bench_swipe); BIND(moi_log);'
+Set-FixtureText $main 'SDL_AddEventWatch(lifecycle, NULL);' 'bench_init = bench_clock(0); SDL_AddEventWatch(lifecycle, NULL);'
+Set-FixtureText $main 'const char *choice = SDL_GetHint' 'bench_window = bench_clock(0); const char *choice = SDL_GetHint'
+Set-FixtureText $main 'moi_canvas_init(window, renderer);' 'bench_renderer = bench_clock(0); moi_canvas_init(window, renderer);'
+if ($phone) {
+    Set-FixtureText "$copy/native/CMakeLists.txt" 'main PRIVATE log)' 'main PRIVATE log android)'
+    Set-FixtureText "$copy/android/app/src/main/AndroidManifest.xml" '<activity android:name=' '<profileable android:shell="true"/>
+        <activity android:name='
+}
 Set-FixtureText $main 'while (SDL_PollEvent(&e)) {' 'while (SDL_PollEvent(&e)) {
         if (bench_received(&e)) return 5;'
 Set-FixtureText $main 'bool ok = SDL_RenderPresent(renderer);' 'bench_readback();
+    bench_section("moi present");
     bool ok = SDL_RenderPresent(renderer);
+    bench_section("");
     if (ok && probe_dispatch && !probe_present) probe_present = SDL_GetPerformanceCounter();'
 Set-FixtureText $main 'int main(int argc, char **argv) {' 'int main(int argc, char **argv) {
     bench_start = SDL_GetPerformanceCounter();'
@@ -57,6 +73,22 @@ Set-FixtureText $main 'presented = true;' 'presented = true; bench_frame = bench
 Set-FixtureText $main 'SDL_Log("moi: cannot show window: %s", SDL_GetError());' 'SDL_Log("moi: cannot show window: %s", SDL_GetError());
         else bench_shown();'
 
+if ($SyncProbe) {
+    Set-FixtureText $main '#include "metrics.h"' '#define BENCH_SYNC
+#include "metrics.h"'
+    Set-FixtureText $main 'bool ok = SDL_RenderPresent(renderer);' 'SDL_GPUDevice *device = SDL_GetGPURendererDevice(renderer);
+    Uint64 a = bench_clock(0);
+    if (!device || !SDL_FlushRenderer(renderer)) abort();
+    Uint64 b = bench_clock(0);
+    bool ok = SDL_RenderPresent(renderer);
+    Uint64 c = bench_clock(0);
+    if (!ok || !SDL_WaitForGPUIdle(device)) abort();
+    bench_flush = b - a;
+    bench_submit = c - b;
+    bench_wait = bench_clock(0) - c;'
+    Set-FixtureText "$copy/tools/production/moi/private/trace.sls" '(set! previous now)' '(note! (format "SYNC ~a ~a ~a ~a" phase (sample 9) (sample 10) (sample 11)))
+        (set! previous now)'
+}
 if ($Battery) {
     $java = "$copy/android/app/src/main/java/org/moi/scheme"
     Copy-Item "$PSScriptRoot/workloads/IdleSampler.java" $java
@@ -143,6 +175,48 @@ function New-Workload($name, $id, $renderers) {
         else { [IO.Compression.ZipFile]::ExtractToDirectory("$base/Workload-0.1.0-windows-x64.zip","$work/$name/$r") }
     }
 }
+function Invoke-SystemTrace($id, $name, $dir) {
+    # Separate run so tracing, shell input and the extra views cannot affect budgets.
+    $trial = 'moi-' + [guid]::NewGuid().ToString('N')
+    $config = "/data/misc/perfetto-configs/$trial.cfg"
+    $trace = "/data/misc/perfetto-traces/$trial.pftrace"
+    @"
+buffers { size_kb: 32768 fill_policy: RING_BUFFER }
+duration_ms: 9000
+data_sources { config { name: "android.surfaceflinger.frametimeline" } }
+data_sources { config { name: "linux.ftrace" ftrace_config {
+    atrace_categories: "gfx" atrace_categories: "view" atrace_categories: "input"
+    atrace_apps: "$id"
+} } }
+"@ | Set-Content "$dir/trace.cfg" -Encoding ascii
+    Invoke-Device shell am force-stop $id
+    try {
+        Invoke-Device push "$dir/trace.cfg" $config
+        Invoke-Device shell perfetto --background-wait --txt -c $config -o $trace
+        $time = [Diagnostics.Stopwatch]::StartNew()
+        Invoke-Device shell am start -W -n "$id/org.moi.scheme.MoiActivity"
+        $pidText = Invoke-Device shell pidof $id
+        if ($name -eq 'daybreak') {
+            # Wait for the scripted calendar to finish. Only tap our focused window.
+            for ($n=0; $n -lt 30; ++$n) {
+                if (Invoke-Device logcat -d "--pid=$pidText" 'SDL/APP:I' '*:S' | Select-String 'moi: first frame') { break }
+                Start-Sleep -Milliseconds 100
+            }
+            if ($n -eq 30) { throw 'Daybreak never presented' }
+            Start-Sleep -Milliseconds 2050
+            $size = Invoke-Device shell wm size | Select-Object -Last 1
+            if ($size -notmatch '(\d+)x(\d+)') { throw 'Missing screen size' }
+            $x = [int]([double]$Matches[1]*.32)
+            $y = [int]([double]$Matches[2]*.12)
+            Invoke-Device shell "dumpsys window | grep mCurrentFocus | grep -F '$id/' && input tap $x $y"
+        }
+        Start-Sleep -Milliseconds ([math]::Max(0, 9600 - $time.ElapsedMilliseconds))
+        Invoke-Device pull $trace "$dir/system.pftrace"
+        if ($name -eq 'daybreak' -and !(Invoke-Device logcat -d "--pid=$pidText" 'SDL/APP:I' '*:S' |
+            Select-String 'WORKLOAD FRAME touch ')) { throw 'Calendar touch did not reach a frame' }
+    } finally { Invoke-Device shell rm -f $trace $config }
+}
+
 function Invoke-AndroidWorkload($id, $name, $dir) {
     $null = Invoke-Device shell am force-stop $id
     $marker = [guid]::NewGuid().ToString('N')
@@ -174,7 +248,12 @@ function Invoke-AndroidWorkload($id, $name, $dir) {
     if ($name -eq 'daybreak') {
         Invoke-Device pull "/sdcard/Android/data/$id/files/calendar.png" "$dir/calendar.png"
     }
-    $log | ForEach-Object { if ($_ -match 'WORKLOAD (.*)') { $Matches[1] } } | Set-Content "$dir/frames.log"
+    if ($SyncProbe) {
+        if (!($log -match 'WORKLOAD DONE')) { throw 'No completed GPU probe' }
+        Invoke-Device pull "/sdcard/Android/data/$id/files/frames.log" "$dir/frames.log"
+    } else {
+        $log | ForEach-Object { if ($_ -match 'WORKLOAD (.*)') { $Matches[1] } } | Set-Content "$dir/frames.log"
+    }
     $mark = (Invoke-Device logcat -d -v epoch 'MoiTrial:I' '*:S' | Where-Object { $_ -match $marker })
     $first = ($log | Where-Object { $_ -match 'moi: first frame' } | Select-Object -First 1)
     if (!$mark -or !$first) { throw 'Missing launch or first present marker' }
@@ -240,6 +319,7 @@ try {
                     if ($rows[-1] -notmatch '^DONE (\d+)$' -or [int]$Matches[1] -lt 2 -or
                         @($rows -match '^FRAME ').Count -ne [int]$Matches[1]) { throw "Incomplete trace $dir" }
                     "PASS $name $r $n $($rows[0]) $($rows[-1])"
+                    if ($SystemTrace -and $n -eq $Runs) { Invoke-SystemTrace $id $name $dir }
                 }
             }
         } finally { if ($installed) { Invoke-Device uninstall $id } }

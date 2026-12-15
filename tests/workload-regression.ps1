@@ -48,4 +48,15 @@ Assert-Rejected 'Invalid timing'
 $valid | Set-Content "$dir/frames.log"
 'DONE 7' | Add-Content "$dir/frames.log"
 Assert-Rejected 'Incomplete samples'
-'PASS release metrics, idle rates, budgets, missing workloads, refresh mismatch and truncated traces'
+$valid | Set-Content "$dir/frames.log"
+$valid -replace '^IDLE ', "SYNC calendar 1 4 7`nIDLE " | Set-Content "$dir/frames.log"
+Assert-Rejected 'Serialized frames'
+foreach ($trial in Get-ChildItem $root -Directory) {
+    "launch_ms=500","period_ns=10000000" | Set-Content "$trial/context.txt"
+    $valid -replace '^IDLE ', "STARTUP 100 300 800`nSYNC calendar 1 4 7`nSYNC calendar 2 5 8`nSYNC dismiss 3 6 9`nIDLE " |
+        Set-Content "$trial/frames.log"
+}
+$probe = & $summary $root | Where-Object workload -eq 'daybreak/gpu/calendar'
+if ($probe.flush_us -ne 2 -or $probe.submit_us -ne 5 -or $probe.gpu_wait_us -ne 8 -or
+    $probe.window_us -ne 200 -or $probe.renderer_us -ne 500) { throw 'Incorrect GPU or startup markers' }
+'PASS release metrics, GPU probes, idle rates, budgets, missing workloads, refresh mismatch and truncated traces'
