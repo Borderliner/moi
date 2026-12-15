@@ -71,11 +71,13 @@
                 [color (mix (ink n) (mix #x938a95 #xa698b2 n) v)]
                 [fg (mix (tag-ink t.tag n) (muted n) v)]
                 [bg (mix (tag-bg t.tag n) (line n) v)])
-              (text 2 y name 16 bold (feedback tree node color (accent n)))
+              (canvas/region 'title (layout/bounds 1 (- y 11) (+ 4 len) 22)
+                (text 2 y name 16 bold (feedback tree node color (accent n))))
               (tile 1 y (* (+ 2 len) v) 1.45 .72 color)
-              (tile 2 (- meta 9.3) chip 18.6 8 bg)
-              (dot 12 meta 2.5 fg)
-              (text 19 meta tag-name 11 medium fg)
+              (canvas/region 'category (layout/bounds 2 (- meta 9.3) chip 18.6)
+                (tile 2 (- meta 9.3) chip 18.6 8 bg)
+                (dot 12 meta 2.5 fg)
+                (text 19 meta tag-name 11 medium fg))
               (clock (+ chip 20) meta (muted n) (paper n))
               (text (+ chip 31) meta time 11.5 medium (muted n))))))))
 

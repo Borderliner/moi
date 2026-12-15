@@ -4,6 +4,12 @@ A local daily planner written in Chez Scheme with moi and SDL3. Tap the date to 
 
 The task editor validates titles with [moi-forms](https://github.com/moi-meta/moi-forms). Its host suite sends a button tap through [moi-test](https://github.com/moi-meta/moi-test), which is only installed for tests. The first build downloads the pinned form library.
 
+## Inspect a task
+
+Run `moi dev examples/daybreak --target windows` and use `moi inspect --target windows --pick --editor code` from another terminal. Click the title of **Send the project brief**. The editor opens its `title` region in [agenda.moi](day/agenda.moi) without opening the task editor. Pick the category chip for a different drawing site. Use `--site call` on the same selection to find the `details` call in the row.
+
+Choose **Starred first**, then pick the same task again. Its path still ends in `tasks / 2 / edit` on the sample list. To check a reload, insert a blank line above the marker, save and pick again. The [live picker](../../docs/development.md#pick-a-control) should follow the new line.
+
 ## Downloads
 
 The [0.7.0 release](https://github.com/moi-meta/moi/releases/tag/v0.7.0) includes prebuilt Daybreak demos for [Windows x64](https://github.com/moi-meta/moi/releases/download/v0.7.0/Daybreak-windows-x64-release.zip), [Android ARM64](https://github.com/moi-meta/moi/releases/download/v0.7.0/Daybreak-arm64-v8a-release.apk) and [Android x86-64](https://github.com/moi-meta/moi/releases/download/v0.7.0/Daybreak-x86_64-release.apk). Extract the Windows ZIP before running `Daybreak.exe`. The APKs use a demo signing key.
