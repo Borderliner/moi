@@ -84,6 +84,8 @@ $trials = foreach ($dir in Get-ChildItem -LiteralPath $Directory -Directory) {
             peak_mib=$peak/1024; idle_mib=$memory; polls_s=$idle; cpu_pct=$idleCpu
             wake_ms=$wake; wake_present_ms=$response
             frame_ms=(Get-Quantile $work)/1000; p95_ms=(Get-Quantile $work .95)/1000
+            max_ms=($work | Measure-Object -Maximum).Maximum/1000
+            app_fps=1000000*$part.Count/$duration
             slow_pct=100*$over/$part.Count
             event_ms=(Get-Quantile @($events | ForEach-Object { [double]$_.event }))/1000
             layout_us=(Get-Quantile @($part | ForEach-Object { [double]$_.layout }) .95)

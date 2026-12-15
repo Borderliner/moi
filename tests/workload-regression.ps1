@@ -27,6 +27,7 @@ foreach ($n in 1..3) {
 $results = & $summary $root -Budget "$root/limits.json"
 $row = $results | Where-Object workload -eq 'daybreak/gpu/calendar'
 if ($row.runs -ne 3 -or $row.frame_ms -ne 10 -or $row.p95_ms -ne 20 -or
+    $row.max_ms -ne 20 -or $row.app_fps -ne 66.667 -or
     $row.event_ms -ne 9 -or $row.gc_max_ms -ne .4 -or $row.slow_pct -ne 50 -or
     $row.peak_mib -ne 64 -or $row.idle_mib -ne 32 -or $row.kib_frame -ne 2 -or
     $row.wake_ms -ne .5 -or $row.wake_present_ms -ne 4.5 -or $row.cpu_pct -ne .5) {
@@ -34,6 +35,8 @@ if ($row.runs -ne 3 -or $row.frame_ms -ne 10 -or $row.p95_ms -ne 20 -or
 }
 '{"daybreak/gpu/calendar":{"p95_ms":19}}' | Set-Content "$root/limits.json"
 Assert-Rejected 'p95_ms measured'
+'{"daybreak/gpu/calendar":{"max_ms":19}}' | Set-Content "$root/limits.json"
+Assert-Rejected 'max_ms measured'
 '{"daybreak/gpu/calendar":{"hz":120}}' | Set-Content "$root/limits.json"
 Assert-Rejected 'hz measured'
 '{"sona/gpu/library":{"p95_ms":50}}' | Set-Content "$root/limits.json"

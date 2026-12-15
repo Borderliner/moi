@@ -35,3 +35,22 @@ SELECT parent.name, count(*) AS frames, round(avg(p.dur)/1e6, 2) AS mean_present
 FROM slice p JOIN slice parent ON p.parent_id=parent.id
 WHERE p.name='moi present' AND p.dur>=0
 GROUP BY parent.name;
+
+-- Each trace contains one process and one sweep of each Sona phase.
+-- Count distinct SurfaceView buffers latched during the present interval.
+-- Queued frames can cross a phase boundary, so use the first and last
+-- observed latch for the rate instead of dividing by the phase duration.
+WITH phases AS (
+  SELECT parent.name AS phase, min(p.ts+p.dur) AS start_ts, max(p.ts+p.dur) AS end_ts
+  FROM slice p JOIN slice parent ON p.parent_id=parent.id
+  WHERE p.name='moi present' AND p.dur>=0
+    AND parent.name IN ('library','dismiss','titles-scroll','queue-scroll','swipe')
+  GROUP BY parent.name
+), samples AS (
+  SELECT buffer, min(ts) AS stamp FROM moi_buffers
+  WHERE latched AND buffer GLOB '*org.moi.bench.sona/*' GROUP BY buffer
+)
+SELECT phase, count(*) AS latched,
+       round(1e9*(count(*)-1)/nullif(max(stamp)-min(stamp),0),1) AS latch_fps
+FROM phases JOIN samples ON stamp BETWEEN start_ts AND end_ts
+GROUP BY phase HAVING count(*)>1;
