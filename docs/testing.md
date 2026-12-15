@@ -121,6 +121,10 @@ python tests/stability.py emulator-5584 arm64-v8a --pages 16384
 
 The host suite runs [formatter and index tests](../tests/editor-tools.ss) and a [protocol integration test](../tests/lsp.ps1). See [building the clients](editors.md#building-the-clients) to package a VSIX and Zed development extension, run the VS Code test host and check live diagnostics in Zed.
 
+The hover tests read each public library's export list, including nested libraries and renamed exports. They request help at call sites in both `.moi` and `.sls` buffers and check the signature, description, result and example. When adding an API, document it in [the editor reference](../tools/editor/help.ss) under its defining library. Use `@` in an example for the name at the cursor and `%` for a sibling's prefix. Every module that re-exports the binding must also export those siblings.
+
+Every pin in the offline package registry needs a help entry. The tests inspect bundled libraries and locally cached package sources, including sublibraries. Run `moi deps` for the relevant example before testing an external package on a fresh checkout. The tests never fetch or run package code.
+
 ## Release packages
 
 The packaging script stages the mascot as a project and runs the same `--release` compiler and native packaging path as other apps. It verifies the local Android demo certificate and compares packaged boot files, notices and mascot artwork with the production outputs.

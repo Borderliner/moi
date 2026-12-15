@@ -194,6 +194,11 @@
 ;; as a client. Examples may refer to a model in scope, so read them without
 ;; running application code. Check procedure call arity against the index.
 (define (check-library-help lib entries)
+  (define (source-arity p)
+    (let ([rest (memq '& p)])
+      (if rest (list (- (length p) (length rest)) 'rest) (length p))))
+  (define (shown-arity p)
+    (if (variadic? p) (list (sub1 (length p)) 'rest) (length p)))
   (assert (pair? entries))
   (for-each
     (lambda (entry)
@@ -209,7 +214,20 @@
           (unless (or (pair? args)
                       (memq (decl-original d) '(day night high-contrast sql-null null-value release-info names)))
             (error 'help "missing signature" lib name))
-          (when (and (pair? args) (not (guide-shapes g)))
+          ;; Readable parameter labels must still match every source arity.
+          (when (and (guide-shapes g) (pair? (arglists d)) (not (type? d)))
+            (unless (equal? (map source-arity (arglists d)) (map shown-arity args))
+              (error 'help "signature arity mismatch" lib name (arglists d) args)))
+          ;; Sibling calls in an example must exist through this re-export.
+          (for-each
+            (lambda (a)
+              (let visit ([a a])
+                (when (and (id a) (starts? (id a) "sample/")
+                           (not (lookup entries (substring (id a) 7 (string-length (id a))))))
+                  (error 'help "missing sibling in example" lib name (id a)))
+                (for-each visit (children a))))
+            (buffer-forms b))
+          (when (and (pair? args) (not (eq? (head (decl-form d)) 'define-syntax)))
             (let ([found? #f])
               (define (visit a)
                 (when (equal? (id (nth (children a) 0)) name)
@@ -223,15 +241,54 @@
               (for-each visit (buffer-forms b))
               (unless found? (error 'help "missing call in example" name example)))))))
     entries))
-(define (check-help lib)
-  (check-library-help lib (exports-for sdk-root (module-path sdk-root lib))))
-(for-each check-help '((moi) (moi navigation ui) (moi view tree) (moi ui tree) (moi container tree)))
-;; Require coverage for new public libraries, including native services.
+;; Derive the inventory from the library headers, independently of the index.
+;; Otherwise silently dropping an export from the index also drops its test.
+(define (declared-exports lib)
+  (apply append
+    (map (lambda (item)
+           (cond [(symbol? item) (list (symbol->string item))]
+                 [(eq? (car item) 'rename) (map (lambda (p) (symbol->string (cadr p))) (cdr item))]
+                 [else (error 'help "unexpected export" item)]))
+         (cdr (caddr lib)))))
+(define (contains-text? s part)
+  (let ([limit (- (string-length s) (string-length part))])
+    (let loop ([i 0])
+      (and (<= i limit)
+           (or (string=? part (substring s i (+ i (string-length part)))) (loop (+ i 1)))))))
+(define (check-hover-import root lib entries scheme?)
+  (define syntax? (equal? lib '(moi syntax)))
+  (define prefix (cond [scheme? "sample:"] [syntax? ""] [else "sample/"]))
+  (define header
+    (cond [scheme? (format "(import (prefix ~s sample:))" lib)]
+          [syntax? "(import)"]
+          [else (format "(import ~a:sample)" (join (map symbol->string lib) "/"))]))
+  (define b
+    (read-buffer (path+ root (if scheme? "probe.sls" "probe.moi"))
+      (string-append header "\n"
+        (join (map (lambda (entry) (format "(~a~a)" prefix (car entry))) entries) "\n"))))
+  (for-each
+    (lambda (entry call)
+      (let* ([name (string-append prefix (car entry))] [d (cdr entry)] [g (guide-for d)]
+             [info (hover-text b (start (car (children call))))])
+        (unless (and info (starts? info (string-append "```scheme\n" (detail name d) "\n```"))
+                     (contains-text? info (guide-summary g))
+                     (contains-text? info (guide-result g))
+                     (contains-text? info (example-text name (guide-example g))))
+          (error 'help "incomplete hover at call site" lib name info))))
+    entries (body b)))
+(define (check-help root path)
+  (let* ([form (raw (library-form (get-buffer path)))] [lib (cadr form)]
+         [entries (exports-for root path)])
+    (unless (equal? (declared-exports form) (map car entries))
+      (error 'help "incomplete index" lib))
+    (check-library-help lib entries)
+    (check-hover-import root lib entries #f)
+    (check-hover-import root lib entries #t)))
 (for-each
   (lambda (file)
-    (when (equal? (path-extension file) "sls")
-      (check-help (list 'moi (string->symbol (path-root file))))))
-  (directory-list (path+ scheme-root "moi")))
+    (unless (starts? file (path+ scheme-root "moi/private/"))
+      (check-help sdk-root file)))
+  (source-files scheme-root '("sls")))
 ;; Exercise the real Sona pin even on a checkout without downloaded packages.
 (let* ([root (path+ sdk-root "examples/sona")]
        [path (path+ (package-root root "mpv") "mpv.sls")]
@@ -248,14 +305,18 @@
     (assert (guide-for d)))
   (hashtable-delete! opened path)
   (reset-index!))
-;; Inspect available archives without downloading or evaluating any code.
+;; Require registration for every pin even offline. Check every sublibrary
+;; in bundled sources and available archives without running package code.
 (for-each
   (lambda (entry)
-    (let* ([key (json:ref entry "name")]
-           [root (join (list sdk-root "build/editor-packages" (json:ref entry "sha256")) "/")]
+    (let* ([key (json:ref entry "name")] [version (json:ref entry "version")]
+           [bundled? (equal? (json:ref entry "source") (string-append "sdk:" key))]
+           [root (if bundled? (join (list sdk-root "packages" key version "src") "/")
+                     (join (list sdk-root "build/editor-packages" (json:ref entry "sha256")) "/"))]
            [path (path+ root (string-append key ".sls"))])
-      (when (and (file-regular? path) (hashtable-contains? guides path))
-        (check-library-help key (exports-for root path)))))
+      (unless (hashtable-contains? guides path) (error 'help "undocumented pin" key version))
+      (when (or bundled? (file-regular? path))
+        (for-each (lambda (file) (check-help root file)) (source-files root '("sls"))))))
   package-catalog)
 (let* ([container (exports-for sdk-root (module-path sdk-root '(moi container)))]
        [tree (lookup container "make-tree")] [direction (lookup container "node-direction")])

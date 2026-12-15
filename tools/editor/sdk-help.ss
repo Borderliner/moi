@@ -1,32 +1,32 @@
 ;; Layout and animation helpers often occur alongside UI constructors.
 (document! "layout"
- '((bounds "Position a rectangle by its top-left corner. Width and height must be nonnegative."
+ '((bounds (("left" "top" "width" "height")) "Position a rectangle by its top-left corner. Width and height must be nonnegative."
     "A rectangle in logical units." "(@ 0 0 360 640)")
    (bounds? (("value")) "Test whether a value is a layout rectangle." "A boolean." "(@ area)")
    (x (("bounds")) "Read the rectangle's left edge." "An x coordinate." "(@ area)")
    (y (("bounds")) "Read the rectangle's top edge." "A y coordinate." "(@ area)")
    (width (("bounds")) "Read the rectangle's horizontal extent." "A nonnegative length." "(@ area)")
    (height (("bounds")) "Read the rectangle's vertical extent." "A nonnegative length." "(@ area)")
-   (inset "Shrink a rectangle by one padding value or by left, top, right and bottom amounts. All amounts must be nonnegative."
+   (inset (("bounds" "padding") ("bounds" "left" "top" "right" "bottom")) "Shrink a rectangle by one padding value or by left, top, right and bottom amounts. All amounts must be nonnegative."
     "The remaining rectangle, clamped to zero size if needed." "(@ area 16 8 16 8)")
-   (contains? "Test a point against a rectangle. The left and top edges count as inside. The right and bottom edges are excluded."
+   (contains? (("bounds" "x" "y")) "Test a point against a rectangle. The left and top edges count as inside. The right and bottom edges are excluded."
     "A boolean." "(@ area pointer-x pointer-y)")
-   (item "Give a layout child a unique key. For each dimension use a length, a flex constraint or `#f` to share space equally."
+   (item (("key" "width" "height")) "Give a layout child a unique key. For each dimension use a length, a flex constraint or `#f` to share space equally."
     "An item for a layout calculation." "(@ :title (%flex 1) 48)")
    (flex "Distribute available space by positive weight. Optional limits set a nonnegative minimum and a maximum. Use `#f` for no maximum."
     "A dimension constraint for an item or UI size." "(@ 1 0 520)")
-   (row "Arrange items horizontally in a rectangle with a nonnegative gap. Align vertically with `:start`, `:center` or `:end`."
+   (row (("bounds" "gap" "align" "children ...")) "Arrange items horizontally in a rectangle with a nonnegative gap. Align vertically with `:start`, `:center` or `:end`."
     "A layout indexed by child key." "(@ area 8 :center (%item :icon 24 24) (%item :title #f 40))")
-   (column "Arrange items vertically in a rectangle with a nonnegative gap. Use `:start`, `:center` or `:end` for horizontal alignment."
+   (column (("bounds" "gap" "align" "children ...")) "Arrange items vertically in a rectangle with a nonnegative gap. Use `:start`, `:center` or `:end` for horizontal alignment."
     "A layout indexed by child key." "(@ area 12 :start (%item :title #f 48) (%item :body #f #f))")
-   (stack "Layer items back to front. Choose `:start`, `:center` or `:end` for each axis."
+   (stack (("bounds" "horizontal" "vertical" "children ...")) "Layer items back to front. Choose `:start`, `:center` or `:end` for each axis."
     "A layout indexed by child key." "(@ area :center :center photo badge)")
-   (grid "Place items in equal cells. Use a positive column count, nonnegative gap and `:ltr`, `:rtl` or `:auto` direction."
+   (grid (("bounds" "columns" "gap" "direction" "children ...")) "Place items in equal cells. Use a positive column count, nonnegative gap and `:ltr`, `:rtl` or `:auto` direction."
     "A layout indexed by child key." "(@ area 2 12 :ltr first second)")
    (bounds-of "Look up a child's position and size by key." "A rectangle or `#f` for an unknown key." "(@ layout :title)")
    (hit-test "Find the last item containing the point, so the topmost overlapping item wins."
     "The child's key or `#f` if the point misses every item." "(@ layout 120 80)")
-   (interpolate "Blend matching rectangles from one layout to another. Progress runs from 0 to 1. New items use their destination geometry."
+   (interpolate (("from" "to" "progress")) "Blend matching rectangles from one layout to another. Progress runs from 0 to 1. New items use their destination geometry."
     "A layout with the destination keys." "(@ before after 0.5)")))
 
 (document! "motion"
@@ -36,12 +36,12 @@
     "A timed curve." "(@ 0.2 :ease-out)")
    (curve? (("value")) "Test whether a value is a spring or tween curve." "A boolean." "(@ easing)")
    (at "Start an animation track at a numeric value." "A stationary track with zero velocity." "(@ 0)")
-   (retarget "Move a track toward a new goal. A spring carries the current velocity unless you supply a speed. Use `#f` as the curve to snap."
+   (retarget (("track" "goal" "curve") ("track" "goal" "curve" "speed")) "Move a track toward a new goal. A spring carries the current velocity unless you supply a speed. Use `#f` as the curve to snap."
     "A new or unchanged track." "(@ slide 1 (%spring))")
-   (advance "Sample a track after a nonnegative time step in seconds. Keep the returned track for the next frame."
+   (advance (("track" "seconds")) "Sample a track after a nonnegative time step in seconds. Keep the returned track for the next frame."
     "The advanced track." "(@ slide (/ 1 60))")
-   (finish "Jump to the target immediately." "A stationary track at the goal." "(@ slide)")
-   (moving? "Test whether the track still needs updates." "A boolean." "(@ slide)")
+   (finish (("track")) "Jump to the target immediately." "A stationary track at the goal." "(@ slide)")
+   (moving? (("track")) "Test whether the track still needs updates." "A boolean." "(@ slide)")
    (value (("track")) "Read the track's current position." "A number." "(@ slide)")
    (target (("track")) "Read the track's destination." "A number." "(@ slide)")
    (velocity (("track")) "Read the track's current rate of change." "A signed speed in units per second." "(@ slide)")
@@ -61,7 +61,7 @@
    (space "Resolve a spacing token such as `:xs`, `:sm`, `:md`, `:lg` or `:xl`." "A length in logical units." "(@ %day :md)")
    (radius "Resolve a corner token such as `:mark`, `:control`, `:panel` or `:pill`." "A corner radius." "(@ %day :panel)")
    (motion "Look up a theme curve by name. Built-in keys are `:quick`, `:move` and `:bounce`." "An animation curve." "(@ %day :quick)")
-   (contrast-ratio "Compare the relative luminance of two RGB integers." "A ratio from 1 to 21." "(@ #xffffff #x222222)")
+   (contrast-ratio (("foreground" "background")) "Compare the relative luminance of two RGB integers." "A ratio from 1 to 21." "(@ #xffffff #x222222)")
    (contrast-issues "Check the theme's foreground and background pairs against the built-in contrast thresholds."
     "A list of failing token pairs, empty if all checks pass." "(@ %day)")
    (glass-opacity "Pass renderer acceleration and permission for transparency. The theme checks legibility against varying backdrops."
@@ -72,21 +72,21 @@
     "A signal owned by the current thread." "(def clicks (@ 0 :clicks))\n(%update! clicks add1)\n(%get clicks)  ; 1")
    (computed "Derive a value with a zero-argument function. Read inputs with `get`. The cached result is refreshed on demand when its inputs change."
     "A read-only computed cell." "(def twice (@ (fn [] (* 2 (%get count))) :twice))")
-   (signal? "Test whether the value is a writable signal." "A boolean." "(@ count)")
-   (computed? "Test whether the value is a computed cell." "A boolean." "(@ twice)")
-   (get "Subscribe the current computation to a signal or computed cell. In the root view this tracks the whole view. Inside view/memo it tracks that subtree. Use peek for an untracked read." "The cell's current value." "(@ clicks)")
-   (peek "Read a cell without adding a dependency to the enclosing computation." "The cell's current value." "(@ count)")
-   (set-value! "Write to a signal. Equal values do not trigger watchers. Avoid writes while computing a derived value."
+   (signal? (("value")) "Test whether the value is a writable signal." "A boolean." "(@ count)")
+   (computed? (("value")) "Test whether the value is a computed cell." "A boolean." "(@ twice)")
+   (get (("cell")) "Subscribe the current computation to a signal or computed cell. In the root view this tracks the whole view. Inside view/memo it tracks that subtree. Use peek for an untracked read." "The cell's current value." "(@ clicks)")
+   (peek (("cell")) "Read a cell without adding a dependency to the enclosing computation." "The cell's current value." "(@ count)")
+   (set-value! (("signal" "value")) "Write to a signal. Equal values do not trigger watchers. Avoid writes while computing a derived value."
     "No useful value. Updates the signal." "(@ count 4)")
-   (update! "Apply a function to the signal's current value and store its result." "No useful value. Updates the signal."
+   (update! (("signal" "transform")) "Apply a function to the signal's current value and store its result." "No useful value. Updates the signal."
     "(@ count (fn [n] (+ n 1)))")
    (batch (("body ...")) "Group writes so watchers run after the outer batch completes." "The result of the body."
     "(@ (%set-value! x 10) (%set-value! y 20))")
-   (watch! "Subscribe to changes. The callback receives the new value and then the old value. Call the returned function to unsubscribe."
+   (watch! (("cell" "callback")) "Subscribe to changes. The callback receives the new value and then the old value. Call the returned function to unsubscribe."
     "A zero-argument cleanup function." "(def stop (@ count (fn [new old] (display new))))\n(stop)")
-   (dependencies "Inspect the direct inputs from the cell's most recent computation."
+   (dependencies (("cell")) "Inspect the direct inputs from the cell's most recent computation."
     "A list of cells." "(@ twice)")
-   (describe "Inspect the cell's identity, name, kind, version, run count, timing and input IDs."
+   (describe (("cell")) "Inspect the cell's identity, name, kind, version, run count, timing and input IDs."
     "An association list." "(@ twice)")))
 
 (document! "model"
@@ -157,9 +157,9 @@
    (tab-names "List tab keys in their original order." "A list of symbols." "(@ nav)")
    (screens "Inspect the active tab's stack." "A list of screens, current first." "(@ nav)")
    (can-go-back? "Check whether Back can pop a screen or switch to the first tab." "A boolean." "(@ nav)")
-   (push "Open a new visit on the active tab, keeping the previous screen below it."
+   (push (("navigation" "screen")) "Open a new visit on the active tab, keeping the previous screen below it."
     "The next navigation state." "(@ nav (%screen :detail item.id))")
-   (replace "Swap the current screen for a fresh visit at the same stack depth."
+   (replace (("navigation" "screen")) "Swap the current screen for a fresh visit at the same stack depth."
     "The next navigation state." "(@ nav (%screen :home))")
    (back "Pop a screen or return to the first tab when already at a tab root."
     "The next navigation state, unchanged at the first root." "(@ nav)")

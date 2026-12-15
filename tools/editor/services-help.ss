@@ -120,7 +120,7 @@
     "A display string." "(@ device)")
    (device-position (("device")) "Check which way a camera faces."
     "The symbol `front`, `back` or `unknown`." "(eq? (@ device) 'front)")
-   (open! "Request a camera preview at 640 × 480 or a chosen width and height in pixels (1–4096). Poll `status` if permission is pending."
+   (open! (("device") ("device" "width" "height")) "Request a camera preview at 640 × 480 or a chosen width and height in pixels (1–4096). Poll `status` if permission is pending."
     "A state symbol such as `pending`, `ready` or `denied`." "(@ device 1280 720)")
    (status "Check the state of the active camera."
     "One of `closed`, `pending`, `ready`, `denied`, `disconnected`, `unavailable` or `busy`." "(eq? (@) 'ready)")

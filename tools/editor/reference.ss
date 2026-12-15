@@ -39,11 +39,13 @@
  '((def (("name" "value") ("name" "docstring" "value"))
     "Bind the result of an expression. An optional documentation string is available to `doc` and editor hover."
     "The named value." "(@ limit \"Page size.\" 20)")
-   (defn (("name" "[args ...]" "body ...") ("name" "docstring" "[args ...]" "body ...") ("name" "case" "[[args ...] body ...]" "..."))
+   (defn (("name" "[args ...]" "body ...") ("name" "docstring" "[args ...]" "body ...") ("name" "case" "[[args ...] body ...]" "...")
+          ("name" "docstring" "case" "[[args ...] body ...]" "..."))
     "Define a function. Parameters support patterns and a final `& rest`. Put an optional docstring after the name. Use `case` for multiple arities."
     "A procedure whose result is its last expression." "(@ double \"Double a number.\" [n] (* 2 n))")
-   (fn (("[args ...]" "body ...") ("case" "[[args ...] body ...]" "..."))
-    "Create an anonymous function. Parameters can destructure values. Use `case` for several arities."
+   (fn (("[args ...]" "body ...") ("docstring" "[args ...]" "body ...")
+        ("case" "[[args ...] body ...]" "...") ("docstring" "case" "[[args ...] body ...]" "..."))
+    "Create an anonymous function. Parameters can destructure values. Use `case` for several arities. Binding it with `def` preserves its optional docstring."
     "A procedure that evaluates the body when called." "(map (@ [n] (* n n)) '(1 2 3))")
    (doc (("name"))
     "Read the documentation attached to a binding, including through an import or rename."
@@ -64,7 +66,7 @@
     "Delay an expression until its value is read. Track the cells it reads and cache the result until an input changes. In .moi, `@clicks` is short for `(reactive/get clicks)`."
     "A read-only computed cell." "(@ doubled (* 2 (reactive/get clicks)))")
    (defmemo (("name" "[parameters ...]" "body ...") ("name" "docstring" "[parameters ...]" "body ..."))
-    "Define a memoized view. Arguments are explicit inputs and reactive reads in the body are tracked. The default key is the name. Use view/keyed for repeated siblings."
+    "Define a memoized view. Use `[name default]` for trailing optional parameters. Arguments and reactive reads determine when the body runs. The default key is the name. Use `view/keyed` for repeated siblings."
     "A procedure that returns a deferred UI element." "(@ counter []\n  (ui/text (number->string (reactive/get clicks))))")
    (defevent (("name" "[model message]" "[(tag args ...) body ...]" "..." "[else fallback]"))
     "Define an update handler. Match the event tag and payload length. Finish with `else` to handle unknown messages."

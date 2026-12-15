@@ -79,7 +79,7 @@
     "Draws into the current canvas." "(@ 'heart 32 32 24 #xff7766 progress)")))
 
 (document-package! "spectrum" '("1.0.0" "1.0.1")
- '((hsv->rgb "Convert integer hue in degrees and integer saturation and value percentages (0–100) to RGB."
+ '((hsv->rgb (("hue" "saturation" "value")) "Convert integer hue in degrees and integer saturation and value percentages (0–100) to RGB."
     "A packed RGB integer." "(@ 165 80 90)")))
 
 (document-package! "swatches" '("1.0.0" "2.0.0")
@@ -91,11 +91,11 @@
     "A button element." "(@ :mint #x33cc99 #f '(pick mint))")))
 
 (document-package! "moi-forms" '("0.1.0")
- '((trim "Remove surrounding whitespace."
+ '((trim (("text")) "Remove surrounding whitespace."
     "A string." "(@ \"  Reza  \")")
    (required "Reject empty and whitespace-only strings with a message."
     "A validation rule." "(@ \"Enter a name\")")
-   (max-length "Limit a string to a nonnegative number of characters."
+   (max-length (("limit" "message")) "Limit a string to a nonnegative number of characters."
     "A validation rule." "(@ 50 \"Too long\")")
    (satisfies "Apply a predicate and report a message on failure."
     "A validation rule." "(@ positive? \"Choose a positive amount\")")
@@ -121,7 +121,7 @@
     "The translated message. Unknown keys raise an error." "(@ messages 'en 'welcome name)")
    (plural "Choose one of two forms for an exact integer count in English or Persian."
     "The chosen value." "(@ 'en total \"item\" \"items\")")
-   (number-text "Format an exact integer with digit grouping and locale-specific digits."
+   (number-text (("locale" "integer")) "Format an exact integer with digit grouping and locale-specific digits."
     "A display string." "(@ 'fa 1234)")))
 
 (document-package! "moi-test" '("0.1.0")

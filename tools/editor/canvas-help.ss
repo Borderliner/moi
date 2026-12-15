@@ -34,11 +34,11 @@
     "`:gpu` or `:fallback`." "(@ #x141326 (fn [] (draw-background)))")
    (backdrop-layer "Cache one transparent layer over a keyed backdrop. Include every changing input in the key. Use 'prepare before the callback to warm the layer without showing it."
     "`:gpu` for a capture or replay, `:fallback` for direct drawing or skipped preparation." "(@ (list 'panel width height) (fn [] (draw-glass)))")
-   (backdrop-blur "Sample the last backdrop into a rounded rectangle. Use a nonnegative corner radius and a positive blur radius."
+   (backdrop-blur (("bounds" "corner" "blur")) "Sample the last backdrop into a rounded rectangle. Use a nonnegative corner radius and a positive blur radius."
     "`:gpu` if drawn or `:fallback` if the area was left unchanged." "(@ panel 20 12)")
-   (glass "Blur a captured backdrop in a rounded rectangle, then add an RGB tint with opacity from 0 to 1. Draw controls afterward."
+   (glass (("bounds" "corner" "blur" "color" "opacity")) "Blur a captured backdrop in a rounded rectangle, then add an RGB tint with opacity from 0 to 1. Draw controls afterward."
     "`:gpu` for blur or `:fallback` for opaque tint." "(@ panel 20 12 #x192336 0.7)")
-   (shadow "Draw a soft shadow behind a rounded rectangle. Give a positive blur radius and an RGB color."
+   (shadow (("bounds" "corner" "blur" "color")) "Draw a soft shadow behind a rounded rectangle. Give a positive blur radius and an RGB color."
     "`:gpu` or `:fallback`." "(@ panel 20 16 #x151019)")
    (rectangle "Fill a layout rectangle with an RGB integer or gradient." "No useful value. Draws a rectangle." "(@ box #x152638)")
    (rounded-rect "Fill a layout rectangle using a corner radius and an RGB color or gradient."

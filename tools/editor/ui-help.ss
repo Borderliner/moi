@@ -9,7 +9,7 @@
     "The handler when read." "(parameterize ((@ move-cursor)) (dispatch-input))")
    (tree-editor (("tree")) "Access the tree's internal text editing state. Prefer `selected-text` for normal reads."
     "The editor instance." "(@ tree)")
-   (hidden-source? "Check whether a shared transition hides an inert source behind an active counterpart."
+   (hidden-source? (("tree" "node")) "Check whether a shared transition hides an inert source behind an active counterpart."
     "A truthy result when hidden, otherwise `#f`." "(@ tree node)")
    (backdrop "Create a background element for a modal layer. The flag controls dimming."
     "A backdrop element." "(@ :scrim #t)")
@@ -50,7 +50,7 @@
    (paint-local (("[tree node width height]" "element" "body ..."))
     "Paint from the top left of a mounted element. The body runs at draw time and the underlying control handles input."
     "The element with a local painter." "(@ [tree node w h] control (draw tree node w h))")
-   (default-paint "Call the standard renderer from a custom painter with the current tree and node. Draw your overlay afterward."
+   (default-paint (("tree" "node")) "Call the standard renderer from a custom painter with the current tree and node. Draw your overlay afterward."
     "No useful value. Draws the control." "(@ tree node)")
    (reduce-motion? (() ("flag")) "Read or override the application's preference. System reduced motion also takes precedence."
     "A boolean when read. Setting the parameter changes subsequent rendering." "(parameterize ((@ #t)) (start-app))")
@@ -96,7 +96,7 @@
     "A stack element." "(@ :layers :center :end background controls)")
    (inset "Wrap one child with padding on all sides. Use a spacing token or a nonnegative amount in logical units."
     "A padded element." "(@ :page :lg (%label :title \"Tasks\"))")
-   (size "Set width and height constraints on an element. Use a fixed length, a flex constraint or `#f` for a flexible dimension."
+   (size (("width" "height" "el")) "Set width and height constraints on an element. Use a fixed length, a flex constraint or `#f` for a flexible dimension."
     "An element with the requested constraints." "(@ #f 52 (%button :save \"Save\" '(save)))")
    (surface "Wrap a child in a themed surface. Choose `:solid` or `:glass` and a padding amount or token. Glass can fall back to solid."
     "A surface element." "(@ :panel :glass :md content)")
@@ -131,12 +131,12 @@
     "The element with selection styling." "(@ active? tab)")
    (at "Size an element and offset it relative to its layout position. Use a start-aligned stack for absolute coordinates."
     "A positioned element." "(@ 16 24 96 44 control)")
-   (interaction "Read the dominant interaction state for a mounted node. Keyboard focus takes precedence over hover."
+   (interaction (("tree" "node")) "Read the dominant interaction state for a mounted node. Keyboard focus takes precedence over hover."
     "One of disabled, pressed, focus, hover or idle." "(@ tree node)")
    (root-animation "Read the current value of a named animation channel attached to the root element."
     "A number." "(@ tree 'night)")
-   (paint "Replace a control's drawing with a procedure taking the mounted tree and node. Call `default-paint` to include the built-in appearance."
-    "The element with its painter installed." "(@ (fn [tree node] (%default-paint tree node)) control)")
+   (paint "Replace a control's drawing with a procedure taking the mounted tree and node. Call `view/default-paint` from `moi/view` to include the built-in appearance."
+    "The element with its painter installed." "(@ (fn [tree node]\n     (canvas/rectangle (%node-bounds node) #x92f4cd)) control)")
    (gestures "Receive a gesture list for drag, drag-end, long press, tap or cancellation. The handler returns an application event or `#f`."
     "An element with gesture handling." "(@ (fn [e] (and (eq? (car e) :tap) '(open))) art)")
    (autofocus "Request focus when a new enabled control mounts. Surviving keyed controls keep their existing focus."
@@ -167,9 +167,9 @@
     "The scroll element with a pending jump." "(@ 0 revision feed)")
    (scroll-by "Request a relative offset in logical units. Change the token to repeat the request."
     "The scroll element with a pending move." "(@ 120 revision feed)")
-   (scroll-to! "Move a mounted viewport immediately. Read its nodes again if visible rows changed."
+   (scroll-to! (("tree" "node" "position")) "Move a mounted viewport immediately. Read its nodes again if visible rows changed."
     "Updates the tree in place." "(@ tree viewport 0)")
-   (scroll-by! "Move a mounted viewport by a signed distance in logical units."
+   (scroll-by! (("tree" "node" "distance")) "Move a mounted viewport by a signed distance in logical units."
     "Updates the tree in place." "(@ tree viewport 56)")
    (transition "Animate geometry changes for a keyed element. Pass a motion token, curve or `#f` to disable the transition."
     "An element with a layout transition." "(@ :move panel)")
@@ -191,7 +191,7 @@
     "The positioned element." "(@ 12 -4 badge)")
    (animate "Give a numeric animation channel a symbol, target value and curve. Read the current value in a painter with `animated`."
     "The element with a named animation channel." "(@ :progress fraction :quick bar)")
-   (animated "Read an existing animation channel by symbol on the mounted node."
+   (animated (("node" "name")) "Read an existing animation channel by symbol on the mounted node."
     "The current numeric value." "(@ node :progress)")
    (animation-time "Request animation frames from a UI paint callback. Keep the key stable to measure elapsed time."
     "Seconds since the first consecutive request for this key, or `#f` with reduced motion." "(@ :spinner)")
