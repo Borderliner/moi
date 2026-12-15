@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main, 'codex/linux-desktop']
-    paths: ['native/**', 'tools/**', 'scheme/**', 'tests/linux*', 'examples/tasks/**', '.github/workflows/linux-desktop.yml']
+    paths: ['native/**', 'tools/**', 'scheme/**', 'tests/linux*', 'examples/tasks/**', 'examples/characters/**', '.github/workflows/linux-desktop.yml']
   pull_request:
-    paths: ['native/**', 'tools/**', 'scheme/**', 'tests/linux*', 'examples/tasks/**', '.github/workflows/linux-desktop.yml']
+    paths: ['native/**', 'tools/**', 'scheme/**', 'tests/linux*', 'examples/tasks/**', 'examples/characters/**', '.github/workflows/linux-desktop.yml']
 
 permissions:
   contents: read
@@ -18,6 +18,7 @@ jobs:
     env:
       CMAKE_BUILD_PARALLEL_LEVEL: 4
       SDL_VIDEO_DRIVER: x11
+      MOI_LINUX_VULKAN: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -29,7 +30,7 @@ jobs:
             zlib1g-dev liblz4-dev libpango1.0-dev libatk-bridge2.0-dev libx11-dev libxext-dev libxrandr-dev \
             libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev libwayland-dev libxkbcommon-dev \
             libdecor-0-dev libdrm-dev libgbm-dev libegl-dev libgl-dev libasound2-dev libpulse-dev glslc \
-            fonts-dejavu-core xvfb xauth xdotool at-spi2-core libatspi2.0-dev dbus-x11
+            fonts-dejavu-core fonts-noto-color-emoji mesa-vulkan-drivers xvfb xauth xdotool at-spi2-core libatspi2.0-dev dbus-x11
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: sdk
         with:

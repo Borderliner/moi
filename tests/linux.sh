@@ -21,9 +21,11 @@ await_control() {
 }
 app=
 trap 'if [[ -n $app ]]; then kill "$app" 2>/dev/null || true; fi' EXIT
-for project in "$work/Counter" examples/tasks; do
+for project in "$work/Counter" examples/tasks examples/characters; do
     if [[ $project == examples/tasks ]]; then
         id=org.moi.examples.tasks exe=Tasks
+    elif [[ $project == examples/characters ]]; then
+        id=org.moi.characters exe=characters
     else
         id=org.moi.counter exe=counter
     fi
@@ -47,8 +49,17 @@ for project in "$work/Counter" examples/tasks; do
 done
 echo 'PASS Linux x64 release packaging, native boot, rendering and GC'
 
+if [[ ${MOI_LINUX_VULKAN:-0} == 1 ]]; then
+    (cd "$work"
+     MOI_RENDERER=gpu SDL_GPU_DRIVER=vulkan timeout 25 "$work/Tasks installed/Tasks" --smoke 2>&1 | tee vulkan.log
+     grep -qi 'GPU driver vulkan' vulkan.log
+     test -s frame-0.png
+     mv frame-0.png vulkan.png)
+    echo 'PASS Linux SDL_GPU Vulkan presentation'
+fi
+
 export MOI_RENDERER=software
-for exe in counter Tasks; do
+for exe in counter Tasks characters; do
     "$work/$exe installed/$exe" >"$work/$exe-app.log" 2>&1 &
     app=$!
     win=$(timeout 15 xdotool search --sync --onlyvisible --pid "$app" | head -1)
@@ -64,17 +75,25 @@ for exe in counter Tasks; do
         await_control 'Taps  2'
         "$work/access" click Reset
         await_control 'Taps  0'
-    else
+    elif [[ $exe == Tasks ]]; then
         await_control '1 of 3 complete'
         "$work/access" click 'Complete Sketch'
         await_control '2 of 3 complete'
+    else
+        await_control 'Graphemes  6   ·   Code points  8'
+        "$work/access" click Clear
+        read -r x y < <("$work/access" center 'Text to inspect')
+        xdotool mousemove --window "$win" "$x" "$y" click 1
+        xdotool type --delay 80 'moi'
+        await_control 'Graphemes  3   ·   Code points  3'
+        xdotool key Tab
     fi
     xdotool key Escape
     timeout 6 tail --pid="$app" -f /dev/null
     wait "$app"
     app=
 done
-echo 'PASS Linux AT-SPI control tree, bounds and actions, resize, mouse and keyboard'
+echo 'PASS Linux AT-SPI control tree, bounds and actions, resize, mouse, keyboard and text input'
 
 pwsh -NoLogo -NoProfile -File ./moi.ps1 dev "$work/Counter" --target linux >"$work/live.log" 2>&1 &
 app=$!
