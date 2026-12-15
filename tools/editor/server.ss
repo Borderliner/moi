@@ -15,21 +15,29 @@
   (define (publish uri items)
     (send "method" "textDocument/publishDiagnostics"
           "params" (obj "uri" uri "diagnostics" (list->vector items))))
+  (define (diagnose b)
+    (let ([path (buffer-path b)])
+      (when (equal? "moi" (path-extension path))
+        (publish (path->uri path)
+          (map (lambda (issue)
+                 (obj "range" (span b (issue-from issue) (issue-to issue))
+                      "severity" 1 "source" "moi" "message" (issue-message issue)))
+               (diagnostics b))))))
   (define (refresh)
     (reset-index!)
-    (vector-for-each
-      (lambda (b)
-        (let ([path (buffer-path b)])
-          (when (equal? "moi" (path-extension path))
-            (publish (path->uri path)
-              (map (lambda (issue)
-                     (obj "range" (span b (issue-from issue) (issue-to issue))
-                          "severity" 1 "source" "moi" "message" (issue-message issue)))
-                   (diagnostics b))))))
-      (hashtable-values opened)))
+    (vector-for-each diagnose (hashtable-values opened)))
   (define (update! path text)
-    (hashtable-set! opened path (read-buffer path text))
-    (refresh))
+    ;; Opening a module to read its documentation normally changes no names.
+    ;; Reuse its indexed buffer instead of re-expanding every open document
+    ;; before the editor can request a hover. Unsaved libraries can change
+    ;; the meaning of imports in other files and still require a refresh.
+    (let* ([old (guard (e [else #f]) (get-buffer path))]
+           [same? (and old (equal? text (buffer-text old)))]
+           [b (if same? old (read-buffer path text))])
+      (hashtable-set! opened path b)
+      (if (and (not same?) (or (library-form b) (and old (library-form old))))
+          (refresh)
+          (begin (reset-index!) (diagnose b)))))
   (define (request name params)
     (define doc (get params "textDocument"))
     (define uri (get doc "uri"))
@@ -47,10 +55,18 @@
        (hashtable-clear! files)
        (refresh)]
       [(textDocument/didClose)
-       (hashtable-delete! opened path)
-       (hashtable-delete! files path)
-       (publish uri '())
-       (refresh)]
+       (let ([b (hashtable-ref opened path #f)])
+         (hashtable-delete! opened path)
+         (hashtable-delete! files path)
+         (publish uri '())
+         ;; Discard the closed buffer. Only an overlay that differs from
+         ;; disk can change an importer's view of this library on close.
+         (if (and b (guard (e [else #f])
+                      (if (file-regular? path)
+                          (equal? (buffer-text b) (source-text path))
+                          (not (library-form b)))))
+             (reset-index!)
+             (refresh)))]
       [(textDocument/completion textDocument/definition textDocument/signatureHelp
         textDocument/hover textDocument/references textDocument/formatting moi/expand)
        (let* ([orig (get-buffer path)] [text (buffer-text orig)] [b (repair orig)]

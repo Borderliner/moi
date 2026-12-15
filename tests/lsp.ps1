@@ -258,6 +258,24 @@ try {
     Set-EditorBuffer '(import) (fil'
     $filter = Test-EditorRequest textDocument/completion 'fil' | Where-Object label -eq 'filter'
     if ($filter.documentation.value -notmatch 'filter even') { throw 'Missing built-in completion help' }
+    # Opening an unchanged dependency must not queue diagnostics for every
+    # tab ahead of hover. An unsaved library edit must still reach importers.
+    Set-EditorBuffer '(import (open shop)) (total)'
+    $null = Test-EditorRequest textDocument/hover 'total' -1
+    $reports.Remove($uri)
+    $shop = [uri]::new("$root/tests/language/shop.moi").AbsoluteUri
+    $disk = [IO.File]::ReadAllText("$root/tests/language/shop.moi")
+    Send-EditorMessage textDocument/didOpen @{textDocument=@{uri=$shop;languageId='moi';version=1;text=$disk}} -Notify
+    if ((Test-EditorRequest textDocument/hover 'total' -1).contents.value -notmatch 'Sum unit prices' -or
+        $reports.ContainsKey($uri)) { throw 'Opening an unchanged library invalidated its importer' }
+    Send-EditorMessage textDocument/didChange @{textDocument=@{uri=$shop;version=2}
+        contentChanges=@(@{text=$disk.Replace('Sum unit prices','Unsaved documentation')})} -Notify
+    if ((Test-EditorRequest textDocument/hover 'total' -1).contents.value -notmatch 'Unsaved documentation' -or
+        !$reports.ContainsKey($uri)) { throw 'Stale dependency after editing' }
+    Send-EditorMessage textDocument/didClose @{textDocument=@{uri=$shop}} -Notify
+    if ((Test-EditorRequest textDocument/hover 'total' -1).contents.value -notmatch 'Sum unit prices') {
+        throw 'Stale dependency after closing without saving'
+    }
     Send-EditorMessage textDocument/didClose @{textDocument=@{uri=$uri}} -Notify
     $null = Send-EditorMessage shutdown @{}
     Send-EditorMessage exit @{} -Notify

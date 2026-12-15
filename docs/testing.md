@@ -125,6 +125,8 @@ The hover tests read each public library's export list, including nested librari
 
 Every pin in the offline package registry needs a help entry. The tests inspect bundled libraries and locally cached package sources, including sublibraries. Run `moi deps` for the relevant example before testing an external package on a fresh checkout. The tests never fetch or run package code.
 
+The protocol test checks that opening an unchanged library leaves its importers' diagnostics alone. It then edits a docstring in memory and closes the library without saving. Hover in the importing file must show the edit and then the original text.
+
 ## Release packages
 
 The packaging script stages the mascot as a project and runs the same `--release` compiler and native packaging path as other apps. It verifies the local Android demo certificate and compares packaged boot files, notices and mascot artwork with the production outputs.
