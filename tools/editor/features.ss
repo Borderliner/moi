@@ -72,12 +72,35 @@
                       (if (eq? selector outer) (id (nth (children parent) 0)) (id token)))))]
       [(and (library-form b) (memq (nth (children (library-form b)) 1) forms)) #f]
       [else (fallback)])))
+;; Triple-semicolon comments document declarations without changing the
+;; executable form. Read only the contiguous block above this definition.
+(define (doc-comment d)
+  (define text (buffer-text (decl-source d)))
+  (define (line-start i)
+    (if (or (zero? i) (char=? (string-ref text (- i 1)) #\newline))
+        i (line-start (- i 1))))
+  (define (skip i limit)
+    (if (and (< i limit) (char-whitespace? (string-ref text i)))
+        (skip (+ i 1) limit) i))
+  (let* ([at (start (decl-form d))] [line (line-start at)])
+    (and (= at (skip line at))
+         (let loop ([line line] [lines '()])
+           (define (finish) (and (pair? lines) (join lines "\n")))
+           (if (zero? line) (finish)
+               (let* ([lf (- line 1)] [before (line-start lf)]
+                      [end (if (and (> lf before) (char=? (string-ref text (- lf 1)) #\return))
+                               (- lf 1) lf)]
+                      [i (skip before end)])
+                 (if (and (<= (+ i 3) end) (string=? ";;;" (substring text i (+ i 3))))
+                     (loop before (cons (substring text (skip (+ i 3) end) end) lines))
+                     (finish))))))))
 (define (docstring d)
   (let* ([f (decl-form d)] [xs (children f)] [s (raw (nth xs 2))]
          [v (decl-value d)] [inner (raw (nth (children v) 1))])
     (cond
       [(and (string? s) (memq (head f) '(def defn defsignal defcomputed defmemo define)) (>= (length xs) 4)) s]
       [(and (eq? (head v) 'fn) (string? inner)) inner]
+      [(and f (decl-source d) (doc-comment d)) => values]
       [(eq? (head f) 'defview) "Returns a UI element."]
       [(eq? (head f) 'defmemo) "Returns a memoized view. Arguments and tracked reads determine when its builder runs."]
       [(eq? (head f) 'defsignal) "Writable signal. Read with `@name` in .moi or `reactive/get`. Update with `reactive/set-value!` or `reactive/update!`."]
@@ -118,8 +141,9 @@
       (if (or (not value) (guide-for current)
               (not (memq (head (decl-form current)) '(def define))))
           current
-          (let ([next (lookup (bindings (decl-source current)) value)])
-            (if (or (not next) (memq next seen)) current
+          (let* ([scope (at-bindings (decl-source current) (start (decl-value current)))]
+                 [next (lookup scope value)])
+            (if (or (not next) (exists (lambda (d) (same-decl? d next)) seen)) current
                 (loop next (cons current seen))))))))
 (define (parameters d)
   (define (names args)

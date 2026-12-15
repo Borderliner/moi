@@ -5,7 +5,7 @@
 (include "tools/editor/protocol.ss")
 (include "tools/editor/features.ss")
 
-(define (parse s) (read-buffer "test.moi" s))
+(define (parse s) (read-buffer (path+ sdk-root "test.moi") s))
 (define (issues s) (frontend-issues (parse s)))
 (define text
   "(import)\r\n(defn  f [x]\r\n (list   \"a   b\"   '[  a  b ]  #\\; #; (def  k   3)  x)) ; trailing\r\n")
@@ -118,7 +118,43 @@
 (assert-resolved "examples/tasks/main.moi" "ui/button" "scheme/moi/ui.sls" "button")
 (assert-resolved "examples/minimal.moi" "view/run" "scheme/moi/view.sls" "run")
 (assert-resolved "examples/minimal.moi" "ui/button" "scheme/moi/ui.sls" "button")
-(define (check s) (diagnostics (read-buffer (path+ sdk-root "test.moi") s)))
+;; Resolve internal definitions at the declaration and throughout their body.
+;; Collect source positions from the reader so comments and strings are skipped.
+(define (identifier-offsets b name)
+  (let ([positions '()])
+    (walk-identifiers b
+      (lambda (a stack)
+        (when (equal? (id a) name) (set! positions (cons (start a) positions)))))
+    (reverse positions)))
+(define (hover-text b pos) (get (hover b pos) "contents" "value"))
+(let* ([b (get-buffer (path+ sdk-root "examples/daybreak/day/agenda.moi"))]
+       [uses (identifier-offsets b "place")]
+       [decl (target b (car uses))])
+  (assert (= 4 (length uses)))
+  (assert (not (lookup (bindings b) "place")))
+  (for-each
+    (lambda (pos)
+      (assert (same-decl? decl (target b pos)))
+      (assert (starts? (hover-text b pos) "```scheme\n(place x width el)\n```\n\nPosition a task control")))
+    uses)
+  (let ([hints (get (signatures b (+ (cadr uses) 6)) "signatures")])
+    (assert (equal? (get (vector-ref hints 0) "label") "(place x width el)"))))
+(let* ([b (parse (string-append "(import) (defn helper [outer] outer) "
+                                "(defn f case [[x] (def alias helper)\r\n"
+                                "  ;;; Ignored when a docstring is present.\r\n"
+                                "  (defn helper \"Local help\" [inner] inner) (alias x)] "
+                                "[[x y] (helper x)])"))]
+       [call (cadr (identifier-offsets b "alias"))]
+       [sibling (car (last-pair (identifier-offsets b "helper")))])
+  (assert (equal? (hover-text b call) "```scheme\n(alias inner)\n```\n\nLocal help"))
+  (assert (starts? (hover-text b sibling) "```scheme\n(helper outer)")))
+(let* ([b (repair (parse "(import) (let ()\r\n  ;; Private note\r\n  ;;; First\r\n  ;;; Second\r\n  (defview local [x] x) (local "))]
+       [pos (cadr (identifier-offsets b "local"))])
+  (assert (equal? (hover-text b pos) "```scheme\n(local x)\n```\n\nFirst\nSecond")))
+(let* ([b (parse "(import) (fn [] (def a b) (def b a) (a))")]
+       [pos (car (last-pair (identifier-offsets b "a")))])
+  (assert (equal? (hover-text b pos) "```scheme\na\n```\n\n")))
+(define (check s) (diagnostics (parse s)))
 (assert (null? (check "(import) (defstruct Task [id]) (defn view [task] task.unknown)")))
 (assert (equal? "Task has no field missing"
          (issue-message (car (check "(import) (defmodel Task [id 1]) (def t (make-Task)) t.missing")))))

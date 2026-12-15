@@ -91,6 +91,16 @@ For your own code and other libraries, the server shows the signature and any av
 (defn double "Return twice n. For example, (double 4) returns 8." [n] (* 2 n))
 ```
 
+Inside a function or view, hover and **Go to Definition** also find helpers defined in that body. For forms without a docstring slot, such as `defview`, write a block of `;;;` lines immediately above the definition. The editor renders the block as Markdown. A docstring takes precedence. Ordinary `;;` comments stay private.
+
+```scheme
+(defview row [height child]
+  ;;; Place the control at horizontal offset `x` using the full row height.
+  ;;; **Example**  `(place 0 54 child)`
+  (defview place [x width el] (view/at x 0 width height el))
+  (place 0 54 child))
+```
+
 ## Try the editor
 
 1. Open [Tasks](../examples/tasks/main.moi). Use **Go to Definition** on `task-card` to open the view in [card.moi](../examples/tasks/tasks/card.moi).

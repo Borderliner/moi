@@ -93,7 +93,7 @@
                 (and (memq (head a) '(def define define-control)) (id target)
                      (pair? (cddr xs)) (car (last-pair xs)))
                 (raw name))))))
-(define (own-bindings b)
+(define (declaration-bindings b forms)
   (apply append
     (map (lambda (d)
            (let* ([key (id (decl-token d))]
@@ -115,7 +115,8 @@
                             (let ([name (string-append key "-" (id field))])
                               (cons name (make-decl b field #f #f #f (string->symbol name))))))
                      (decl-fields d))))))
-         (filter-map (lambda (a) (definition b a)) (body b)))))
+         (filter-map (lambda (a) (definition b a)) forms))))
+(define (own-bindings b) (declaration-bindings b (body b)))
 
 (define (rename-bindings bindings pairs)
   (map (lambda (p)
@@ -221,6 +222,17 @@
   (define (local arg value)
     (and (id arg) (not (eq? (raw arg) '&)) (cons (id arg) (make-decl b arg #f #f value #f))))
   (define (params xs) (filter-map (lambda (x) (local x #f)) xs))
+  ;; Internal definitions are mutually visible throughout their own body,
+  ;; including at the declaration itself. Never scan a parameter list,
+  ;; initializer, sibling clause or arbitrary application for definitions.
+  (define (internal xs header)
+    (if (and header (> pos (end header)))
+        (declaration-bindings b (cdr (memq header xs)))
+        '()))
+  (define (clause-locals xs)
+    (let* ([clause (find (lambda (a) (inside? a pos)) xs)]
+           [parts (children clause)] [args (nth parts 0)])
+      (append (internal parts args) (params (children args)))))
   (apply append
     (map (lambda (form)
            (let* ([xs (children form)] [tag (head form)]
@@ -229,16 +241,19 @@
                [(memq tag '(defn defevent defview defmemo fn lambda))
                 (let* ([i (if (memq tag '(lambda fn)) 1 2)]
                        [p (if (string? (raw (nth xs i))) (nth xs (+ 1 i)) (nth xs i))])
-                  (if (eq? 'case (raw p))
-                      (let ([clause (find (lambda (a) (inside? a pos)) xs)])
-                        (params (children (nth (children clause) 0))))
-                      (params (children p))))]
+                  (cond
+                    [(eq? 'case (raw p)) (clause-locals (cdr (memq p xs)))]
+                    [(eq? tag 'defevent) (params (children p))]
+                    [else (append (internal xs p) (params (children p)))]))]
+               [(eq? tag 'case-lambda) (clause-locals (cdr xs))]
                [(memq tag '(define define-component define-control define-painter))
-                (let ([args (children second)]) (if (pair? args) (params (cdr args)) '()))]
+                (let ([args (children second)])
+                  (if (pair? args) (append (internal xs second) (params (cdr args))) '()))]
                [(memq tag '(let let* letrec letrec* bind))
                 (let* ([named? (and (eq? tag 'let) (id second))]
                        [pairs (if named? third second)])
                   (append
+                   (internal xs pairs)
                    (if (and named? (or (inside? second pos) (and pairs (> pos (end pairs)))))
                        (params (list second)) '())
                    (filter-map
@@ -250,7 +265,7 @@
                              (local (nth items 0) (nth items 1)))))
                     (reverse (children pairs)))))]
                [(memq tag '(let-values let*-values))
-                (apply append
+                (apply append (internal xs second)
                   (map (lambda (pair)
                          (let ([names (nth (children pair) 0)])
                            (if (or (> pos (end second)) (inside? names pos)

@@ -67,6 +67,12 @@ exports.run = async function () {
     const collection = await vscode.workspace.openTextDocument(path.join(sona, "collection.moi"));
     await vscode.window.showTextDocument(collection);
     await checkHover(collection, "(at ", 2, /at x y width height el[\s\S]*positioned element/);
+    const agenda = await vscode.workspace.openTextDocument(path.resolve(sona, "../../daybreak/day/agenda.moi"));
+    await vscode.window.showTextDocument(agenda);
+    await checkHover(agenda, "(place 54", 3, /place x width el[\s\S]*long press[\s\S]*Returns[\s\S]*Example/);
+    const place = await run("vscode.executeDefinitionProvider", agenda.uri, at(agenda, "(place 54", 3));
+    assert.ok(place.some(link => link.uri.fsPath === agenda.uri.fsPath &&
+        link.range.start.isEqual(at(agenda, "defview place", "defview ".length))), "nested view");
     const signals = await vscode.workspace.openTextDocument(path.resolve(sona, "../../signals.moi"));
     await vscode.window.showTextDocument(signals);
     await checkHover(signals, "defmemo", 3, /memoized view[\s\S]*Example/);

@@ -11,6 +11,8 @@
 
   (defview tabs [s w h total done]
     (def step (min 87 (/ (- w 68) 3)))
+    ;;; Return the filter tab at zero-based index `i` with its task count.
+    ;;; Selecting it sends the filter key, as in `(tab 0 'all "All" total)`.
     (defview tab [i key str count]
       (let ([active (eq? s.filter key)] [number (if (> count 99) "99+" (number->string count))])
         (at (+ 12 (* i step)) 0 step h
@@ -90,7 +92,14 @@
             (dot (- w 32) (half h) 16 (feedback tree node (paper n) (sun n)))
             (star (- w 32) (half h) 9.65 (view/animated node 'star) n))))))
   (defview row [t s w h last?]
+    ;;; Return the edit message for this task on a long press, otherwise `#f`.
     (defn hold [e] (and (eq? 'long-press (car e)) (list 'edit t.id)))
+    ;;; Position a task control at horizontal offset `x` with the given `width`.
+    ;;; A long press anywhere on the control opens this task for editing.
+    ;;;
+    ;;; **Returns**  The supplied element sized to the full height of the row.
+    ;;;
+    ;;; **Example**  `(place 0 54 (check-control t s))`
     (defview place [x width el] (at x 0 width h (view/gestures hold el)))
     (view/transition flow
       (at 0 (if s.loaded 0 12) w h
@@ -129,6 +138,8 @@
         (view/size #f #f (view/label 'empty str)))))
 
   (defview footer [s w h more?]
+    ;;; Return a scroll button or a spacer when the buttons are hidden.
+    ;;; Use `(arrow #t)` for earlier tasks and `(arrow #f)` for later ones.
     (defview arrow [up?]
       (let ([name (if up? 'earlier 'later)])
         (if (and more? (not s.notice))
