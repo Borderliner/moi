@@ -26,6 +26,7 @@ if(ANDROID)
         random.c ffi.c self-exe.c ${arch_src})
     list(TRANSFORM kernel_src PREPEND "${CHEZ_ROOT}/c/")
     include(android/chez-thread.cmake)
+    include(android/chez-fasl.cmake)
     set(lz4 "${CHEZ_ROOT}/lz4/lib")
     add_library(chez STATIC ${kernel_src}
         ${lz4}/lz4.c ${lz4}/lz4frame.c ${lz4}/lz4hc.c ${lz4}/xxhash.c)
