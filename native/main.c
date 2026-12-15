@@ -558,9 +558,16 @@ int main(int argc, char **argv) {
     input_ready = SDL_CreateSemaphore(0);
 #endif
     SDL_AddEventWatch(lifecycle, NULL);
+#ifdef MOI_MACOS
+    if (smoke) SDL_Log("moi: video driver %s", SDL_GetCurrentVideoDriver());
+#endif
     int status = 1;
 #ifndef __ANDROID__
-    window = SDL_CreateWindow(MOI_TITLE, 360, 640, SDL_WINDOW_HIDDEN);
+    SDL_WindowFlags flags = SDL_WINDOW_HIDDEN;
+#ifdef MOI_MACOS
+    flags |= SDL_WINDOW_HIGH_PIXEL_DENSITY;
+#endif
+    window = SDL_CreateWindow(MOI_TITLE, 360, 640, flags);
 #else
     window = SDL_CreateWindow(MOI_TITLE, 360, 640, smoke ? SDL_WINDOW_HIDDEN : 0);
 #endif

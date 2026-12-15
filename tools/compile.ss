@@ -5,7 +5,7 @@
 (define scratch (if unit (path-parent unit) work))
 (define entry (or unit (application-entry source work)))
 ;; Keep the conventional boot format for cross-compiled Android kernels.
-(define native-boot? (and release? (member (list-ref args 7) '("windows" "linux"))))
+(define native-boot? (and release? (member (list-ref args 7) '("windows" "linux" "macos"))))
 (unless (string=? (car args) "host") (load (car args)))
 (define-syntax timed
   (syntax-rules ()

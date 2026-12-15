@@ -2,7 +2,7 @@
 # exchanges files with the app, so two editors cannot interleave updates.
 $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($root)))
 $pipeName = "moi-$($hash.Substring(0,16))-$buildTarget"
-$desktop = $buildTarget -in 'windows','linux'
+$desktop = $buildTarget -in 'windows','linux','macos'
 
 function Send-MoiControl([string]$command) {
     $client = [IO.Pipes.NamedPipeClientStream]::new('.', $pipeName, 'InOut', 'CurrentUserOnly')
@@ -66,7 +66,7 @@ function Build-MoiUpdate($file) {
         # Permissions depend on Android imports. Optional media backends depend on
         # application imports on both platforms, even with a shared host.
         foreach ($module in 'camera','network','playback') {
-            if (($module -eq 'playback' -or !$desktop -or ($module -eq 'network' -and $buildTarget -eq 'linux')) -and [IO.File]::Exists("$temp/$module")) {
+            if (($module -eq 'playback' -or !$desktop -or ($module -eq 'network' -and $buildTarget -in 'linux','macos')) -and [IO.File]::Exists("$temp/$module")) {
                 if ($file -eq 'initial.so') {
                     [IO.File]::AppendAllText("$stage/modules.txt","$module`n")
                 } elseif ((Get-Content "$work/modules.txt") -notcontains $module) {
@@ -185,7 +185,9 @@ function Start-MoiDevelopment {
         $revision = Get-MoiRevision
         Build-MoiScheme
         if ($desktop) {
-            if ($buildTarget -eq 'linux') { Build-MoiLinux } else { Build-MoiWindows }
+            if ($buildTarget -eq 'linux') { Build-MoiLinux }
+            elseif ($buildTarget -eq 'macos') { Build-MoiMacOS }
+            else { Build-MoiWindows }
             $env:MOI_LIVE_DIR = $session
             if (!$env:DAYBREAK_DATA) { $env:DAYBREAK_DATA = $session }
             $style = if ($profiling -and $env:MOI_PROFILE_HIDDEN -eq '1') { 'Hidden' } else { 'Normal' }

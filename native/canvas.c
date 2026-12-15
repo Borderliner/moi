@@ -46,8 +46,10 @@ static int moi_responsive(void) {
     responsive = true;
 #ifndef __ANDROID__
     SDL_SetWindowResizable(window, true);
+#ifndef MOI_MACOS // Cocoa window sizes are points, even on Retina displays.
     float dpi = SDL_GetWindowDisplayScale(window);
     if (dpi > 1) SDL_SetWindowSize(window, (int)(360 * dpi), (int)(640 * dpi));
+#endif
 #endif
     moi_canvas_resize();
     return 1;
@@ -57,7 +59,11 @@ static int moi_window_size(int width, int height) {
 #ifndef __ANDROID__
     if (!responsive) return 0;
     SDL_Rect room;
+#ifdef MOI_MACOS
+    int w = width, h = height;
+#else
     int w = (int)SDL_roundf(width * scale), h = (int)SDL_roundf(height * scale);
+#endif
     if (SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(window), &room)) {
         w = SDL_min(w, SDL_max(1, room.w - 48));
         h = SDL_min(h, SDL_max(1, room.h - 80));

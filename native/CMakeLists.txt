@@ -66,6 +66,22 @@ elseif(WIN32)
         add_custom_command(TARGET main POST_BUILD COMMAND ${CMAKE_COMMAND} -E
             copy_if_different $<TARGET_FILE:${dep}> $<TARGET_FILE_DIR:main>)
     endforeach()
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
+    enable_language(OBJC)
+    set(boot "${CHEZ_ROOT}/${MOI_CHEZ_MACHINE}/boot/${MOI_CHEZ_MACHINE}")
+    add_library(chez STATIC IMPORTED)
+    set_target_properties(chez PROPERTIES IMPORTED_LOCATION "${boot}/libkernel.a"
+        INTERFACE_INCLUDE_DIRECTORIES "${boot}")
+    set(lz4 "${CHEZ_ROOT}/lz4/lib")
+    add_executable(main main.c canvas.c geometry.c media.c ui.c platform.c
+        macos/services.m macos/text.m macos/access.m
+        ${lz4}/lz4.c ${lz4}/lz4frame.c ${lz4}/lz4hc.c ${lz4}/xxhash.c)
+    target_compile_definitions(main PRIVATE MOI_MACOS)
+    target_include_directories(main PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/../resources")
+    target_compile_options(main PRIVATE "$<$<COMPILE_LANGUAGE:OBJC>:-fobjc-arc>")
+    set_target_properties(main PROPERTIES OUTPUT_NAME moi ENABLE_EXPORTS ON)
+    target_link_libraries(main PRIVATE chez z iconv "-framework Cocoa" "-framework CoreText"
+        "-framework CoreGraphics")
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR STREQUAL "x86_64")
     find_package(PkgConfig REQUIRED)
     pkg_check_modules(DESKTOP REQUIRED IMPORTED_TARGET pangocairo pangoft2 fontconfig gio-2.0 atk atk-bridge-2.0)
@@ -83,7 +99,7 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR STREQUAL "x
         target_link_options(main PRIVATE -Wl,--strip-debug)
     endif()
 else()
-    message(FATAL_ERROR "Supported targets are Android, Windows x64 and Linux x64")
+    message(FATAL_ERROR "Supported targets are Android, Windows x64, Linux x64 and macOS")
 endif()
 target_link_libraries(main PRIVATE SDL3::SDL3 chez)
 if(MOI_PLUGIN_DIR)

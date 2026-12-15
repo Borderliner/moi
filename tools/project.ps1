@@ -50,6 +50,7 @@ function New-MoiProject($directory, $name, $id) {
     "Created $directory ($id)"
     "$cli test `"$directory`""
     if ($IsLinux) { "$cli run `"$directory`" -Target linux" }
+    elseif ($IsMacOS) { "$cli run `"$directory`" -Target macos" }
     elseif ($IsWindows) { "$cli run `"$directory`" -Target windows" }
     else { "$cli build `"$directory`"" }
 }
@@ -85,7 +86,7 @@ function Read-MoiProject($directory) {
     $config = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json -AsHashtable
     if ($config -isnot [Collections.IDictionary]) { throw "Expected a JSON object in $file" }
     foreach ($key in $config.Keys) {
-        if ($key -cnotin 'name','id','androidIcon','windowsIcon','renderer','linkScheme','version','versionCode','executable','dependencies','androidReleaseExclude') { throw "Unknown setting '$key' in $file" }
+        if ($key -cnotin 'name','id','androidIcon','windowsIcon','macosIcon','renderer','linkScheme','version','versionCode','executable','dependencies','androidReleaseExclude') { throw "Unknown setting '$key' in $file" }
     }
     if ($config.Contains('androidReleaseExclude')) {
         if ($config.androidReleaseExclude -isnot [array]) { throw 'androidReleaseExclude must be an array of asset patterns.' }
@@ -106,9 +107,9 @@ function Read-MoiProject($directory) {
     Test-MoiIdentity $config.name $config.id
     Test-MoiVersionSettings $config
     if ($config.Contains('executable')) { Test-MoiExecutable $config.executable }
-    foreach ($key in 'androidIcon','windowsIcon') {
+    foreach ($key in 'androidIcon','windowsIcon','macosIcon') {
         if (!$config.Contains($key)) { continue }
-        $ext = if ($key -eq 'androidIcon') { '.png' } else { '.ico' }
+        $ext = if ($key -ne 'windowsIcon') { '.png' } else { '.ico' }
         $path = $config[$key]
         if ($path -isnot [string] -or [IO.Path]::GetExtension($path) -ne $ext) {
             throw "$key must name a $ext file"

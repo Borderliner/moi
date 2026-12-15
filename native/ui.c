@@ -255,7 +255,13 @@ static int press(void) {
 
 static int key(const SDL_KeyboardEvent *e) {
     shifted = (e->mod & SDL_KMOD_SHIFT) != 0;
+#ifdef MOI_MACOS
+    if ((e->mod & SDL_KMOD_GUI) && !(e->mod & SDL_KMOD_ALT)) {
+        if (e->key == SDLK_LEFT) return emit("home");
+        if (e->key == SDLK_RIGHT) return emit("end");
+#else
     if ((e->mod & SDL_KMOD_CTRL) && !(e->mod & SDL_KMOD_ALT)) {
+#endif
         switch (e->key) {
         case SDLK_A: return emit("select-all");
         case SDLK_X: return emit("cut");

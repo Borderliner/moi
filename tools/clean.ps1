@@ -50,7 +50,7 @@ function Get-MoiBuildTree([string]$Relative) {
 }
 
 function Remove-MoiBuildTree([string]$Relative) {
-    if ($Relative -cnotmatch '^(android/(app/(\.cxx|build)|build)|build/(scratch/[0-9a-f]{32}|(cache/)?(release-|dev-)?(windows|linux|host|arm64-v8a|x86_64)))$') {
+    if ($Relative -cnotmatch '^(android/(app/(\.cxx|build)|build)|build/(scratch/[0-9a-f]{32}|(cache/)?(release-|dev-)?(windows|linux|macos|host|arm64-v8a|x86_64)))$') {
         throw "Unexpected cleanup target $Relative"
     }
     $path = Resolve-MoiBuildPath $Relative
@@ -77,7 +77,7 @@ function Invoke-MoiScratch([scriptblock]$Body) {
 # Each edit can produce a new, complete boot image. Only prune recognized
 # cache entries and never evict a file another compiler could be reading.
 function Limit-MoiProgramCache([string]$Profile) {
-    if ($Profile -cnotmatch '^(release-)?(windows|linux|host|arm64-v8a|x86_64)$') { throw 'Unexpected cache profile' }
+    if ($Profile -cnotmatch '^(release-)?(windows|linux|macos|host|arm64-v8a|x86_64)$') { throw 'Unexpected cache profile' }
     $lease = Open-MoiBuildLock -Exclusive -IfAvailable
     if (!$lease) { return }
     try {
@@ -105,7 +105,7 @@ function Invoke-MoiClean([string]$Target, [switch]$Cache, [switch]$DryRun) {
     $lease = $null
     try {
         if (!$DryRun) { $lease = Open-MoiBuildLock -Exclusive }
-        $targets = if ($Target) { $Target.ToLowerInvariant() } else { 'windows','linux','host','arm64-v8a','x86_64' }
+        $targets = if ($Target) { $Target.ToLowerInvariant() } else { 'windows','linux','macos','host','arm64-v8a','x86_64' }
         $plan = @(
             foreach ($platform in $targets) {
                 foreach ($prefix in '','release-','dev-') {

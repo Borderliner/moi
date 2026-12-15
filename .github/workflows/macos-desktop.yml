@@ -55,3 +55,13 @@ jobs:
           find "$HOME/.moi/sdk" -name '*.a' | head -40
           xcrun --find metal || echo "Metal command-line tools unavailable"
           system_profiler SPDisplaysDataType
+      - name: Verify native app bundles
+        run: bash tests/macos.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: macos-desktop-${{ matrix.cpu }}
+          path: |
+            build/*.png
+            build/release/*/*-macos-*.zip
+          retention-days: 7

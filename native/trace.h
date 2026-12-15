@@ -25,7 +25,13 @@ static Uint64 moi_trace(int field) {
         return counters.PeakWorkingSetSize / 1024;
 #else
     struct rusage usage;
-    if (getrusage(RUSAGE_SELF, &usage) == 0) return usage.ru_maxrss;
+    if (getrusage(RUSAGE_SELF, &usage) == 0) {
+#ifdef MOI_MACOS
+        return usage.ru_maxrss / 1024;
+#else
+        return usage.ru_maxrss;
+#endif
+    }
 #endif
     return 0;
 }
