@@ -76,9 +76,12 @@
   (let* ([f (decl-form d)] [xs (children f)] [s (raw (nth xs 2))]
          [v (decl-value d)] [inner (raw (nth (children v) 1))])
     (cond
-      [(and (string? s) (memq (head f) '(def defn define)) (>= (length xs) 4)) s]
+      [(and (string? s) (memq (head f) '(def defn defsignal defcomputed defmemo define)) (>= (length xs) 4)) s]
       [(and (eq? (head v) 'fn) (string? inner)) inner]
       [(eq? (head f) 'defview) "Returns a UI element."]
+      [(eq? (head f) 'defmemo) "Returns a memoized view. Arguments and tracked reads determine when its builder runs."]
+      [(eq? (head f) 'defsignal) "Writable signal. Read with `reactive/get` and update with `reactive/set-value!` or `reactive/update!`."]
+      [(eq? (head f) 'defcomputed) "Read-only computed cell. Read with `reactive/get` to track the derived value."]
       [(eq? (head f) 'defevent) "Handles a message and returns the next model, optionally with effects."]
       [else ""])))
 (define (arglists d)
@@ -93,7 +96,7 @@
           [(list? (raw (car rest))) (list (raw (car rest)))]
           [else '()]))
   (cond
-    [(memq (head f) '(defn defevent defview)) (params (cddr xs))]
+    [(memq (head f) '(defn defevent defview defmemo)) (params (cddr xs))]
     [(type? d) (list (map raw (decl-fields d)))]
     [(and (pair? (raw name)) (memq (head f) '(define define-control define-component)))
      (let ([args (cdr (raw name))])
@@ -145,7 +148,7 @@
             (string-append "\n\n**Optional" (if (memq tag '(row column)) " in `options`" " properties") "**  "
               (join (map (lambda (key) (format "`~a`" key)) options) ", ")))
         (case (decl-original d)
-          [(def defn defevent defmodel defview defstruct define-component define-model
+          [(def defn defevent defmodel defview defstruct defsignal defcomputed defmemo define-component define-model
             define define-record-type define-syntax) "\n\n**Defines**  "]
           [(import export library import-library export-rename open only except prefix rename for)
            (if (decl-source d) "\n\n**Returns**  " "\n\n**Effect**  ")]

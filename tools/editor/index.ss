@@ -79,7 +79,7 @@
          (and fields (map (lambda (a) (if (id a) a (nth (children a) 1))) (cdr (children fields)))))]
       [else #f])))
 (define (definition b a)
-  (and (memq (head a) '(def defn defstruct defmodel defview defevent define
+  (and (memq (head a) '(def defn defstruct defmodel defview defevent defsignal defcomputed defmemo define
                        define-component define-control define-syntax define-model define-record-type))
        (let* ([xs (children a)] [target (nth xs 1)]
               ;; A dotted rest parameter makes the signature an improper
@@ -226,7 +226,7 @@
            (let* ([xs (children form)] [tag (head form)]
                   [second (nth xs 1)] [third (nth xs 2)])
              (cond
-               [(memq tag '(defn defevent defview fn lambda))
+               [(memq tag '(defn defevent defview defmemo fn lambda))
                 (let* ([i (if (memq tag '(lambda fn)) 1 2)]
                        [p (if (string? (raw (nth xs i))) (nth xs (+ 1 i)) (nth xs i))])
                   (if (eq? 'case (raw p))

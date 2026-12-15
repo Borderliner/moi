@@ -46,6 +46,9 @@
             "(import)\n(def data '((import (a) (b)) (export a b)))"
             "(import)\n(def x (list (import a b) (export x y)))"))
 (assert (pair? (issues "(import) (defn x [a)")))
+(assert (pair? (issues "(import) (defsignal missing)")))
+(assert (pair? (issues "(import) (defcomputed bad 1 2)")))
+(assert (pair? (issues "(import) (defmemo item [[x 1] y] y)")))
 (assert (null? (issues "(import) (def x 'define) (defn sum [x] (+ x 1))")))
 (assert (= 10 (issue-from (car (issues "(import) (define bad 1)")))))
 (assert (equal? "unsupported property"

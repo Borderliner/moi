@@ -1,8 +1,9 @@
 (library (moi syntax)
   (export def defn fn doc bind if-let when-let -> ->> as->
-          defstruct defmodel defview defevent)
+          defstruct defmodel defview defevent defsignal defcomputed defmemo)
   (import (chezscheme) (only (moi state) define-model event-case)
-          (only (moi view tree) define-component))
+          (only (moi view tree) define-component memo)
+          (only (moi reactive) signal computed))
 
   ;; Properties follow lexical bindings across library boundaries and renames.
   ;; Reading documentation needs neither a runtime registry nor an eval.
@@ -25,6 +26,25 @@
   (define-syntax defn
     (syntax-rules ()
       [(_ name args ...) (def name (fn args ...))]))
+
+  ;; Preserve the cell as the public binding for updates, batching, watches
+  ;; and inspection. Only a computed expression is deferred.
+  (define-syntax defsignal
+    (lambda (form)
+      (syntax-case form ()
+        [(_ name initial) (identifier? #'name)
+         #'(def name (signal initial 'name))]
+        [(_ name text initial) (and (identifier? #'name) (string? (syntax->datum #'text)))
+         #'(def name text (signal initial 'name))]
+        [_ (syntax-violation 'defsignal "expected a name, optional docstring and initial value" form)])))
+  (define-syntax defcomputed
+    (lambda (form)
+      (syntax-case form ()
+        [(_ name expr) (identifier? #'name)
+         #'(def name (computed (lambda () expr) 'name))]
+        [(_ name text expr) (and (identifier? #'name) (string? (syntax->datum #'text)))
+         #'(def name text (computed (lambda () expr) 'name))]
+        [_ (syntax-violation 'defcomputed "expected a name, optional docstring and expression" form)])))
 
   ;; Register the original accessors, not names reconstructed at the match
   ;; site. Local variables cannot redirect field reads. Both declarations
@@ -70,6 +90,29 @@
   (define-syntax defview
     (syntax-rules ()
       [(_ name (arg ...) body ...) (define-component (name arg ...) body ...)]))
+  (define-syntax defmemo
+    (lambda (form)
+      (syntax-case form ()
+        [(_ name text args body more ...)
+         (and (identifier? #'name) (string? (syntax->datum #'text)))
+         #'(begin (defmemo name args body more ...) (define-property name doc text))]
+        [(_ name (arg ...) body more ...)
+         (identifier? #'name)
+         (with-syntax ([(input ...)
+                        (map (lambda (a)
+                               (syntax-case a ()
+                                 [id (identifier? #'id) #'id]
+                                 [(id default) (identifier? #'id) #'id]
+                                 [_ (syntax-violation 'defmemo "expected a parameter or [parameter default]" form a)]))
+                             (syntax->list #'(arg ...)))])
+           ;; A caller can override the default key with keyed or each.
+           ;; Switching components at that key must discard the old builder
+           ;; even when both components have identical argument values.
+           #'(begin
+               (define identity (gensym))
+               (define-component (name arg ...)
+                 (memo 'name (list identity input ...) (lambda () body more ...)))))]
+        [_ (syntax-violation 'defmemo "expected a name, optional docstring, parameters and a view body" form)])))
   (define-syntax defevent
     (syntax-rules ()
       [(_ name (state message) clause ...)

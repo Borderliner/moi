@@ -57,6 +57,15 @@
    (defview (("name" "[parameters ...]" "body ..."))
     "Define a component. Put required arguments before optional `[name default]` arguments. Return one element from the body."
     "A procedure that produces a UI element." "(@ title [task]\n  (ui/text task.title))")
+   (defsignal (("name" "initial") ("name" "docstring" "initial"))
+    "Create a writable signal once. The declaration name labels it in the inspector. Use reactive/update! or reactive/set-value! in event handlers."
+    "A named signal cell." "(@ clicks 0)\n(reactive/update! clicks add1)")
+   (defcomputed (("name" "expression") ("name" "docstring" "expression"))
+    "Delay an expression until its value is read. Track the cells it reads and cache the result until an input changes."
+    "A read-only computed cell." "(@ doubled (* 2 (reactive/get clicks)))")
+   (defmemo (("name" "[parameters ...]" "body ...") ("name" "docstring" "[parameters ...]" "body ..."))
+    "Define a memoized view. Arguments are explicit inputs and reactive reads in the body are tracked. The default key is the name. Use view/keyed for repeated siblings."
+    "A procedure that returns a deferred UI element." "(@ counter []\n  (ui/text (number->string (reactive/get clicks))))")
    (defevent (("name" "[model message]" "[(tag args ...) body ...]" "..." "[else fallback]"))
     "Define an update handler. Match the event tag and payload length. Finish with `else` to handle unknown messages."
     "A procedure returning the next model, optionally with effects." "(@ update [count event]\n  [(add n) (+ count n)]\n  [else count])")

@@ -169,6 +169,18 @@ try {
     $greeting = (Test-EditorRequest textDocument/hover 'suppress-greeting').contents.value
     if ($greeting -notmatch 'suppress-greeting\)' -or $greeting -notmatch 'suppress-greeting flag' -or
         $greeting -notmatch 'banner' -or $greeting -notmatch 'Example') { throw "Missing Chez parameter. $greeting" }
+    Set-EditorBuffer '(import moi/reactive moi/view) (defsignal clicks "Tap count." 0) (defcomputed twice (* 2 (reactive/get clicks))) (defmemo badge "Score." [title] (view/label :value title)) (badge "Score")'
+    foreach ($macro in 'defsignal','defcomputed','defmemo') {
+        if ((Test-EditorRequest textDocument/hover $macro -1).contents.value -notmatch 'Defines[\s\S]*Example') {
+            throw "Missing declaration help for $macro"
+        }
+    }
+    if ((Test-EditorRequest textDocument/hover 'clicks').contents.value -notmatch 'Tap count' -or
+        (Test-EditorRequest textDocument/hover 'twice').contents.value -notmatch 'computed cell' -or
+        (Test-EditorRequest textDocument/signatureHelp 'badge ').signatures[0].label -ne '(badge title)' -or
+        (Test-EditorRequest textDocument/definition 'title').range.start.character -ne $text.IndexOf('title')) {
+        throw 'Missing signal, computed or memoized declaration details'
+    }
     Set-EditorBuffer '(import moi/reactive moi/view) (def clicks (reactive/signal 0)) (view/memo :count clicks build) (view/run-viewport initial update page)'
     if ((Test-EditorRequest textDocument/hover 'reactive/signal').contents.value -notmatch 'reactive/update! clicks' -or
         (Test-EditorRequest textDocument/hover 'view/memo').contents.value -notmatch 'reactive/get clicks' -or

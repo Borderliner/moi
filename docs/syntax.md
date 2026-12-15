@@ -106,6 +106,21 @@ In a UI library importing `moi/view`, use `defview` for functions that return an
 
 `defview` delegates to `view/define-component`. Its arguments are required names followed by optional `[name default]` pairs. Use `bind` inside the body for destructuring. The returned element owns the key, without an extra node. Use `defn` for helpers that return data, draw directly or return multiple values.
 
+## Reactive declarations
+
+These macros are available through `(moi syntax)` in Scheme and automatically in `.moi`. In Scheme, import `(prefix (moi reactive) reactive/)` for cell operations and `(prefix (moi view) view/)` for the label.
+
+```scheme
+(defsignal clicks "Number of taps." 0)
+(defcomputed doubled (* 2 (reactive/get clicks)))
+(defmemo badge [title [suffix "!"]]
+  (view/label 'value (format "~a ~a~a" title (reactive/get doubled) suffix)))
+```
+
+`defsignal` evaluates its initial value once per declaration. `defcomputed` wraps its expression in a zero-argument function. Both bind ordinary cells named after their declarations. `defmemo` uses the parameter rules of `defview`. Its body runs when mounted and must return an element. It tracks reactive reads and compares the resolved arguments, including defaults, with `equal?`. Pass changing values as arguments. A mutable variable captured from outside the body cannot invalidate the view on its own.
+
+The view's default key is its name. For siblings, use distinct keys, for example `(view/keyed 'left (badge "Left"))` and `(view/keyed 'right (badge "Right"))`. Use `view/memo` directly to specify a custom input set. See [the signal counter](../examples/signals.moi).
+
 [Sona](../examples/sona) uses these forms in [application modules](language.md). See the [track model](../examples/sona/sona/model.moi), [event handlers](../examples/sona/sona/app.moi) and [player views](../examples/sona/sona/view.moi).
 
 [The native comparison](../tests/animation.ss) runs both reducers and reconciles the view. [The host tests](../tests/bindings.ss) cover patterns, shadowing and expansion errors.
