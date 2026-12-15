@@ -54,7 +54,7 @@ static int metadata(void *buffer, int length, int capacity, int side) {
 }
 
 int moi_player_resolve(void *buffer, int length, int mode) {
-    return metadata(buffer, length, 16384, -mode);
+    return metadata(buffer, length, MOI_DOCUMENT_BUFFER_SIZE, -mode);
 }
 
 int moi_player_directory(void *buffer, int length, int capacity, int versioned) {

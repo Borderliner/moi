@@ -81,6 +81,28 @@ In `src/host-info.sls`, use `(define platform-name (foreign-procedure "host_info
 
 Keep callbacks short. Do not retain SDL events or renderers, call into Chez from unmanaged threads, or assume a full restart on a Scheme hot reload. Rebuild the dev host after changing a native import or its sources. Permissions declared in a package still require normal platform consent when applicable.
 
+### Playback providers
+
+Import `(moi playback)` in the package, set `native.role` to `"playback"`
+and include [moi_playback.h](../native/moi_playback.h) with SDK 0.36.0
+or later. Attach a static `MoiPlaybackV1` to `MoiPluginV1.playback`.
+The [test provider](../tests/services/provider.c) is a complete example.
+The host selects one provider on load. Return nonzero on successful actions,
+seconds for position and duration, pixels for dimensions and a
+`MOI_PLAYBACK_*` state for status. A new load and shutdown both close
+active playback. Release renderer resources on reset and support repeated closes.
+
+`moi_playback_host_v1()` returns a borrowed table. Use `gain` to tint video
+on Windows, `pick` to launch a system picker and `window` for the two window
+actions. The Android-only `resolve` returns the number of UTF-8 bytes written
+or zero. Retain takes a URI, relative lookup takes a URI and name separated
+by a newline, and folder requests use a nonempty placeholder. Follow the
+buffer contract in the header. `extension` passes provider-specific commands
+to the active provider and returns zero when idle. Values 0–12 and 18
+are reserved. Bind your package's own Scheme entry points with
+`moi_plugin_bind`. The host keeps the original ABI 1 descriptor layout
+and legacy bindings for published packages.
+
 ## Signed GitHub Releases
 
 A package can have its own public repository, version history and issue tracker. Name the repository after its namespace and publish from a signed, annotated `v<version>` tag. From a moi checkout, these commands first rebuild the signed source locally, then publish after you have tested that ZIP and pushed the same tag.

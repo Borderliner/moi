@@ -4,7 +4,7 @@ param(
     [string]$Serial,
     [int]$Port,
     [switch]$BuildOnly,
-    [ValidateSet('files','database','camera','peripherals','network','workers','playback','cinema','plugin')][string]$Suite = 'files'
+    [ValidateSet('files','database','camera','peripherals','network','workers','playback','cinema','plugin','provider')][string]$Suite = 'files'
 )
 $ErrorActionPreference = 'Stop'
 if ($BuildOnly -and $Suite -ne 'plugin') { throw 'BuildOnly checks the plugin release fixture' }
@@ -38,6 +38,23 @@ if ($Suite -eq 'camera' -and $Target -eq 'windows') {
 }
 @{id=$id;name="moi $Suite test"} | ConvertTo-Json | Set-Content "$work/moi.json"
 if ($Suite -eq 'cinema') { & "$root/moi.ps1" add mpv --project $work }
+if ($Suite -eq 'provider') {
+    $pkg = "$work/fixture"
+    foreach ($dir in "$pkg/src","$pkg/native","$work/assets") { $null = [IO.Directory]::CreateDirectory($dir) }
+    'fixture' | Set-Content "$work/assets/clip.bin"
+    $version = "1.0.0-test.$([guid]::NewGuid().ToString('N'))"
+    @{name='test-provider';version=$version;native=@{
+        abi=1;role='playback';sdk=@{min='0.36.0';before='1.0.0'}
+        targets=@{'windows-x64'=@{};'android-arm64-v8a'=@{};'android-x86_64'=@{}}
+    }} | ConvertTo-Json -Depth 6 | Set-Content "$pkg/moi-package.json"
+    'Provider test notice' | Set-Content "$pkg/LICENSE"
+    Copy-Item "$PSScriptRoot/services/provider.c" "$pkg/native/plugin.c"
+    Copy-Item "$PSScriptRoot/services/provider.sls" "$pkg/src/test-provider.sls"
+    & "$root/moi.ps1" package $pkg --format library
+    if ($LASTEXITCODE) { throw 'Failed to package playback provider' }
+    & "$root/moi.ps1" add "$root/build/libraries/test-provider-$version.zip" --project $work
+    if ($LASTEXITCODE) { throw 'Failed to install playback provider' }
+}
 if ($Suite -eq 'plugin') {
     $package = "$work/fixture"
     foreach ($dir in 'src','native/windows','native/android/java/demo/plugin','native/android/res/raw') {

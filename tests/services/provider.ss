@@ -1,0 +1,10 @@
+(import (chezscheme) (probe) (test-provider) (prefix (moi playback) playback/))
+(run-probe
+  (lambda ()
+    (assert (= 0 (check)))
+    (assert (playback/load-asset! "clip.bin"))
+    (assert (eq? 'paused (playback/status)))
+    (assert (= 12.5 (playback/position)))
+    (assert (= 42 (check)))
+    (playback/close!)
+    (assert (= 100 (check)))))

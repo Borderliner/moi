@@ -136,12 +136,48 @@ static void window_action(int quit) {
     }
 }
 
+#ifdef __ANDROID__
+extern int moi_player_resolve(void *, int, int);
+#endif
+
+#ifdef MOI_PLUGINS
+#ifdef __ANDROID__
+static int resolve_document(void *buffer, int length, int mode) {
+    if (!buffer || length < 0 || mode < MOI_DOCUMENT_RETAIN || mode > MOI_DOCUMENT_FOLDER_RESULT) return 0;
+    return moi_player_resolve(buffer, length, mode);
+}
+#endif
+
+static float playback_gain(void) {
+#ifdef _WIN32
+    return moi_player_gain;
+#else
+    return 1.0f;
+#endif
+}
+
+static double extension(int op, const char *text, double value) {
+    if (!backend || op <= CINEMA || op == LIGHT) return 0;
+    return backend->command(op, text, value);
+}
+
+const MoiPlaybackHostV1 *moi_playback_host_v1(void) {
+    static const MoiPlaybackHostV1 host = {
+        .gain = playback_gain, .pick = pick, .window = window_action,
+#ifdef __ANDROID__
+        .resolve = resolve_document,
+#endif
+        .extension = extension
+    };
+    return &host;
+}
+#endif
+
 void moi_playback_register(SDL_Window *win) {
     window = win;
     Sforeign_symbol("moi_player_window", (void *)window_action);
     Sforeign_symbol("moi_player_pick_mode", (void *)pick);
 #ifdef __ANDROID__
-    extern int moi_player_resolve(void *, int, int);
     Sforeign_symbol("moi_player_resolve", (void *)moi_player_resolve);
 #endif
 #define BIND(name) Sforeign_symbol(#name, (void *)name)
