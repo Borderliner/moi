@@ -1,4 +1,4 @@
-(import (chezscheme) (prefix (moi) m:) (prefix (moi container) container:)
+(import (chezscheme) (prefix (moi) m:) (prefix (moi container) container/)
         (moi private trace) (day model) (day view))
 
 (define snapshot (foreign-procedure "bench_snapshot" () void))
@@ -16,10 +16,10 @@
        [(rest) (idle!) (m:with-effects s (m:after 'still 4.0))]
        [(still)
         (stop!)
-        (container:reduce-motion? #t)
+        (container/reduce-motion? #t)
         (snapshot)
         (m:with-effects (reduce s '(calendar)) (m:after 'done .25))]
        [(done) (finish!) s]
        [else s])]
     [else s]))
-(container:run-viewport (reduce (make-state (day-key 2026 12 13)) '(intro)) update view)
+(container/run-viewport (reduce (make-state (day-key 2026 12 13)) '(intro)) update view)
