@@ -173,10 +173,11 @@ public final class MoiActivity extends SDLActivity {
     @Override
     protected boolean sendCommand(int command, Object data) {
         if (command == COMMAND_CHANGE_WINDOW_STYLE && initialWindowedStyle) {
-            initialWindowedStyle = false;
-            // On edge-to-edge displays the surface can stay display-sized.
-            // Repeating the initial request then waits 500 ms for a resize.
+            // SDL may repeat the initial request when creating the GLES
+            // surface. Each duplicate waits 500 ms for a resize that never
+            // occurs on an edge-to-edge display. Forward real mode changes.
             if (Integer.valueOf(0).equals(data) && !mFullscreenModeActive) return true;
+            initialWindowedStyle = false;
         }
         return super.sendCommand(command, data);
     }

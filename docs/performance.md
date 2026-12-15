@@ -2,6 +2,12 @@
 
 ## Release workloads
 
+### Android window startup
+
+On Android 15 and later, an edge-to-edge surface can stay the size of the display in windowed mode. SDL 3.4.22 can request that initial mode again during OpenGL ES setup and wait up to 500 ms for a resize. The activity acknowledges duplicate requests until the first actual mode change, then forwards all style commands to SDL.
+
+On an A34 running Android 16, an earlier Daybreak trace took 547 ms from pixel format selection to the renderer log. With the duplicate wait removed, the median time inside renderer creation was 31 ms over five launches. These intervals have different boundaries. Use the end-to-end launch comparison to assess the change.
+
 ### Idle energy on battery
 
 The passive event loop now waits up to 500 ms. SDL events, lifecycle changes and Android deep links can wake it immediately. Timers and animation deadlines shorten the wait. Pending permissions and workers retain their 12 ms bound, as do development hosts and native plugins. Gamepad builds keep a 100 ms ceiling.
