@@ -341,8 +341,8 @@ Future packages, scheduled separately from the platform roadmap
 
 ### 0.37.0 · Independent package releases
 
-- [ ] Publish Spectrum, Swatches and mpv from separate repositories. Retain the original SDK pins and immutable registry entries.
-- [ ] Update Palette and Sona. Verify upgrades, offline rebuilds, removal and native distribution on Windows and Android.
+- [x] Publish Spectrum, Swatches and mpv from separate repositories. Retain the original SDK pins and immutable registry entries.
+- [x] Update Palette and Sona. Verify upgrades, offline rebuilds, removal and native distribution on Windows and Android.
 
 ### 0.38.0 and beyond · Platform expansion
 

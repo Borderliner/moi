@@ -1,5 +1,13 @@
 # Release notes
 
+## 0.37.0 · Independent package releases
+
+- [Spectrum 1.0.1](https://github.com/moi-meta/spectrum/releases/tag/v1.0.1), [Swatches 2.0.0](https://github.com/moi-meta/swatches/releases/tag/v2.0.0) and [mpv 2.0.0](https://github.com/moi-meta/mpv/releases/tag/v2.0.0) now ship from their own repositories. The [catalog](packages/README.md) lists the new releases alongside the original 1.0.0 SDK snapshots.
+- Existing pins keep their original sources and checksums. Run `moi update` to upgrade compatible registry dependencies together, including early SDK pins. Cache packages and the native runtime for each target before rebuilding offline.
+- Palette 0.1.1 uses standalone Spectrum and Swatches. Sona 0.5.1 uses the public playback provider API through mpv 2.0.0. The sample media stays in the test fixtures.
+- The migration tool converts the old pair of UI imports to `(moi ui)` with `ui/` and `(moi container)` with `container/`. It preserves the current pair.
+- Android version code advances to 41. The standard and legacy APKs use their respective demo signing keys. The VS Code and Zed clients remain at 0.31.0.
+
 ## 0.36.0 · Native plugin capabilities and module isolation
 
 - Camera and controller support now follow application imports. Apps without these features omit the native modules, and clipboard access stays available independently.
