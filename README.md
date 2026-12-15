@@ -15,7 +15,7 @@
 
 ## Installation
 
-The installer verifies the latest stable SDK and prepares Chez Scheme for editing, checking and testing. Fresh Windows x64 installations use a prebuilt toolchain. Linux and macOS build Chez from source. The installer supplies a private copy of PowerShell 7 if needed. The first app build downloads tools for its target. Allow several GB for Android, or run `moi setup` ahead of time to install the Android toolchain.
+The installer verifies the latest stable SDK and prepares Chez Scheme for editing, checking and testing. Fresh Windows x64 installations use a prebuilt toolchain. Linux and macOS build Chez from source. The `moi` CLI uses PowerShell 7 on all three platforms. The installer supplies a private copy if needed, so you can keep using your usual shell. Packaged apps run without PowerShell. The first app build downloads tools for its target. Allow several GB for Android, or run `moi setup` ahead of time to install the Android toolchain.
 
 | Build host | Prerequisites | App targets |
 | --- | --- | --- |
