@@ -1,6 +1,7 @@
 # Run in a disposable SDK. Use the actual installer, substituting only the
 # two GitHub release downloads so the test also works before publishing.
 $ErrorActionPreference = 'Stop'
+if (!$IsWindows) { throw 'Use sh tests/install.sh on Unix.' }
 $env:MOI_VERSION = $null
 if (!$env:MOI_SDK -or (Test-Path -LiteralPath "$env:MOI_SDK/moi")) {
     throw 'Set MOI_SDK to a test directory without an existing moi installation.'
@@ -15,7 +16,7 @@ if (!$env:MOI_TEST_HOME -or $HOME -ne $env:MOI_TEST_HOME) {
     & pwsh -NoProfile -File $PSCommandPath
     exit $LASTEXITCODE
 }
-if ($IsWindows) { $env:MOI_NO_PATH = '1' }
+$env:MOI_NO_PATH = '1'
 $repo = Split-Path $PSScriptRoot
 $hadAndroid = [IO.Directory]::Exists("$env:MOI_SDK/android/ndk")
 $installer = Get-Content -Raw -LiteralPath "$repo/install.ps1"
@@ -70,17 +71,8 @@ if ($env:MOI_TEST_PREBUILT) {
 Invoke-Expression $installer
 if (!$hadAndroid -and [IO.Directory]::Exists("$env:MOI_SDK/android/ndk")) { throw 'Unexpected Android download' }
 'PASS repeat install'
-$command = Join-Path $HOME '.moi/bin/moi'
-if ($env:OS -eq 'Windows_NT') { $command += '.cmd' }
+$command = Join-Path $HOME '.moi/bin/moi.cmd'
 if (!(Test-Path -LiteralPath $command)) { throw 'Launcher missing.' }
-if (!$IsWindows) {
-    if ((Get-Command moi).Source -ne $command) { throw 'Current PATH missing moi.' }
-    foreach ($profilePath in '.bashrc','.profile','.zshrc','.config/fish/conf.d/moi.fish','.config/powershell/profile.ps1') {
-        if (@(Select-String -LiteralPath "$HOME/$profilePath" -SimpleMatch '# moi SDK launcher').Count -ne 1) {
-            throw "Expected one startup entry in $profilePath"
-        }
-    }
-}
 Push-Location -LiteralPath $fixture
 try {
     $env:MOI_SDK = $null

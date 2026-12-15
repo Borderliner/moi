@@ -4,7 +4,7 @@
 
 **moi is a reactive UI framework built with Chez Scheme and SDL3.** Write your model, event handlers and views once in Scheme. Build for Android and Windows, or try the [Linux](docs/linux.md) and [macOS](docs/macos.md) desktop previews.
 
-[Install](#installation) · [Create a project](#create-a-project) · [VS Code and Zed](docs/editors.md) · [Live development](docs/development.md) · [Guides](#guides) · [Downloads](https://github.com/moi-meta/moi/releases/latest) · [Release notes for 0.42.0](CHANGELOG.md)
+[Install](#installation) · [Create a project](#create-a-project) · [VS Code and Zed](docs/editors.md) · [Live development](docs/development.md) · [Guides](#guides) · [Downloads](https://github.com/moi-meta/moi/releases/latest) · [Release notes for 0.43.0](CHANGELOG.md)
 
 <p align="center">
   <img src="docs/daybreak.png" width="240" alt="Daybreak task list at sunrise with a hot air balloon above the mountains">
@@ -15,12 +15,14 @@
 
 ## Installation
 
-The installer verifies the latest stable SDK and prepares Chez Scheme for editing, checking and testing. Fresh Windows x64 installations use a prebuilt toolchain. Linux and macOS build Chez from source. The `moi` CLI uses PowerShell 7 on all three platforms. The installer supplies a private copy if needed, so you can keep using your usual shell. Packaged apps run without PowerShell. The first app build downloads tools for its target. Allow several GB for Android, or run `moi setup` ahead of time to install the Android toolchain.
+The installer verifies the latest stable release and prepares Chez Scheme for editing, checking and testing. Fresh Windows x64 installations use a prebuilt toolchain. Linux and macOS compile Chez from source. All three run the same [Scheme CLI](docs/toolchain.md). Windows needs no Bash, and Linux and macOS need no PowerShell.
+
+Your first build downloads the tools for its target. Allow several GB for Android, or run `moi setup` ahead of time.
 
 | Build host | Prerequisites | App targets |
 | --- | --- | --- |
 | Windows x64 | Visual Studio 2022 with **Desktop development with C++** and the Windows SDK | Android and Windows x64 |
-| Linux x64 | glibc, a C compiler, Make, curl, tar, unzip and ICU | Android and [Linux desktop preview](docs/linux.md) from source |
+| Linux x64 | glibc, a C compiler, Make, curl, tar, unzip, zlib development files and libcrypto.so.3 | Android and [Linux desktop preview](docs/linux.md) from source |
 | macOS on Intel or Apple silicon | Xcode Command Line Tools, CMake and Ninja. Some Android tools may require Rosetta on Apple silicon. | Android and [macOS desktop preview](docs/macos.md) from source |
 
 **Windows PowerShell 5.1 or PowerShell 7**
@@ -32,16 +34,16 @@ irm https://raw.githubusercontent.com/moi-meta/moi/main/install.ps1 | iex
 **Bash or Zsh on Linux and macOS**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/moi-meta/moi/main/install.sh | bash && . "$HOME/.moi/env"
+curl -fsSL https://raw.githubusercontent.com/moi-meta/moi/main/install.sh | sh && . "$HOME/.moi/env"
 ```
 
 **Fish on Linux and macOS**
 
 ```fish
-curl -fsSL https://raw.githubusercontent.com/moi-meta/moi/main/install.sh | bash && source "$HOME/.moi/env.fish"
+curl -fsSL https://raw.githubusercontent.com/moi-meta/moi/main/install.sh | sh && source "$HOME/.moi/env.fish"
 ```
 
-The [PowerShell](install.ps1) and [Bash](install.sh) installers put the SDK in `$HOME/.moi/sdk` and the launcher in `$HOME/.moi/bin`. The commands above activate `moi` in the current shell and configure future sessions. Rerun the same command to upgrade. To reuse an SDK directory, [set `MOI_SDK`](docs/projects.md#sdk-locations) before installing.
+The [PowerShell](install.ps1) and [Unix](install.sh) installers put the SDK in `$HOME/.moi/sdk` and the launcher in `$HOME/.moi/bin`. The commands above activate `moi` in the current shell and configure future sessions. Rerun the same command to upgrade. To reuse an SDK directory, [set `MOI_SDK`](docs/projects.md#sdk-locations) before installing.
 
 ## Create a project
 

@@ -23,13 +23,13 @@ jobs:
           persist-credentials: false
       - name: Test SDK installation and run the host Scheme tests
         run: |
-          bash -n install.sh
-          MOI_SDK="$HOME/.moi/sdk" pwsh -NoProfile -File tests/install.ps1
+          sh -n install.sh
+          MOI_SDK="$HOME/.moi/sdk" sh tests/install.sh
       - name: Measure clean release, incremental builds and live update compilation
-        run: pwsh -NoProfile -File tests/build-speed.ps1 -Target arm64-v8a
+        run: ./moi tools build-speed --target arm64-v8a
       - name: Check host libraries and tooling
         run: |
-          pwsh -NoProfile -File moi.ps1 test
+          ./moi test
       - name: Check immediate activation and new shells
         if: runner.os == 'Linux'
         run: |
@@ -38,8 +38,8 @@ jobs:
           MOI_SDK="$HOME/.moi/sdk" bash tests/shells.sh
       - name: Package the Android projects
         run: |
-          pwsh -NoProfile -File moi.ps1 build examples/daybreak
-          pwsh -NoProfile -File moi.ps1 build -Target x86_64
+          ./moi build examples/daybreak
+          ./moi build --target x86_64
 
   packages:
     runs-on: windows-2022

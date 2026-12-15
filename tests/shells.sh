@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Use only the temporary home prepared by tests/install.ps1.
+# Use only the temporary home prepared by tests/install.sh.
 set -euo pipefail
 export HOME="${MOI_SDK:?}/installer home"
 export XDG_CONFIG_HOME="$HOME/.config"
@@ -11,5 +11,4 @@ for shell in bash zsh; do
 done
 fish --no-config -c 'source "$HOME/.moi/env.fish"; source "$HOME/.moi/env.fish"; test (command -s moi) = "$HOME/.moi/bin/moi"'
 fish -c 'test (command -s moi) = "$HOME/.moi/bin/moi"; and moi help'
-pwsh -NoLogo -NonInteractive -Command 'if ((Get-Command moi).Source -cne "$HOME/.moi/bin/moi") { throw "missing PATH" }; moi help'
-echo 'PASS Bash, Zsh, Fish and PowerShell startup'
+echo 'PASS Bash, Zsh and Fish startup'
