@@ -1,5 +1,12 @@
 # Release notes
 
+## 0.36.0 · Native plugin capabilities and module isolation
+
+- Camera and controller support now follow application imports. Apps without these features omit the native modules, and clipboard access stays available independently.
+- Native plugins can declare Windows C++17 sources, Android Java sources and resources, and supported system libraries per target. The SDK validates the manifest and files before staging them.
+- Playback plugins can use the public `moi_playback.h` header for commands, state and host callbacks. Existing ABI 1 descriptors and bindings remain compatible.
+- Android version code advances to 40. The standard and legacy APKs use their respective demo signing keys. The VS Code and Zed clients remain at 0.31.0.
+
 ## 0.35.0 · Declarative UI and panel lifetimes
 
 - **Breaking change.** Import `(moi ui)` as `ui/` for controls with named properties. The positional constructors, layout and application loop now live in `(moi container)`, imported as `container/`. See the [migration example](docs/views.md) and [starter](tools/starter/main.moi). The SDK includes updated editor help, definitions and live previews.

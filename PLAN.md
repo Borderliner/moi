@@ -335,9 +335,9 @@ Future packages, scheduled separately from the platform roadmap
 
 ### 0.36.0 · Native plugin capabilities and module isolation
 
-- [ ] Link camera and gamepad code only for apps using those modules. Preserve the clipboard and existing imports.
-- [ ] Support declared Windows C++ sources, system libraries, Android Java sources and resources. Validate paths and targets without running package build scripts.
-- [ ] Publish the playback provider interface and test it alongside the original ABI.
+- [x] Link camera and gamepad code only for apps using those modules. Preserve the clipboard and existing imports.
+- [x] Support declared Windows C++ sources, system libraries, Android Java sources and resources. Validate paths and targets without running package build scripts.
+- [x] Publish the playback provider interface and test it alongside the original ABI.
 
 ### 0.37.0 · Independent package releases
 
