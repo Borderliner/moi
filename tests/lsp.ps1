@@ -176,6 +176,17 @@ try {
     if ((Test-EditorRequest textDocument/hover 'defn').contents.value -notmatch 'Defines') {
         throw 'Missing language form reference'
     }
+    Set-EditorBuffer '(import moi/files moi/playback moi/async moi/camera moi/http moi/database) (playback/seek! 12) (files/read-text root name) (async/perform-when path [id] [report stop] #f) (http/status res) (camera/status) database/sql-null'
+    foreach ($case in @(
+        @('playback/seek!', 'absolute position'), @('files/read-text', 'UTF-8'),
+        @('async/perform-when', 'cancel'), @('http/status', 'HTTP status'),
+        @('camera/status', 'pending'), @('database/sql-null', 'SQL NULL')
+    )) {
+        $doc = (Test-EditorRequest textDocument/hover $case[0]).contents.value
+        if ($doc -notmatch $case[1] -or $doc -notmatch 'Returns' -or $doc -notmatch 'Example') {
+            throw "Incomplete SDK help for $($case[0]). $doc"
+        }
+    }
     Set-EditorBuffer '(import (prefix (moi ui) u/)) (u/text (font-size x)) (quote (u/text x))'
     if ((Test-EditorRequest textDocument/hover 'font-size') -or (Test-EditorRequest textDocument/hover 'u/text')) {
         throw 'Unexpected hover on an ordinary call or quoted data'

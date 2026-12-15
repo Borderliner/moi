@@ -1,3 +1,41 @@
+(document! "view/tree"
+ '((forget-components! "Invalidate a mounted tree's memoized components so they rebuild on reconciliation."
+    "No useful value." "(@ tree)")
+   (component-cells "Collect the reactive cells for mounted component branches."
+    "A list of cells for inspection." "(map reactive/describe (@ tree))")
+   (field-hit (() ("handler")) "Read or install the text hit tester. Its arguments are tree, field node, x, y and a drag flag."
+    "The handler or `#f` when read." "(parameterize ((@ hit-test)) (dispatch-input))")
+   (field-move (() ("handler")) "Read or install the text movement callback that accepts a tree, field node and key."
+    "The handler when read." "(parameterize ((@ move-cursor)) (dispatch-input))")
+   (tree-editor (("tree")) "Access the tree's internal text editing state. Prefer `selected-text` for normal reads."
+    "The editor instance." "(@ tree)")
+   (hidden-source? "Check whether a shared transition hides an inert source behind an active counterpart."
+    "A truthy result when hidden, otherwise `#f`." "(@ tree node)")
+   (backdrop "Create a background element for a modal layer. The flag controls dimming."
+    "A backdrop element." "(@ :scrim #t)")
+   (inherit-actions "Copy the back and wheel handlers supplied by the base element."
+    "An element with inherited handlers." "(@ page wrapper)")
+   (constrain-like "Apply the child's width and height constraints to another element."
+    "The constrained element." "(@ content wrapper)")
+   (matrix "Arrange a list of children in a keyed grid with the specified columns and gap."
+    "A grid element." "(@ :tiles 3 8 cards)")
+   (active-tooltip "Look for a tooltip on a pressed, keyboard-focused or hovered node."
+    "A pair of node and hint, or `#f`." "(@ tree)")
+   (placeholder "Create a keyed loading skeleton for the default painter."
+    "A skeleton element." "(@ :loading)")
+   (tree-revision (("tree")) "Read the revision of the mounted tree."
+    "A revision number." "(@ tree)")
+   (tree-dragging (("tree")) "Identify the scroll viewport currently being dragged."
+    "A node ID or `#f` when idle." "(@ tree)")
+   (tracking-position? "Check whether dragging or pointer capture needs continued position updates."
+    "A truthy result while tracking, otherwise `#f`." "(@ tree)")
+   (node-children (("node")) "Read the immediate children of a mounted node."
+    "A list of nodes." "(map %node-key (@ node))")
+   (make-frame-painter "Create a painter that retains animation origins across frames. Pass time, a reduced-motion flag and a paint thunk on each call."
+    "A procedure reporting whether any animations remain active." "(def paint-frame (@))\n(paint-frame now #f draw)")
+   (back-message "Read the back action from the root element of a mounted tree."
+    "The configured message or `#f`." "(@ tree)")))
+
 ;; Public UI constructors, modifiers and mounted state. Keep examples in
 ;; application syntax, even for procedures implemented in Scheme.
 (document! "view"

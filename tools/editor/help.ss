@@ -114,6 +114,7 @@
 (include "tools/editor/reference.ss")
 (include "tools/editor/ui-help.ss")
 (include "tools/editor/sdk-help.ss")
+(include "tools/editor/services-help.ss")
 (include "tools/editor/canvas-help.ss")
 (include "tools/editor/chez-help.ss")
 

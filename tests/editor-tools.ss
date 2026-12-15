@@ -139,8 +139,8 @@
                        (positive? (string-length (guide-result g)))
                        (pair? (buffer-forms b)) (null? (buffer-errors b)))
             (error 'help "invalid documentation or example" lib name example))
-          (unless (or (pair? args) (and (equal? lib '(moi theme))
-                                        (memq (decl-original d) '(day night high-contrast))))
+          (unless (or (pair? args)
+                      (memq (decl-original d) '(day night high-contrast sql-null null-value release-info)))
             (error 'help "missing signature" lib name))
           (when (and (pair? args) (not (guide-shapes g)))
             (let ([found? #f])
@@ -156,9 +156,13 @@
               (for-each visit (buffer-forms b))
               (unless found? (error 'help "missing call in example" name example)))))))
     entries))
-(for-each check-help '((moi syntax) (moi ui) (moi view) (moi container) (moi controls) (moi navigation ui)
-                       (moi layout) (moi motion) (moi theme) (moi reactive) (moi state)
-                       (moi) (moi draw) (moi device) (moi canvas) (moi navigation)))
+(for-each check-help '((moi) (moi navigation ui) (moi view tree) (moi ui tree) (moi container tree)))
+;; Require coverage for new public libraries, including native services.
+(for-each
+  (lambda (file)
+    (when (equal? (path-extension file) "sls")
+      (check-help (list 'moi (string->symbol (path-root file))))))
+  (directory-list (path+ scheme-root "moi")))
 (let* ([container (exports-for sdk-root (module-path sdk-root '(moi container)))]
        [tree (lookup container "make-tree")] [direction (lookup container "node-direction")])
   (assert (equal? (detail "make-tree" tree) "(make-tree)"))

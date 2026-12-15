@@ -55,7 +55,7 @@ For a package such as `mpv`, run `moi deps examples/sona` once from this checkou
 
 Both editors get help from the SDK's `moi lsp`. If your editor still shows generated code on hover, check which SDK the launcher uses and restart the language server after updating it. The original 0.31.0 extensions work with the updated server.
 
-Hover over a view, UI control or language form to see its public arguments, purpose, result and a short example. The reference also covers `(moi)` and its drawing and device functions, canvas, layout, motion, theme, navigation, state and reactive values. Completion and signature help use the same reference. The server follows imports, so these two buttons get different examples.
+Hover over an SDK binding to see its arguments, purpose, result and a short example. This includes native services such as `playback/seek!`, `files/read-text`, `database/query` and `http/request`. Completion and signature help use the same reference. The server follows imports, so these two buttons get different examples.
 
 ```scheme
 (import

@@ -1,0 +1,266 @@
+;; Device and service APIs, keyed by their defining library.
+(document! "private/permissions"
+ '((request-permission "Request a manifest permission by its Android string name. The callback receives `granted`, `denied`, `busy` or `unavailable` and may run immediately."
+    "The result arrives through the callback." "(@ \"android.permission.CAMERA\" handle-permission)")))
+
+(document! "private/workers"
+ '((perform "Run `work` with a progress reporter and a cancellation predicate on a worker thread. The optional timeout is in seconds. Use a shared lane to serialize work."
+    "An effect for `moi/with-effects`. Handle `(worker key status value)` in your update function." "(@ 'scan (fn [report cancelled?] (scan report cancelled?)) 10)")
+   (cancel "Request cancellation of background work with this key. Workers can poll their cancellation predicate to stop early."
+    "An effect for `moi/with-effects`." "(@ 'scan)")))
+
+(document! "async"
+ '((perform-when (("enabled?" "[key]" "[report cancelled?]" "body ...") ("enabled?" "[key timeout]" "[report cancelled?]" "body ...") ("enabled?" "[key timeout lane]" "[report cancelled?]" "body ...")) "Start a worker when the condition is true, or cancel the key when false. Bind two names for reporting progress and checking cancellation. Timeout is in seconds."
+    "An effect to return with the model." "(@ path ['cover 10] [report cancelled?]\n  (playback/cover-rgba path 128))")))
+
+(document! "playback"
+ '((load-asset! "Load bundled media by a relative asset name. Use forward slashes and omit a leading slash."
+    "A boolean indicating whether the player accepted the request. Check `status` for progress." "(@ \"audio/intro.ogg\")")
+   (load-file! "Load a filesystem path or a selected Android content URI. Decoding can finish later."
+    "A boolean indicating whether the request was accepted." "(@ (car paths))")
+   (play! "Start or resume the current media."
+    "A boolean indicating whether playback was requested successfully." "(@)")
+   (pause! "Pause the current media at its playhead."
+    "A boolean indicating whether the request succeeded." "(@)")
+   (close! "Leave fullscreen and release the current media."
+    "No useful value." "(@)")
+   (seek! "Seek to an absolute position in seconds, from 0 to 2147483. For drag previews, send the final position on release."
+    "A boolean indicating whether the seek was accepted." "(@ (+ (%position) 10))")
+   (volume! "Set the player volume from 0 (silent) to 1 (full)."
+    "A success flag." "(@ 0.75)")
+   (speed! "Set the playback multiplier from 0.5 to 2. Use 1 for normal speed."
+    "A success flag." "(@ 1.25)")
+   (position "Read the current playhead in seconds."
+    "A nonnegative number." "(def elapsed (@))")
+   (duration "Read the length of the current media in seconds."
+    "A nonnegative number, or zero when unknown." "(def total (@))")
+   (status "Check the current state of the media player."
+    "One of `empty`, `loading`, `paused`, `playing`, `ended` or `failed`." "(eq? (@) 'playing)")
+   (video-size "Read the source dimensions before fitting the video into its display area."
+    "Layout bounds at the origin. Check for positive width and height." "(layout/width (@))")
+   (video! "Show the video centered in absolute viewport bounds, preserving its aspect ratio."
+    "A boolean. Returns `#f` when there is no video size or the draw failed." "(@ (layout/bounds 0 0 640 360))")
+   (hide-video! "Hide the video surface while keeping the player loaded."
+    "No useful value." "(@)")
+   (fullscreen! "Request fullscreen with `#t` or restore the window with `#f`."
+    "A success flag." "(@ #t)")
+   (brightness! "Set playback brightness using a level from 0 to 1."
+    "No useful value." "(@ 0.8)")
+   (choose! "Open the platform media picker. Poll `selection` for the result."
+    "A boolean indicating whether the picker started." "(@)")
+   (selection "Collect the result of the file picker once it is ready."
+    "A list of paths or content URIs, an empty list on cancellation, or `#f` while waiting." "(if-let [paths (@)] (append queue paths) queue)")
+   (display-name "Read the last path component or ask the Android document provider for a display name."
+    "A string, or `#f` if unavailable." "(@ path)")
+   (cover-art "Decode embedded artwork into a square bitmap. The side length must be 1 to 1024 pixels."
+    "A canvas bitmap, or `#f` if no artwork could be read." "(@ path 256)")
+   (choose-directory! "Open a folder picker. Use `directory-selection` to collect the result."
+    "A boolean indicating whether the picker started." "(@)")
+   (directory-selection "Collect the result of the folder picker."
+    "A list with the selected path or tree URI, an empty list on cancellation, or `#f` while waiting." "(def folders (@))")
+   (directory-entries "List one folder level. Pass `'versioned` to include a change token for incremental indexing. Run expensive scans on a worker."
+    "A list of `(directory? path name)` rows, or `#f` on failure. Versioned rows add a string or `#f`." "(@ folder 'versioned)")
+   (media-tags "Read the title, artist, album and duration from a file or content URI."
+    "A `(title artist album seconds)` list, or `#f`. Unknown duration is zero." "(@ path)")
+   (cover-rgba "Decode embedded cover art to raw square RGBA pixels. The integer side length must be 1 to 1024."
+    "A bytevector with four bytes per pixel, or `#f` if unavailable." "(@ path 120)")))
+
+(document! "files"
+ '((open-root "Open or create the application's data directory. Use a stable simple application name."
+    "A root handle for relative file operations." "(def root (@ \"Sona\"))")
+   (root? (("value")) "Test for a file root returned by `open-root`."
+    "A boolean." "(@ root)")
+   (resolve "Resolve a relative name inside a root. Use forward slashes. Parent traversal, symbolic links and invalid components raise an error."
+    "A native path string. The file need not exist." "(@ root \"lists/favorites.m3u\")")
+   (exists? "Check whether a file or directory exists under the application root."
+    "A boolean." "(@ root \"library.db\")")
+   (directory? "Check whether a relative name identifies a directory."
+    "A boolean." "(@ root \"cache\")")
+   (entries "List immediate entries in the root or a named subdirectory."
+    "A sorted list of name strings." "(@ root \"cache\")")
+   (create-directory! "Create a directory at a relative path under the root. Create its parent first."
+    "No useful value. Raises on failure." "(@ root \"cache\")")
+   (remove-directory! "Remove an empty directory from the application root."
+    "No useful value. Raises on failure." "(@ root \"old-cache\")")
+   (remove-file! "Delete a regular file under the root. Missing files and directories raise an error."
+    "No useful value." "(@ root \"preview.tmp\")")
+   (move! "Move a regular file within the same root, replacing the destination file if present."
+    "No useful value. Raises on failure." "(@ root \"draft.txt\" \"note.txt\")")
+   (read-bytes "Read a whole file relative to the application root."
+    "A bytevector containing the file contents." "(@ root \"cover.png\")")
+   (read-text "Read a file under the application root as UTF-8."
+    "A string." "(@ root \"notes.txt\")")
+   (write-bytes! "Write a bytevector to a temporary file beside the destination, then replace the destination."
+    "No useful value. Raises on failure." "(@ root \"cover.png\" bytes)")
+   (write-text! "Encode a string as UTF-8 and replace the destination via a temporary file."
+    "No useful value. Raises on failure." "(@ root \"notes.txt\" \"Hello\")")))
+
+(document! "storage"
+ '((preferences-directory "Get writable application storage using a name containing letters, digits, hyphens or underscores."
+    "A directory path string." "(@ \"Sona\")")))
+
+(document! "clipboard"
+ '((read-text "Read UTF-8 text from the system clipboard."
+    "A string, or `#f` if unavailable." "(or (@) \"\")")
+   (write-text! "Copy a string without NUL characters to the system clipboard."
+    "A success flag." "(@ title)")
+   (clear! "Clear the system clipboard."
+    "A success flag." "(@)")))
+
+(document! "camera"
+ '((devices "Enumerate cameras before choosing one to open."
+    "A list of camera descriptors, possibly empty." "(@)")
+   (device? (("value")) "Check whether a value is a camera descriptor."
+    "A boolean." "(@ camera)")
+   (device-id (("device")) "Read the runtime ID of an enumerated camera."
+    "An integer." "(@ device)")
+   (device-name (("device")) "Read the camera name for a picker or settings page."
+    "A display string." "(@ device)")
+   (device-position (("device")) "Check which way a camera faces."
+    "The symbol `front`, `back` or `unknown`." "(eq? (@ device) 'front)")
+   (open! "Request a camera preview at 640 × 480 or a chosen width and height in pixels (1–4096). Poll `status` if permission is pending."
+    "A state symbol such as `pending`, `ready` or `denied`." "(@ device 1280 720)")
+   (status "Check the state of the active camera."
+    "One of `closed`, `pending`, `ready`, `denied`, `disconnected`, `unavailable` or `busy`." "(eq? (@) 'ready)")
+   (update! "Try to acquire the next preview frame before drawing or saving."
+    "True when a new frame was received." "(when (@) (draw-preview))")
+   (close! (()) "Stop the active camera and release its resources."
+    "No useful value." "(@)")
+   (width (()) "Read the camera frame width."
+    "An integer in pixels." "(@)")
+   (height (()) "Read the camera frame height."
+    "An integer in pixels." "(@)")
+   (png "Encode the current camera frame as PNG. Raises if there is no frame or encoding fails."
+    "A bytevector." "(def photo (@))")
+   (save! "Save the current PNG to a relative filename in a `files/open-root` directory."
+    "No useful value. Raises on failure." "(@ root \"photo.png\")")))
+
+(document! "gamepad"
+ '((devices "Enumerate the connected gamepads."
+    "A list of gamepad descriptors." "(@)")
+   (device? (("value")) "Test whether a value is a gamepad descriptor."
+    "A boolean." "(@ pad)")
+   (device-id (("device")) "Read the runtime identifier of a gamepad."
+    "An integer." "(@ pad)")
+   (device-name (("device")) "Get the controller's name for display."
+    "A string." "(@ pad)")
+   (open! "Open a gamepad descriptor before reading its inputs."
+    "True on success." "(@ pad)")
+   (connected? "Check whether a gamepad is still connected."
+    "A boolean." "(@ pad)")
+   (close! "Release the gamepad handle when finished."
+    "No useful value." "(@ pad)")
+   (pressed? "Check a button by symbol, such as `south`, `up`, `start` or `left-shoulder`."
+    "True while the button is down." "(@ pad 'south)")
+   (axis "Read `left-x`, `left-y`, `right-x`, `right-y`, `left-trigger` or `right-trigger`."
+    "A numeric axis value." "(@ pad 'left-x)")
+   (rumble! "Set low and high motor strength independently from 0 to 1 for an integer number of milliseconds."
+    "A success flag." "(@ pad 0.2 0.6 100)")))
+
+(document! "private/diagnostics"
+ '((release-info "Inspect the project release metadata without calling a procedure."
+    "An association list with `id`, `version` and `target` string values, or `#f` during development." "(and @ (assq 'version @))")
+   (last-failure "Read the last uncaught Scheme callback failure saved by a release build."
+    "An error detail string or `#f` when unavailable." "(or (@) \"No error recorded\")")
+   (clear-failure! "Remove the stored callback failure after handling it."
+    "No useful value." "(@)")))
+
+(document! "fields"
+ '((field-ref "Read a non-opaque record field by symbol. The optional location adds context to errors. Prefer `task.title` for a known field."
+    "The field value. Unknown names raise an error." "(@ task 'title)")))
+
+(document! "text"
+ '((grapheme-breaks "Find the boundaries between user-perceived characters, including combining marks and emoji sequences."
+    "A list of string indices from zero through the string length." "(@ \"👋🏽!\")")
+   (grapheme-count "Count extended grapheme clusters in a string."
+    "A nonnegative integer." "(@ \"👋🏽\")  ; 1")
+   (previous-grapheme "Move left by one grapheme boundary from a string index."
+    "The preceding index, clamped to zero." "(@ title (string-length title))")
+   (next-grapheme "Move right by one grapheme boundary from a string index."
+    "The next index, clamped to the string length." "(@ title 0)")
+   (text-direction "Find the direction of the first strongly directional character."
+    "The symbol `ltr`, `rtl` or `neutral`." "(@ \"سلام\")")))
+
+(document! "json"
+ '((parse "Decode a JSON string. Arrays become vectors, objects keep string keys and JSON null becomes `null-value`."
+    "A decoded value. Invalid input raises an error." "(@ \"[1,true,null]\")")
+   (stringify "Encode a supported JSON value. Use vectors for arrays and `object` for objects."
+    "A JSON string." "(@ (%object (cons \"count\" 3)))")
+   (null-value "Use this constant to distinguish JSON null from the boolean `#f`."
+    "The symbol `null`." "(eq? value @)")
+   (object "Build a JSON object from pairs with unique string keys."
+    "A JSON object." "(@ (cons \"title\" title) (cons \"done\" #f))")
+   (object? (("value")) "Test for a JSON object."
+    "A boolean." "(@ value)")
+   (members "Read all members of an object as key/value pairs."
+    "A copied association list with string keys." "(@ obj)")
+   (ref "Look up a string key. Supply a fallback to distinguish missing keys from stored false values."
+    "The member value, the fallback if absent, or `#f` by default." "(@ obj \"title\" \"Untitled\")")))
+
+(document! "http"
+ '((request "Schedule an HTTP worker keyed for cancellation. Pass a method string, URL and optionally headers, body, timeout in seconds and byte limit."
+    "An effect. A successful worker emits `(worker key done response)`. Check the HTTP status separately." "(@ 'feed \"GET\" url)")
+   (fetch "Perform an HTTP request synchronously on a worker. Optional arguments are header pairs, data, timeout in seconds (15) and a maximum response size (4 MiB)."
+    "A response object. Transport failures raise an error." "(@ \"GET\" url '() #f 10)")
+   (response? (("value")) "Test whether a value is an HTTP response."
+    "A boolean." "(@ value)")
+   (status (("response")) "Read the HTTP status code, including error responses."
+    "An integer status code." "(= (@ res) 200)")
+   (headers (("response")) "Read all response headers."
+    "An association list of name and value strings." "(@ res)")
+   (header "Find the first response header matching a name, ignoring case."
+    "A string or `#f` if absent." "(@ res \"Content-Type\")")
+   (body (("response")) "Read the raw HTTP response payload."
+    "A bytevector." "(@ res)")
+   (text "Decode the response body as UTF-8."
+    "A string." "(json/parse (@ res))")))
+
+(document! "websocket"
+ '((perform "Run a WebSocket worker with `send!`, `receive!`, `report` and `cancelled?`. Optional arguments are headers, timeout in seconds and message byte limit."
+    "A keyed effect. Worker events deliver progress and the result." "(@ 'feed url (fn [send! receive! report cancelled?] (receive!)))")
+   (call-with-websocket "Connect on a worker and call `work` with `send!` and `receive!` for the duration of the connection. Receive yields text, bytes or EOF."
+    "The worker callback's result. The socket closes on exit." "(@ url (fn [send! receive!] (send! \"hello\") (receive!)))")))
+
+(document! "private/sqlite"
+ '((open-database "Open SQLite beneath a file root. Supply ordered migration procedures taking `db`. Missing migrations run in a transaction."
+    "An open database handle. Call `close!` when finished." "(@ root \"notes.db\" migrations)")
+   (database? (("value")) "Test whether a value is a database handle."
+    "A boolean." "(@ db)")
+   (close! "Close the connection on its owning thread."
+    "No useful value." "(@ db)")
+   (with-database "Open a database, run pending migrations and pass the handle to a procedure. Close it even on failure."
+    "The values returned by the procedure." "(@ root \"notes.db\" migrations (fn [db] (%schema-version db)))")
+   (transaction "Run a zero-argument procedure in a transaction. Commit on normal return and roll back on failure. Nested calls use savepoints."
+    "The values returned by the procedure." "(@ db (fn [] (save-notes db)))")
+   (execute! "Run one SQL statement without result rows. Supply a bound value for each `?`. Use `query` to read rows."
+    "SQLite's change count for the connection." "(@ db \"UPDATE notes SET title=? WHERE id=?\" title id)")
+   (query "Run one statement that returns rows. Bind arguments to the placeholders in order."
+    "A list of row vectors in result order." "(@ db \"SELECT title FROM notes WHERE id=?\" id)")
+   (sql-null "Bind SQL NULL with this constant and use it to identify NULL columns."
+    "The symbol `sql-null`." "(eq? (vector-ref row 0) @)")
+   (last-insert-id "Read the row ID of the last successful insert on this connection."
+    "An integer." "(@ db)")
+   (schema-version "Read SQLite's `user_version`, used to track migrations."
+    "An integer migration version." "(@ db)")
+   (database-error? (("condition")) "Check whether a raised condition includes an SQLite failure."
+    "A boolean." "(@ condition)")
+   (database-error-code (("condition")) "Extract the numeric error code from a database error condition."
+    "An SQLite error code." "(@ condition)")))
+
+(document! "database"
+ '((perform "Run a worker with `db`, `report` and `cancelled?`. Jobs for the same root and file run in order. The optional timeout is in seconds."
+    "A keyed effect that opens and closes its database on the worker thread." "(@ 'load root \"notes.db\" migrations\n  (fn [db report cancelled?] (%all db note-entity)))")
+   (define-entity (("name" "table" "[key type primary-key]" "[field type] ...")) "Declare a typed SQLite record. Use an integer or text primary key and integer, real, text, boolean or blob fields."
+    "A constructor, predicate, accessors and a table descriptor such as `note-entity`." "(@ note \"notes\" [id integer primary-key] [title text])")
+   (create-table! "Create a strict table for a descriptor from `define-entity`. Call once in a migration."
+    "SQLite's change count after the statement." "(@ db note-entity)")
+   (save! "Insert an entity or update its fields on a primary key conflict."
+    "The number of rows changed." "(@ db note-entity (make-note 1 \"Draft\"))")
+   (find-by-id "Look up an entity by its primary key."
+    "The matching record or `#f`." "(@ db note-entity 1)")
+   (all "Read all records for an entity descriptor, ordered by primary key."
+    "A list of records." "(@ db note-entity)")
+   (delete-by-id! "Delete a record by its primary key."
+    "The number of rows removed." "(@ db note-entity 1)")
+   (query-entities "Run a parameterized query whose columns follow the entity's declared field order."
+    "A list of typed records." "(@ db note-entity \"SELECT id, title FROM notes WHERE id > ?\" 5)")))
