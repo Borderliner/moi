@@ -329,9 +329,9 @@ Future packages, scheduled separately from the platform roadmap
 
 ### 0.35.0 · Reusable UI primitives
 
-- [ ] Give declarative views the `(moi ui)` library and put lower-level layout and runtime APIs in `(moi container)`. Use `ui/` and `container/` throughout the SDK.
-- [ ] Share placement, local painting, interaction state, root animation lookup and grapheme-safe text fitting across Sona and Daybreak.
-- [ ] Let keyed panels finish their exit motion before unmounting. Test interrupted transitions, focus, input and reduced motion.
+- [x] Give declarative views the `(moi ui)` library and put lower-level layout and runtime APIs in `(moi container)`. Use `ui/` and `container/` throughout the SDK.
+- [x] Share placement, local painting, interaction state, root animation lookup and grapheme-safe text fitting across Sona and Daybreak.
+- [x] Let keyed panels finish their exit motion before unmounting. Test interrupted transitions, focus, input and reduced motion.
 
 ### 0.36.0 · Native plugin capabilities and module isolation
 

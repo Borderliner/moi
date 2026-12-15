@@ -1,5 +1,13 @@
 # Release notes
 
+## 0.35.0 · Declarative UI and panel lifetimes
+
+- **Breaking change.** Import `(moi ui)` as `ui/` for controls with named properties. The positional constructors, layout and application loop now live in `(moi container)`, imported as `container/`. See the [migration example](docs/views.md) and [starter](tools/starter/main.moi). The SDK includes updated editor help, definitions and live previews.
+- [Paint controls locally](docs/ui.md#drawing-a-control-in-local-coordinates) with `container/paint-local`, place them with `container/at` and read `interaction` and `root-animation`. Canvas text fitting respects grapheme boundaries. Windows and Android can measure long labels without allocating their bitmaps.
+- [Presence](docs/motion.md#sliding-a-panel) releases focus and capture on dismissal. The outgoing child unmounts when its slide settles. Sona and Daybreak now use this behavior instead of cleanup timers.
+- Lazy lists carry momentum between flicks. Sliders can send preview events during a drag and commit once on release. [Sona](examples/sona) uses that distinction for seeking and adds a persistent music index, a pinnable Library and Queue, folder selection, album covers and light and dark themes.
+- Android version code advances to 39. The standard and legacy APKs use their respective demo signing keys. The VS Code and Zed clients remain at 0.31.0.
+
 ## 0.34.0 · Optional packages and discovery
 
 - Search the [package explorer](https://moi-meta.github.io/moi-registry/) for nine releases. GitHub Pages serves a static index and package authors publish their own ZIPs on GitHub Releases. The SDK includes a snapshot. Choose the [live registry](https://moi-meta.github.io/moi-registry/registry-v1.json) with `--registry` or `MOI_REGISTRY`.
