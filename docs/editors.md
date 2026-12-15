@@ -1,13 +1,11 @@
 # Editing moi applications
 
-Install the [moi SDK](../README.md#installation) 0.31.0 or later. Open a new terminal and run `moi help` to check that `lsp`, `lint` and `fmt` are available. The [release](https://github.com/moi-meta/moi/releases/tag/v0.31.0) includes a VS Code extension and a Zed development extension. Both run the same Chez Scheme server on your computer. An Android device is optional.
+Install the [moi SDK](../README.md#installation) 0.38.0 or later for short imports. Open a new terminal and run `moi help` to check that the CLI is available. The [0.38.0 release](https://github.com/moi-meta/moi/releases/tag/v0.38.0) includes version 0.31.1 of both editor clients. Both use the same local language server. An Android device is optional.
 
 ## Highlighting moi declarations
 
-The clients in this checkout are version 0.31.1. The 0.31.0 downloads below
-predate the highlighting fix. [Build the clients](#building-the-clients) to
-use it with an existing SDK. Updating the language server alone leaves the
-editor's syntax rules unchanged.
+Update the extension to get the highlighting fix. The language server handles
+navigation, diagnostics and hover help. Each editor supplies its own syntax rules.
 
 Open [the counter](../examples/minimal.moi) and check the language mode is
 **moi**. In `(defevent update [count event] ...)`, `defevent` is a keyword,
@@ -17,17 +15,17 @@ the name and parameter list are on different lines.
 
 ## VS Code
 
-Download [moi-language-0.31.0.vsix](https://github.com/moi-meta/moi/releases/download/v0.31.0/moi-language-0.31.0.vsix). Choose **Extensions → … → Install from VSIX…**, or run the following command.
+Download [moi-language-0.31.1.vsix](https://github.com/moi-meta/moi/releases/download/v0.38.0/moi-language-0.31.1.vsix). Choose **Extensions → … → Install from VSIX…**, or run the following command.
 
 ```sh
-code --install-extension moi-language-0.31.0.vsix
+code --install-extension moi-language-0.31.1.vsix
 ```
 
 Open a trusted folder containing a `.moi` file. To inspect generated code, put the cursor on a macro and run **moi: Show Macro Expansion**. VS Code opens it in a second editor. To change the launcher, set the user setting `moi.server.path` to an absolute path to the executable or `tools/moi.ps1`. Restart VS Code after changing PATH or the setting.
 
 ## Zed
 
-Download and extract [moi-zed-0.31.0.zip](https://github.com/moi-meta/moi/releases/download/v0.31.0/moi-zed-0.31.0.zip) into a directory you can keep. Install [Rust via rustup](https://rustup.rs/). In the command palette, run **zed: install dev extension** and select the inner directory containing `extension.toml`. In a checkout, select [editors/zed](../editors/zed) directly.
+Download and extract [moi-zed-0.31.1.zip](https://github.com/moi-meta/moi/releases/download/v0.38.0/moi-zed-0.31.1.zip) into a directory you can keep. Install [Rust via rustup](https://rustup.rs/). In the command palette, run **zed: install dev extension** and select the inner directory containing `extension.toml`. In a checkout, select [editors/zed](../editors/zed) directly.
 
 Zed builds a WebAssembly adapter and the pinned Tree-sitter Scheme grammar. The first build needs internet access. See [Zed's extension setup](https://zed.dev/docs/extensions/developing-extensions) for the Rust target and WASI SDK. Open a trusted project and choose a `.moi` file. The status bar should show **moi**. The extension also recognizes `.sls` dependencies.
 
@@ -49,7 +47,7 @@ If a checkout provides your CLI, use an absolute PowerShell executable path in Z
 
 ## Hover and signature help
 
-Both editors get help from the SDK's `moi lsp`. The updated help is in this checkout. If your editor still shows generated code on hover, check which SDK the launcher uses and restart the language server after updating it. The original 0.31.0 extensions work with the updated server.
+Both editors get help from the SDK's `moi lsp`. If your editor still shows generated code on hover, check which SDK the launcher uses and restart the language server after updating it. The original 0.31.0 extensions work with the updated server.
 
 Hover over a view, UI control or language form to see its public arguments, purpose, result and a short example. The reference also covers `(moi)` and its drawing and device functions, canvas, layout, motion, theme, navigation, state and reactive values. Completion and signature help use the same reference. The server follows imports, so these two buttons get different examples.
 

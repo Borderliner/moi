@@ -4,7 +4,7 @@
 
 **moi is a reactive UI framework for Android and Windows built with Chez Scheme and SDL3.** Write your model, event handlers and views once in Scheme. moi manages the window, input, rendering and packaging for both platforms.
 
-[Install](#installation) · [Create a project](#create-a-project) · [VS Code and Zed](docs/editors.md) · [Live development](docs/development.md) · [Guides](#guides) · [Downloads](https://github.com/moi-meta/moi/releases/latest) · [Release notes for 0.37.0](CHANGELOG.md)
+[Install](#installation) · [Create a project](#create-a-project) · [VS Code and Zed](docs/editors.md) · [Live development](docs/development.md) · [Guides](#guides) · [Downloads](https://github.com/moi-meta/moi/releases/latest) · [Release notes for 0.38.0](CHANGELOG.md)
 
 <p align="center">
   <img src="docs/daybreak.png" width="240" alt="Daybreak task list at sunrise with a hot air balloon above the mountains">
@@ -14,8 +14,6 @@
 **[Daybreak](examples/daybreak/README.md)** is a daily planner built with moi. It combines an animated landscape, a calendar and an editable task list with local storage. Explore the [model](examples/daybreak/day/model.moi), [view](examples/daybreak/day/view.moi) and [animations](examples/daybreak/day/sky.moi), or [download the demo](examples/daybreak/README.md#downloads).
 
 ## Installation
-
-The short imports in the examples on `main` require the [source checkout](docs/projects.md#building-from-source). For the stable 0.37.0 SDK, use the [matching examples](https://github.com/moi-meta/moi/tree/v0.37.0/examples).
 
 The installer verifies the latest stable SDK and prepares Chez Scheme for editing, checking and testing. Fresh Windows x64 installations use a prebuilt toolchain. Linux and macOS build Chez from source. The installer supplies a private copy of PowerShell 7 if needed. The first app build downloads tools for its target. Allow several GB for Android, or run `moi setup` ahead of time to install all platform tools.
 
