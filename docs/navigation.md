@@ -79,4 +79,4 @@ Android starts the app or forwards an intent to the existing top activity. Windo
        model))]
 ```
 
-On Windows run `pwsh -File tests/links.ps1`. Add `-Serial emulator-5584` for the Android cold and running cases.
+On Windows run `moi test --suite links`. Add `--serial emulator-5584` for the Android cold and running cases.

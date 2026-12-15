@@ -1,0 +1,8 @@
+(import (chezscheme) (prefix (moi) m:) (prefix (moi navigation) n:))
+(define (update x event)
+  (when (eq? (car event) 'open-url)
+    (let ([path (n:link-parts "moi-test" (cadr event))])
+      (assert (and path (equal? (car path) "note")))
+      (m:log-line (string-append "link received " (cadr path)))))
+  x)
+(m:run 0 update (lambda (x) (m:clear #x123456)))

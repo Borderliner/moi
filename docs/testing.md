@@ -60,16 +60,16 @@ The [Stability workflow](../.github/workflows/stability.yml) runs the Windows pa
 
 | Command | Coverage |
 | --- | --- |
-| `pwsh -File tests/migrate.ps1` | Preview a legacy app, create and check a new copy, retain comments and assets, and flag ambiguous conversions. |
+| `moi test --suite migrate` | Preview a legacy app, create and check a new copy, retain comments and assets, and flag ambiguous conversions. |
 | `pwsh -File tests/live.ps1 -Application` | Verify picking and source locations, preview isolation, slow motion, model and signal changes and HTML export. Check reload, REPL isolation, keyed focus, selection and motion through list edits. Add `-Target x86_64 -Serial emulator-5584` for Android. |
 | `./tests/access.ps1 -Sona -Background` | Playback, volume, favorites, filtering and media transitions in Sona. |
 | `moi test --suite projects` | Generate a project in a path with spaces. Verify overwrite protection, app metadata and assets on Windows and Android. |
 | `moi test --suite canvas` | Check clipping, paths, gradients, PNGs, multilingual labels and a local Arial font. |
 | `moi test --suite android-release` | Build a new project with and without a temporary key. Check APK and bundle signatures, versions and native symbols. Add `--serial emulator-5584` for a launch test on moi16k. |
 | `moi test --suite profile-compare --baseline before --candidate after` | Compare matching [frame traces](profile.md#comparing-builds). The host suite checks this comparison with synthetic regressions. |
-| `pwsh -File tests/profile.ps1` | Record a timer-driven view, a cached component, a forced collection and phase timings. Also run with `-Target x86_64 -Serial emulator-5584` or `-Target arm64-v8a -Serial emulator-5584`. |
+| `moi test --suite profile` | Record a timer-driven view, a cached component, a forced collection and phase timings. Also run with `--target x86_64 --serial emulator-5584` or `--target arm64-v8a --serial emulator-5584`. |
 | `pwsh -File tests/libraries.ps1` | Build and import two pinned source packages, check notices, reject missing requirements, malformed paths and incorrect hashes. Add `-Target arm64-v8a` to cross-compile. Run `tests/live.ps1 -Library` for reload coverage. |
-| `pwsh -File tests/diagnostics.ps1` | Crash a release callback with sensitive fixture data. Check local redaction, recovery after relaunch and removal. |
+| `moi test --suite diagnostics` | Crash a release callback with sensitive fixture data. Check local redaction, recovery after relaunch and removal. |
 | `moi test --suite desktop-release` | Inspect the ZIP, executable name, GUI subsystem and symbols and run the extracted release. |
 | `moi test --suite themes` | Check three palettes, nested themes and opaque fallbacks. |
 | `pwsh -File tests/native-services.ps1 -Suite playback` | Prepare a silent two-second color test, play, display, pause, seek, change speed and reach the end. Use `-Target x86_64 -Serial emulator-5584` or `-Target arm64-v8a -Serial emulator-5584` for Android. |
