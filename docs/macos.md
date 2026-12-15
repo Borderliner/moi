@@ -18,7 +18,7 @@ Cocoa sizes windows in points and renders to the backing display resolution. SDL
 
 Use `-Renderer gpu` to request SDL GPU with Metal. The built-in filters work with the system Metal runtime. Compiling [project shaders](canvas.md#project-shaders) or running the full tests requires Xcode with the Metal tools installed.
 
-Run `bash tests/macos.sh` in a graphical Mac session to build and verify the desktop examples. The [runner workflow](../.github/workflows/macos-desktop.yml) saves extracted-app screenshots and release archives for inspection.
+Run `bash tests/macos.sh` in a graphical Mac session to build and verify the desktop examples. Run `bash tests/macos/controls.sh` after setup and an app build to test a visible Cocoa window, Unicode carets, input composition, Command keys and accessibility actions. The [runner workflow](../.github/workflows/macos-desktop.yml) saves extracted-app screenshots and release archives for inspection.
 
 ## Cross-compilation
 
