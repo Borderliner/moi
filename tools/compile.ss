@@ -45,7 +45,11 @@
   (let ([external (timed "Whole program" (compile-whole-program (output "main.wpo") (caddr args)))])
     (unless (null? external)
       (error 'moi "libraries missing from the standalone application" external)))
-  (when release? (compress-level 'medium))
+  (when release?
+    (compress-level 'medium)
+    ;; Android stores the boot assets directly in the APK. Keep their gzip
+    ;; compression while the Windows images are compressed again by ZIP.
+    (unless native-boot? (compress-format 'gzip)))
   (let ([program (caddr args)] [app (if native-boot? (output "linked.boot") (cadddr args))])
     (when release?
       (strip-fasl-file program (output "stripped.so")
