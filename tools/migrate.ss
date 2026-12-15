@@ -43,7 +43,7 @@
          (edit id new))]
       [(or (= n 0) (not (char=? (string-ref s (- n 1)) #\/)))
        (review id "choose a namespace ending in /")])))
-(define (header spec)
+(define (header spec libraries)
   (let ([s (raw spec)])
     (cond
       [(member s '((chezscheme) (moi syntax)))
@@ -56,16 +56,24 @@
            (begin
              (when (member (cadr s) '((moi) (moi ui) (moi container) (moi container tree) (moi state) (moi model)))
                (set! framework-prefixes (cons (symbol->string (caddr s)) framework-prefixes)))
-             ;; Legacy .ss projects used the positional UI library.
+             ;; In the old pair, (moi views) owned the named properties.
+             ;; The current pair already uses (moi ui) for these.
              (let* ([lib (cadr s)] [id (caddr (parts spec))]
-                    [target (cond [(equal? lib '(moi ui)) "container"]
+                    [target (cond [(equal? lib '(moi ui))
+                                   (if (or (member '(moi views) libraries)
+                                           (and (not (member '(moi container) libraries))
+                                                (not (eq? (raw id) 'ui/))))
+                                       "container" "ui")]
+                                  [(equal? lib '(moi container)) "container"]
                                   [(equal? lib '(moi views)) "ui"]
                                   [else #f])])
                (if target
                    (let ([new (string-append target "/")])
-                     (edit (cadr (parts (cadr (parts spec)))) target)
-                     (set! prefixes (cons (cons (symbol->string (raw id)) new) prefixes))
-                     (edit id new))
+                     (unless (eq? (cadr lib) (string->symbol target))
+                       (edit (cadr (parts (cadr (parts spec)))) target))
+                     (unless (string=? (symbol->string (raw id)) new)
+                       (set! prefixes (cons (cons (symbol->string (raw id)) new) prefixes))
+                       (edit id new)))
                    (namespace id)))))]
       [(and (pair? s) (memq (car s) '(only except for rename rnrs scheme)))
        (review spec "check selected or renamed imports and their bindings")])))
@@ -131,7 +139,11 @@
            [(not (list? x)) (review a "convert dotted parameters to & rest or keep this library in Scheme")]
            [(memq tag '(quasiquote syntax quasisyntax define-syntax define-record-type module alias include))
             (review a (format "check ~a manually or keep it in a Scheme library" tag))]
-           [(and (eq? tag 'import) (pair? (cdr xs))) (for-each header (cdr xs))]
+           [(and (eq? tag 'import) (pair? (cdr xs)))
+            (let ([libraries (map (lambda (s)
+                                    (if (and (pair? s) (eq? (car s) 'prefix) (pair? (cdr s))) (cadr s) s))
+                                  (cdr x))])
+              (for-each (lambda (spec) (header spec libraries)) (cdr xs)))]
            [(and (eq? tag 'library) (>= (length xs) 4) (pair? (cadr x)))
             (for-each walk (cdddr xs))]
            [(memq tag '(define define-component))

@@ -44,6 +44,11 @@ and standalone event matches by hand. A `REVIEW` item prevents writing the copy.
 For a mixed project, migrate files individually and keep low-level libraries
 in Scheme. Check bindings and rerun tests before adopting a migration.
 
+The converter recognizes the [old and current UI import pairs](views.md).
+With only `(moi ui)` in a Scheme file, `ui/` selects the named-property API.
+For an older positional import, use `ui:` before migration or rename the
+library to `(moi container)` explicitly.
+
 Directory mode copies regular project files and assets and converts `.ss` and
 `.sls` sources outside `assets/`. It skips hidden paths, links, `dist/` and
 `build/`. Check any external dependencies relative to the new location.

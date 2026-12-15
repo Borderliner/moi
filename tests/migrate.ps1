@@ -44,6 +44,19 @@ try {
     }
     Invoke-MigrationCli test $dest
     Invoke-MigrationCli check $dest
+    foreach ($pair in @(
+        '(prefix (moi views) ui/) (prefix (moi ui) host/)',
+        '(prefix (moi ui) ui/) (prefix (moi container) container/)')) {
+        $stem = if ($pair.Contains('views')) { 'old' } else { 'current' }
+        $runner = if ($stem -eq 'old') { 'host/run' } else { 'container/run' }
+        "(import (chezscheme) $pair) ($runner 0 (lambda (m e) m) (lambda (m) (ui/text `"Hi`")))" |
+            Set-Content "$work/$stem.ss"
+        Invoke-MigrationCli migrate "$work/$stem.ss" --output "$work/$stem.moi"
+        $result = Get-Content "$work/$stem.moi" -Raw
+        if (!$result.Contains('(prefix (moi ui) ui/) (prefix (moi container) container/)') -or
+            !$result.Contains('(container/run ') -or !$result.Contains('(ui/text ')) { throw $result }
+        Invoke-MigrationCli check "$work/$stem.moi"
+    }
     & "$root/moi.ps1" migrate $source --output $dest *> $null
     if (!$LASTEXITCODE) { throw 'Overwrote previous output' }
     '(import (chezscheme)) (define-record-type item (fields (mutable name)))' | Set-Content "$source/unsafe.ss"
