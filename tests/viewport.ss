@@ -2,6 +2,7 @@
         (prefix (moi layout) l:))
 (define (view state)
   (let ([screen (c:viewport)] [safe (c:safe-area)])
+    (assert (not (c:camera-preview screen)))
     (assert (positive? (l:width screen)))
     (assert (positive? (l:height safe)))
     (assert (<= (+ (l:x safe) (l:width safe)) (+ 0.01 (l:width screen))))

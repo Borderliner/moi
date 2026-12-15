@@ -117,6 +117,12 @@ Run `pwsh -File tests/native-services.ps1 -Suite cinema` to test switching both 
 
 ## Camera
 
+Import `(moi camera)` to include capture and preview in an application build.
+The canvas library alone leaves out the camera driver. Its low-level
+`camera-preview` returns `#f` when no camera module is linked.
+Live development hosts include the bindings to support reloads. Android
+still requires the camera import for the permission.
+
 From the repository root, run [the camera sample](../examples/camera.moi) with `./moi.ps1 run examples/camera.moi -Target windows` or `./moi.ps1 run examples/camera.moi -Serial DEVICE_ID`. On Android this [standalone script](projects.md#single-file-experiments) shares the mascot demo’s package ID. Use a test device if you want to keep the mascot installed.
 
 Tap **Open camera** to start a preview. **Save photo** writes the latest frame to the app's private `snapshot.png` and closes the stream.
@@ -132,6 +138,10 @@ Import `(prefix (moi camera) cam:)` to use the service. On Android this import a
 Run `tests/native-services.ps1 -Suite camera` with a Windows target for a synthetic rotated surface, device absence and simulated disconnect. The Android test needs an emulator configured with emulated front and back cameras. It checks permission denial, capture, saving, background release and reopening. The Windows test never opens a webcam.
 
 ## Clipboard and controllers
+
+The clipboard is available to text fields in every build. Import `(moi gamepad)`
+for controller discovery, polling and rumble. Regular builds omit the
+controller bindings when no imported library uses them. SDL itself is shared.
 
 ```scheme
 (import

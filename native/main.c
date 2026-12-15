@@ -120,7 +120,9 @@ static SDL_Renderer *create_renderer(const char *choice) {
 }
 
 static int renderer_lost(void) {
+#ifdef MOI_CAMERA
     moi_camera_rebind(NULL);
+#endif
     moi_media_clear();
     SDL_DestroyRenderer(renderer);
     renderer = create_renderer("software");
@@ -129,7 +131,9 @@ static int renderer_lost(void) {
         return 1;
     }
     moi_media_init(renderer);
+#ifdef MOI_CAMERA
     moi_camera_rebind(renderer);
+#endif
     moi_ui_rebind(renderer);
     SDL_Log("moi: recovered on %s", SDL_GetRendererName(renderer));
     return 5;
@@ -243,7 +247,9 @@ static int moi_next(void) {
         moi_plugins_active((handled & 1) == 0);
 #endif
         if (handled & 1) {
+#ifdef MOI_CAMERA
             moi_camera_close();
+#endif
             moi_peripherals_close();
             moi_ui_suspend();
             return 3;
@@ -265,14 +271,12 @@ static int moi_next(void) {
     }
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
-        if (e.type == SDL_EVENT_GAMEPAD_REMOVED) {
-            moi_pad_close(e.gdevice.which);
-            continue;
-        }
-        if (e.type == SDL_EVENT_CAMERA_DEVICE_REMOVED) {
-            moi_camera_removed(e.cdevice.which);
-            continue;
-        }
+#ifdef MOI_GAMEPAD
+        if (e.type == SDL_EVENT_GAMEPAD_REMOVED) moi_pad_close(e.gdevice.which);
+#endif
+#ifdef MOI_CAMERA
+        if (e.type == SDL_EVENT_CAMERA_DEVICE_REMOVED) moi_camera_removed(e.cdevice.which);
+#endif
 #ifdef MOI_PLUGINS
         if (moi_plugins_event(&e)) continue;
 #endif
@@ -307,7 +311,9 @@ static int moi_next(void) {
             return renderer_lost();
         case SDL_EVENT_RENDER_DEVICE_RESET:
         case SDL_EVENT_RENDER_TARGETS_RESET:
+#ifdef MOI_CAMERA
             moi_camera_rebind(renderer);
+#endif
             moi_media_clear();
             moi_canvas_resize();
             return 5;
@@ -364,7 +370,9 @@ static void register_api(void) {
 #ifdef MOI_DEVELOPMENT
     Sforeign_symbol("moi_trace", (void *)moi_trace);
 #endif
+#ifdef MOI_CAMERA
     moi_camera_register();
+#endif
     moi_peripherals_register();
     moi_canvas_register();
     moi_media_register();
@@ -488,7 +496,9 @@ int main(int argc, char **argv) {
     if (renderer
         && SDL_SetRenderLogicalPresentation(renderer, 360, 640, SDL_LOGICAL_PRESENTATION_LETTERBOX)) {
         moi_canvas_init(window, renderer);
+#ifdef MOI_CAMERA
         moi_camera_rebind(renderer);
+#endif
         moi_media_init(renderer);
         moi_ui_init(window, renderer);
         SDL_SetRenderVSync(renderer, 1);
@@ -499,7 +509,9 @@ int main(int argc, char **argv) {
     SDL_DestroySemaphore(input_ready);
     input_ready = NULL;
 #endif
+#ifdef MOI_CAMERA
     moi_camera_close();
+#endif
     moi_peripherals_close();
     moi_sensor_close();
 #ifdef MOI_PLAYBACK

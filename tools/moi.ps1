@@ -388,10 +388,13 @@ function Copy-MoiContent($output) {
 function Build-MoiWindows {
     $native = "$work/native"
     $serviceProbe = if ($env:MOI_SERVICE_PROBE -eq '1') { 'ON' } else { 'OFF' }
-    $images = if ((Get-Content "$work/modules.txt") -contains 'images') { 'ON' } else { 'OFF' }
-    $playback = if ((Get-Content "$work/modules.txt") -contains 'playback') { 'ON' } else { 'OFF' }
-    $network = if ((Get-Content "$work/modules.txt") -contains 'network') { 'ON' } else { 'OFF' }
-    $database = if ((Get-Content "$work/modules.txt") -contains 'database') { 'ON' } else { 'OFF' }
+    $modules = Get-Content "$work/modules.txt"
+    $camera = if ($development -or $modules -contains 'camera') { 'ON' } else { 'OFF' }
+    $gamepad = if ($development -or $modules -contains 'gamepad') { 'ON' } else { 'OFF' }
+    $images = if ($modules -contains 'images') { 'ON' } else { 'OFF' }
+    $playback = if ($modules -contains 'playback') { 'ON' } else { 'OFF' }
+    $network = if ($modules -contains 'network') { 'ON' } else { 'OFF' }
+    $database = if ($modules -contains 'database') { 'ON' } else { 'OFF' }
     $pluginDir = if (Test-Path -LiteralPath "$work/plugins/packages.txt") { "$work/plugins".Replace('\','/') } else { '' }
     $metrics = if ($development) { 'ON' } else { 'OFF' }
     $production = if ($Release) { 'ON' } else { 'OFF' }
@@ -399,6 +402,7 @@ function Build-MoiWindows {
     $options = @("-DCHEZ_ROOT=$($chez.Replace('\','/'))","-DSDL3_DIR=$($sdl.Replace('\','/'))/cmake",
         "-DMOI_RENDERER=$Renderer","-DMOI_PLUGIN_DIR=$pluginDir","-DMOI_DEVELOPMENT=$metrics",
         "-DMOI_PRODUCTION=$production","-DMOI_RENDER_BENCHMARK=$benchmark","-DMOI_DATABASE=$database",
+        "-DMOI_CAMERA=$camera","-DMOI_GAMEPAD=$gamepad",
         "-DMOI_PLAYBACK=$playback","-DMOI_NETWORK=$network","-DMOI_IMAGES=$images","-DMOI_SERVICE_PROBE=$serviceProbe")
     # Ninja owns the dependency check. Any uncertainty, shader compiler use
     # or plugin regeneration takes the full Visual Studio and CMake path.

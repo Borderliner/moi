@@ -44,6 +44,7 @@ android {
                 arguments "-DMOI_DEVELOPMENT=${live ? 'ON' : 'OFF'}"
                 arguments "-DMOI_SERVICE_PROBE=${serviceProbe ? 'ON' : 'OFF'}"
                 arguments "-DMOI_CAMERA=${live || modules.contains('camera') ? 'ON' : 'OFF'}"
+                arguments "-DMOI_GAMEPAD=${live || modules.contains('gamepad') ? 'ON' : 'OFF'}"
                 arguments "-DMOI_PLAYBACK=${modules.contains('playback') ? 'ON' : 'OFF'}"
                 arguments "-DMOI_NETWORK=${modules.contains('network') ? 'ON' : 'OFF'}"
                 arguments "-DMOI_IMAGES=${modules.contains('images') ? 'ON' : 'OFF'}"

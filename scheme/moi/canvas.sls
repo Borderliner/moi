@@ -312,10 +312,13 @@
                             (inexact seconds) (if loop? 1 0) #vu8())])
          (check 'animated-image n)
          (- n 1))]))
-  (define draw-camera (foreign-procedure "moi_camera_preview" (u8* u8*) int))
+  (define draw-camera
+    (and (foreign-entry? "moi_camera_preview")
+         (foreign-procedure "moi_camera_preview" (u8* u8*) int)))
   (define (camera-preview box)
-    (positive? (draw-camera (pack-state)
-                 (pack (list (l:x box) (l:y box) (l:width box) (l:height box))))))
+    (and draw-camera
+         (positive? (draw-camera (pack-state)
+                       (pack (list (l:x box) (l:y box) (l:width box) (l:height box)))))))
   (define filter-image (foreign-procedure "moi_image_effect" (u8* string u8* int) int))
   (define (image-effect path box effect)
     (let ([result (filter-image (pack-state) (asset-name path)
