@@ -79,8 +79,8 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
     target_include_directories(main PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/../resources")
     target_compile_options(main PRIVATE "$<$<COMPILE_LANGUAGE:OBJC>:-fobjc-arc>")
     set_target_properties(main PROPERTIES OUTPUT_NAME moi ENABLE_EXPORTS ON)
-    target_link_libraries(main PRIVATE chez "${host}/zlib/libz.a" "${host}/lz4/lib/liblz4.a"
-        iconv "-framework Cocoa" "-framework CoreText"
+    target_link_libraries(chez INTERFACE "${host}/zlib/libz.a" "${host}/lz4/lib/liblz4.a" iconv)
+    target_link_libraries(main PRIVATE "-framework Cocoa" "-framework CoreText"
         "-framework CoreGraphics")
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR STREQUAL "x86_64")
     find_package(PkgConfig REQUIRED)
