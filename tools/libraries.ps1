@@ -63,6 +63,7 @@ function New-MoiLibrary($directory,[switch]$AsBytes,[switch]$Publish,[string]$De
             Test-MoiNativePath $file
             $files += $file
         }
+        Test-MoiNativeInventory $spec $folder.FullName
     }
     $dest = if ($Destination) { $Destination } else { "$root/build/libraries" }
     if ($Publish) {
@@ -264,6 +265,7 @@ function Expand-MoiLibraries($project, $pins, $directory, $platform = $null) {
             if (![IO.File]::Exists("$directory/$name.LICENSE") -or ![IO.Directory]::Exists($nativeDir)) {
                 throw "Missing native sources or license for $name"
             }
+            Test-MoiNativeInventory $spec $nativeDir
             if ($spec.native.permissions) { "$name requests $($spec.native.permissions -join ', ')" }
         } elseif ([IO.Directory]::Exists($nativeDir)) { throw "Undeclared native sources for $name" }
         foreach ($dep in $spec.requires.psbase.Keys) {

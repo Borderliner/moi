@@ -82,8 +82,9 @@ function Test-MoiPublishFiles($directory,$spec) {
             foreach ($folder in "$directory/native","$directory/native/$os") {
                 if ([IO.Directory]::Exists($folder)) { $sources += @(Get-ChildItem -LiteralPath $folder -File -Name) }
             }
-            if (!($sources -cmatch '\.c\z') -or ($sources | Group-Object | Where-Object Count -gt 1)) {
-                throw "Provide distinct C sources for $target."
+            $sources = @($sources -cmatch '\.(c|h)\z') + @($spec.native.targets[$target].sources)
+            if (!($sources -cmatch '\.(c|cpp)\z') -or ($sources | Group-Object | Where-Object Count -gt 1)) {
+                throw "Provide distinct native sources for $target."
             }
         }
     }

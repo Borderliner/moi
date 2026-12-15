@@ -79,3 +79,47 @@ foreach ($name in 'first','second') {
 }
 Reject-Manifest {Test-MoiPluginSet $work @('first','second') 'windows-x64'} 'Conflicting windows-x64/runtime/test.dll'
 'PASS selective extraction, offline cache, corrupt archives and native conflicts'
+
+$java = 'android/java/demo/plugin/Bridge.java'
+$resource = 'android/res/raw/native_message.txt'
+$windows = @{sources=@('windows/platform.cpp','windows/common.hpp');systemLibraries=@('winmm')}
+$android = @{sources=@($java,$resource);systemLibraries=@('log','mediandk')}
+$native.targets = @{'windows-x64'=$windows;'android-arm64-v8a'=$android}
+$spec = Read-Fixture
+foreach ($lib in 'log','../shell32','shell32;d3d11','-luser32','USER32') {
+    $windows.systemLibraries = @($lib)
+    Reject-Manifest {Read-Fixture} 'system library'
+}
+$windows.systemLibraries = @('winmm','winmm')
+Reject-Manifest {Read-Fixture} 'duplicate'
+$windows.systemLibraries = @('winmm')
+foreach ($source in $java,'windows/foo.c','windows/test.ps1','../foo.cpp','android/foo.cpp') {
+    $windows.sources = @($source)
+    Reject-Manifest {Read-Fixture} 'Unsupported'
+}
+foreach ($bad in 'android/java/a/../B.java','android/res/values/styles.xml','android/res/raw/native_exec.exe','android/java/CON/X.java') {
+    Reject-Manifest {Test-MoiNativePath "native/$bad"} 'Unsupported|executable'
+}
+$base = "$work/inputs"
+foreach ($file in $spec.native.targets['windows-x64'].sources + $android.sources) {
+    $null = [IO.Directory]::CreateDirectory((Split-Path "$base/$file"))
+    [IO.File]::WriteAllText("$base/$file",'')
+}
+Reject-Manifest {Test-MoiNativeInventory $spec $base} 'Java package'
+[IO.File]::WriteAllText("$base/$java",'package demo.plugin; public class Bridge {}')
+Test-MoiNativeInventory $spec $base
+$spec.name = 'other'
+Reject-Manifest {Test-MoiNativeInventory $spec $base} 'Prefix Android'
+$spec.name = 'native'
+$spec.native.targets['android-arm64-v8a'].sources = @($java)
+Reject-Manifest {Test-MoiNativeInventory $spec $base} 'Undeclared'
+$spec.native.targets['android-arm64-v8a'].sources = @('android/res/raw/native_missing.txt')
+Reject-Manifest {Test-MoiNativeInventory $spec $base} 'Missing'
+$native.targets = @{'android-x86_64'=@{sources=@($java)}}
+$native.Remove('role')
+foreach ($name in 'first','second') {
+    @{name=$name;version='0.1.0';native=$native} | ConvertTo-Json -Depth 10 |
+        Set-Content -LiteralPath "$work/$name.moi-package.json"
+}
+Reject-Manifest {Test-MoiPluginSet $work @('first','second') 'android-x86_64'} 'Conflicting.*Bridge'
+'PASS platform inputs, allowlisted system libraries, inventories and Java collisions'

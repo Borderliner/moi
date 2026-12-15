@@ -3,9 +3,11 @@ param(
     [ValidateSet('windows','arm64-v8a','x86_64')][string]$Target = 'windows',
     [string]$Serial,
     [int]$Port,
+    [switch]$BuildOnly,
     [ValidateSet('files','database','camera','peripherals','network','workers','playback','cinema','plugin')][string]$Suite = 'files'
 )
 $ErrorActionPreference = 'Stop'
+if ($BuildOnly -and $Suite -ne 'plugin') { throw 'BuildOnly checks the plugin release fixture' }
 $root = Split-Path $PSScriptRoot
 $work = Join-Path $root "build/native-tests/$Suite-$Target-$([guid]::NewGuid().ToString('N'))"
 $null = [IO.Directory]::CreateDirectory($work)
@@ -38,13 +40,18 @@ if ($Suite -eq 'camera' -and $Target -eq 'windows') {
 if ($Suite -eq 'cinema') { & "$root/moi.ps1" add mpv --project $work }
 if ($Suite -eq 'plugin') {
     $package = "$work/fixture"
-    foreach ($dir in 'src','native/windows','native/android') { $null = [IO.Directory]::CreateDirectory("$package/$dir") }
+    foreach ($dir in 'src','native/windows','native/android/java/demo/plugin','native/android/res/raw') {
+        $null = [IO.Directory]::CreateDirectory("$package/$dir")
+    }
+    $bridge = @{sources=@('android/java/demo/plugin/Bridge.java','android/res/raw/test_plugin_message.txt')
+                systemLibraries=@('log')}
     $version = "1.0.0-test.$([guid]::NewGuid().ToString('N'))"
     @{
         name='test-plugin'; version=$version
         native=@{
             abi=1; sdk=@{min='0.22.0';before='1.0.0'}
-            targets=@{'windows-x64'=@{};'android-arm64-v8a'=@{};'android-x86_64'=@{}}
+            targets=@{'windows-x64'=@{sources=@('windows/platform.cpp');systemLibraries=@('winmm')}
+                      'android-arm64-v8a'=$bridge;'android-x86_64'=$bridge}
             permissions=@('android.permission.VIBRATE')
         }
     } | ConvertTo-Json -Depth 6 | Set-Content "$package/moi-package.json"
@@ -59,19 +66,73 @@ static void start(SDL_Window *window) {
 }
 const MoiPluginV1 moi_test_plugin_plugin = { .init = start };
 '@ | Set-Content "$package/native/plugin.c"
-    $platform = if ($Target -eq 'windows') { 'windows' } else { 'android' }
-    'int add_two(int n) { return n + 2; }' | Set-Content "$package/native/$platform/platform.c"
-    $other = if ($Target -eq 'windows') { 'android' } else { 'windows' }
-    '#error wrong platform' | Set-Content "$package/native/$other/platform.c"
+    @'
+#include <windows.h>
+#include <timeapi.h>
+#include "moi_plugin.h"
+extern "C" int add_two(int n) {
+    (void)timeGetTime();
+    return n + 2;
+}
+'@ | Set-Content "$package/native/windows/platform.cpp"
+    @'
+#include <android/log.h>
+int add_two(int n) {
+    __android_log_write(ANDROID_LOG_DEBUG, "test-plugin", "bridge");
+    return n + 2;
+}
+'@ | Set-Content "$package/native/android/platform.c"
+    @'
+package demo.plugin;
+public final class Bridge {
+    public static int message() { return org.moi.scheme.R.raw.test_plugin_message; }
+}
+'@ | Set-Content "$package/native/android/java/demo/plugin/Bridge.java"
+    'Plugin resource' | Set-Content "$package/native/android/res/raw/test_plugin_message.txt"
     & "$root/moi.ps1" package $package --format library
     if ($LASTEXITCODE) { throw 'Failed to package native fixture' }
     & "$root/moi.ps1" add "$root/build/libraries/test-plugin-$version.zip" --project $work
     if ($LASTEXITCODE) { throw 'Failed to install native fixture' }
 }
-& pwsh -NoLogo -NoProfile -File "$root/moi.ps1" build $work -Target $Target *> "$work/build.log"
+$flags = @()
+if ($BuildOnly) {
+    $flags += '--release'
+    $env:MOI_KEY_ALIAS = $env:MOI_KEYSTORE = $env:MOI_STORE_PASSWORD = $env:MOI_KEY_PASSWORD = $null
+}
+& pwsh -NoLogo -NoProfile -File "$root/moi.ps1" build $work -Target $Target @flags *> "$work/build.log"
 if ($LASTEXITCODE) {
     Get-Content "$work/build.log" -Tail 16 | Out-Host
     throw "Failed to build $work"
+}
+if ($BuildOnly) {
+    $plugins = "$root/build/release-$Target/plugins"
+    if ($Target -eq 'windows') {
+        if (!(Test-Path "$plugins/test-plugin/platform.cpp") -or (Test-Path "$plugins/.platform")) {
+            throw 'Unexpected Windows plugin inputs'
+        }
+    } else {
+        $file = Get-ChildItem "$root/build/release/$id" -Filter "*-$Target-unsigned.apk" |
+            Sort-Object LastWriteTime -Descending | Select-Object -First 1
+        $zip = [IO.Compression.ZipFile]::OpenRead($file.FullName)
+        try {
+            # aapt2 may shorten resource filenames in a release APK.
+            $sdk = if ($env:MOI_SDK) { $env:MOI_SDK } else { "$HOME/.moi/sdk" }
+            $resources = & "$sdk/android/build-tools/35.0.0/aapt2" dump resources $file.FullName
+            if ($LASTEXITCODE -or !($resources -match 'raw/test_plugin_message$') -or
+                (Test-Path "$plugins/test-plugin/platform.cpp")) {
+                throw 'Unexpected Android plugin inputs'
+            }
+            $bridgeFound = $false
+            foreach ($dex in $zip.Entries | Where-Object FullName -Match '^classes\d*\.dex$') {
+                $stream = [IO.StreamReader]::new($dex.Open(),[Text.Encoding]::ASCII)
+                try { $bridgeFound = $bridgeFound -or $stream.ReadToEnd().Contains('Ldemo/plugin/Bridge;') }
+                finally { $stream.Dispose() }
+            }
+            if (!$bridgeFound) { throw 'Java plugin bridge missing from APK' }
+        } finally { $zip.Dispose() }
+    }
+    "PASS plugin release inputs on $Target"
+    return
 }
 if ($Target -eq 'windows') {
     $app = Start-Process -FilePath "$root/build/windows/native/moi.exe" -WindowStyle Hidden -PassThru `

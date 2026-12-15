@@ -14,6 +14,46 @@ Each directory has `moi-package.json`, `src/<name>.sls`, `README.md` and a place
 
 Read [moi_plugin.h](../native/moi_plugin.h) and the [manifest reference](libraries.md). Target ABI 1, set your minimum and exclusive upper SDK bounds, then list each tested target. Put portable C11 sources in `native/`, Windows files in `native/windows/` and Android files in `native/android/`. Use different file names across the selected set. Declare any headers or shared libraries in [archive maps](libraries.md#pinned-native-archives).
 
+### Platform sources
+
+Starting in 0.36.0, a native target can list extra `sources` relative to
+`native/` and link specific SDK `systemLibraries`. Set the minimum SDK
+version accordingly. This example shows the `targets` object for `host-info`.
+
+```json
+{
+  "windows-x64": {
+    "sources": ["windows/platform.cpp"],
+    "systemLibraries": ["winmm"]
+  },
+  "android-arm64-v8a": {
+    "sources": ["android/java/demo/plugin/Bridge.java", "android/res/raw/host_info_message.txt"],
+    "systemLibraries": ["log"]
+  }
+}
+```
+
+Declare each supported ABI separately. Portable and platform `.c` and `.h`
+files are still selected automatically. Windows also accepts declared
+`.cpp` and `.hpp` files, with C++17 and C linkage for the descriptor
+and entry points shared with C. Android still requires a C implementation.
+Match the Java package to the path under `android/java/` and put its
+`package` declaration on its own line. Refer to app resources through
+`org.moi.scheme.R`. Use the package name with hyphens changed to underscores
+and a trailing underscore for resource names. Supported folders include
+`raw` (txt, json, bin, wav), `drawable` (xml, png, webp), `layout` and
+`xml` (XML files). Resource qualifiers and values files are outside this format.
+
+The [target validator](../tools/native-packages.ps1) lists the accepted
+system libraries. Each input must exist, match its platform and be declared
+by at least one target. Only inputs for the selected target of an imported
+plugin reach the app. Duplicate Java paths and conflicting resources fail
+before compilation. The SDK owns CMake and Gradle. Packages cannot add
+build scripts, compiler flags or arbitrary linker arguments. Review code
+and permissions before importing a package. Plugins run with the app's privileges.
+
+### Plugin descriptor
+
 Export one descriptor for your namespace. For `host-info` it looks like this.
 
 ```c

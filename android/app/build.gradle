@@ -80,7 +80,11 @@ android {
     // Both Chez boot images are already compressed by the Scheme compiler.
     // Let Android read them directly instead of inflating a second ZIP layer.
     androidResources.noCompress += ['boot']
-    if (pluginDir) sourceSets.main.jniLibs.srcDir new File(pluginDir, 'runtime')
+    if (pluginDir) {
+        sourceSets.main.jniLibs.srcDir new File(pluginDir, 'runtime')
+        sourceSets.main.java.srcDir new File(pluginDir, '.platform/android/java')
+        sourceSets.main.res.srcDir new File(pluginDir, '.platform/android/res')
+    }
     if (modules.contains('playback')) {
         sourceSets.main.java.srcDir 'src/playback/java'
         androidResources.noCompress += ['m4a','mp3','mp4','wav']

@@ -31,10 +31,75 @@ function Test-MoiNativeSpec($spec) {
 }
 
 function Test-MoiNativePath($file) {
+    if ($file -cmatch '^native/(?:windows/[a-z][a-z0-9_-]*\.(?:cpp|hpp)|android/java/(?:[a-z][a-z0-9_]*/)+[A-Z][a-zA-Z0-9_]*\.java|android/res/(?:(?:layout|xml)/[a-z][a-z0-9_]*\.xml|drawable/[a-z][a-z0-9_]*\.(?:xml|png|webp)|raw/[a-z][a-z0-9_]*\.(?:json|txt|bin|wav)))\z') {
+        foreach ($part in $file.Split('/')) { Test-MoiExecutable ([IO.Path]::GetFileNameWithoutExtension($part)) }
+        return
+    }
     if ($file -cnotmatch '^native/(?:windows/|android/)?[a-z][a-z0-9_-]*\.(?:c|h)\z') {
         throw "Unsupported native source $file"
     }
     Test-MoiExecutable ([IO.Path]::GetFileNameWithoutExtension($file))
+}
+
+function Test-MoiTargetInputs($target,$key) {
+    $windows = $key -ceq 'windows-x64'
+    $allowed = if ($windows) {
+        'advapi32','bcrypt','comdlg32','crypt32','d3d11','dwmapi','dxgi','gdi32','hid','ole32','oleaut32',
+        'propsys','setupapi','shell32','shlwapi','user32','uuid','windowsapp','winhttp','winmm','ws2_32'
+    } else {
+        'aaudio','android','camera2ndk','dl','EGL','GLESv2','GLESv3','jnigraphics','log','m','mediandk','OpenSLES','vulkan','z'
+    }
+    foreach ($field in 'sources','systemLibraries') {
+        if (!$target.Contains($field)) { continue }
+        if ($target[$field] -isnot [array]) { throw "Expected an array for $field" }
+        $seen = @{}
+        foreach ($item in $target[$field]) {
+            if ($item -isnot [string] -or $seen.Contains($item)) { throw "Invalid or duplicate $field for $key" }
+            $seen[$item] = $true
+            if ($field -eq 'systemLibraries') {
+                if ($item -cnotin $allowed) { throw "Unsupported system library $item for $key" }
+            } else {
+                Test-MoiNativePath "native/$item"
+                if (($windows -and $item -cnotmatch '^windows/.*\.(cpp|hpp)\z') -or
+                    (!$windows -and $item -cnotmatch '^android/(java|res)/')) {
+                    throw "Unsupported source $item for $key"
+                }
+            }
+        }
+    }
+}
+
+# Verify the same inventory when publishing locally and when reading a ZIP.
+# C and header files retain ABI 1's implicit platform selection.
+function Test-MoiNativeInventory($spec,$base) {
+    $declared = @{}
+    foreach ($target in $spec.native.targets.psbase.Values) {
+        foreach ($file in $target.sources) {
+            $declared[$file] = $true
+            if (![IO.File]::Exists("$base/$file")) { throw "Missing native source $file" }
+            if ($file.StartsWith('android/java/')) {
+                $namespace = $file.Substring('android/java/'.Length) -replace '/[^/]+$',''
+                $namespace = $namespace.Replace('/','.')
+                $java = [IO.File]::ReadAllText("$base/$file")
+                if ($namespace -cmatch '^(android|java|javax|org\.libsdl|org\.moi\.scheme)(\.|$)' -or
+                    $java -cnotmatch ('(?m)^\s*package\s+' + [regex]::Escape($namespace) + '\s*;')) {
+                    throw "Reserved or mismatched Java package for $file"
+                }
+            }
+            if ($file.StartsWith('android/res/')) {
+                $prefix = $spec.name.Replace('-','_') + '_'
+                if (![IO.Path]::GetFileName($file).StartsWith($prefix,[StringComparison]::Ordinal)) {
+                    throw "Prefix Android resources with $prefix"
+                }
+            }
+        }
+    }
+    foreach ($part in Get-ChildItem -LiteralPath $base -Recurse -File -Force) {
+        $file = [IO.Path]::GetRelativePath($base,$part.FullName).Replace('\','/')
+        if ($file -cnotmatch '\.(c|h)\z' -and $file -cnotin $declared.psbase.Keys) {
+            throw "Undeclared native source $file"
+        }
+    }
 }
 
 function Get-MoiPluginTarget($target) {
@@ -52,6 +117,13 @@ function Test-MoiPluginSet($directory, $names, $target) {
         if ($target -and !$n.targets.Contains($target)) { throw "$name has no support for $target" }
         foreach ($key in $n.targets.psbase.Keys) {
             if ($target -and $key -ne $target) { continue }
+            foreach ($file in $n.targets[$key].sources) {
+                # Resource identity ignores the filename extension.
+                $path = "$key/" + [IO.Path]::ChangeExtension($file,$null)
+                if ($file.StartsWith('windows/')) { continue }
+                if ($binaries.Contains($path)) { throw "Conflicting $path in $($binaries[$path]) and $name" }
+                $binaries[$path] = $name
+            }
             foreach ($archive in $n.targets[$key].archives) {
                 foreach ($out in $archive.files.psbase.Values) {
                     if (!$out.StartsWith('runtime/')) { continue }
@@ -100,11 +172,25 @@ function Write-MoiPlugins($work, $directory, $target) {
         foreach ($part in $src,"$src/$platform") {
             if (Test-Path -LiteralPath $part) {
                 foreach ($item in Get-ChildItem -LiteralPath $part -File) {
+                    if ($item.Extension -cnotin '.c','.h') { continue }
                     [IO.File]::Copy($item.FullName, "$dest/$name/$($item.Name)", $false)
                 }
             }
         }
-        if (!(Get-ChildItem -LiteralPath "$dest/$name" -Filter '*.c')) { throw "$name requires implementation sources for $key" }
+        $inputs = $n.targets[$key]
+        foreach ($file in $inputs.sources) {
+            $output = if ($platform -eq 'windows') {
+                "$dest/$name/$([IO.Path]::GetFileName($file))"
+            } else { "$dest/.platform/$file" }
+            $null = [IO.Directory]::CreateDirectory((Split-Path $output))
+            [IO.File]::Copy("$src/$file",$output,$false)
+        }
+        if ($inputs.systemLibraries) {
+            [IO.File]::WriteAllLines("$dest/$name/system.txt",[string[]]$inputs.systemLibraries)
+        }
+        if (!(Get-ChildItem -LiteralPath "$dest/$name" -File | Where-Object Extension -In '.c','.cpp')) {
+            throw "$name requires implementation sources for $key"
+        }
         Install-MoiArtifacts $n $key "$dest/$name" "$dest/runtime/$target"
     }
     [IO.File]::WriteAllLines("$dest/packages.txt",[string[]]$names)

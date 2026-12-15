@@ -15,4 +15,7 @@ typedef struct {
 } MoiPluginV1;
 
 // Publish a foreign procedure during init. Prefix names with your package.
+#ifdef __cplusplus
+extern "C"
+#endif
 void moi_plugin_bind(const char *name, void *function);

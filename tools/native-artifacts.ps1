@@ -1,7 +1,8 @@
 # Select members explicitly. Archive paths are never used as output paths.
 function Test-MoiArtifacts($native,$key,$target) {
     $win = $key -eq 'windows-x64'
-    Test-MoiMap $target @('archives','links','exports') "native target $key"
+    Test-MoiMap $target @('archives','links','exports','sources','systemLibraries') "native target $key"
+    Test-MoiTargetInputs $target $key
     $destinations = @{}
     foreach ($list in 'shared','archives') {
         $group = if ($list -eq 'shared') { $native } else { $target }
