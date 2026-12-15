@@ -11,9 +11,11 @@ float4 main(float4 color : TEXCOORD0, float2 uv : TEXCOORD1) : SV_Target {
     float2 offset = abs(uv - 0.5) * panel.xy - panel.xy * 0.5 + panel.z + pad;
     float d = length(max(offset, 0.0)) + min(max(offset.x, offset.y), 0.0) - panel.z;
     float fade = pad > 0.0 ? pad : 0.5;
-    float coverage = 1.0 - smoothstep(-fade, fade, d);
+    float coverage = panel.z < 0.0 ? 1.0 : 1.0 - smoothstep(-fade, fade, d);
     float3 rgb = color.rgb;
-    if (panel.w > 0.0) {
+    if (panel.w == 0.0) {
+        rgb *= source.Sample(sampling, region.xy + uv * region.zw).rgb;
+    } else if (panel.w > 0.0) {
         float2 center = region.xy + uv * region.zw;
         float2 stepSize = region.zw * panel.w / panel.xy;
         // Opposite pairs on the same six-point rings, at radii 0.4 and 0.85.

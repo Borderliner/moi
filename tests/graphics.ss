@@ -22,15 +22,34 @@
       (c:backdrop 1 draw)
       (c:backdrop 1 draw)
       (assert (= calls 5)))
-    (assert (eq? expected
-              (c:backdrop #x111b25
-                (lambda ()
-                  (c:rectangle box #x000000)
-                  (c:rectangle (l:bounds 60 215 40 70) #xffffff)))))
+    (let ([strip (l:bounds 134 382 196 46)])
+      (define (background)
+        (c:rectangle box #x000000)
+        (c:rectangle (l:bounds 60 215 40 70) #xffffff)
+        (c:rectangle strip #xff0000)
+        (c:rectangle (l:bounds 232 382 98 46) #x00ff00))
+      ;; Filter one key, replace the source, then move the same blur
+      ;; across both halves of a covered strip. A stale copy would be blue.
+      (when (eq? expected 'gpu)
+        (c:backdrop #x0000ff 'old void)
+        (c:backdrop #x0000ff 'old void)
+        (assert (eq? 'gpu (c:backdrop-blur strip 0 18))))
+      (c:backdrop #x111b25 'new background)
+      (assert (eq? expected (c:backdrop #x111b25 'new background)))
+      (c:rectangle strip #x000000)
+      (when (eq? expected 'gpu)
+        (do ([x 155 (+ x 100)]) ((> x 255))
+          (assert (eq? 'gpu (c:backdrop-blur (l:bounds x 383 60 44) 4 18))))))
     (assert (eq? expected
               (c:translate 10 5
                 (lambda () (c:glass (l:bounds 10 210 80 70) 12 9 #xffffff .2)))))
-    (assert (eq? expected (c:shadow (l:bounds 318 320 22 40) 6 10 #xffffff))))
+    (assert (eq? expected (c:shadow (l:bounds 318 320 22 40) 6 10 #xffffff)))
+    ;; Cross the uniform pool boundary. The first blur and shadow must
+    ;; retain their parameters and both batches must render correctly.
+    (when (eq? expected 'gpu)
+      (do ([i 0 (+ i 1)]) ((= i 18))
+        (assert (eq? 'gpu (c:shadow (l:bounds (+ 6 (* 19 i)) 12 10 16)
+                                  (mod i 5) (+ 1 (mod i 3)) #xffffff))))))
   (let ([stops '((0 #xff0000) (.4 #x00ff00) (.6 #x00ff00) (1 #x0000ff))])
     (c:rounded-rect (l:bounds 20 300 100 80) 8 (c:linear-gradient 'horizontal stops))
     (c:rectangle (l:bounds 130 300 80 80) (c:radial-gradient .5 .5 .5 stops))

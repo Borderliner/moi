@@ -215,8 +215,10 @@ static bool SDLCALL lifecycle(void *data, SDL_Event *e) {
 static int moi_active(void) { return !SDL_GetAtomicInt(&suspended); }
 
 static void moi_present(void) {
-    moi_effects_end_frame();
-    if (!moi_active()) return;
+    if (!moi_active()) {
+        moi_effects_end_frame(false);
+        return;
+    }
 #ifdef MOI_PLUGINS
     moi_plugins_draw(renderer);
 #endif
@@ -231,6 +233,7 @@ static void moi_present(void) {
         SDL_DestroySurface(pixels);
     }
     bool ok = SDL_RenderPresent(renderer);
+    moi_effects_end_frame(ok);
 #ifdef MOI_RENDER_BENCHMARK
     if (ok) profile_frame();
 #endif

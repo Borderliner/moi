@@ -14,9 +14,11 @@ void main() {
     vec2 offset = abs(uv - vec2(0.5)) * panel.xy - panel.xy * 0.5 + panel.z + pad;
     float d = length(max(offset, vec2(0.0))) + min(max(offset.x, offset.y), 0.0) - panel.z;
     float fade = pad > 0.0 ? pad : 0.5;
-    float coverage = 1.0 - smoothstep(-fade, fade, d);
+    float coverage = panel.z < 0.0 ? 1.0 : 1.0 - smoothstep(-fade, fade, d);
     vec3 rgb = color.rgb;
-    if (panel.w > 0.0) {
+    if (panel.w == 0.0) {
+        rgb *= texture(source, region.xy + uv * region.zw).rgb;
+    } else if (panel.w > 0.0) {
         vec2 center = region.xy + uv * region.zw;
         vec2 stepSize = region.zw * panel.w / panel.xy;
         // Opposite pairs on the same six-point rings, at radii 0.4 and 0.85.

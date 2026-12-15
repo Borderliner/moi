@@ -57,6 +57,10 @@ function Test-GraphicsFrame($path) {
             $right = $bmp.GetPixel([int](62*$s), [int](250*$s)).R
             if ($left -le 58 -or $right -ge 251 -or $left -ge $right) { throw "Blur boundary ($left $right) $path" }
             Assert-Color 329 340 255 255 255
+            Assert-Color 185 405 255 0 0
+            Assert-Color 285 405 0 255 0
+            Assert-Color 232 405 0 0 0
+            foreach ($i in 0..17) { Assert-Color (11 + $i*19) 20 255 255 255 }
             Assert-Color 40 70 0 0 255
             Assert-Color 140 70 0 0 128
         } else {

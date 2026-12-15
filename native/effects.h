@@ -23,4 +23,4 @@ int moi_backdrop_begin(int rgb);
 int moi_backdrop_reuse(void);
 int moi_backdrop_end(void);
 int moi_panel(const MoiPaint *paint, const double *box, int tint);
-void moi_effects_end_frame(void);
+void moi_effects_end_frame(bool presented);

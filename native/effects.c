@@ -12,11 +12,22 @@ typedef struct {
 } Custom;
 static Custom custom[16];
 static MoiProgram panel;
+// SDL queues the render state by reference. Keep each panel's uniforms
+// stable until presentation, sharing a single compiled fragment shader.
+static SDL_GPURenderState *extra_panels[15];
+static int panel_count;
 static SDL_Texture *backdrop;
+static SDL_Texture *frost;
+static float frost_x, frost_y;
+static bool reused;
 static float captured_sx, captured_sy;
 static bool capturing, ready, attempted;
 
 static void discard_backdrop(void) {
+    if (frost) SDL_DestroyTexture(frost);
+    frost = NULL;
+    frost_x = frost_y = 0;
+    reused = false;
     if (backdrop) SDL_DestroyTexture(backdrop);
     backdrop = NULL;
     capturing = ready = false;
@@ -38,6 +49,11 @@ void moi_program_clear(MoiProgram *program) {
 
 void moi_effects_clear(void) {
     discard_backdrop();
+    for (int i = 0; i < SDL_arraysize(extra_panels); ++i) {
+        if (extra_panels[i]) SDL_DestroyGPURenderState(extra_panels[i]);
+        extra_panels[i] = NULL;
+    }
+    panel_count = 0;
     moi_program_clear(&panel);
     attempted = false;
     for (int i = 0; i < SDL_arraysize(custom); ++i) {
@@ -187,6 +203,8 @@ static bool capture_target(void) {
 // Draw the background once, without reading any pixels back to the CPU.
 // The fallback path renders the very same commands directly to the window.
 int moi_backdrop_begin(int rgb) {
+    frost_x = frost_y = 0;
+    reused = false;
     ready = false;
     capturing = capture_target();
     if (!SDL_SetRenderDrawColor(renderer, (rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, 255) ||
@@ -215,12 +233,55 @@ int moi_backdrop_reuse(void) {
         !SDL_GetRenderOutputSize(renderer, &w, &h) || w != backdrop->w || h != backdrop->h ||
         !SDL_GetRenderScale(renderer, &sx, &sy) || sx != captured_sx || sy != captured_sy) return 0;
     ready = SDL_RenderTexture(renderer, backdrop, NULL, NULL);
+    reused = ready;
     return ready;
 }
 
-void moi_effects_end_frame(void) {
+void moi_effects_end_frame(bool presented) {
+    if (presented) panel_count = 0;
     if (!ready && backdrop && !capturing) discard_backdrop();
     ready = false;
+}
+
+static bool bind_panel(const float values[8]) {
+    if (panel_count == 1 + SDL_arraysize(extra_panels)) {
+        if (!SDL_FlushRenderer(renderer)) return false;
+        panel_count = 0;
+    }
+    SDL_GPURenderState **slot = panel_count ? &extra_panels[panel_count - 1] : &panel.state;
+    ++panel_count;
+    if (!*slot) {
+        SDL_GPURenderStateCreateInfo info = {0};
+        info.fragment_shader = panel.shader;
+        *slot = SDL_CreateGPURenderState(renderer, &info);
+    }
+    return *slot && SDL_SetGPURenderStateFragmentUniforms(*slot, 0, values, sizeof(float) * 8) &&
+           SDL_SetGPURenderState(renderer, *slot);
+}
+
+// A large blur of an unchanged background is independent of panel location.
+// Filter it once, at quarter resolution, then apply each panel's own mask
+// at full resolution. Other radii use the original direct sampling path.
+static int filter_backdrop(float rx, float ry) {
+    if (frost_x > 0) return frost_x == rx && frost_y == ry;
+    if (!reused || rx < 16 || ry < 16) return 0;
+    if (!frost) {
+        frost = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_TARGET,
+                                  (backdrop->w + 3) / 4, (backdrop->h + 3) / 4);
+        if (!frost) return 0;
+    }
+    if (!SDL_SetRenderTarget(renderer, frost)) return 0;
+    float values[8] = {backdrop->w / rx, backdrop->h / ry, -1, 1, 0, 0, 1, 1};
+    bool ok = bind_panel(values);
+    if (ok) {
+        ok = SDL_RenderTexture(renderer, backdrop, NULL, NULL);
+        ok = moi_program_end() && ok;
+    }
+    if (!SDL_SetRenderTarget(renderer, NULL)) return -1;
+    if (!ok) return 0;
+    frost_x = rx;
+    frost_y = ry;
+    return 1;
 }
 
 int moi_panel(const MoiPaint *p, const double *box, int tint) {
@@ -234,13 +295,17 @@ int moi_panel(const MoiPaint *p, const double *box, int tint) {
         if (!ready || p->b != 0 || p->c != 0) return 1;
         float sx, sy;
         if (!SDL_GetRenderScale(renderer, &sx, &sy)) return 1;
+        int filtered = filter_backdrop(SDL_fabsf((float)p->a * sx * spread),
+                                       SDL_fabsf((float)p->d * sy * spread));
+        if (filtered < 0) return 0;
+        if (filtered) values[3] = 0;
         sx /= backdrop->w;
         sy /= backdrop->h;
         values[4] = (float)(p->a*x + p->tx) * sx;
         values[5] = (float)(p->d*y + p->ty) * sy;
         values[6] = (float)(p->a*w) * sx;
         values[7] = (float)(p->d*h) * sy;
-        texture = backdrop;
+        texture = filtered ? frost : backdrop;
     } else {
         x += spread;
         y += spread;
@@ -248,7 +313,7 @@ int moi_panel(const MoiPaint *p, const double *box, int tint) {
         values[1] = h -= 2 * spread;
         texture = moi_white_texture();
     }
-    if (!texture || !moi_program_bind(&panel, values, 8)) return 1;
+    if (!texture || !bind_panel(values)) return 1;
     bool ok = moi_blit(p, texture, x, y, w, h, tint);
     return moi_program_end() && ok ? 2 : 0;
 }

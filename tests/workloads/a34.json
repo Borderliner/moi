@@ -5,9 +5,9 @@
     "daybreak/gpu/dismiss": {"hz": 120, "p95_ms": 15},
     "folio/opengles2/scroll": {"hz": 120, "p95_ms": 15, "kib_frame": 330},
     "folio/opengles2/search": {"hz": 120, "p95_ms": 16, "kib_frame": 180},
-    "sona/gpu/titles-scroll": {"hz": 120, "p95_ms": 45},
-    "sona/gpu/queue-scroll": {"hz": 120, "p95_ms": 45},
-    "sona/gpu/swipe": {"hz": 120, "p95_ms": 45},
+    "sona/gpu/titles-scroll": {"hz": 120, "frame_ms": 22, "p95_ms": 31},
+    "sona/gpu/queue-scroll": {"hz": 120, "frame_ms": 22, "p95_ms": 31},
+    "sona/gpu/swipe": {"hz": 120, "frame_ms": 22, "p95_ms": 31},
     "sona/gpu/library": {"hz": 120, "chez_ms": 225, "p95_ms": 50, "peak_mib": 365},
     "sona/gpu/dismiss": {"hz": 120, "p95_ms": 38}
 }
