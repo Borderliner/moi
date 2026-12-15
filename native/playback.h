@@ -21,7 +21,7 @@ int moi_player_tags(void *buffer, int length, int capacity);
 int moi_player_cover(void *buffer, int length, int side);
 int moi_player_display(SDL_Renderer *renderer, const SDL_FRect *rect);
 void moi_player_reset(void);
-#ifdef _WIN32
+#ifndef __ANDROID__
 extern float moi_player_gain;
 #endif
 void moi_playback_register(SDL_Window *window);

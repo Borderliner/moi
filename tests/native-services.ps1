@@ -21,7 +21,7 @@ if ($Suite -eq 'cinema') {
 if ($Suite -eq 'playback') {
     $null = [IO.Directory]::CreateDirectory("$work/assets")
     Copy-Item "$PSScriptRoot/services/playback.mp4" "$work/assets"
-    if ($Target -eq 'windows') { Copy-Item "$PSScriptRoot/services/cover.mp3" $work }
+    if ($Target -in 'windows','linux') { Copy-Item "$PSScriptRoot/services/cover.mp3" $work }
 }
 if ($Suite -eq 'network') {
     if ($Port -lt 1 -or $Port -gt 65535) { throw 'Use tests/network.ps1 to start the loopback fixture' }
@@ -37,7 +37,12 @@ if ($Suite -eq 'camera' -and $Target -eq 'windows') {
     $env:SDL_CAMERA_DRIVER = 'dummy'
 }
 @{id=$id;name="moi $Suite test"} | ConvertTo-Json | Set-Content "$work/moi.json"
-if ($Suite -eq 'cinema') { & "$root/moi.ps1" add mpv --project $work }
+
+if ($Target -eq 'linux' -and $Suite -eq 'playback') {
+    $source = [IO.File]::ReadAllText("$work/main.ss")
+    [IO.File]::WriteAllText("$work/main.ss", $source.Replace('(import (chezscheme)', '(import (chezscheme) (mpv)'))
+}
+if ($Suite -eq 'cinema' -or ($Target -eq 'linux' -and $Suite -eq 'playback')) { & "$root/moi.ps1" add mpv --project $work }
 if ($Suite -eq 'provider') {
     $pkg = "$work/fixture"
     foreach ($dir in "$pkg/src","$pkg/native","$work/assets") { $null = [IO.Directory]::CreateDirectory($dir) }
@@ -45,7 +50,7 @@ if ($Suite -eq 'provider') {
     $version = "1.0.0-test.$([guid]::NewGuid().ToString('N'))"
     @{name='test-provider';version=$version;native=@{
         abi=1;role='playback';sdk=@{min='0.36.0';before='1.0.0'}
-        targets=@{'windows-x64'=@{};'android-arm64-v8a'=@{};'android-x86_64'=@{}}
+        targets=@{'linux-x64'=@{};'windows-x64'=@{};'android-arm64-v8a'=@{};'android-x86_64'=@{}}
     }} | ConvertTo-Json -Depth 6 | Set-Content "$pkg/moi-package.json"
     'Provider test notice' | Set-Content "$pkg/LICENSE"
     Copy-Item "$PSScriptRoot/services/provider.c" "$pkg/native/plugin.c"
@@ -114,7 +119,7 @@ public final class Bridge {
     if ($LASTEXITCODE) { throw 'Failed to install native fixture' }
 }
 $flags = @()
-if ($Target -eq 'linux') {
+if ($Target -eq 'linux' -and !$env:MOI_SERVICE_PROBE) {
     $flags += '--release'
 } elseif ($BuildOnly) {
     $flags += '--release'
@@ -126,9 +131,13 @@ if ($LASTEXITCODE) {
     throw "Failed to build $work"
 }
 if ($Target -eq 'linux') {
-    $bundle = "$root/build/release/$id/$Suite-0.1.0-linux-x64.tar.gz"
-    & tar -xzf $bundle -C $work
-    if ($LASTEXITCODE) { throw "Cannot extract $bundle" }
+    $exe = "$root/build/linux/native/moi"
+    if ($flags -contains '--release') {
+        $bundle = "$root/build/release/$id/$Suite-0.1.0-linux-x64.tar.gz"
+        & tar -xzf $bundle -C $work
+        if ($LASTEXITCODE) { throw "Cannot extract $bundle" }
+        $exe = "$work/$Suite"
+    }
     if ($BuildOnly) {
         if (!(Test-Path "$root/build/release-linux/plugins/test-plugin/platform.c")) {
             throw 'Missing Linux plugin inputs'
@@ -138,7 +147,7 @@ if ($Target -eq 'linux') {
     }
     Push-Location $work
     try {
-        $result = & timeout 40 "./$Suite" --smoke 2>&1 | Out-String
+        $result = & timeout 40 $exe --smoke 2>&1 | Out-String
         if ($LASTEXITCODE -or $result -notmatch 'PASS native services') { throw "Probe failed in $work. $result" }
     } finally { Pop-Location }
     "PASS $Suite on Linux x64"

@@ -157,3 +157,4 @@ wait "$app"
 app=
 echo 'PASS Linux development host, REPL and state-preserving hot reload'
 pwsh -NoLogo -NoProfile -File tests/native-services.ps1 -Suite plugin -Target linux
+pwsh -NoLogo -NoProfile -File tests/native-services.ps1 -Suite provider -Target linux

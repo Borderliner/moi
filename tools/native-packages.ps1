@@ -170,6 +170,7 @@ function Write-MoiPlugins($work, $directory, $target) {
         if ($n.role -eq 'playback' -and (Get-Content "$work/modules.txt") -notcontains 'playback') {
             throw "$name must import (moi playback) to provide playback"
         }
+        if ($n.role -eq 'playback') { [IO.File]::WriteAllText("$dest/playback.txt", $name) }
         $src = "$directory/.native/$name"
         $null = [IO.Directory]::CreateDirectory("$dest/$name")
         foreach ($part in $src,"$src/$platform") {

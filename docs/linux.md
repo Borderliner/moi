@@ -33,11 +33,25 @@ Keep the executable, boot files, notices and optional `content/` together. The e
 
 The preview targets X11 and Wayland. Pango shapes text and maps caret positions, and AT-SPI exposes controls through the session bus. Test hardware acceleration, screen readers and input methods on a real Linux desktop before distribution. WSLg and virtual displays do not reproduce every desktop environment.
 
-Use packages that explicitly support `linux-x64` when a pin has target restrictions. Native plugins, network transports and system playback are pending. Existing Windows and Android package constraints still apply. The Tasks example and generated starter need no packages.
+Use packages that explicitly support `linux-x64` when a pin has target restrictions. Native plugins can ship shared libraries in `lib/` next to the executable. Network transports are pending. Existing Windows and Android package constraints still apply. The Tasks example and generated starter need no packages.
 
 ### Daybreak
 
 Build the planner with `pwsh ./moi.ps1 build examples/daybreak --target linux --release`. It uses the same pinned forms library and packaged fonts as the other targets. The first run creates a Daybreak directory under `$XDG_DATA_HOME/moi` or `~/.local/share/moi`. Set `DAYBREAK_DATA` to an existing scratch directory for isolated tests.
+
+## Media playback
+
+Import `moi/playback` and one [playback provider](plugins.md) that targets Linux. The toolkit handles file selection, local metadata, embedded JPEG and PNG artwork, and window controls. Playback stays in the plugin. Applications without playback need none of the following packages.
+
+```sh
+sudo apt-get install libmediainfo-dev libgdk-pixbuf-2.0-dev zenity
+```
+
+A desktop portal can handle file selection in place of Zenity. The mpv provider ships its own `lib/libmpv.so.2`. Keep the directory with the binary and check `ldd lib/libmpv.so.2` on the destination. On minimal Ubuntu 24.04 systems install the runtime dependencies with the following command.
+
+```sh
+sudo apt-get install libmediainfo0v5 libgdk-pixbuf-2.0-0 libva-drm2 libva-wayland2 libvdpau1 libasound2t64 libpipewire-0.3-0t64 libpulse0 libsndio7.0 libgbm1 libjpeg-turbo8 libegl1
+```
 
 ## Check graphics under WSLg
 

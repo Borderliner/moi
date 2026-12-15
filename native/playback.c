@@ -75,27 +75,34 @@ static double moi_player_call(int op, const char *path, double value) {
 #ifdef MOI_PLUGINS
     if (op == LOAD || op == STOP) {
         if (backend) backend->close();
+#ifndef MOI_LINUX
         else moi_player_command(STOP, "", 0);
+#endif
         backend = op == LOAD ? moi_plugins_playback() : NULL;
         if (op == STOP) return 1;
     }
-    if (backend && !(op == LOAD && value)) return backend->command(op, path, value);
+#endif
+#ifdef MOI_LINUX
+    if (!backend) return 0;
+    double (*command)(int, const char *, double) = backend->command;
+#else
+    double (*command)(int, const char *, double) = backend ? backend->command : moi_player_command;
 #endif
     if (op == LOAD && value) {
         char *asset = moi_asset_path(path);
         if (!asset) return 0;
-        double result = backend ? backend->command(op, asset, value) : moi_player_command(op, asset, value);
+        double result = command(op, asset, value);
         SDL_free(asset);
         return result;
     }
-    return moi_player_command(op, path, value);
+    return command(op, path, value);
 }
 
-#ifdef _WIN32
+#ifndef __ANDROID__
 float moi_player_gain = 1;
 #endif
 static void moi_player_light(double value) {
-#ifdef _WIN32
+#ifndef __ANDROID__
     moi_player_gain = value < 0 ? 1 : (float)(.1 + 1.8 * SDL_clamp(value, 0, 1));
 #else
     moi_player_command(LIGHT, "", value);
@@ -117,14 +124,16 @@ static int moi_player_video(double x, double y, double w, double h) {
     SDL_Renderer *renderer = SDL_GetRenderer(window);
     SDL_FRect box = { (float)x, (float)y, (float)w, (float)h };
     if (backend) return renderer && backend->display(renderer, &box);
+#ifdef MOI_LINUX
+    return 0;
+#else
     return renderer && moi_player_display(renderer, &box);
+#endif
 }
 
 void moi_playback_close(void) {
     moi_player_fullscreen(0);
-    if (backend) backend->close();
-    backend = NULL;
-    moi_player_command(STOP, "", 0);
+    moi_player_call(STOP, "", 0);
     while (moi_player_next() && last) {}
 }
 static void window_action(int quit) {
@@ -149,7 +158,7 @@ static int resolve_document(void *buffer, int length, int mode) {
 #endif
 
 static float playback_gain(void) {
-#ifdef _WIN32
+#ifndef __ANDROID__
     return moi_player_gain;
 #else
     return 1.0f;

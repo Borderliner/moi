@@ -63,7 +63,7 @@ void moi_media_clear(void) {
 #ifdef MOI_PLUGINS
     moi_plugins_reset();
 #endif
-#ifdef MOI_PLAYBACK
+#if defined(MOI_PLAYBACK) && !defined(MOI_LINUX)
     moi_player_reset();
 #endif
 #ifndef __ANDROID__

@@ -22,7 +22,7 @@
     (check-fails (lambda () (p:media-tags #f)))
     (assert (not (p:directory-entries "content://org.moi.missing/12")))
     (assert (not (p:directory-entries "content://org.moi.missing/12" 'versioned)))
-    (when (eq? (machine-type) 'ta6nt)
+    (unless (p:document-provider?)
       (let* ([entries (p:directory-entries (current-directory))]
              [file (find (lambda (e) (string=? "cover.mp3" (caddr e))) entries)])
         (assert (and file (not (car file))))
@@ -40,7 +40,7 @@
           (assert (equal? (p:media-tags mixed) (p:media-tags (cadr file))))
           (assert (p:cover-rgba mixed 120)))
         (assert (not (p:directory-entries (cadr file)))))
-      (let ([cover (p:cover-art (string-append (current-directory) "\\cover.mp3") 96)])
+      (let ([cover (p:cover-art (string-append (current-directory) "/cover.mp3") 96)])
         (assert (c:bitmap? cover))
         (assert (= 96 (l:width (c:image-size cover))))
         (c:image cover (l:bounds 0 0 48 48))))

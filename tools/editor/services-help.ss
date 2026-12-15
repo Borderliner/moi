@@ -54,6 +54,8 @@
     "A string, or `#f` if unavailable." "(@ path)")
    (cover-art "Decode embedded artwork into a square bitmap. The side length must be 1 to 1024 pixels."
     "A canvas bitmap, or `#f` if no artwork could be read." "(@ path 256)")
+   (document-provider? "Check whether folder selection uses document grants instead of filesystem paths."
+    "True on Android, false on Windows and Linux." "(@)")
    (choose-directory! "Open a folder picker. Use `directory-selection` to collect the result."
     "A boolean indicating whether the picker started." "(@)")
    (directory-selection "Collect the result of the folder picker."

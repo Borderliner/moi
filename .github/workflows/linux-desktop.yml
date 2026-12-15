@@ -29,7 +29,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends build-essential cmake ninja-build pkg-config curl unzip \
-            zlib1g-dev liblz4-dev libpango1.0-dev libatk-bridge2.0-dev libx11-dev libxext-dev libxrandr-dev \
+            zlib1g-dev liblz4-dev libpango1.0-dev libatk-bridge2.0-dev libmediainfo-dev libgdk-pixbuf-2.0-dev libx11-dev libxext-dev libxrandr-dev \
             libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev libwayland-dev libxkbcommon-dev \
             libdecor-0-dev libdrm-dev libgbm-dev libegl-dev libgl-dev libasound2-dev libpulse-dev glslc \
             fonts-dejavu-core fonts-noto-color-emoji libgl1-mesa-dri mesa-vulkan-drivers weston xvfb xauth xdotool at-spi2-core libatspi2.0-dev dbus-x11
