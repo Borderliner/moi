@@ -1,5 +1,12 @@
 # Release notes
 
+## 0.43.0 · One Chez Scheme toolchain
+
+- Use the same [CLI](docs/toolchain.md) for projects, packages, tests, builds, cleanup and live development across Windows, Linux and macOS. Installed SDKs run `moi`. Checkouts use `.\moi.cmd` on Windows and `./moi` on Unix.
+- Install without PowerShell on Linux and macOS or Bash on Windows. The Windows prebuild includes the process adapter, both Android cross-compilers and a warm framework cache.
+- Launch the language server from [VS Code or Zed](docs/editors.md) 0.33.0. Hover documentation now covers more public APIs, including canvas regions and placement.
+- SDK pins for the new toolchain start at 0.43.0. Use the corresponding source checkout for older versions. Existing Windows `moi.ps1` invocations still work.
+
 ## 0.42.0 · Trace a running UI element to its source
 
 - [Pick a control](docs/development.md#pick-a-control) with a click or tap to open its call site in Zed or VS Code. Inspect the owning component, key path and chain of macro and constructor locations. Empty layout slots no longer intercept picks.
