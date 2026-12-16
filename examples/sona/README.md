@@ -96,7 +96,7 @@ The Windows accessibility test builds a separate project with four original inst
 
 ```powershell
 ./moi.ps1 test examples/sona
-./tests/access.ps1 -Sona -Background
+moi test --suite access --app sona --background
 moi test --suite native-services --service playback
 moi test --suite native-services --service cinema
 ```
