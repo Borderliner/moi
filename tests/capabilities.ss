@@ -4,7 +4,10 @@
 (define (reject thunk)
   (assert (guard (e [else #t]) (thunk) #f)))
 (define rows
-  (call-with-input-file "docs/capabilities.md"
+  ;; Normalize both Git archive (LF) and Windows checkout (CRLF) rows.
+  (call-with-port
+    (open-file-input-port "docs/capabilities.md" (file-options) (buffer-mode block)
+                          (make-transcoder (utf-8-codec) (eol-style lf)))
     (lambda (port)
       (let loop ([acc '()])
         (let ([line (get-line port)])
