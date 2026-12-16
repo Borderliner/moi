@@ -24,10 +24,14 @@
       (when (pair? values) (printf "~15a~10,3f ~10,3f ~10,3f\n" k (percentile 1/2) (percentile 95/100) (percentile 1)))))
     '("frame" "interval" "update" "view" "layout" "semantics" "draw" "present"))
   (printf "Trace ~a\n" dest))
+(define (repl-result r)
+  (cond [(equal? r "Result:") ""]
+        [(starts? r "Result: ") (drop r 8)]
+        [else (fail "Invalid REPL response ~s" r)]))
 (define (repl!)
   (define (evaluate s)
     (let ([r (control (cat (if (option 'scheme) "scheme\n" "eval\n") s))])
-      (if (equal? r "Incomplete") #f (begin (printf "~a\n" (drop r 8)) #t))))
+      (if (equal? r "Incomplete") #f (begin (printf "~a\n" (repl-result r)) #t))))
   (if (option 'expression)
       (ensure (evaluate (option 'expression)) "Incomplete Scheme expression.")
       (begin

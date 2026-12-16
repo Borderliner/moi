@@ -76,11 +76,14 @@
       "Could not transfer ~a" n)))
 (define (exited?)
   (and app (not (= -2 (wait-job app 0))) (begin (set! app #f) #t)))
+;; A console definition returns "Result: " with an empty body. Keep its
+;; separator and any whitespace the REPL deliberately printed.
+(define (device-reply s) (if (starts? s "Result: ") s (trim s)))
 (define (reply)
   (let ([start (real-time)])
     (let loop ()
       (let ([message (if desktop? (receive (path session "reply"))
-                         (trim (apply capture (device "shell"
+                         (device-reply (apply capture (device "shell"
                            (device-command "cd files/moi-live && if test -f reply; then cat reply && rm reply; fi")))))])
         (cond [(nonempty? message) message]
               [(exited?) (fail "Application exited.")]
