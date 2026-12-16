@@ -451,10 +451,10 @@ The [platform matrix](docs/capabilities.md) tracks support by target. The [relea
 
 ### 0.55.0 · Language ergonomics and pattern matching
 
-- [ ] Merge application models into `defstruct` with bare required names, default pairs, checked named construction, positional construction and immutable updates.
-- [ ] Add typed brace patterns, nested matching, guards and wildcard bindings to functions, local bindings where applicable, `match` and event handlers. Keep source locations and single evaluation.
-- [ ] Simplify message callbacks and range limits. Improve assertion diagnostics and check native signatures.
-- [ ] Migrate projects, examples, documentation and starter guidance. Update the language server, formatter, VS Code and Zed. Verify release builds on every supported target.
+- [x] Merge application models into `defstruct` with bare required names, default pairs, checked named construction, positional construction and immutable updates.
+- [x] Support typed brace patterns in bindings and views. Add nested patterns, guards and wildcards to `match` and event handlers. Keep source locations and single evaluation.
+- [x] Simplify message callbacks and range limits. Improve assertion diagnostics and check native signatures.
+- [x] Migrate projects, examples, documentation and starter guidance. Update the language server, formatter, VS Code and Zed. Verify release builds on every supported target.
 
 ### 0.56.0 · Redefine a function in a running app
 

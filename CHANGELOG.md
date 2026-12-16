@@ -1,5 +1,12 @@
 # Release notes
 
+## 0.55.0 · Records and pattern matching
+
+- **Application syntax change.** Use `(defstruct Task id title [done? #f])` for both data and state. Create values with `Task-new`, copy with `Task-update` and keep positional construction for complete rows. The old two-field form now means a single field with a default. Preview the conversion with `moi migrate MyApp --from-054` before updating. See the [migration guide](https://github.com/moi-meta/moi/blob/v0.55.0/docs/language.md#upgrading-from-054).
+- Extract fields with `{Task id title}` in application bindings and views. Use `match` and `defevent` for ordered literal, record, list and vector patterns, `_` discards and `:when` guards. Unknown messages reach the final `else`.
+- Build control callbacks with `state/event-fn` and limit numeric values with `layout/clamp`. Explore the new syntax in Tasks, Characters, Daybreak, Folio and Sona.
+- VS Code and Zed 0.34.0 recognize brace patterns. The SDK supplies formatting, navigation, diagnostics and generated constructor help. Integration failures include the expression and observed values. Host tests check foreign declarations for conflicting signatures.
+
 ## 0.54.0 · Downloadable examples
 
 - Download all 18 examples together for Windows x64, Linux x64, Apple silicon, Intel Macs, Android ARM64 or Android x86-64. The release page opens with a download guide. Each collection includes launch instructions and the apps run without installing the SDK.

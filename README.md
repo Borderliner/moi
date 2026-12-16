@@ -6,7 +6,7 @@
 
 **Build native apps with Chez Scheme and SDL3.** Describe a screen, send events to an update function and let moi draw the result. Edit a running app, jump from a control to its source, then package the saved program with the same CLI.
 
-[Install](#installation) · [First project](#create-a-project) · [Documentation](docs/README.md) · [Packages](https://moi-meta.github.io/moi-registry/) · [Downloads](https://github.com/moi-meta/moi/releases/latest) · [Release notes for 0.54.0](CHANGELOG.md)
+[Install](#installation) · [First project](#create-a-project) · [Documentation](docs/README.md) · [Packages](https://moi-meta.github.io/moi-registry/) · [Downloads](https://github.com/moi-meta/moi/releases/latest) · [Release notes for 0.55.0](CHANGELOG.md)
 
 <p align="center">
   <img src="docs/daybreak.png" width="240" alt="Daybreak task list at sunrise with a hot air balloon above the mountains">
@@ -96,6 +96,25 @@ This [complete single-file app](examples/minimal.moi) keeps the model as one num
 
 Save the snippet as `Count.moi` and run `moi check Count.moi`. In a `.moi` import, `moi/ui` supplies the `ui/` prefix. A library can use a readable alias such as `moi-sound:sound`. See the [application language](docs/language.md) for models, field access and destructuring.
 
+### Work with records and messages
+
+[Tasks](examples/tasks/) uses one declaration for data and state. A bare field is required and a pair supplies a default. Match a payload by type and unpack only the fields you need.
+
+```scheme
+(defstruct Task id title [done? #f])
+(def first-task (Task-new [id 1] [title "Read a book"]))
+
+(defevent update-task [task event]
+  [(toggle id) :when (= id task.id)
+    (Task-update task [done? (not task.done?)])]
+  [else task])
+
+(defn caption [{Task title done?}]
+  (if done? (string-append "✓ " title) title))
+```
+
+See [records and matching](docs/language.md#immutable-records) and [upgrading from 0.54](docs/language.md#upgrading-from-054) before migrating existing declarations.
+
 ### Update one part of a view
 
 Keep durable app state in the model. For a value with a small set of readers, [signals and computed values](docs/reactive.md) can update just the relevant subtree. In the [signal counter](examples/signals.moi), `defsignal` owns the count, `defcomputed` derives the caption and `defmemo` tracks the button’s reads.
@@ -179,7 +198,7 @@ Third-party code, fonts and other assets retain their own licenses. See the [pac
 
 ## Versioning
 
-moi follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html), starting with `0.1.0`. Git tags use a `v` prefix, as in `v0.54.0`.
+moi follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html), starting with `0.1.0`. Git tags use a `v` prefix, as in `v0.55.0`.
 
 - **Before 1.0.0**, compatible fixes increment the patch number. Features, deprecations and breaking changes increment the minor number and reset the patch to zero. The [release notes](CHANGELOG.md) identify breaking changes.
 - **From 1.0.0**, incompatible changes require a major release, compatible features and deprecations require a minor release, and compatible fixes require a patch release.

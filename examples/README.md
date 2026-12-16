@@ -1,5 +1,7 @@
 # Examples
 
+For [0.55 record syntax](../docs/language.md#immutable-records), start with [Tasks](tasks/tasks/card.moi), then compare the guarded worker result in [Characters](characters/characters/model.moi) with the timer and media handlers in [Sona](sona/sona/app.moi). [Daybreak](daybreak/day/model.moi) combines named construction with positional restoration of saved tasks.
+
 Use a source checkout for these paths. Run from the repository root with `./moi` on Unix or `.\moi.cmd` on Windows. The commands below show a Linux desktop run and a Windows desktop run of the same project.
 
 ```sh
