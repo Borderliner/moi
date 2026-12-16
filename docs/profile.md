@@ -44,7 +44,7 @@ foreach ($n in 1..3) {
 moi test --suite profile-compare --baseline before --candidate after --pattern 'text-*.json' --metric draw_us
 ```
 
-The comparison takes the median of at least three runs per side. By default it checks each run’s 95th percentile and fails above 1.25 times the baseline. Change `-Percentile` or `-MaxRatio` to set a different test budget. `-Metric first_frame_us` and `-Metric process_peak_kib` compare the whole-run readings directly. The script assumes comparable workloads. Use a single case per pattern.
+The comparison takes the median of at least three runs per side. By default it checks each run’s 95th percentile and fails above 1.25 times the baseline. Change `--percentile` or `--max-ratio` to set a different test budget. `--metric first_frame_us` and `--metric process_peak_kib` compare the whole-run readings directly. The script assumes comparable workloads. Use a single case per pattern.
 
 ### Windows measurements for 0.20.0
 

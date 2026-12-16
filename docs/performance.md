@@ -96,15 +96,15 @@ On the unplugged A34, one temporary release build alternated between the origina
 
 Wait calls fell by about 80%. Display, radio and background activity contribute to the power readings. One trial cannot establish a battery-life improvement for the app.
 
-Run `pwsh -NoProfile -File tests/workloads.ps1 -Target arm64-v8a -Serial DEVICE -Battery`. Unplug when prompted, leave the app untouched in front and reconnect after the completion message. The activity keeps its own window awake. Run `moi test --suite idle-summary --source PATH/idle.csv` on the saved samples. The test removes its package after reconnecting.
+Run `moi test --suite workloads --target arm64-v8a --serial DEVICE --battery`. Unplug when prompted, leave the app untouched in front and reconnect after the completion message. The activity keeps its own window awake. Run `moi test --suite idle-summary --source PATH/idle.csv` on the saved samples. The test removes its package after reconnecting.
 
 ### Reading the system trace and GPU probe
 
-For Android, append `-SystemTrace` to the [workload command](#reproduce-the-comparison). Each configuration gets an extra process launch after timing. The runner records nine seconds of graphics, view, input and frame timeline events. It taps the date only after checking that the temporary Daybreak window has focus. Use an unlocked test device, leave it untouched and keep the raw traces private. They can contain other process and window names. The runner removes its trace files from the device.
+For Android, append `--system-trace` to the [workload command](#reproduce-the-comparison). Each configuration gets an extra process launch after timing. The runner records nine seconds of graphics, view, input and frame timeline events. It taps the date only after checking that the temporary Daybreak window has focus. Use an unlocked test device, leave it untouched and keep the raw traces private. They can contain other process and window names. The runner removes its trace files from the device.
 
 Run `trace_processor_shell query -f tests/workloads/android-trace.sql PATH/system.pftrace` with Perfetto. The query matches numbered buffers accepted and latched by SurfaceFlinger on Android 16. Verify that counts are nonzero and the expected surface is present before interpreting them. A missing latch at a trace boundary can be a pending frame. A slow application can also miss display deadlines even when the compositor latches every submitted buffer. The tap measurement spans Android publishing the event to the end of the first calendar present. It excludes touch hardware and final display scanout.
 
-Use `-SyncProbe -Runs 3` in place of `-CompareRenderers` to run Sona alone. The extra probe flushes the SDL render queue, presents, then waits for the GPU to go idle. The summary reports separate p95 values for `flush_us`, `submit_us` and `gpu_wait_us`. They measure elapsed CPU-side calls. Blocking changes the pipeline and can include display pacing. Do not add independent percentiles or compare these serialized frames with a normal frame budget. Ordinary runs include none of these forced synchronization calls. The `sdl_us`, `window_us` and `renderer_us` columns partition startup through renderer setup.
+Use `--sync-probe --runs 3` in place of `--compare-renderers` to run Sona alone. The extra probe flushes the SDL render queue, presents, then waits for the GPU to go idle. The summary reports separate p95 values for `flush_us`, `submit_us` and `gpu_wait_us`. They measure elapsed CPU-side calls. Blocking changes the pipeline and can include display pacing. Do not add independent percentiles or compare these serialized frames with a normal frame budget. Ordinary runs include none of these forced synchronization calls. The `sdl_us`, `window_us` and `renderer_us` columns partition startup through renderer setup.
 
 ### Renderer selection
 
@@ -137,14 +137,14 @@ The tentative first-frame goals of 500 ms on ARM64 and 200 ms on Windows remain 
 
 ### Reproduce the comparison
 
-Use PowerShell 7.4 or newer on Windows in a Git checkout with the [build prerequisites](../README.md#installation) for the target. Close competing workloads and keep the display mode fixed. For Android, unlock the phone, enable USB debugging and replace SERIAL with the device ID. The script refuses existing test packages and removes the copies it installs under `org.moi.bench.daybreak`, `org.moi.bench.folio` and `org.moi.bench.sona`.
+Run the Chez suites in a Git checkout with the [build prerequisites](../README.md#installation) for the target. Close competing workloads and keep the display mode fixed. For Android, unlock the phone, enable USB debugging and replace SERIAL with the device ID. The script refuses existing test packages and removes the copies it installs under `org.moi.bench.daybreak`, `org.moi.bench.folio` and `org.moi.bench.sona`.
 
 ```powershell
-pwsh -NoProfile -File tests/workloads.ps1 -Target arm64-v8a -Serial SERIAL -CompareRenderers
-pwsh -NoProfile -File tests/workloads.ps1 -Target windows -CompareRenderers
+moi test --suite workloads --target arm64-v8a --serial SERIAL --compare-renderers
+moi test --suite workloads --target windows --compare-renderers
 ```
 
-Each command prints a directory under `build/workloads`. Substitute the corresponding paths below. Android reports its refresh period through SurfaceFlinger. Set `-Hertz` to the actual desktop refresh rate on Windows.
+Each command prints a directory under `build/workloads`. Substitute the corresponding paths below. Android reports its refresh period through SurfaceFlinger. Set `--hertz` to the actual desktop refresh rate on Windows.
 
 ```powershell
 moi test --suite workload-summary --source PHONE_PATH --budget tests/workloads/a34.json --output build/phone.csv
@@ -172,20 +172,19 @@ The runner builds all variants with `-Release` in a temporary SDK copy. A small 
 
 ## Mascot startup and memory checks
 
-Use PowerShell 7 on Windows from the repository root. The following tests measure the mascot demo. For the Daybreak calendar and editor, use the [renderer comparison](renderer.md).
+Run from the repository root. The following tests measure the mascot demo. For the Daybreak calendar and editor, use the [renderer comparison](renderer.md).
 
 Start a [dedicated emulator](testing.md#android-emulators) and let it finish booting. Use the same device, ABI, Android build and system load for both runs. The example uses the Android 11 `moiarm` profile. Place two successive non-debuggable demo builds signed with the same key in `build/before/` and `build/after/`. Each directory should contain `moi-arm64-v8a.apk`. For example, use the standard ARM64 demos from [0.11.0](https://github.com/moi-meta/moi/releases/tag/v0.11.0) and [0.11.1](https://github.com/moi-meta/moi/releases/tag/v0.11.1).
 
 ```powershell
-$device = @{ Serial = 'emulator-5582'; Abi = 'arm64-v8a' }
-./tests/performance.ps1 @device -ApkDir build/before -OutFile build/before.json
-./tests/performance.ps1 @device -ApkDir build/after -OutFile build/after.json
+moi test --suite performance --target arm64-v8a --serial emulator-5582 --source build/before --output build/before.json
+moi test --suite performance --target arm64-v8a --serial emulator-5582 --source build/after --output build/after.json
 moi test --suite compare-performance --baseline build/before.json --candidate build/after.json
 ```
 
 Start with the earlier build and upgrade in place. Android can reject a downgrade once a non-debuggable APK is installed. Use a fresh test emulator in that case. Use `build` for comparisons between development builds.
 
-The test replaces the demo and restarts its process five times. Each measurement includes any first launch after installation. Android filesystem caches may be warm. Only the dedicated test emulators request debug APK downgrades. For native ARM64 measurements, specify the phone's serial, add `-Physical` to each measurement and keep the phone unlocked. Use APKs signed with the same key in increasing version order. The scripts do not uninstall the app, clear logcat or change device settings. Reports omit serial numbers.
+The test replaces the demo and restarts its process five times. Each measurement includes any first launch after installation. Android filesystem caches may be warm. Only the dedicated test emulators request debug APK downgrades. For native ARM64 measurements, specify the phone's serial, add `--physical` to each measurement and keep the phone unlocked. Use APKs signed with the same key in increasing version order. The scripts do not uninstall the app, clear logcat or change device settings. Reports omit serial numbers.
 
 | Field | What it measures |
 | --- | --- |

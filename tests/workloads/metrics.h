@@ -1,4 +1,4 @@
-// Compiled only in the throwaway SDK copy made by tests/workloads.ps1.
+// Compiled only in the throwaway SDK copy made by moi test --suite workloads.
 #include <stdio.h>
 #ifdef _WIN32
 #include <windows.h>

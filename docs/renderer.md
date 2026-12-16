@@ -6,15 +6,15 @@ For current release measurements, use the [release workload runner](performance.
 
 ## Reproduce
 
-Run from the repository root in PowerShell 7.4 or newer with the [build prerequisites](../README.md#installation). Use an unlocked test device. Replace SERIAL with the device ID from `moi doctor`. The test installs and removes only `org.moi.bench.render` and refuses to replace an existing copy.
+Run from the repository root with the [build prerequisites](../README.md#installation). Use an unlocked test device. Replace SERIAL with the device ID from `moi doctor`. The test installs and removes only a disposable `org.moi.renderer` test package and refuses to replace an existing copy.
 
 ```powershell
-pwsh -File tests/renderer-profile.ps1 -Target windows
-pwsh -File tests/renderer-profile.ps1 -Target arm64-v8a -Serial SERIAL
+moi test --suite renderer-profile --target windows
+moi test --suite renderer-profile --target arm64-v8a --serial SERIAL
 moi test --suite renderer-summary --source PATH_PRINTED_BY_RUN
 ```
 
-For an x86-64 emulator substitute `-Target x86_64`. Each run writes a CSV, logs and paired PNGs under `build/renderer`. The summary computes medians and, on Windows, compares pixels. Inspect `SNAP` in the logs for equal safe areas before comparing captures. Each run uses the Daybreak model, assets and view with a fixed date and automated transitions. It exercises opening and closing the calendar and the editor for “Evening run”. Only the final screenshots suppress motion and wait for keyboard insets to settle.
+For an x86-64 emulator substitute `--target x86_64`. Each run writes a CSV, logs and paired PNGs under `build/renderer`. The summary computes medians and, on Windows, compares pixels. Inspect `SNAP` in the logs for equal safe areas before comparing captures. Each run uses the Daybreak model, assets and view with a fixed date and automated transitions. It exercises opening and closing the calendar and the editor for “Evening run”. Only the final screenshots suppress motion and wait for keyboard insets to settle.
 
 ## Measurements
 

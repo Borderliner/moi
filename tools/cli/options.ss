@@ -1,8 +1,8 @@
 ;; Accept both documented GNU spellings and existing -Target/-HostOnly clients.
 (define commands '(help tools emulator setup doctor prepare clean new migrate fmt lint lsp publish search info check
                   build package deps add update remove run test dev profile restart stop inspect preview repl))
-(define flags '(application library cinema network measure-paint signed studio expect-keyboard scroll viewport fields require-gpu workloads build check dry-run cache dev json release host-only pick reset disabled selected restore scheme checkout publish warm-framework legacy prepare-only headless))
-(define values-needed '(baseline candidate metric percentile max-ratio pattern hertz budget suite registry kind project sha256 format target renderer seconds output serial name site
+(define flags '(physical compare-renderers battery sync-probe system-trace application library cinema network measure-paint signed studio expect-keyboard scroll viewport fields require-gpu workloads build check dry-run cache dev json release host-only pick reset disabled selected restore scheme checkout publish warm-framework legacy prepare-only headless))
+(define values-needed '(runs app baseline candidate metric percentile max-ratio pattern hertz budget suite registry kind project sha256 format target renderer seconds output serial name site
                         editor expression speed width height theme radius font-size id source repository version))
 (define (key-name name)
   (define k (string->symbol (string-downcase name)))
@@ -58,7 +58,9 @@
   (for-each (lambda (rule)
     (when (option (car rule))
       (ensure (memq action (cdr rule)) "Use --~a with ~a." (car rule) (cdr rule))))
-    '((suite test) (application test) (library test) (cinema test) (network test) (measure-paint test)
+    '((suite test) (physical test)
+      (compare-renderers test) (battery test) (sync-probe test) (system-trace test) (runs test) (app test)
+      (application test) (library test) (cinema test) (network test) (measure-paint test)
       (signed test)
       (studio test) (expect-keyboard test) (scroll test) (viewport test) (fields test)
       (require-gpu test) (workloads test)
