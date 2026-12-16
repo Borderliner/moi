@@ -1,13 +1,14 @@
 #include <scheme.h>
 #include "input/peripherals.h"
+#include "platform/platform.h"
 
 // A clipboard can change between the size query and the byte copy. Hold
 // exactly one SDL-owned snapshot until the second call.
 static char *clipboard;
-static int moi_clipboard_read(void *out, int capacity) {
+static int moi_clipboard_read(void *out, int capacity, int html) {
     if (capacity < 0) {
         SDL_free(clipboard);
-        clipboard = SDL_HasClipboardText() ? SDL_GetClipboardText() : NULL;
+        clipboard = html ? moi_read_html() : SDL_HasClipboardText() ? SDL_GetClipboardText() : NULL;
         if (!clipboard) return -1;
         size_t n = SDL_strlen(clipboard);
         if (n <= SDL_MAX_SINT32) return (int)n;
@@ -35,7 +36,7 @@ void moi_peripherals_close(void) {
 
 void moi_peripherals_register(void) {
 #define BIND(name) Sforeign_symbol(#name, (void *)name)
-    BIND(moi_clipboard_read); BIND(moi_clipboard_write); BIND(moi_clipboard_clear);
+    BIND(moi_clipboard_read); BIND(moi_clipboard_write); BIND(moi_clipboard_clear); BIND(moi_put_html);
     BIND(moi_peripherals_close);
 #undef BIND
 }

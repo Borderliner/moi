@@ -35,6 +35,48 @@ void moi_finish_camera_prompt(void) {
 }
 #endif
 
+static jbyteArray utf8(JNIEnv *env, const char *s) {
+    int length = (int)SDL_strlen(s);
+    jbyteArray bytes = (*env)->NewByteArray(env, length);
+    if (bytes && length) (*env)->SetByteArrayRegion(env, bytes, 0, length, (const jbyte *)s);
+    return bytes;
+}
+
+int moi_system_action(int op, int id, const char *first, const char *second) {
+    JNIEnv *env = SDL_GetAndroidJNIEnv();
+    if (!env || (*env)->PushLocalFrame(env, 6) < 0) return 0;
+    jobject activity = SDL_GetAndroidActivity();
+    jclass cls = activity ? (*env)->GetObjectClass(env, activity) : NULL;
+    jmethodID send = cls ? (*env)->GetMethodID(env, cls, "systemAction", "(II[B[B)I") : NULL;
+    jbyteArray a = send ? utf8(env, first) : NULL;
+    jbyteArray b = a ? utf8(env, second) : NULL;
+    int result = b ? (*env)->CallIntMethod(env, activity, send, op, id, a, b) : 0;
+    if ((*env)->ExceptionCheck(env)) { (*env)->ExceptionClear(env); result = 0; }
+    (*env)->PopLocalFrame(env, NULL);
+    return result;
+}
+
+int moi_put_html(const char *plain, const char *html) { return moi_system_action(0, 0, plain, html); }
+char *moi_read_html(void) {
+    JNIEnv *env = SDL_GetAndroidJNIEnv();
+    if (!env || (*env)->PushLocalFrame(env, 4) < 0) return NULL;
+    jobject activity = SDL_GetAndroidActivity();
+    jclass cls = activity ? (*env)->GetObjectClass(env, activity) : NULL;
+    jmethodID read = cls ? (*env)->GetMethodID(env, cls, "readHtml", "()[B") : NULL;
+    jbyteArray bytes = read ? (*env)->CallObjectMethod(env, activity, read) : NULL;
+    char *result = NULL;
+    if (bytes) {
+        int n = (*env)->GetArrayLength(env, bytes);
+        if (n <= 16777216 && (result = SDL_malloc(n+1))) {
+            (*env)->GetByteArrayRegion(env, bytes, 0, n, (jbyte *)result);
+            result[n] = 0;
+        }
+    }
+    if ((*env)->ExceptionCheck(env)) { (*env)->ExceptionClear(env); SDL_free(result); result = NULL; }
+    (*env)->PopLocalFrame(env, NULL);
+    return result;
+}
+
 double moi_platform_preference(int kind) {
     JNIEnv *env = SDL_GetAndroidJNIEnv();
     if (!env || (*env)->PushLocalFrame(env, 4) < 0) return 0;

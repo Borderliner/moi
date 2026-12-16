@@ -233,6 +233,10 @@
     "A string, or `#f` if unavailable." "(or (@) \"\")")
    (write-text! "Copy a string without NUL characters to the system clipboard."
     "A success flag." "(@ title)")
+   (read-html "Read the clipboard HTML fragment without interpreting it. Treat external markup as untrusted."
+    "A string, or #f if HTML is unavailable." "(@)")
+   (write-html! "Publish an HTML fragment and a plain-text fallback together."
+    "A boolean indicating success." "(@ \"<b>moi</b>\" \"moi\")")
    (clear! "Clear the system clipboard."
     "A success flag." "(@)")))
 

@@ -1,5 +1,7 @@
 #pragma once
 
+int moi_put_html(const char *plain, const char *html);
+char *moi_read_html(void);
 void moi_haptic(void);
 int moi_ui_reduced(void);
 enum MoiPreference { MOI_APPEARANCE, MOI_REDUCE_MOTION, MOI_HIGH_CONTRAST,

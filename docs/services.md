@@ -143,6 +143,8 @@ Run `moi test --suite native-services --service camera` with a Windows target fo
 
 ## Clipboard and controllers
 
+Import `moi/clipboard` to call `(clipboard/write-html! "<b>Ready</b>" "Ready")`. This publishes an HTML fragment and a plain-text fallback together. `(clipboard/read-html)` returns a string or `#f`. Treat pasted markup as untrusted. A plain-text clipboard, missing permissions or an unavailable display can prevent an HTML read. Android may restrict background access.
+
 The clipboard is available to text fields in every build. Import `(moi gamepad)`
 for controller discovery, polling and rumble. Regular builds omit the
 controller bindings when no imported library uses them. SDL itself is shared.

@@ -43,6 +43,24 @@ public final class MoiActivity extends SDLActivity {
         }
     }
 
+    public byte[] readHtml() {
+        android.content.ClipData clip = getSystemService(android.content.ClipboardManager.class).getPrimaryClip();
+        if (clip == null || clip.getItemCount() == 0) return null;
+        String html = clip.getItemAt(0).getHtmlText();
+        return html == null ? null : html.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    public int systemAction(int op, int id, byte[] first, byte[] second) {
+        String a = new String(first, java.nio.charset.StandardCharsets.UTF_8);
+        String b = new String(second, java.nio.charset.StandardCharsets.UTF_8);
+        if (op == 0) {
+            getSystemService(android.content.ClipboardManager.class).setPrimaryClip(
+                android.content.ClipData.newHtmlText("", a, b));
+            return 1;
+        }
+        return 0;
+    }
+
     private volatile boolean initialWindowedStyle;
     private MoiAccessibility accessibility;
     private final MoiDocuments documents = new MoiDocuments(this);
