@@ -18,6 +18,8 @@ Run `moi test --suite ecosystem` on Windows to install the six independent packa
 
 Integration suites can use `(same actual expected)` for structural equality or `(expect = actual expected)` for numerical equality. Both evaluate operands once from left to right and include the expression and values on failure.
 
+`moi test` also compares literal foreign procedure declarations in the SDK and tools. Add package sources with `scheme --script tests/foreign.ss ../moi-playback/src ../moi-mpv/src` from the checkout. The check allows bytevector and raw pointer views of the same address. It compares Scheme declarations with one another. Native integration tests still need to exercise the C implementation.
+
 Run `moi test` for the framework or `moi test path/to/app` for a project.
 From a checkout, use `./moi` on Unix or `.\moi.cmd` on Windows. Set up the
 target toolchain with `moi setup` first.

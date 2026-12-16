@@ -6,6 +6,7 @@
     (ensure (pair? suites) "No .moi or .ss tests in ~a" d)
     (for-each (lambda (n) (run-suite (path d n) (append (list "scheme" project) (opt libs libs)))) suites)))
 (define (test-framework)
+  (run scheme "--script" "tests/foreign.ss")
   (for-each (lambda (name)
     (run scheme "--libdirs" (cat (if (memq name '(changes picker)) "tools/live" "tests/mocks") sep "scheme")
          "--script" (format "tests/~a.ss" name)))
