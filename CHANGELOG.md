@@ -3,6 +3,8 @@
 ## 0.46.0 · Native providers and media packages
 
 - Native plugins can publish and consume named, versioned function tables through [ABI 2](docs/plugins.md#versioned-providers). ABI 1 descriptors and the existing header names remain supported.
+- [moi-playback](https://github.com/moi-meta/moi-playback) and [moi-metadata](https://github.com/moi-meta/moi-metadata) 0.1.0 ship independently. The [migration guide](docs/libraries.md#migrating-media-projects) covers the original combined import and offline builds.
+- Sona 0.6.1 uses both packages with [mpv 2.2.0](https://github.com/moi-meta/mpv/releases/tag/v2.2.0). Both editors retain hover documentation for the split libraries.
 - Public headers live in `native/include/`. Plugin builds no longer inherit the private native source tree. The CLI adapts the original SDK mpv 1.0.0 pin without changing its digest.
 
 ## 0.45.0 · Native architecture and capability contracts

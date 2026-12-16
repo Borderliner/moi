@@ -191,7 +191,7 @@ All examples use the [`.moi` application language](docs/language.md). Start with
 
 - [Tasks](examples/tasks) · Compare a card written with named properties and explicit constructors. Toggle completion, star a task and reverse the list to see keyed motion.
 - [Palette](examples/palette) · Pick a shade and copy its hex value. It pairs a native color package with a reusable set of swatch buttons.
-- [Sona](examples/sona) · Browse a local media folder, build a queue and pin the library beside your music or video. Switch between light and dark glass controls. The player uses [moi application modules](examples/sona/sona/app.moi) and the optional mpv package.
+- [Sona](examples/sona) · Browse a local media folder, build a queue and pin the library beside your music or video. Switch between light and dark glass controls. The [app](examples/sona/sona/app.moi) uses [moi-playback](https://github.com/moi-meta/moi-playback), [moi-metadata](https://github.com/moi-meta/moi-metadata) and [mpv](https://github.com/moi-meta/mpv). See [adding media to a project](docs/libraries.md#migrating-media-projects).
 - [Studio](examples/studio.moi) · Plan a rehearsal with a calendar, room grid and responsive split view.
 - [Reading log](examples/reading.moi) · Switch themes and track pages or minutes with keyboard, touch and accessibility actions.
 - [Mascot demo](examples/hello.moi) · Drag the robot, switch themes and watch live sensor readings. [Download the Windows and Android builds](https://github.com/moi-meta/moi/releases/latest) or [compare the three themes](docs/themes.md#try-the-mascot-demo).
