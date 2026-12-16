@@ -2,7 +2,7 @@
 #include <scheme.h>
 #include "input/clipboard.h"
 #include "runtime/windows.h"
-#include "platform/platform.h"
+#include "runtime/platform.h"
 
 #ifdef _WIN32
 #include <windows.h>

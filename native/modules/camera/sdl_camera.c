@@ -1,5 +1,5 @@
 #include "modules/camera/camera.h"
-#include "platform/platform.h"
+#include "runtime/platform.h"
 
 static SDL_Camera *camera;
 static SDL_CameraID *devices;

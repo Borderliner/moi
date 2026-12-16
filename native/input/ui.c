@@ -1,5 +1,5 @@
 #include "input/ui.h"
-#include "platform/platform.h"
+#include "runtime/platform.h"
 #include "accessibility/access.h"
 #include <scheme.h>
 

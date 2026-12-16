@@ -6,7 +6,7 @@
 #include "rendering/effects.h"
 #include <scheme.h>
 #ifdef __ANDROID__
-#include "platform/android/bridge.h"
+#include "bridge.h"
 #endif
 
 typedef struct Viewport {

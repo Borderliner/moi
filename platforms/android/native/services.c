@@ -1,6 +1,6 @@
 #include <SDL3/SDL.h>
-#include "platform/platform.h"
-#include "platform/android/bridge.h"
+#include "runtime/platform.h"
+#include "bridge.h"
 
 enum { IDLE, REQUESTING, APPROVED, REJECTED, CAPTURE_PROMPT };
 static SDL_AtomicInt permission;

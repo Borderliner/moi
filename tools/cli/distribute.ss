@@ -6,7 +6,7 @@
   (define out (path build "distribution"))
   (define v (sdk-version root))
   (define id "org.moi.scheme")
-  (define line (find (lambda (s) (starts? (trim s) "versionCode ")) (lines "android/app/build.gradle")))
+  (define line (find (lambda (s) (starts? (trim s) "versionCode ")) (lines "platforms/android/app/build.gradle")))
   (define store (path (slashes (env "ANDROID_USER_HOME" (path home ".android"))) "debug.keystore"))
   (define (demo platform)
     (define desktop (equal? platform "windows"))

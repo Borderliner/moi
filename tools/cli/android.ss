@@ -3,7 +3,7 @@
 (define signing #f)
 (define java (exe (path jdk "bin/java")))
 (define bundle? (equal? package-format "aab"))
-(define outputs (path root "android/app/build/outputs"))
+(define outputs (path root "platforms/android/app/build/outputs"))
 (define (device . args) (append (list adb) (opt (option 'serial) "-s" (option 'serial)) args))
 (define (apk-sign . args)
   (apply run java "-jar" (path tools "lib/apksigner.jar") args))
@@ -16,7 +16,7 @@
       (ensure (and (file? store) (equal? (absolute store) (slashes store))) "Set MOI_KEYSTORE to the absolute path of your app key store.")
       (set! signing values)))
   (unless (cfg "versionCode")
-    (let ([line (find (lambda (s) (starts? (trim s) "versionCode ")) (lines "android/app/build.gradle"))])
+    (let ([line (find (lambda (s) (starts? (trim s) "versionCode ")) (lines "platforms/android/app/build.gradle"))])
       (set! config (with config "versionCode" (string->number (cadr (split (trim line) " ")))))))
   (set! config (with config "version" version)))
 (define (sign! file ext)
@@ -51,7 +51,7 @@
     (copy artifact dest)
     (printf "Built ~a\n" dest)))
 (define (android-resources!)
-  (define manifest (text "android/app/src/main/AndroidManifest.xml"))
+  (define manifest (text "platforms/android/app/src/main/AndroidManifest.xml"))
   (define permissions (append (if (module? "session")
                                 '("android.permission.FOREGROUND_SERVICE"
                                   "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
@@ -100,7 +100,7 @@
 (define (gradle . args)
   (apply run java "-Xmx64m" "-Xms64m" "-Dorg.gradle.appname=gradle" "-classpath"
          (path sdk "gradle-8.11.1/lib/gradle-gradle-cli-main-8.11.1.jar") "org.gradle.launcher.GradleMain"
-         "-p" (path root "android") args))
+         "-p" (path root "platforms/android") args))
 (define (build-android)
   (let* ([content (content! assets)] [permissions? (android-resources!)]
          [task (cond [bundle? ":app:bundleRelease"] [release? ":app:assembleRelease"] [else ":app:assembleDebug"])]

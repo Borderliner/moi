@@ -1,6 +1,6 @@
 #import <AppKit/AppKit.h>
 #include <SDL3/SDL.h>
-#include "platform/platform.h"
+#include "runtime/platform.h"
 
 int moi_put_html(const char *plain, const char *html) {
     @autoreleasepool {

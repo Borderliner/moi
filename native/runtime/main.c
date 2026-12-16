@@ -6,7 +6,7 @@
 #include <scheme.h>
 #include <stdlib.h>
 #include <string.h>
-#include "platform/platform.h"
+#include "runtime/platform.h"
 #include "runtime/modules.h"
 #include "runtime/events.h"
 #include "runtime/windows.h"

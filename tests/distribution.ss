@@ -33,7 +33,7 @@
                    '("ACTIVITY_RECOGNITION" "android.permission.CAMERA" "android.permission.INTERNET"))))
             "Unexpected demo package or permissions in ~a" file))
   (when demo?
-    (let* ([line (find (lambda (s) (starts? (trim s) "versionCode ")) (lines "android/app/build.gradle"))]
+    (let* ([line (find (lambda (s) (starts? (trim s) "versionCode ")) (lines "platforms/android/app/build.gradle"))]
            [code (cadr (split (trim line) " "))]
            [metadata (capture aapt "dump" "badging" file)])
       (ensure (and (not (find-at metadata "application-debuggable"))

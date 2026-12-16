@@ -2,7 +2,7 @@
 #include "runtime/documents.h"
 #include "runtime/windows.h"
 #ifdef __ANDROID__
-#include "platform/android/bridge.h"
+#include "bridge.h"
 #endif
 
 // Kept in sync with (moi documents) and the Android SAF adapter. Inputs

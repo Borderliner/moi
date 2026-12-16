@@ -1,0 +1,25 @@
+set(host "${CHEZ_ROOT}/ta6nt")
+add_library(chez SHARED IMPORTED)
+set_target_properties(chez PROPERTIES
+    IMPORTED_IMPLIB "${host}/bin/ta6nt/csv1041.lib"
+    IMPORTED_LOCATION "${host}/bin/ta6nt/csv1041.dll"
+    INTERFACE_INCLUDE_DIRECTORIES "${host}/boot/ta6nt")
+enable_language(RC)
+enable_language(CXX)
+add_executable(main "${adapter}/services.c" "${adapter}/integration.c" "${adapter}/share.cpp" "${adapter}/text.cpp" "${adapter}/access.cpp" "${adapter}/moi.rc")
+target_compile_features(main PRIVATE cxx_std_17)
+target_link_libraries(main PRIVATE windowsapp d2d1 dwrite windowscodecs ole32 oleacc oleaut32 comctl32 shell32)
+get_filename_component(resources "${CMAKE_CURRENT_BINARY_DIR}/../resources" ABSOLUTE)
+target_include_directories(main PRIVATE "${resources}")
+set_property(SOURCE "${adapter}/moi.rc" PROPERTY OBJECT_DEPENDS "${resources}/moi.ico")
+target_compile_definitions(main PRIVATE SCHEME_IMPORT)
+set_target_properties(main PROPERTIES OUTPUT_NAME moi MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+if(MOI_PRODUCTION)
+    set_target_properties(main PROPERTIES WIN32_EXECUTABLE ON)
+    target_compile_options(main PRIVATE $<$<COMPILE_LANGUAGE:C,CXX>:/Zi>)
+    target_link_options(main PRIVATE /DEBUG:FULL /OPT:REF /OPT:ICF /PDBALTPATH:%_PDB%)
+endif()
+foreach(dep IN ITEMS chez SDL3::SDL3)
+    add_custom_command(TARGET main POST_BUILD COMMAND ${CMAKE_COMMAND} -E
+        copy_if_different $<TARGET_FILE:${dep}> $<TARGET_FILE_DIR:main>)
+endforeach()

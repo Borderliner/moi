@@ -9,8 +9,8 @@ The entry point is [runtime/main.c](runtime/main.c). [CMakeLists.txt](CMakeLists
 | `rendering/` | Canvas, geometry, textures, fonts, effects and shaders. `media.c` owns image and text rendering. |
 | `input/` | Window and control events, text input and clipboard snapshots. |
 | `text/`, `accessibility/` | Shared contracts for shaping and accessibility. |
-| `platform/` | Shared SDL device support and the Android, Windows, Linux and macOS adapters for the core contracts. |
-| `modules/` | Import-selected services. Each directory owns its native implementation, including its OS backends. |
+| [`../platforms/`](../platforms/) | One host per OS, including its service adapters. Shared SDL device support lives in `runtime/platform.c`. |
+| `modules/` | Import-selected services. Shared code and contracts live here. CMake adds the selected host’s implementation when required. |
 | [`plugins/`](plugins/) | Build the selected packages and dispatch callbacks through the internal [plugin manager](plugins/plugin_manager.c). |
 
 [runtime/events.c](runtime/events.c) holds bounded queues for cold links and desktop or share callbacks. Links have priority. A sleeping host wakes on the first action and consumes the payload on its app thread after resume. Keep waits interruptible and remove the lifecycle watch before stopping the queues.
@@ -23,4 +23,4 @@ The entry point is [runtime/main.c](runtime/main.c). [CMakeLists.txt](CMakeLists
 
 [plugin_manager.h](plugins/plugin_manager.h) declares how the runtime starts, calls and stops the selected plugins. Keep internal headers beside their implementations and name them for the work they do. The build gives the manager access to the generated plugin table and keeps the native source root off package include paths. See [native packages](../docs/plugins.md) and [integration tests](../docs/testing.md#integration-runner).
 
-Android service calls share [the JNI bridge](platform/android/bridge.h). Use one local reference frame per operation and the activity class loader for optional Java code. The media session caches its class on the application thread until shutdown. No JNI environment or activity is cached.
+Android service calls share [the JNI bridge](../platforms/android/native/bridge.h). Use one local reference frame per operation and the activity class loader for optional Java code. The media session caches its class on the application thread until shutdown. No JNI environment or activity is cached.

@@ -1,4 +1,4 @@
-#include "platform/platform.h"
+#include "runtime/platform.h"
 #include <windows.h>
 
 static double setting(const wchar_t *path, const wchar_t *name, double missing) {

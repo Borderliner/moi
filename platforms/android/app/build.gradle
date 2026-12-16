@@ -7,7 +7,7 @@ def targetAbi = providers.gradleProperty('abi').getOrElse('arm64-v8a')
 def serviceProbe = providers.gradleProperty('moiServiceProbe').getOrElse('OFF') == 'ON'
 def live = providers.gradleProperty('moiLive').getOrElse('false') == 'true'
 def production = providers.gradleProperty('moiProduction').getOrElse('false') == 'true'
-def outputDir = rootProject.file("../build/${live ? 'dev-' : production ? 'release-' : ''}${targetAbi}")
+def outputDir = rootProject.file("../../build/${live ? 'dev-' : production ? 'release-' : ''}${targetAbi}")
 def pluginDir = providers.gradleProperty('moiPlugins').getOrElse('false') == 'true' ? new File(outputDir, 'plugins') : null
 def assetsDir = new File(outputDir, 'assets')
 def modulesFile = new File(outputDir, 'modules.txt')
@@ -105,7 +105,7 @@ android {
     if (metadata?.customIcon) sourceSets.main.res.srcDir new File(resourcesDir, 'res')
     externalNativeBuild {
         cmake {
-            path file('../../native/CMakeLists.txt')
+            path file('../../../native/CMakeLists.txt')
             version '3.22.1'
         }
     }
@@ -123,7 +123,7 @@ tasks.register('verifySchemeAssets') {
     doLast {
         ['petite.boot', 'app.boot'].each { name ->
             if (!new File(assetsDir, name).isFile()) {
-                throw new GradleException("Missing ${name}. Run ./moi.ps1 build -Target ${targetAbi} first.")
+                throw new GradleException("Missing ${name}. Run moi build --target ${targetAbi} first.")
             }
         }
     }

@@ -1,6 +1,7 @@
 #pragma once
 #include <SDL3/SDL.h>
 
+#define MOI_LINK_LENGTH 2048
 #define MOI_ACTION_SIZE 128
 
 void moi_events_start(void);

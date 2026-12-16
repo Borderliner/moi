@@ -10,7 +10,7 @@
     '("image" "panel")))
 (define (check-mascot)
   (define version (sdk-version root))
-  (define code (find (lambda (s) (starts? (trim s) "versionCode ")) (lines "android/app/build.gradle")))
+  (define code (find (lambda (s) (starts? (trim s) "versionCode ")) (lines "platforms/android/app/build.gradle")))
   (copy "examples/hello.moi" (path mascot "main.moi"))
   (copy-tree "examples/demo" (path mascot "demo"))
   (copy "assets/moi.png" (path mascot "assets/moi.png"))

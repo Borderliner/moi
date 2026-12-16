@@ -6,13 +6,12 @@
 
 // Callbacks can arrive before surface creation or while paused. Only
 // the app thread reads the delivered strings. Preserve per-kind limits.
-#define LINK_LENGTH 2048
 typedef struct {
     unsigned head, count, capacity, stride;
     char *data;
 } Queue;
 
-static char links[8][LINK_LENGTH + 1], current_link[LINK_LENGTH + 1];
+static char links[8][MOI_LINK_LENGTH + 1], current_link[MOI_LINK_LENGTH + 1];
 static char actions[32][MOI_ACTION_SIZE];
 #define QUEUE(storage) {0, 0, SDL_arraysize(storage), sizeof(storage[0]), (char *)storage}
 static Queue intents = QUEUE(links), commands = QUEUE(actions);
@@ -91,7 +90,7 @@ void moi_finish_wait(int ms) {
 #endif
 
 void moi_queue_link(const char *uri) {
-    if (!uri || !*uri || SDL_strlen(uri) > LINK_LENGTH) return;
+    if (!uri || !*uri || SDL_strlen(uri) > MOI_LINK_LENGTH) return;
     for (const unsigned char *p = (const unsigned char *)uri; *p; ++p)
         if (*p < 33 || *p > 126) return;
     SDL_LockSpinlock(&lock);
@@ -150,21 +149,3 @@ int moi_events_next(char *action) {
     SDL_UnlockSpinlock(&lock);
     return code;
 }
-
-#ifdef __ANDROID__
-#include <jni.h>
-JNIEXPORT void JNICALL Java_org_moi_scheme_MoiActivity_queueLink(
-        JNIEnv *env, jclass cls, jstring value) {
-    (void)cls;
-    if (!value || (*env)->GetStringLength(env, value) > LINK_LENGTH) return;
-    const char *uri = (*env)->GetStringUTFChars(env, value, NULL);
-    if (uri) {
-        moi_queue_link(uri);
-        (*env)->ReleaseStringUTFChars(env, value, uri);
-    }
-}
-JNIEXPORT void JNICALL Java_org_moi_scheme_MoiActivity_shareResult(JNIEnv *env, jclass cls, jint result) {
-    moi_post_action(result == 1 ? "(share selected)" :
-                    result == 2 ? "(share cancelled)" : "(share failed)", 0);
-}
-#endif

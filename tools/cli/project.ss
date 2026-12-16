@@ -15,7 +15,10 @@
   (let loop ([x (map string->number (split a "."))] [y (map string->number (split b "."))])
     (and (pair? x) (or (< (car x) (car y)) (and (= (car x) (car y)) (loop (cdr x) (cdr y)))))))
 (define (sdk-version dir)
-  (let ([line (find (lambda (l) (starts? (trim l) "versionName '")) (lines (path dir "android/app/build.gradle")))])
+  ;; A project may pin a pre-0.51 SDK installed alongside this one.
+  (let* ([host (path dir "platforms/android/app/build.gradle")]
+         [file (if (file? host) host (path dir "android/app/build.gradle"))]
+         [line (find (lambda (l) (starts? (trim l) "versionName '")) (lines file))])
     (cadr (split line "'"))))
 (define (pin! dir)
   (let ([file (and dir (path (if (file? dir) (parent dir) dir) ".moi-version"))])

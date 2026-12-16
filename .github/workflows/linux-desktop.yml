@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['moi', 'native/**', 'tools/**', 'tests/desktop-probes.ss', 'tests/desktop-release.ss', 'tests/integration.ss', 'tests/integration/linux.ss', 'tests/integration/capabilities.ss', 'tests/device.ss', 'tests/integration/network.ss', 'tests/service-probe.ss', 'scheme/**', 'tests/linux*', 'examples/tasks/**', 'examples/characters/**', 'examples/daybreak/assets/fonts/**', '.github/workflows/linux-desktop.yml']
+    paths: ['moi', 'native/**', 'platforms/**', 'registry/**', 'docs/capabilities.md', 'tests/services/**', 'tools/**', 'tests/desktop-probes.ss', 'tests/desktop-release.ss', 'tests/integration.ss', 'tests/integration/linux.ss', 'tests/integration/capabilities.ss', 'tests/device.ss', 'tests/integration/network.ss', 'tests/service-probe.ss', 'scheme/**', 'tests/linux*', 'examples/tasks/**', 'examples/characters/**', 'examples/daybreak/assets/fonts/**', '.github/workflows/linux-desktop.yml']
   pull_request:
-    paths: ['moi', 'native/**', 'tools/**', 'tests/desktop-probes.ss', 'tests/desktop-release.ss', 'tests/integration.ss', 'tests/integration/linux.ss', 'tests/integration/capabilities.ss', 'tests/device.ss', 'tests/integration/network.ss', 'tests/service-probe.ss', 'scheme/**', 'tests/linux*', 'examples/tasks/**', 'examples/characters/**', 'examples/daybreak/assets/fonts/**', '.github/workflows/linux-desktop.yml']
+    paths: ['moi', 'native/**', 'platforms/**', 'registry/**', 'docs/capabilities.md', 'tests/services/**', 'tools/**', 'tests/desktop-probes.ss', 'tests/desktop-release.ss', 'tests/integration.ss', 'tests/integration/linux.ss', 'tests/integration/capabilities.ss', 'tests/device.ss', 'tests/integration/network.ss', 'tests/service-probe.ss', 'scheme/**', 'tests/linux*', 'examples/tasks/**', 'examples/characters/**', 'examples/daybreak/assets/fonts/**', '.github/workflows/linux-desktop.yml']
 
 permissions:
   contents: read

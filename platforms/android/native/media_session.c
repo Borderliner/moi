@@ -1,4 +1,4 @@
-#include "platform/android/bridge.h"
+#include "bridge.h"
 #include <scheme.h>
 
 // The app thread polls for media commands every frame. Keep a class

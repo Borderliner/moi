@@ -1,7 +1,7 @@
 #include "runtime/modules.h"
 #include <scheme.h>
 #include "input/clipboard.h"
-#include "platform/platform.h"
+#include "runtime/platform.h"
 #ifdef MOI_GAMEPAD
 #include "modules/gamepad/gamepad.h"
 #endif

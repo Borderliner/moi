@@ -1,5 +1,5 @@
 #include "modules/camera/camera.h"
-#include "platform/platform.h"
+#include "runtime/platform.h"
 #include <camera/NdkCameraManager.h>
 #include <media/NdkImageReader.h>
 

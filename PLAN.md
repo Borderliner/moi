@@ -536,8 +536,8 @@ Use the [Chez cross-compilation instructions](https://github.com/cisco/ChezSchem
 | Directory | Responsibility |
 | --- | --- |
 | `tools/` | Check prerequisites, build Chez, compile Scheme and stage assets |
-| `android/` | Gradle project, manifest, SDL activity subclass and Java services |
-| `native/` | CMake, Chez startup, SDL wrappers and Android-only JNI adapter |
+| [`platforms/`](platforms/) | Android packaging and the four OS hosts and adapters |
+| `native/` | Shared runtime, SDL rendering, optional services and public plugin headers |
 | `scheme/` | Portable event loop and Scheme interfaces to native functions |
 | `examples/` | Greeting, tap counter and sensor applications |
 | `tests/` | Scheme tests, device smoke checks and expected log output |

@@ -6,8 +6,8 @@
     (save file (replace s from to))))
 (define (instrument)
   (define main (path clone "native/runtime/main.c"))
-  (define java-dir (path clone "android/app/src/main/java/org/moi/scheme"))
-  (define files (ok "git" "ls-files" "-z" "--" "android" "native" "scheme" "tools" "registry" "assets"
+  (define java-dir (path clone "platforms/android/app/src/main/java/org/moi/scheme"))
+  (define files (ok "git" "ls-files" "-z" "--" "platforms" "native" "scheme" "tools" "registry" "assets"
                     "LICENSE" "UNICODE-LICENSE.txt" "moi" "moi.cmd"))
   (for-each (lambda (f) (copy (under root f) (under clone f))) (filter nonempty? (split files "\x0;")))
   (copy "tests/workloads/trace.sls" (path clone "tools/production/moi/private/trace.sls"))
@@ -23,9 +23,9 @@
   (patch main "moi_canvas_init(window, renderer);"
          "bench_renderer = bench_clock(0); moi_canvas_init(window, renderer);")
   (when phone?
-    (patch (path clone "native/CMakeLists.txt") "main PRIVATE log)"
+    (patch (path clone "platforms/android/host.cmake") "main PRIVATE log)"
            "main PRIVATE log android)")
-    (patch (path clone "android/app/src/main/AndroidManifest.xml") "<activity android:name="
+    (patch (path clone "platforms/android/app/src/main/AndroidManifest.xml") "<activity android:name="
            "<profileable android:shell=\"true\"/>\n        <activity android:name="))
   (patch main "while (SDL_PollEvent(&e)) {"
          "while (SDL_PollEvent(&e)) {\n        if (bench_received(&e)) return 5;")

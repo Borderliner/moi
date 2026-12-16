@@ -175,6 +175,7 @@ In the event handler, call `(reactive/update! clicks add1)`. The button reads `@
 | [Navigation](docs/navigation.md) | Manage screen stacks, tabs, Back gestures, modal layers, deep links and restored state. |
 | [Themes](docs/themes.md) and [motion](docs/motion.md) | Customize colors, typography and spacing. Animate transitions with interruptible springs. |
 | [Profiling](docs/profile.md) | Capture a timed run or inspect recent frames, builds, layout, drawing, memory and GC in a live session. |
+| [Platform hosts](platforms/) | See how the SDK supplies the Android project and desktop adapters for every app. |
 | [Write a plugin](docs/plugins.md) | Create a Scheme, UI or native package, then publish a reproducible ZIP with a checksum. |
 | [Application language](docs/language.md) | Write `.moi` applications with named views, event handlers, dotted field reads and imported Scheme libraries. |
 | [Libraries](docs/libraries.md) and [distribution](docs/distribution.md) | Share Scheme and native plugins, pin dependencies, sign Android releases and diagnose callback failures. |
