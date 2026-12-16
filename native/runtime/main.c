@@ -13,7 +13,7 @@
 #include "input/peripherals.h"
 #include "rendering/media.h"
 #ifdef MOI_PLUGINS
-#include "plugins/plugins.h"
+#include "plugins/plugin_manager.h"
 #endif
 #ifdef MOI_PLAYBACK
 #include "modules/playback/playback.h"

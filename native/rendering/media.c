@@ -60,7 +60,7 @@ static void release(Entry *entry) {
 #include "modules/playback/playback.h"
 #endif
 #ifdef MOI_PLUGINS
-#include "plugins/plugins.h"
+#include "plugins/plugin_manager.h"
 #endif
 void moi_media_clear(void) {
 #ifdef MOI_PLUGINS

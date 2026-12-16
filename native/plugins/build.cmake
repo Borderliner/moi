@@ -1,8 +1,8 @@
 # Read only the CLI's allowlisted names and staged files. Never include a
 # package-supplied build script or inject arbitrary compiler options.
-target_sources(main PRIVATE plugins/plugins.c)
+target_sources(main PRIVATE plugins/plugin_manager.c)
 target_compile_definitions(main PRIVATE MOI_PLUGINS)
-target_include_directories(main PRIVATE "${MOI_PLUGIN_DIR}")
+set_property(SOURCE plugins/plugin_manager.c APPEND PROPERTY INCLUDE_DIRECTORIES "${MOI_PLUGIN_DIR}")
 file(STRINGS "${MOI_PLUGIN_DIR}/packages.txt" plugins)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${MOI_PLUGIN_DIR}/packages.txt")
 foreach(package IN LISTS plugins)

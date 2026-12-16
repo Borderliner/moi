@@ -12,7 +12,7 @@ Each directory has `moi-package.json`, `src/<name>.sls`, `README.md` and a place
 
 ## Native interface
 
-Read [moi_plugin.h](../native/moi_plugin.h) and the [manifest reference](libraries.md). Target ABI 1, set your minimum and exclusive upper SDK bounds, then list each tested target. Put portable C11 sources in `native/`, Mac files in `native/macos/`, Linux files in `native/linux/`, Windows files in `native/windows/` and Android files in `native/android/`. Use different file names across the selected set. Declare any headers or shared libraries in [archive maps](libraries.md#pinned-native-archives).
+Read [moi_plugin.h](../native/include/moi_plugin.h) and the [manifest reference](libraries.md). Target ABI 1, set your minimum and exclusive upper SDK bounds, then list each tested target. Put portable C11 sources in `native/`, Mac files in `native/macos/`, Linux files in `native/linux/`, Windows files in `native/windows/` and Android files in `native/android/`. Use different file names across the selected set. Declare any headers or shared libraries in [archive maps](libraries.md#pinned-native-archives).
 
 ### Platform sources
 
@@ -65,6 +65,8 @@ and permissions before importing a package. Plugins run with the app's privilege
 
 ### Plugin descriptor
 
+The SDK adds [`native/include/`](../native/include/) to the compiler search path. Include `moi_plugin.h` by name. The runtime owns plugin discovery and dispatch through its private plugin manager. Packages supply callbacks through the descriptor below.
+
 Export one descriptor for your namespace. For `host-info` it looks like this.
 
 ```c
@@ -95,7 +97,7 @@ Keep callbacks short. Do not retain SDL events or renderers, call into Chez from
 ### Playback providers
 
 Import `(moi playback)` in the package, set `native.role` to `"playback"`
-and include [moi_playback.h](../native/moi_playback.h) with SDK 0.36.0
+and include [moi_playback.h](../native/include/moi_playback.h) with SDK 0.36.0
 or later. Attach a static `MoiPlaybackV1` to `MoiPluginV1.playback`.
 The [test provider](../tests/services/provider.c) is a complete example.
 The host selects one provider on load. Return nonzero on successful actions,

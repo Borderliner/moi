@@ -16,8 +16,7 @@
         (begin
           (save (path pkg "src/test-plugin.sls")
             "(library (test-plugin) (export answer) (import (chezscheme)) (define answer (foreign-procedure \"test_plugin_answer\" (int) int)))\n")
-          (save (path pkg "native/plugin.c")
-            "#include \"moi_plugin.h\"\nextern int add_two(int);\nstatic void start(SDL_Window *w) { if (w) moi_plugin_bind(\"test_plugin_answer\", (void *)add_two); }\nconst MoiPluginV1 moi_test_plugin_plugin = { .init = start };\n")
+          (copy "tests/services/plugin/native/plugin.c" (path pkg "native/plugin.c"))
           (if mac? (save (path pkg "native/macos/platform.m")
                      "#import <Foundation/Foundation.h>\nint add_two(int n) { return n + (int)[@\"ok\" length]; }\n")
               (save (path pkg "native/linux/platform.c") "int add_two(int n) { return n + 2; }\n"))))

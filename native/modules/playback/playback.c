@@ -6,7 +6,7 @@ static SDL_Window *window;
 static SDL_SpinLock lock;
 static bool choosing, fullscreen;
 #ifdef MOI_PLUGINS
-#include "plugins/plugins.h"
+#include "plugins/plugin_manager.h"
 #endif
 static const MoiPlaybackV1 *backend;
 static char **files, *last;

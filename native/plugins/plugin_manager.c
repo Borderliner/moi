@@ -1,5 +1,5 @@
 #include <scheme.h>
-#include "plugins/plugins.h"
+#include "plugin_manager.h"
 #include "plugins.inc"
 
 static int active;

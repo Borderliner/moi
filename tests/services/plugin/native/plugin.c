@@ -1,4 +1,10 @@
 #include "moi_plugin.h"
+
+// A package sees the public SDK, never the manager or its generated table.
+#if __has_include("plugins/plugin_manager.h") || __has_include("runtime/modules.h") || __has_include("plugins.inc")
+#error Private moi headers leaked into the plugin include path
+#endif
+
 extern int add_two(int);
 static void start(SDL_Window *window) {
     if (window) moi_plugin_bind("test_plugin_answer", (void *)add_two);

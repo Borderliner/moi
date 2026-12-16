@@ -399,6 +399,7 @@ The [platform matrix](docs/capabilities.md) covers 21 capabilities. The [release
 
 ### 0.46.0 · Media packages and a general plugin ABI
 
+- [x] Put public `moi_` headers in [`native/include/`](native/include/) and keep the [plugin manager](native/plugins/plugin_manager.h) private. Preserve ABI 1 include names and check the boundary in package builds.
 - [ ] Move playback and metadata, including embedded artwork, into independent packages. Keep playlist and subtitle policy in the player. Preserve existing users through a documented migration.
 - [ ] Replace the playback-specific plugin slot with versioned provider contracts. Test ABI 1 compatibility and independent packages. Migrate Sona and compare release size and behavior.
 
@@ -463,7 +464,7 @@ The [platform matrix](docs/capabilities.md) covers 21 capabilities. The [release
 - [ ] Exercise changes in [Daybreak](examples/daybreak), [Sona](examples/sona) and [Folio](examples/folio). Keep Folio's offline typography, folders, search, SQLite and navigation working as synchronization is explored.
 - [ ] Run package discovery, installation, upgrades, conflict rollback, offline builds and removal in CI. Check the [MIT notice](LICENSE) and separate dependency notices in packaged apps.
 - [ ] Expand visual regression coverage across themes, scaling, screen sizes and renderers. Test keyboard navigation, screen readers, input methods, bidirectional text and mixed scripts.
-- [ ] Document compatibility, deprecation and migration rules for the [native plugin ABI](native/moi_plugin.h) alongside the [public API policy](README.md#versioning). Test plugins against their advertised SDK and target ranges.
+- [ ] Document compatibility, deprecation and migration rules for the [native plugin ABI](native/include/moi_plugin.h) alongside the [public API policy](README.md#versioning). Test plugins against their advertised SDK and target ranges.
 
 ## Other platform investigations
 

@@ -100,16 +100,22 @@ else()
     message(FATAL_ERROR "Supported targets are Android, Windows x64, Linux x64 and macOS")
 endif()
 target_link_libraries(main PRIVATE SDL3::SDL3 chez)
-if(MOI_PLUGIN_DIR)
-    include(plugins/build.cmake)
-endif()
 # Every platform provides services, text shaping and accessibility. Compile
 # the same runtime and drawing code for all four backends.
-target_include_directories(main PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_include_directories(main PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_sources(main PRIVATE
     runtime/main.c runtime/modules.c platform/platform.c input/ui.c input/peripherals.c
     rendering/canvas.c rendering/geometry.c rendering/media.c rendering/gradient.c rendering/effects.c)
 include(modules/build.cmake)
+
+# Only the SDK sources need the native tree on their include path. Package
+# sources added below use the public headers and their own dependencies.
+get_target_property(host_sources main SOURCES)
+set_property(SOURCE ${host_sources} APPEND PROPERTY INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}")
+if(MOI_PLUGIN_DIR)
+    include(plugins/build.cmake)
+endif()
+
 set(MOI_RENDERER "default" CACHE STRING "Preferred SDL renderer")
 if(NOT MOI_RENDERER MATCHES "^(default|gpu|software)$")
     message(FATAL_ERROR "Invalid MOI_RENDERER")
