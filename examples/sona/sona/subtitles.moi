@@ -6,7 +6,7 @@
     moi/files
     moi/http
     mpv
-    moi/playback
+    moi-metadata:metadata
     moi/json
     (open sona/playlist)
     (open sona/matches))
@@ -84,7 +84,7 @@
   ;;; Prepare a local file or Android document and return an attach action, or #f if unsupported.
   ;;; **Example**  `(local-subtitle root path)`
   (defn local-subtitle [root path]
-    (let* ([name (playback/display-name path)] [ext (and name (extension name))])
+    (let* ([name (metadata/display-name path)] [ext (and name (extension name))])
       (and (member ext '("srt" "ass" "ssa" "vtt" "sub"))
         (if (content? path)
           (let ([bytes (mpv/read-document path)] [file (format "selected-~x.~a" (string-hash path) ext)])
@@ -94,7 +94,7 @@
   ;;; Look for a sidecar, then consider online matches. Return a subtitle action, message or #f.
   ;;; **Example**  `(discover root path embedded? cancelled?)`
   (defn discover [root path embedded? cancelled?]
-    (let* ([name (playback/display-name path)]
+    (let* ([name (metadata/display-name path)]
         [sidecar (and name (exists (fn [suffix]
                 (and (not (cancelled?))
                   (mpv/relative-document path (string-append (stem name) suffix))))

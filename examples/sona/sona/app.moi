@@ -6,7 +6,8 @@
     moi/layout
     moi/files
     moi/canvas
-    moi/playback
+    moi-playback:playback
+    moi-metadata:metadata
     moi/async
     mpv
     (open sona/catalog)
@@ -194,7 +195,7 @@
           (fn [report cancelled?]
             (let loop ([ps (list-head paths (min 48 (length paths)))] [out '()])
               (if (or (null? ps) (cancelled?)) out
-                (let* ([file (car ps)] [thumb (playback/cover-art file 120)]
+                (let* ([file (car ps)] [thumb (metadata/cover-art file 120)]
                     [next (cons (cons file thumb) out)])
                     ;; Progress events can coalesce. Include the thumbnails
                     ;; already decoded for this selection in each update.
@@ -204,9 +205,9 @@
           (fn [report cancelled?]
             (let loop ([ps paths] [out '()])
               (if (or (cancelled?) (null? ps)) out
-                (let* ([file (car ps)] [name (playback/display-name file)])
+                (let* ([file (car ps)] [name (metadata/display-name file)])
                   (loop (cdr ps) (if name
-                      (cons (tagged file name '() (playback/media-tags file) #f) out) out))))))))))
+                      (cons (tagged file name '() (metadata/media-tags file) #f) out) out))))))))))
 
   (defn picked [d paths]
     (let* ([mode d.picker] [next (deck-update d [picker #f])])
@@ -391,7 +392,7 @@
           ;; Only a newly selected local track needs a large texture.
           [changed?
             (async/perform-when (and path (not (Track-bundled? (current next)))) ['sleeve 12] (report cancelled?)
-              (if-let [pixels (playback/cover-rgba path cover-side)]
+              (if-let [pixels (metadata/cover-rgba path cover-side)]
                 (and (not (cancelled?))
                   (list path (canvas/make-bitmap cover-side cover-side pixels)
                     (canvas/make-bitmap backdrop-side backdrop-side (blurred-cover pixels))))

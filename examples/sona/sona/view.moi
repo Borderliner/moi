@@ -4,7 +4,7 @@
     moi/view
     moi/canvas
     moi/layout
-    moi/playback
+    moi-playback:playback
     moi/motion
     (open sona/model)
     (open sona/menu)

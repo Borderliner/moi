@@ -2,7 +2,8 @@
   (export load-music save-music)
   (import
     mpv
-    moi/playback
+    moi-playback:playback
+    moi-metadata:metadata
     (open sona/playlist))
 
   ;;; Read an M3U document and resolve its entries. Return #f if the document cannot be read.
@@ -11,7 +12,7 @@
     (defn resolve [file]
       (and (not (cancelled?))
         (if (content? file)
-          (and (playback/document-provider?) (playback/display-name file) file)
+          (and (playback/document-provider?) (metadata/display-name file) file)
           (mpv/relative-document path file))))
     (if-let [bytes (mpv/read-document path)]
       (read-m3u bytes resolve)

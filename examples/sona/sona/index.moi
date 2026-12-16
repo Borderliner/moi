@@ -2,7 +2,8 @@
   (export library-job forget-index)
   (import
     moi/database
-    moi/playback
+    moi-playback:playback
+    moi-metadata:metadata
     moi/canvas
     (open sona/catalog)
     (open sona/model))
@@ -61,10 +62,10 @@
             (let ([row (car rows)] [note (vector-ref (car rows) 1)])
               (list (vector-ref row 0) folder (map (fn [pair] (hydrate (cdr pair))) prior)
                 (and (string? note) note)))
-            (bind ([label (if (not (playback/document-provider?)) folder (or (playback/display-name folder) "Library"))]
+            (bind ([label (if (not (playback/document-provider?)) folder (or (metadata/display-name folder) "Library"))]
                 [(list path items note changes missing)
-                  (scan folder (fn [dir] (playback/directory-entries dir 'versioned)) playback/media-tags
-                    (fn [file] (playback/cover-rgba file 120)) report cancelled? prior)])
+                  (scan folder (fn [dir] (metadata/directory-entries dir 'versioned)) metadata/media-tags
+                    (fn [file] (metadata/cover-rgba file 120)) report cancelled? prior)])
               (unless (cancelled?)
                 (store! db same? path label note changes missing cancelled?))
               (list label path (map hydrate items) note))))))))

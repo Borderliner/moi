@@ -2,7 +2,7 @@
   (export menu)
   (import
     moi/view
-    moi/playback
+    moi-playback:playback
     moi/canvas
     moi/layout
     (open sona/model)

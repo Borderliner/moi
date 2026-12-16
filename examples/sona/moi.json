@@ -1,27 +1,27 @@
 {
   "name": "Sona",
   "id": "org.moi.sona",
-  "version": "0.6.0",
-  "versionCode": 11,
+  "version": "0.6.1",
+  "versionCode": 12,
   "executable": "Sona",
   "renderer": "gpu",
   "androidIcon": "icon.png",
   "windowsIcon": "icon.ico",
   "dependencies": {
     "mpv": {
-      "version": "2.1.0",
-      "source": "https://github.com/moi-meta/mpv/releases/download/v2.1.0/mpv-2.1.0.zip",
-      "sha256": "30e678efd657e8529cc9e085c1cebb892e97701c38593d9783471001268a5a78",
+      "version": "2.2.0",
+      "source": "https://github.com/moi-meta/mpv/releases/download/v2.2.0/mpv-2.2.0.zip",
+      "sha256": "ab269475472e03226a00eaea401048fea4cc401ace50b1ff87bdb67e86e48d53",
       "constraints": {
         "sdk": {
-          "min": "0.40.0",
+          "min": "0.46.0",
           "before": "1.0.0"
         },
         "targets": [
           "windows-x64",
-          "linux-x64",
           "android-arm64-v8a",
-          "android-x86_64"
+          "android-x86_64",
+          "linux-x64"
         ]
       }
     },
@@ -32,6 +32,40 @@
       "constraints": {
         "sdk": {
           "min": "0.34.0",
+          "before": "1.0.0"
+        },
+        "targets": [
+          "windows-x64",
+          "linux-x64",
+          "android-arm64-v8a",
+          "android-x86_64"
+        ]
+      }
+    },
+    "moi-metadata": {
+      "version": "0.1.0",
+      "source": "https://github.com/moi-meta/moi-metadata/releases/download/v0.1.0/moi-metadata-0.1.0.zip",
+      "sha256": "761bbf2adbbb6b8eb7f08169a9bc6256a2613274b8dd7955a4143249678e90dd",
+      "constraints": {
+        "sdk": {
+          "min": "0.46.0",
+          "before": "1.0.0"
+        },
+        "targets": [
+          "windows-x64",
+          "linux-x64",
+          "android-arm64-v8a",
+          "android-x86_64"
+        ]
+      }
+    },
+    "moi-playback": {
+      "version": "0.1.0",
+      "source": "https://github.com/moi-meta/moi-playback/releases/download/v0.1.0/moi-playback-0.1.0.zip",
+      "sha256": "be96b1b605507b057eece754d784a67a7f88f8db9d43fad0d4cbf33450499669",
+      "constraints": {
+        "sdk": {
+          "min": "0.46.0",
           "before": "1.0.0"
         },
         "targets": [
