@@ -1,0 +1,58 @@
+(import
+  moi
+  moi/async
+  moi/theme
+  moi/view
+  moi-channels:channels
+  moi-channels/app:inbox
+  relay/count)
+
+(defmodel progress [state 'ready] [received 0] [primes 0] [run 0])
+
+(defn start-count [run]
+  (fn [send!]
+    (let ([jobs (channels/make-scope)] [results (channels/create 8)])
+      ;; Register cleanup before starting any producers. Closing or replacing
+      ;; the subscription releases senders even if the buffer is full.
+      ((inbox/listen 'primes results
+          (fn [n] (list 'partial run n))
+          (fn [] (channels/shutdown! jobs)))
+        send!)
+      (channels/spawn jobs (count/count-range results 0))
+      (channels/spawn jobs (count/count-range results 1)))))
+
+(defevent update [p event]
+  [(count)
+    (let ([run (+ p.run 1)])
+      (moi/with-effects
+        (progress-update (make-progress) [run run] [state 'working])
+        (start-count run)))]
+  [(cancel)
+    (moi/with-effects (progress-update p [state 'cancelled]) (async/cancel 'primes))]
+  [(partial run n)
+    (if (and (eq? p.state 'working) (= p.run run))
+      (let ([next (progress-update p [received (+ 1 p.received)] [primes (+ n p.primes)])])
+        (if (= next.received count/batches)
+          (moi/with-effects (progress-update next [state 'done]) (async/cancel 'primes))
+          next))
+      p)]
+  [else p])
+
+(defview view [p]
+  (view/system-bars! #t #t)
+  (view/themed theme/day
+    (view/inset 'page 20
+      (view/column 'report 14 'center
+        (view/type-style 'title (view/label 'title "Primes up to 1,000,000"))
+        (view/type-style 'display (view/label 'total (number->string p.primes)))
+        (view/label 'status
+          (case p.state
+            [(ready) "Two threads · one inbox"]
+            [(done) "Finished"]
+            [(cancelled) "Stopped"]
+            [else (format "~a of ~a batches" p.received count/batches)]))
+        (if (eq? p.state 'working)
+          (view/button 'cancel "Cancel" '(cancel))
+          (view/selected #t (view/button 'count "Count primes" '(count))))))))
+
+(view/run (make-progress) update view)

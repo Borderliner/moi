@@ -1,0 +1,22 @@
+(import
+  moi-channels:channels
+  relay/count)
+
+(channels/with-scope [jobs]
+  (let ([messages (channels/create 8)])
+    (channels/spawn jobs (count/count-range messages 0))
+    (channels/spawn jobs (count/count-range messages 1))
+    (let loop ([remaining count/batches] [sum 0])
+      (if (= remaining 0)
+        (assert (= sum 78498))
+        (let ([n (channels/receive! messages 5000)])
+          (assert (integer? n))
+          (loop (- remaining 1) (+ sum n)))))))
+
+;; Neither sender can finish a rendezvous without a receiver.
+(let ([jobs (channels/make-scope)] [messages (channels/create)])
+  (channels/spawn jobs (count/count-range messages 0))
+  (channels/spawn jobs (count/count-range messages 1))
+  (channels/shutdown! jobs)
+  (assert (channels/timed-out? (channels/receive! messages 0))))
+(display "PASS Relay prime count and cancellation\n")

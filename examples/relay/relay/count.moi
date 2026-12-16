@@ -1,0 +1,29 @@
+(library (relay count)
+  (export batches count-range)
+  (import
+    moi-channels:channels)
+
+  ;; Count the primes up to one million in two independent ranges.
+  (def chunk 5000)
+  ;;; Total number of chunks across both producers. **Example**  `(= received count/batches)`
+  (def batches 200)
+
+  (defn prime? [n]
+    (or (= n 2)
+      (and (> n 2) (odd? n)
+        (let try ([i 3])
+          (or (> (* i i) n)
+            (and (not (zero? (mod n i))) (try (+ i 2))))))))
+
+  (defn count-chunk [index]
+    (let loop ([n (+ 1 (* index chunk))] [left chunk] [total 0])
+      (if (zero? left) total
+        (loop (+ n 1) (- left 1) (if (prime? n) (+ total 1) total)))))
+
+  ;;; Send the prime counts for alternating chunks to a shared inbox. Start at 0 or 1.
+  ;;; **Example**  `(channels/spawn jobs (count/count-range messages 0))`
+  (defn count-range [messages first]
+    (let loop ([i first])
+      (when (and (< i batches) (not (channels/cancelled?)))
+        (when (eq? #t (channels/send! messages (count-chunk i)))
+          (loop (+ i 2)))))))
