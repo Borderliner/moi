@@ -12,7 +12,7 @@
     moi-playback:playback
     moi-metadata:metadata
     moi/async
-    mpv
+    moi-mpv:mpv
     (open sona/catalog)
     (open sona/index)
     (open sona/background)

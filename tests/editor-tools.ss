@@ -100,12 +100,12 @@
 ;; A fresh checkout has no downloaded packages. Exercise the same editor
 ;; path with an open Scheme buffer until the verified source is available.
 (let* ([manifest (json:parse (source-text "examples/palette/moi.json"))]
-       [pin (json:ref (json:ref manifest "dependencies") "swatches")]
-       [expected (string-append "build/editor-packages/" (json:ref pin "sha256") "/swatches.sls")]
+       [pin (json:ref (json:ref manifest "dependencies") "moi-swatches")]
+       [expected (string-append "build/editor-packages/" (json:ref pin "sha256") "/moi-swatches.sls")]
        [path (path+ sdk-root expected)])
   (unless (file-regular? path)
     (hashtable-set! opened path
-      (read-buffer path "(library (swatches) (export ramp) (import (chezscheme)) (define (ramp h) h))")))
+      (read-buffer path "(library (moi-swatches) (export ramp) (import (chezscheme)) (define (ramp h) h))")))
   (assert-resolved "examples/palette/main.moi" "ramp" expected "ramp")
   (let* ([b (get-buffer (path+ sdk-root "examples/palette/main.moi"))]
          [spec (car (last-pair (children (imports b))))]
@@ -327,14 +327,14 @@
           (source-files (path+ sdk-root "tools/starter") '("moi"))))
 ;; Exercise the real Sona pin even on a checkout without downloaded packages.
 (let* ([root (path+ sdk-root "examples/sona")]
-       [path (path+ (package-root root "mpv") "mpv.sls")]
-       [source "(library (mpv) (export audio-tracks) (import (chezscheme)) (define (audio-tracks) '()))"]
-       [local (read-buffer (path+ root "mpv.sls") source)])
+       [path (path+ (package-root root "moi-mpv") "moi-mpv.sls")]
+       [source "(library (moi-mpv) (export audio-tracks) (import (chezscheme)) (define (audio-tracks) '()))"]
+       [local (read-buffer (path+ root "moi-mpv.sls") source)])
   (assert (not (guide-for (lookup (own-bindings local) "audio-tracks"))))
   (unless (file-regular? path) (hashtable-set! opened path (read-buffer path source)))
   (reset-index!)
   (let* ([b (get-buffer (path+ root "sona/app.moi"))]
-         [token (find (lambda (item) (eq? (raw item) 'mpv)) (children (imports b)))]
+         [token (find (lambda (item) (eq? (raw item) 'moi-mpv:mpv)) (children (imports b)))]
          [d (lookup (bindings b) "mpv/audio-tracks")])
     (assert (equal? (get (definition-at b (start token)) "uri") (path->uri path)))
     (assert (equal? (detail "mpv/audio-tracks" d) "(mpv/audio-tracks)"))

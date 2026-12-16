@@ -1,7 +1,7 @@
 (library (sona documents)
   (export load-music save-music)
   (import
-    mpv
+    moi-mpv:mpv
     moi/documents
     (open sona/playlist))
 

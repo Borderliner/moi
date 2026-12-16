@@ -54,7 +54,7 @@ If a checkout provides your CLI, use an absolute path to the launcher in Zed's s
 
 Use **Go to Definition** on a path in `import` (Ctrl+click on Windows). For example, `moi` opens `scheme/moi.sls`, `moi/view` opens `scheme/moi/view.sls` and `(open sona/model)` opens the project's `sona/model.moi`. Both sides of `moi/canvas:draw` lead to the same module. Hover over the path for a preview of its exports. A selected name in `(only moi/view at)` takes you to the individual definition.
 
-For a package such as `mpv`, run `moi deps examples/sona` once from this checkout. The editor opens the verified source for the version pinned in `moi.json`. It never downloads dependencies in response to a click. A missing package or a built-in Chez library has no local link.
+For a package such as `moi-mpv`, run `moi deps examples/sona` once from this checkout. The editor opens the verified source for the version pinned in `moi.json`. It never downloads dependencies in response to a click. A missing package or a built-in Chez library has no local link.
 
 The SDK provides hover examples for the package versions in its bundled registry, including Sona's `mpv/audio-tracks` and `icons/path`. Help follows the pinned source. A local library with the same name keeps its own documentation.
 

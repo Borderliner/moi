@@ -6,7 +6,7 @@
     moi/files
     moi/documents
     moi/http
-    mpv
+    moi-mpv:mpv
     moi-metadata:metadata
     moi/json
     (open sona/playlist)

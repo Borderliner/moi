@@ -73,11 +73,11 @@ Start with the included catalog or browse the [live package explorer](https://mo
 
 ```sh
 moi search color
-moi info swatches
-moi add swatches --project Counter
+moi info moi-swatches
+moi add moi-swatches --project Counter
 ```
 
-Import `(swatches)` to use the controls. The CLI pins the UI library and its Spectrum dependency in `moi.json`. Commit this file to keep builds reproducible. Use `moi update swatches` inside the project to request an upgrade, or `moi update` to upgrade stable registry dependencies together. Install test libraries with `moi add moi-test --dev`.
+Import `moi-swatches:swatches` to use the controls. The CLI pins the UI library and its `moi-spectrum` dependency in `moi.json`. Commit this file to keep builds reproducible. Use `moi update moi-swatches` inside the project to request an upgrade, or `moi update` to upgrade stable registry dependencies together. Install test libraries with `moi add moi-test --dev`.
 
 [Browse packages](https://moi-meta.github.io/moi-registry/) · [SDK snapshot](registry/registry-v1.json) · [Publish your own](docs/plugins.md) · [Run an independent registry](https://github.com/moi-meta/moi-registry/blob/main/CONTRIBUTING.md)
 
@@ -198,7 +198,7 @@ All examples use the [`.moi` application language](docs/language.md). Start with
 - [Tasks](examples/tasks) · Compare a card written with named properties and explicit constructors. Toggle completion, star a task and reverse the list to see keyed motion.
 - [Relay](examples/relay) · Count primes on two Chez threads, report through a bounded inbox and cancel mid-run.
 - [Palette](examples/palette) · Pick a shade and copy its hex value. It pairs a native color package with a reusable set of swatch buttons.
-- [Sona](examples/sona) · Browse a local media folder, build a queue and pin the library beside your music or video. Switch between light and dark glass controls. The [app](examples/sona/sona/app.moi) uses [moi-playback](https://github.com/moi-meta/moi-playback), [moi-metadata](https://github.com/moi-meta/moi-metadata) and [mpv](https://github.com/moi-meta/mpv). See [adding media to a project](docs/libraries.md#migrating-media-projects).
+- [Sona](examples/sona) · Browse a local media folder, build a queue and pin the library beside your music or video. Switch between light and dark glass controls. The [app](examples/sona/sona/app.moi) uses [moi-playback](https://github.com/moi-meta/moi-playback), [moi-metadata](https://github.com/moi-meta/moi-metadata) and [moi-mpv](https://github.com/moi-meta/moi-mpv). See [adding media to a project](docs/libraries.md#migrating-media-projects).
 - [Studio](examples/studio.moi) · Plan a rehearsal with a calendar, room grid and responsive split view.
 - [Reading log](examples/reading.moi) · Switch themes and track pages or minutes with keyboard, touch and accessibility actions.
 - [Mascot demo](examples/hello.moi) · Drag the robot, switch themes and watch live sensor readings. [Download the Windows and Android builds](https://github.com/moi-meta/moi/releases/latest) or [compare the three themes](docs/themes.md#try-the-mascot-demo).

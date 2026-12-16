@@ -26,7 +26,7 @@
           '("mpv" "avcodec" "avdevice" "avfilter" "avformat" "avutil" "swresample" "swscale")))))
   (for-each (lambda (pkg)
     (same (and (member pkg notices) #t) (and (has? (ref config "dependencies") pkg) #t)))
-    '("spectrum" "swatches" "mpv" "moi-icons"))
+    '("moi-spectrum" "moi-swatches" "moi-mpv" "moi-icons"))
   (when windows-artifact?
     (unzip file (tmp name))
     (smoke (tmp name) (tmp name (cat program ".exe")))

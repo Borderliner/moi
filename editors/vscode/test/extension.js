@@ -59,10 +59,10 @@ exports.run = async function () {
     await checkHover(doc, "(Task 1", 2, /Task id title completed\? favorite\?[\s\S]*immutable/);
     const root = await run("vscode.executeDefinitionProvider", app.uri, at(app, "    moi", 5));
     assert.ok(root.some(link => link.uri.path.endsWith("/scheme/moi.sls")), "root SDK import");
-    const pin = require(path.join(sona, "../moi.json")).dependencies.mpv;
-    const mpv = path.resolve(sona, "../../../build/editor-packages", pin.sha256, "mpv.sls");
+    const pin = require(path.join(sona, "../moi.json")).dependencies["moi-mpv"];
+    const mpv = path.resolve(sona, "../../../build/editor-packages", pin.sha256, "moi-mpv.sls");
     if (require("node:fs").existsSync(mpv)) {
-        const links = await run("vscode.executeDefinitionProvider", app.uri, at(app, "mpv", 1));
+        const links = await run("vscode.executeDefinitionProvider", app.uri, at(app, "moi-mpv:mpv", 1));
         assert.ok(links.some(link => link.uri.fsPath === vscode.Uri.file(mpv).fsPath), "pinned mpv");
         await checkHover(app, "mpv/set-player-muted!", 5, /Mute or unmute audio/);
     }

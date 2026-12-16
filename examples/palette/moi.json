@@ -1,13 +1,13 @@
 {
   "name": "Palette",
   "id": "org.moi.palette",
-  "version": "0.1.1",
-  "versionCode": 2,
+  "version": "0.1.2",
+  "versionCode": 3,
   "dependencies": {
-    "spectrum": {
-      "version": "1.0.1",
-      "source": "https://github.com/moi-meta/spectrum/releases/download/v1.0.1/spectrum-1.0.1.zip",
-      "sha256": "b63183c399d5d0a493e9178230e13d4c0f6a7d6a389d08545baadee27d471fac",
+    "moi-spectrum": {
+      "version": "2.0.0",
+      "source": "https://github.com/moi-meta/moi-spectrum/releases/download/v2.0.0/moi-spectrum-2.0.0.zip",
+      "sha256": "c24db7ee717096f891b3974067ee62d2249668450608f01acbbd432f5bb0c3b7",
       "constraints": {
         "sdk": {
           "min": "0.24.0",
@@ -18,12 +18,13 @@
           "android-arm64-v8a",
           "android-x86_64"
         ]
-      }
+      },
+      "indirect": true
     },
-    "swatches": {
-      "version": "2.0.0",
-      "source": "https://github.com/moi-meta/swatches/releases/download/v2.0.0/swatches-2.0.0.zip",
-      "sha256": "d2785f7d429fb4b36fd86b388ba77836e74951441d09f490fb142facec2fc7ea",
+    "moi-swatches": {
+      "version": "3.0.0",
+      "source": "https://github.com/moi-meta/moi-swatches/releases/download/v3.0.0/moi-swatches-3.0.0.zip",
+      "sha256": "1cfb18c19b14becc1671b65e6307eb0052958f212a679d1b15949f250642bee0",
       "constraints": {
         "sdk": {
           "min": "0.35.0",

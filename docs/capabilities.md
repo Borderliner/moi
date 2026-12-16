@@ -73,7 +73,7 @@ Use symbols exactly as listed. Unknown capabilities and explicit unknown targets
 - [Windows and displays](windows.md) covers the primary window on every target. Extra canvas windows are desktop-only. Window placement and orientation requests depend on system policy.
 - `files` covers application storage. [moi/documents](documents.md) covers native dialogs, device directories and user-selected files. Persisting a grant requires Android provider support.
 - HTTP and WebSocket support depends on the network module. A successful capability query says nothing about connectivity or server responses.
-- `moi-playback` enables playback. `moi-metadata` enables tags and embedded artwork independently. The compatibility import `moi/playback` selects both. Linux playback requires a provider such as mpv. Codec support, track contents and artwork vary by file and provider. The module list does not identify a particular decoder.
+- `moi-playback` enables playback. `moi-metadata` enables tags and embedded artwork independently. The compatibility import `moi/playback` selects both. Linux playback requires a provider such as moi-mpv. Codec support, track contents and artwork vary by file and provider. The module list does not identify a particular decoder.
 
 See [service APIs](services.md) and the [native layout](../native/README.md). The [catalog](../scheme/moi/private/capabilities.sls) drives the public queries and the desktop build. The host tests compare every matrix row with that catalog.
 

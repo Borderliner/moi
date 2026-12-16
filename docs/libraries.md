@@ -113,24 +113,26 @@ In 0.46.0 you can use either media library on its own. The SDK includes the prov
 | --- | --- | --- |
 | Tags, directory listing and cover art | `moi add moi-metadata` | `moi-metadata:metadata` |
 | The Windows or Android player | `moi add moi-playback` | `moi-playback:playback` |
-| libmpv on Windows, Linux or Android | `moi add mpv` | `moi-playback:playback` and `mpv` |
+| libmpv on Windows, Linux or Android | `moi add moi-mpv` | `moi-playback:playback` and `moi-mpv:mpv` |
 
 ```scheme
 (import
   moi-playback:playback
   moi-metadata:metadata
-  mpv)
+  moi-mpv:mpv)
 ```
 
 For Scheme libraries, use `(prefix (moi-playback) playback/)` and `(prefix (moi-metadata) metadata/)`. Change the prefix on `display-name`, `directory-entries`, `media-tags`, `cover-art` and `cover-rgba` to `metadata/`. Keep file and folder selection, playback and video calls under `playback/`. Keep playlist and subtitle policy in the application. See [Sona](../examples/sona).
 
 Existing `moi/playback` and `(moi playback)` imports still work. The CLI stages both packages at 0.1.0 from the bundled snapshot when no explicit pin exists. The first build needs network access or the corresponding SHA-256 verified ZIPs in the SDK cache. No registry lookup or project edit is required. Add explicit dependencies when migrating so the lock data travels with your app.
 
-Use `moi update mpv@2.2.0` for the [mpv package](https://github.com/moi-meta/mpv) on 0.46.0. It depends on moi-playback and works without moi-metadata. Use mpv 2.1.0 with moi 0.40 through 0.45. The package pins mpv 0.41.0 across Windows x64, Linux x64 and both Android ABIs. SDKs 0.36.0 through 0.39.0 can use `mpv@2.0.0` with the [previous registry snapshot](https://raw.githubusercontent.com/moi-meta/moi-registry/f8920a8d47f86af9c487fc2cd65e17dcae571adc/docs/registry-v1.json). Projects still using `(moi cinema)` should replace that import and update the prefix at call sites. Restart the development host after changing native packages.
+Use `moi add moi-mpv@3.0.0` for the [moi-mpv package](https://github.com/moi-meta/moi-mpv) with moi 0.46.0 or later. It depends on moi-playback and works without moi-metadata. Use mpv 2.1.0 with moi 0.40 through 0.45. The package pins mpv 0.41.0 across Windows x64, Linux x64 and both Android ABIs. SDKs 0.36.0 through 0.39.0 can use `mpv@2.0.0` with the [previous registry snapshot](https://raw.githubusercontent.com/moi-meta/moi-registry/f8920a8d47f86af9c487fc2cd65e17dcae571adc/docs/registry-v1.json). Projects still using `(moi cinema)` should replace that import and update the prefix at call sites. Restart the development host after changing native packages.
+
+The 0.53.0 catalog uses `moi-mpv`, `moi-swatches` and `moi-spectrum`. Existing locks still resolve under their old names. To migrate, remove the old direct dependency, add its replacement and change the import. For example, run `moi remove mpv` and `moi add moi-mpv`, then import `moi-mpv:mpv` to keep using `mpv/` calls. Use `moi-swatches:swatches` and `moi-spectrum:spectrum` for the color libraries. Swatches pulls in Spectrum automatically.
 
 New releases pin the SHA-256 of the GitHub release ZIP. For the original `sdk:mpv`, `sdk:spectrum` and `sdk:swatches` pins, moi 0.51.0 and later fetch the immutable [1.0.0 archives](https://github.com/moi-meta/moi/releases/tag/v0.24.0) on first use. Run `moi deps` once online before going offline. The SDK checks both the archive and the original source index, which excludes README.md. Existing project pins stay unchanged. The [registry snapshot](../registry/registry-v1.json) still supports offline discovery. The CLI stages a [compatibility header](../tools/compat/mpv-1.0.0/playback.h) only for that pin, mapping its old playback names to the public ABI. New providers include `moi_playback.h` directly. A `sdk:mpv` pin records the exact package version and the SHA-256 of a UTF-8 index containing one `path sha256` line per packaged file in ordinal path order, with lowercase hex and LF endings. Native archives are separate downloads. The first build fetches only the headers and selected ABI. Only one plugin may declare `"role": "playback"`. Its descriptor supplies [command, display and close callbacks](../native/include/moi_playback.h) and its Scheme bindings must import `(moi playback)`.
 
-To return to system playback on Windows or Android, remove calls to the decoder, drop the `(mpv)` import, run `moi remove mpv` followed by `moi add moi-playback` and rebuild. Platform codecs and available features vary by device.
+To return to system playback on Windows or Android, remove calls to the decoder, drop the `(moi-mpv)` import, run `moi remove moi-mpv` followed by `moi add moi-playback` and rebuild. Platform codecs and available features vary by device.
 
 ## Authoring
 

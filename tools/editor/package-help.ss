@@ -22,7 +22,11 @@
   (document-package! "moi-playback" '("0.1.0") playback)
   (document-package! "moi-metadata" '("0.1.0") metadata))
 
-(document-package! "mpv" '("1.0.0" "2.0.0" "2.1.0" "2.2.0")
+(define (document-renamed! file versions new-version rows)
+  (document-package! file versions rows)
+  (document-package! (string-append "moi-" file) (list new-version) rows))
+
+(document-renamed! "mpv" '("1.0.0" "2.0.0" "2.1.0" "2.2.0") "3.0.0"
  '((player-keys! "Enable mpv keyboard input during fullscreen playback. Disable it when returning to app shortcuts."
     "No useful value." "(@ #t)")
    (player-action "Poll the next player action that the application should handle."
@@ -82,11 +86,11 @@
    (pulse "Draw a centered icon with a size pulse. Animate progress from 0 to 1."
     "Draws into the current canvas." "(@ 'heart 32 32 24 #xff7766 progress)")))
 
-(document-package! "spectrum" '("1.0.0" "1.0.1")
+(document-renamed! "spectrum" '("1.0.0" "1.0.1") "2.0.0"
  '((hsv->rgb (("hue" "saturation" "value")) "Convert integer hue in degrees and integer saturation and value percentages (0–100) to RGB."
     "A packed RGB integer." "(@ 165 80 90)")))
 
-(document-package! "swatches" '("1.0.0" "2.0.0")
+(document-renamed! "swatches" '("1.0.0" "2.0.0") "3.0.0"
  '((ramp "Build five swatches from a hue in degrees."
     "A list of RGB integers, light to dark." "(@ 165)")
    (hex-color "Format a packed RGB color using six uppercase hexadecimal digits."

@@ -45,13 +45,13 @@ Install `libsoup-3.0-dev` and `glib-networking` for projects using `moi/http` or
 
 ## Media playback
 
-Run `moi add mpv` and import `moi-playback:playback` and `mpv`. The [playback package](https://github.com/moi-meta/moi-playback) handles file selection and window controls. The decoder ships with mpv. For local metadata and embedded JPEG and PNG artwork, add `moi-metadata` separately. Only this package needs MediaInfo and GdkPixbuf.
+Run `moi add moi-mpv` and import `moi-playback:playback` and `moi-mpv:mpv`. The [playback package](https://github.com/moi-meta/moi-playback) handles file selection and window controls. The decoder ships with moi-mpv. For local metadata and embedded JPEG and PNG artwork, add `moi-metadata` separately. Only this package needs MediaInfo and GdkPixbuf.
 
 ```sh
 sudo apt-get install libmediainfo-dev libgdk-pixbuf-2.0-dev zenity
 ```
 
-A desktop portal can handle file selection in place of Zenity. The mpv provider ships its own `lib/libmpv.so.2`. Keep the directory with the binary and check `ldd lib/libmpv.so.2` on the destination. On minimal Ubuntu 24.04 systems install the runtime dependencies with the following command.
+A desktop portal can handle file selection in place of Zenity. The moi-mpv provider ships its own `lib/libmpv.so.2`. Keep the directory with the binary and check `ldd lib/libmpv.so.2` on the destination. On minimal Ubuntu 24.04 systems install the runtime dependencies with the following command.
 
 ```sh
 sudo apt-get install libmediainfo0v5 libgdk-pixbuf-2.0-0 libva-drm2 libva-wayland2 libvdpau1 libasound2t64 libpipewire-0.3-0t64 libpulse0 libsndio7.0 libgbm1 libjpeg-turbo8 libegl1

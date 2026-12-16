@@ -38,7 +38,7 @@
   (let ([s (text (cat "tests/services/" service ".ss"))])
     (save (path dir "main.ss") (cond
       [(service? "network") (ensure port "Use --suite network to start the loopback fixture") (replace s "@PORT@" port)]
-      [linux-media? (replace s "(import (chezscheme)" "(import (chezscheme) (mpv)")]
+      [linux-media? (replace s "(import (chezscheme)" "(import (chezscheme) (moi-mpv)")]
       [else s])))
   (write-json (path dir "moi.json") (obj (cons "id" id) (cons "name" (cat "moi " service " test")) (cons "executable" service)))
   (when probe? (putenv "MOI_SERVICE_PROBE" "1"))
@@ -52,7 +52,7 @@
   (when (and windows? (not phone?))
     (when (service? "peripherals") (putenv "SDL_VIDEO_DRIVER" "dummy"))
     (when (service? "camera") (putenv "SDL_CAMERA_DRIVER" "dummy")))
-  (when (or (service? "cinema") linux-media?) (moi "add" "mpv" "--project" dir))
+  (when (or (service? "cinema") linux-media?) (moi "add" "moi-mpv" "--project" dir))
   (when (or (service? "plugin") (service? "provider")) (fixture))
   (apply moi "build" dir "--target" platform-name (if release-build? '("--release") '())))
 (define (check-inputs file)

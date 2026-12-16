@@ -3,7 +3,7 @@
   (import
     moi
     moi/async
-    mpv
+    moi-mpv:mpv
     moi/clipboard
     (open sona/model)
     (open sona/matches)

@@ -147,7 +147,7 @@ Use `moi/ui` for controls with named properties and `moi/view` for the applicati
 | `(moi syntax)` | [Opt-in definitions, destructuring, pipelines and views](syntax.md) | [Equivalent reducers](../tests/animation.ss) |
 | `(moi state)` | Pure [model updates](#immutable-models), [event matching](#matching-messages), [timers and effects](#effects-and-timers) | [Starter model](../tools/starter/app/model.moi) |
 | `(moi async)` | [Conditional workers](async.md#conditional-work), cancellation, deadlines and progress | [Characters](../examples/characters/characters/model.moi) |
-| `(moi playback)`, `(mpv)` | [Platform playback](services.md#audio-and-video) and an [optional libmpv backend](services.md#optional-movie-codecs) | [Sona](../examples/sona) |
+| `(moi playback)`, `(moi-mpv)` | [Platform playback](services.md#audio-and-video) and an [optional libmpv backend](services.md#optional-movie-codecs) | [Sona](../examples/sona) |
 | `(moi)` | Application loop, state helpers, drawing, logging and basic device access | [Daybreak entry point](../examples/daybreak/main.moi) |
 | `(moi ui)` | [Declarative controls](views.md) with named properties, including `ui/card`, `ui/text` and `ui/button`. | [Task card](../examples/tasks/tasks/card.moi) |
 | `(moi view)`, `(moi view tree)` | [Layout, positional controls and the application loop](ui.md#modifiers-components-and-lists). The tree library supports headless tests. | [Keyed task rows](../examples/daybreak/day/agenda.moi) |
@@ -170,7 +170,7 @@ Use `moi/ui` for controls with named properties and `moi/view` for the applicati
 | Scroll a long label | [`view/marquee`](motion.md#scrolling-a-title) uses the paint clock only while text overflows and motion is allowed. | Measurement, clipping, typography and the reduced-motion fallback |
 | Interpret pointer gestures | Match [`view/gestures` messages](ui.md#pointer-gestures-and-tests) with `event-case`. | Double-tap timing, drag thresholds and the action assigned to each region |
 
-[Packages](libraries.md) can provide Scheme libraries and optional native plugins. Importing the helpers above does not select a media backend. A project that imports `(moi playback)` gets platform playback on Windows and Android. Linux requires a playback provider. Run `moi add mpv` and import `(mpv)` to include libmpv.
+[Packages](libraries.md) can provide Scheme libraries and optional native plugins. Importing the helpers above does not select a media backend. A project that imports `(moi playback)` gets platform playback on Windows and Android. Linux requires a playback provider. Run `moi add moi-mpv` and import `(moi-mpv)` to include libmpv.
 
 ### Core procedures
 
