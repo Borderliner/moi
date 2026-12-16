@@ -36,6 +36,7 @@ then exercises corrupt cache recovery.
 | Command | What it checks |
 | --- | --- |
 | `moi test --suite lsp` | Real language server requests through the launcher, including diagnostics, hover and navigation. |
+| `moi test --suite capabilities` | Build and run the [native capability](capabilities.md) probe with and without database and gamepad imports. Use the host desktop (under Xvfb on headless Linux) or add `--target arm64-v8a` or `--target x86_64` to inspect APKs. Add `--serial emulator-PORT` to sign temporarily and run both Android fixtures on a dedicated SDK emulator. |
 | `moi test --suite device-modules --target windows` | Native symbols follow the imported modules after successive release builds. Also accepts Android ABIs. |
 | `moi test --suite native-services --service plugin --build-only` | Compile and inspect a native plugin without launching an app. Set `--target x86_64` to check Android Java and resource packaging. |
 | `moi test --suite profile-regression` | Compare profiler reports against synthetic inputs. |

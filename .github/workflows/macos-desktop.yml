@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main, codex/macos-desktop]
-    paths: ['moi', 'native/**', 'tools/**', 'tests/desktop-probes.ss', 'tests/desktop-release.ss', 'tests/integration.ss', 'tests/integration/macos*.ss', 'scheme/**', 'tests/macos*', 'tests/macos/**', 'tests/shaders/**', '.github/workflows/macos-desktop.yml']
+    paths: ['moi', 'native/**', 'tools/**', 'tests/desktop-probes.ss', 'tests/desktop-release.ss', 'tests/integration.ss', 'tests/integration/macos*.ss', 'tests/integration/capabilities.ss', 'tests/device.ss', 'scheme/**', 'tests/macos*', 'tests/macos/**', 'tests/shaders/**', '.github/workflows/macos-desktop.yml']
   pull_request:
-    paths: ['moi', 'native/**', 'tools/**', 'tests/desktop-probes.ss', 'tests/desktop-release.ss', 'tests/integration.ss', 'tests/integration/macos*.ss', 'scheme/**', 'tests/macos*', 'tests/macos/**', 'tests/shaders/**', '.github/workflows/macos-desktop.yml']
+    paths: ['moi', 'native/**', 'tools/**', 'tests/desktop-probes.ss', 'tests/desktop-release.ss', 'tests/integration.ss', 'tests/integration/macos*.ss', 'tests/integration/capabilities.ss', 'tests/device.ss', 'scheme/**', 'tests/macos*', 'tests/macos/**', 'tests/shaders/**', '.github/workflows/macos-desktop.yml']
 
 permissions:
   contents: read
@@ -65,6 +65,8 @@ jobs:
           system_profiler SPDisplaysDataType
       - name: Verify native app bundles
         run: ./moi test --suite macos
+      - name: Check release capabilities and native module isolation
+        run: ./moi test --suite capabilities
       - name: Check Cocoa controls and text input
         if: ${{ !cancelled() }}
         run: ./moi test --suite macos-controls

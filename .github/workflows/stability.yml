@@ -68,6 +68,10 @@ jobs:
         run: ./moi.cmd test --suite ecosystem
       - name: Test Windows bundle and Scheme services
         run: ./moi.cmd test --suite windows
+      - name: Check Windows release capabilities and native module isolation
+        run: ./moi.cmd test --suite capabilities
+      - name: Check Android release module isolation
+        run: ./moi.cmd test --suite capabilities --target x86_64
       - name: Test release packaging and native plugin selection
         run: |
           ./moi.cmd test --suite desktop-release
