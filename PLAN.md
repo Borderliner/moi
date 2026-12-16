@@ -420,8 +420,8 @@ The [platform matrix](docs/capabilities.md) tracks support by target. The [relea
 
 ### 0.50.0 · Cross-platform conformance and SDK stabilization
 
-- [ ] Run shared behavior tests for standard modules across all supported platforms. Track missing implementations separately from hardware limits and check the published matrix in CI.
-- [ ] Review compatibility, deprecation paths, release packaging, startup and size. Test representative media and non-media apps and document remaining platform gaps.
+- [x] Run [shared release probes](docs/capabilities.md#conformance-checks) across all supported platforms. Track missing implementations separately from hardware limits and check the published matrix in CI.
+- [x] Review [compatibility and remaining gaps](docs/capabilities.md#compatibility-in-0500), release packaging, startup and size. Measure Daybreak, Folio, Sona and Tally and enforce [release budgets](docs/performance.md#automated-release-checks) in CI.
 
 ### 0.51.0 · Redefine a function in a running app
 

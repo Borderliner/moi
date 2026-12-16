@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.50.0 · Cross-platform conformance and SDK stabilization
+
+- Fixed an Android race that could lose the link that reopened a paused app. Menu and share callbacks now use bounded queues with a dedicated wakeup path.
+- Centralized native device cleanup, renderer changes and module registration. Background playback stays active while cameras, gamepads and sensors are released.
+- Shared Android JNI reference and exception handling across system services, networking, documents, windows and media sessions. The media service class is resolved once per host lifetime.
+- Added [release checks](docs/capabilities.md#conformance-checks) against all 39 capabilities, including optional module isolation and compressed package limits.
+- Added the Tally workload, archive sizes and direct `--budget` checks to `moi test --suite workloads`. Windows CI measures [launch, memory, frame time and size](docs/performance.md#automated-release-checks).
+- Public Scheme exports and the native plugin ABI are unchanged. No migration or new deprecations.
+
 ## 0.49.0 · Notifications, sharing and desktop integration
 
 - [moi/media-session](docs/media-session.md) adds opt-in Android media controls, audio focus and background playback events without bundling a decoder.
