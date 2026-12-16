@@ -1,6 +1,6 @@
 (library (moi async)
-  (export perform perform-when cancel)
-  (import (chezscheme) (only (moi private workers) perform cancel))
+  (export perform perform-when cancel watch)
+  (import (chezscheme) (only (moi private workers) perform cancel watch))
 
   ;; Both branches return a command for the same key. Only the worker
   ;; thread evaluates the body, and only the active branch needs options.

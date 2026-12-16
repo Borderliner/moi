@@ -17,11 +17,10 @@ static char actions[32][MOI_ACTION_SIZE];
 static Queue intents = QUEUE(links), commands = QUEUE(actions);
 static SDL_SpinLock lock;
 static bool running;
+static Uint32 wake_type;
 #ifdef __ANDROID__
 static SDL_Semaphore *input_ready;
 static SDL_AtomicInt waiting;
-#else
-static Uint32 wake_type;
 #endif
 
 static bool put(Queue *q, const char *text) {
@@ -43,9 +42,8 @@ static bool take(Queue *q, char *out) {
 void moi_events_start(void) {
 #ifdef __ANDROID__
     SDL_Semaphore *ready = SDL_CreateSemaphore(0);
-#else
-    wake_type = SDL_RegisterEvents(1);
 #endif
+    wake_type = SDL_RegisterEvents(1);
     SDL_LockSpinlock(&lock);
 #ifdef __ANDROID__
     input_ready = ready;
@@ -104,6 +102,17 @@ void moi_queue_link(const char *uri) {
 }
 const char *moi_link(void) { return current_link; }
 
+// Notifications carry no Scheme values. Push outside the queue lock
+// because SDL invokes event watches synchronously, including on Android.
+void moi_wake(void) {
+    if (wake_type) {
+        SDL_Event event = {0};
+        event.type = wake_type;
+        event.user.data1 = &commands;
+        SDL_PushEvent(&event);
+    }
+}
+
 void moi_post_action(const char *format, int id) {
     char text[MOI_ACTION_SIZE];
     int length = SDL_snprintf(text, sizeof(text), format, id);
@@ -113,27 +122,15 @@ void moi_post_action(const char *format, int id) {
     bool wake = queued && commands.count == 1;
 #ifdef __ANDROID__
     if (wake) moi_notify_input();
-#else
-    Uint32 type = wake_type;
 #endif
     SDL_UnlockSpinlock(&lock);
 #ifndef __ANDROID__
-    // SDL invokes watches synchronously. Never hold the queue lock here.
-    if (wake && type) {
-        SDL_Event event = {0};
-        event.type = type;
-        event.user.data1 = &commands;
-        SDL_PushEvent(&event);
-    }
+    if (wake) moi_wake();
 #endif
 }
 
 bool moi_events_wake(const SDL_Event *event) {
-#ifdef __ANDROID__
-    return false;
-#else
     return event->type == wake_type && event->user.data1 == &commands;
-#endif
 }
 
 bool moi_events_pending(void) {

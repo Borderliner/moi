@@ -1,10 +1,10 @@
 (library (moi private workers)
-  (export perform cancel with-workers poll-workers! workers-pending?)
+  (export perform cancel watch with-workers poll-workers! workers-pending?)
   (import (chezscheme))
 
   ;; Scheduling is single-threaded. Workers only publish to their own
   ;; mailbox. No worker calls send!, mutates the model or enters SDL.
-  (define-record-type pool (fields owner (mutable jobs)))
+  (define-record-type pool (fields owner signal (mutable jobs) (mutable sources)))
   (define-record-type job
     (fields key lane work deadline send lock
             (mutable thread) (mutable progress) (mutable result) (mutable cancelled?)))
@@ -18,7 +18,58 @@
     (and (job-deadline j) (>= (real-time) (job-deadline j))))
   (define (cancel-job! j)
     (with-mutex (job-lock j) (job-cancelled?-set! j #t)))
+  ;; A source owns no worker slot. A producer can only mark it ready and
+  ;; wake the host. Polling, event construction and cleanup stay on the
+  ;; app thread. Repeated wakes coalesce until the next drain.
+  (define-record-type source
+    (fields key send lock (mutable ready?) (mutable stopped?) (mutable poll) (mutable dispose)))
+  (define (dispose! s)
+    (let ([first? (with-mutex (source-lock s)
+                    (and (not (source-stopped? s))
+                         (begin (source-stopped?-set! s #t) #t)))])
+      (when first? ((source-dispose s)))))
+  (define (detach! p s)
+    (pool-sources-set! p (remq s (pool-sources p)))
+    (dispose! s))
+  (define (watch key start)
+    (unless (procedure? start) (error 'watch "expected a subscription setup procedure"))
+    (lambda (send!)
+      (let* ([p (owner)] [s (make-source key send! (make-mutex) #t #f #f void)]
+             [signal (pool-signal p)])
+        (define (wake!)
+          (with-mutex (source-lock s)
+            (unless (or (source-stopped? s) (source-ready? s))
+              (source-ready?-set! s #t)
+              (signal))))
+        (cancel-key! p key)
+        (when (>= (length (pool-sources p)) 64) (error 'watch "too many active subscriptions"))
+        (let-values ([(poll dispose) (start wake!)])
+          (unless (and (procedure? poll) (procedure? dispose))
+            (when (procedure? dispose) (dispose))
+            (error 'watch "setup must return poll and cleanup procedures"))
+          (source-poll-set! s poll)
+          (source-dispose-set! s dispose)
+          (pool-sources-set! p (cons s (pool-sources p)))
+          (signal)))))
+  (define (poll-source! p s limit)
+    (when (with-mutex (source-lock s)
+            (and (not (source-stopped? s)) (source-ready? s)
+                 (begin (source-ready?-set! s #f) #t)))
+      (let loop ([budget limit])
+        (let ([event ((source-poll s))])
+          (cond [(eof-object? event) (detach! p s)]
+                [event
+                 ((source-send s) event)
+                 (if (> budget 1) (loop (- budget 1))
+                     (begin
+                       (with-mutex (source-lock s) (source-ready?-set! s #t))
+                       ((pool-signal p))))])))))
+  (define (dispose-all! sources)
+    (unless (null? sources)
+      (dynamic-wind void (lambda () (dispose! (car sources)))
+        (lambda () (dispose-all! (cdr sources))))))
   (define (cancel-key! p key)
+    (for-each (lambda (s) (when (equal? (source-key s) key) (detach! p s))) (pool-sources p))
     (for-each (lambda (j) (when (equal? (job-key j) key) (cancel-job! j))) (pool-jobs p)))
   (define (cancel key) (lambda (send!) (cancel-key! (owner) key)))
   (define (launch! j)
@@ -88,14 +139,22 @@
   (define (workers-pending?) (pair? (pool-jobs (owner))))
   (define (poll-workers!)
     (let ([p (owner)])
+      (unless (null? (pool-sources p))
+        (let ([limit (max 1 (min 16 (div 32 (length (pool-sources p)))))])
+          (for-each (lambda (s) (poll-source! p s limit)) (pool-sources p))))
       (unless (null? (pool-jobs p))
         (pool-jobs-set! p (filter retain? (pool-jobs p)))
         (schedule! p))))
-  (define (with-workers thunk)
-    (let ([p (make-pool (get-thread-id) '())])
-      (parameterize ([scope p])
-        (dynamic-wind void thunk
-          (lambda ()
-            (for-each cancel-job! (pool-jobs p))
-            (for-each (lambda (j) (when (job-thread j) (thread-join (job-thread j))))
-                      (pool-jobs p))))))))
+  (define with-workers
+    (case-lambda
+      [(thunk) (with-workers thunk void)]
+      [(thunk signal)
+       (let ([p (make-pool (get-thread-id) signal '() '())])
+         (parameterize ([scope p])
+           (dynamic-wind void thunk
+             (lambda ()
+               (for-each cancel-job! (pool-jobs p))
+               (dynamic-wind void (lambda () (dispose-all! (pool-sources p)))
+                 (lambda ()
+                   (for-each (lambda (j) (when (job-thread j) (thread-join (job-thread j))))
+                             (pool-jobs p))))))))])))

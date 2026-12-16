@@ -156,3 +156,19 @@ Scheme validates requests, schedules work and decodes JSON. The HTTP transport u
 - Keep both procedures inside the callback and on its thread. A connection occupies one worker. Cancellation takes effect between operations. Set the timeout to bound a blocked receive.
 - For streams, accumulate required messages in the worker and return the result. Progress events can coalesce. Use them for snapshots or counts.
 - On Linux and Android the inbox accepts up to 32 waiting messages with a combined size up to the configured limit. Overflow ends the connection. The limit applies after libsoup or OkHttp has assembled a message, so it cannot bound the transport’s peak allocation. Windows checks the limit while reassembling fragments. macOS sets the URLSession message limit and checks the received byte length before returning data to Scheme.
+
+## Watching an event source
+
+Return `async/watch` from update when an external source can signal that data is ready. This effect works with buffered callbacks, inboxes and subscriptions. It takes no slot in the worker pool.
+
+```scheme
+(moi/with-effects model
+  (async/watch 'inbox
+    (fn [wake!]
+      (let ([detach! (attach! wake!)])
+        (values next-event! detach!)))))
+```
+
+Here `attach!` and `next-event!` belong to the source. Setup receives a zero-argument `wake!` procedure. Store data in a thread-safe buffer before calling it from any thread. Repeated wakes coalesce. Setup returns two procedures. The first runs on the app thread and must return immediately with one application event, `#f` for now empty, or `(eof-object)` for finished. The second detaches the producer, even on exit or an error. Set up cleanup for partially created resources yourself if setup throws.
+
+The loop checks once on registration and on wakeup. Each pass reads up to 16 events per source and divides the budget among active sources. There can be 64 subscriptions at once. Queued events already accepted by the app keep their order. Key replacement, `async/cancel` and shutdown detach subscriptions and ignore late wakeups. Watches share keys with `async/perform`. A suspended app drains again after resume. Keep a bound on producer buffers and choose an overflow policy.

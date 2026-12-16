@@ -5,6 +5,7 @@
 #define MOI_ACTION_SIZE 128
 
 void moi_events_start(void);
+void moi_wake(void);
 void moi_events_stop(void);
 void moi_queue_link(const char *uri);
 const char *moi_link(void);

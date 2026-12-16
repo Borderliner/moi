@@ -408,7 +408,7 @@ static void register_api(void) {
     BIND(moi_test_events);
 #endif
     BIND(moi_link); BIND(moi_x); BIND(moi_y); BIND(moi_next); BIND(moi_seconds); BIND(moi_delay);
-    BIND(moi_wait); BIND(moi_active); BIND(moi_haptic); BIND(moi_power); BIND(moi_sensor_open);
+    BIND(moi_wake); BIND(moi_wait); BIND(moi_active); BIND(moi_haptic); BIND(moi_power); BIND(moi_sensor_open);
     BIND(moi_sensor_axis); BIND(moi_sensor_close);
     BIND(moi_gyro_open); BIND(moi_gyro_axis);
     BIND(moi_system_action);

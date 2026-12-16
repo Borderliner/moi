@@ -20,7 +20,7 @@
   ;; Each invocation owns its model, queue and timers. Effects may enqueue
   ;; messages, but only the SDL thread enters update and view.
   (define (drive args initial update view on-error legacy? input)
-    (with-workers (lambda () (drive* args initial update view on-error legacy? input))))
+    (with-workers (lambda () (drive* args initial update view on-error legacy? input)) wake-event))
   (define (drive* args initial update view on-error legacy? input)
     (define model initial)
     (define dirty? #t)
