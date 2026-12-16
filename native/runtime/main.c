@@ -482,6 +482,9 @@ static void *load_boot(const char *name, size_t *length) {
 }
 
 static int run_chez(void) {
+#ifdef MOI_PLUGINS
+    if (!moi_plugins_prepare()) return 1;
+#endif
     if (strcmp(VERSION, Skernel_version()) != 0) {
         SDL_Log("moi: Chez headers %s, kernel %s", VERSION, Skernel_version());
         return 1;

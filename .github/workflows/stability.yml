@@ -74,6 +74,8 @@ jobs:
         run: ./moi.cmd test --suite capabilities --target x86_64
       - name: Test release packaging and native plugin selection
         run: |
+          ./moi.cmd test --suite providers --target windows
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           ./moi.cmd test --suite desktop-release
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           ./moi.cmd test --suite native-services --service plugin --target windows --build-only

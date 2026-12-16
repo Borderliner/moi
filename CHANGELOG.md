@@ -1,5 +1,10 @@
 # Release notes
 
+## 0.46.0 · Native providers and media packages
+
+- Native plugins can publish and consume named, versioned function tables through [ABI 2](docs/plugins.md#versioned-providers). ABI 1 descriptors and the existing header names remain supported.
+- Public headers live in `native/include/`. Plugin builds no longer inherit the private native source tree. The CLI adapts the original SDK mpv 1.0.0 pin without changing its digest.
+
 ## 0.45.0 · Native architecture and capability contracts
 
 - Separate shared runtime and rendering code, platform adapters, optional native services and the plugin host. Existing Scheme imports and ABI 1 plugin headers keep their public paths.

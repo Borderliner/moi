@@ -1,8 +1,19 @@
 #pragma once
 #include <SDL3/SDL.h>
+#include "moi_plugin_v1.h"  // Source compatibility for existing descriptors.
 
-// ABI 1. Plugins are built with the host. A NULL callback opts out.
-// The SDL thread owns these callbacks. Never retain borrowed events or renderers.
+// A package owns its immutable tables for the lifetime of the app.
+// Version identifies a contract revision, independent of the package version.
+typedef struct {
+    const char *name;
+    Uint32 version;
+    const void *table;
+    size_t size;
+} MoiProvider;
+
+#define MOI_PROVIDER(name, version, table) { (name), (version), &(table), sizeof(table) }
+
+// Optional callbacks run on the SDL thread. Events and renderers are borrowed.
 typedef struct {
     void (*init)(SDL_Window *window);
     void (*active)(bool foreground);
@@ -11,11 +22,22 @@ typedef struct {
     void (*draw)(SDL_Renderer *renderer);
     void (*reset)(void);
     void (*close)(void);
-    const struct MoiPlaybackV1 *playback;
-} MoiPluginV1;
+    const MoiProvider *providers;
+    size_t provider_count;
+} MoiPluginV2;
 
-// Publish a foreign procedure during init. Prefix names with your package.
 #ifdef __cplusplus
-extern "C"
+extern "C" {
 #endif
+
+// All tables are available before init. Lookup returns NULL for missing,
+// incompatible or undersized tables. Call providers on their documented thread.
+const void *moi_provider_find(const char *name, Uint32 version, size_t minimum_size);
+// Publish a foreign procedure during init. Prefix names with your package.
 void moi_plugin_bind(const char *name, void *function);
+// Resolve a validated relative asset name. Release the result with SDL_free.
+char *moi_asset_path(const char *name);
+
+#ifdef __cplusplus
+}
+#endif

@@ -78,7 +78,7 @@ static double moi_player_call(int op, const char *path, double value) {
 #ifndef MOI_LINUX
         else moi_player_command(STOP, "", 0);
 #endif
-        backend = op == LOAD ? moi_plugins_playback() : NULL;
+        backend = op == LOAD ? moi_provider_find("moi.playback", 1, sizeof(MoiPlaybackV1)) : NULL;
         if (op == STOP) return 1;
     }
 #endif

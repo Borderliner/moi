@@ -12,7 +12,7 @@ Each directory has `moi-package.json`, `src/<name>.sls`, `README.md` and a place
 
 ## Native interface
 
-Read [moi_plugin.h](../native/include/moi_plugin.h) and the [manifest reference](libraries.md). Target ABI 1, set your minimum and exclusive upper SDK bounds, then list each tested target. Put portable C11 sources in `native/`, Mac files in `native/macos/`, Linux files in `native/linux/`, Windows files in `native/windows/` and Android files in `native/android/`. Use different file names across the selected set. Declare any headers or shared libraries in [archive maps](libraries.md#pinned-native-archives).
+Read [moi_plugin.h](../native/include/moi_plugin.h) and the [manifest reference](libraries.md). Use ABI 2 for new providers, set your minimum and exclusive upper SDK bounds, then list each tested target. Put portable C11 sources in `native/`, Mac files in `native/macos/`, Linux files in `native/linux/`, Windows files in `native/windows/` and Android files in `native/android/`. Use different file names across the selected set. Declare any headers or shared libraries in [archive maps](libraries.md#pinned-native-archives).
 
 ### Platform sources
 
@@ -90,9 +90,33 @@ In `src/host-info.sls`, use `(define platform-name (foreign-procedure "host_info
 | `draw(renderer)` | Render before presentation. Restore renderer state and keep the renderer borrowed. |
 | `reset()` | Discard dependent textures and caches. Recreate them when next used. |
 | `close()` | Stop workers and release resources in reverse plugin order. |
-| `playback` | Only for a declared playback provider. See [the media migration](libraries.md#migrating-media-projects). |
+| `playback` | ABI 1 only, for a declared playback provider. See [the media migration](libraries.md#migrating-media-projects). |
 
 Keep callbacks short. Do not retain SDL events or renderers, call into Chez from unmanaged threads, or assume a full restart on a Scheme hot reload. Rebuild the dev host after changing a native import or its sources. Permissions declared in a package still require normal platform consent when applicable.
+
+### Versioned providers
+
+Use native ABI 2 and a minimum SDK of 0.46.0. Export `const MoiPluginV2 moi_<namespace>_plugin` with the same optional lifecycle callbacks as ABI 1. Add a `provides` object to the native manifest, for example `"provides": {"example.clock": 1}`. Keys are dotted lowercase names, each part starting with a letter and containing letters, digits or hyphens. The positive integer revision describes the table layout. It is independent of the package version and plugin ABI.
+
+```c
+typedef struct { Uint64 (*ticks)(void); } Clock;
+static const Clock clock_functions = { SDL_GetTicks };
+static const MoiProvider tables[] = {
+    MOI_PROVIDER("example.clock", 1, clock_functions)
+};
+const MoiPluginV2 moi_clock_plugin = {
+    .providers = tables, .provider_count = SDL_arraysize(tables)
+};
+```
+
+A consumer can declare `"needs": {"example.clock": 1}` in its native manifest or just one target. Import both packages. A missing required revision or two providers of the same name and revision fail the build. Omit `needs` for optional services. Supply the same shared C layout in both packages.
+
+```c
+const Clock *clock = moi_provider_find("example.clock", 1, sizeof(Clock));
+if (clock) SDL_Log("Ticks %llu", (unsigned long long)clock->ticks());
+```
+
+The manager checks table names, count, revision and nonempty storage before starting Chez. Lookup returns NULL for a missing revision or a table smaller than requested. Tables are immutable, available before the first init callback and valid through shutdown. A provider must document when its functions can run. Avoid relying on initialization order. Use a new revision for incompatible layouts. No package can supply compiler flags or build scripts. See the [independent producer and consumer](../tests/services/contracts/) and run `moi test --suite providers`.
 
 ### Playback providers
 
