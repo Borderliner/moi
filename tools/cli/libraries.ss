@@ -136,6 +136,9 @@
       (for-each (lambda (e)
         (let ([file (under dest (destination n (car e)))])
           (no-clobber file) (save file (cdr e)))) entries)
+      ;; Preserve the pinned archive and keep old names local to this package.
+      (when (and (equal? src "sdk:mpv") (equal? v "1.0.0"))
+        (copy (path root "tools/compat/mpv-1.0.0/playback.h") (path dest ".native/mpv/playback.h")))
       (when (and (equal? src "sdk:swatches") (equal? v "1.0.0"))
         (let ([file (path dest "swatches.sls")]) (save file (replace (text file) "(moi ui)" "(moi view)"))))
       (unless (starts? src "sdk:")
