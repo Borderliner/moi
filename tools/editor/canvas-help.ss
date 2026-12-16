@@ -54,6 +54,8 @@
    (asset-bytes "Read a packaged asset by its relative path." "A bytevector." "(@ \"art/cover.png\")")
    (make-bitmap "Copy a packed RGBA8 bytevector with four bytes per pixel. Use positive integer dimensions and at most 2,097,152 pixels."
     "A bitmap for drawing." "(@ 1 1 #vu8(255 128 0 255))")
+   (bitmap-rgba "Copy an in-memory bitmap for export or a system media session. Editing the copy leaves the image unchanged."
+    "A bytevector of packed RGBA8 pixels in row order." "(@ cover)")
    (bitmap? (("value")) "Test for an in-memory bitmap." "A boolean." "(@ cover)")
    (image "Stretch a packaged image or bitmap to fill a layout rectangle."
     "No useful value. Draws an image." "(@ \"art/cover.png\" box)")

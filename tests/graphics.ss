@@ -112,6 +112,8 @@
   (assert (rejects? (lambda () (c:make-bitmap 2 2 #vu8(1 2 3)))))
   (let* ([data (make-bytevector (* 16 8 4) 255)] [b (c:make-bitmap 16 8 data)])
     (bytevector-fill! data 0)
+    (bytevector-fill! (c:bitmap-rgba b) 1)
+    (assert (= 255 (bytevector-u8-ref (c:bitmap-rgba b) 0)))
     (assert (= 16 (l:width (c:image-size b))))
     (c:image-region b (l:bounds 0 0 8 8) (l:bounds 270 603 24 24) #x48d882)
     (c:masked-image b "mask.png" (l:bounds 300 603 48 24) 'alpha))

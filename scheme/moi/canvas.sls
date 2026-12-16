@@ -3,7 +3,7 @@
           with translate rotate scale opacity clip composite region
           backdrop backdrop-layer backdrop-blur glass shadow
           rectangle rounded-rect linear-gradient radial-gradient sweep-gradient fill-path
-          asset-bytes make-bitmap bitmap? image image-size image-region fitted-image masked-image shader-image image-effect svg animation-info animated-image camera-preview
+          asset-bytes make-bitmap bitmap? bitmap-rgba image image-size image-region fitted-image masked-image shader-image image-effect svg animation-info animated-image camera-preview
           label measure-text fit-text)
   (import (chezscheme) (moi private paint-state) (only (moi private instrument) project-clip mark-region note-paint) (prefix (moi layout) l:)
           (only (moi text) grapheme-breaks))
@@ -195,6 +195,8 @@
       (error 'make-bitmap "expected up to two megapixels of packed RGBA8"))
     (new-bitmap (string-append ":bitmap:" (gensym->unique-string (gensym)))
                 width height (bytevector-copy rgba)))
+  (define (bitmap-rgba bitmap)
+    (bytevector-copy (bitmap-pixels bitmap)))
   (define upload (foreign-procedure "moi_bitmap" (string u8* int int string int) int))
   (define (image-key path mask luma)
     (if (bitmap? path)
