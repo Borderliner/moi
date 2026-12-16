@@ -453,6 +453,7 @@ static void register_api(void) {
     BIND(moi_sensor_axis); BIND(moi_sensor_close);
     BIND(moi_gyro_open); BIND(moi_gyro_axis);
     BIND(moi_request_permission); BIND(moi_permission_result);
+    BIND(moi_camera_permission_status); BIND(moi_request_camera_permission);
     BIND(moi_system_preference); BIND(moi_preferred_locales); BIND(moi_open_url);
 #undef BIND
 }

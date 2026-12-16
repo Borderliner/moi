@@ -1,7 +1,7 @@
 (import (chezscheme) (prefix (moi) moi:) (prefix (moi view) view/)
         (prefix (moi ui) ui/) (prefix (moi system) system/)
         (prefix (moi window) window/) (prefix (moi display) display/)
-        (prefix (moi documents) documents/)
+        (prefix (moi documents) documents/) (prefix (moi permissions) permissions/)
         (prefix (moi ui tree) legacy-tree:)
         (prefix (moi container) legacy-container:)
         (prefix (moi container tree) legacy-container-tree:)

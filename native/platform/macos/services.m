@@ -26,4 +26,45 @@ void moi_haptic(void) {
 }
 
 int moi_request_permission(const char *name) { (void)name; return 0; }
+#ifdef MOI_CAMERA
+#import <AVFoundation/AVFoundation.h>
+#include "modules/camera/camera.h"
+
+static SDL_AtomicInt permission;
+
+int moi_camera_permission_status(void) {
+    if (SDL_GetAtomicInt(&permission) || moi_capture_status() == PENDING) return MOI_BUSY;
+    @autoreleasepool {
+        // A missing usage description can cause macOS to terminate the process.
+        NSString *usage = [NSBundle.mainBundle objectForInfoDictionaryKey:@"NSCameraUsageDescription"];
+        if (![usage isKindOfClass:NSString.class] || !usage.length) return MOI_UNAVAILABLE;
+        switch ([AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeVideo]) {
+        case AVAuthorizationStatusAuthorized: return MOI_GRANTED;
+        case AVAuthorizationStatusNotDetermined: return MOI_PROMPT;
+        default: return MOI_DENIED;
+        }
+    }
+}
+
+int moi_request_camera_permission(void) {
+    int status = moi_camera_permission_status();
+    if (status == MOI_BUSY) return -1;
+    if (status == MOI_UNAVAILABLE) return 0;
+    SDL_SetAtomicInt(&permission, status);
+    if (status == MOI_PROMPT) {
+        [AVCaptureDevice requestAccessForMediaType:AVMediaTypeVideo completionHandler:^(BOOL granted) {
+            SDL_SetAtomicInt(&permission, granted ? MOI_GRANTED : MOI_DENIED);
+        }];
+    }
+    return 1;
+}
+
+int moi_permission_result(void) {
+    int result = SDL_GetAtomicInt(&permission);
+    if (result != MOI_GRANTED && result != MOI_DENIED) return 0;
+    SDL_SetAtomicInt(&permission, 0);
+    return result == MOI_GRANTED ? 1 : -1;
+}
+#else
 int moi_permission_result(void) { return 0; }
+#endif

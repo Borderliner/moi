@@ -1,6 +1,8 @@
 (import (chezscheme) (prefix (moi camera) cam:) (prefix (moi files) fs:)
         (prefix (moi canvas) c:) (prefix (moi layout) l:) (moi storage)
         (only (moi private native) poll seconds present log-line delay-ms)
+        (prefix (moi permissions) permissions:)
+        (only (moi private permissions) deliver-permission)
         (probe))
 
 (define (wait-for test)
@@ -30,14 +32,32 @@
     (define path (preferences-directory "moi-camera-test"))
     (define (write-marker name)
       (call-with-output-file (string-append path name) (lambda (p) (display "ok" p)) 'replace))
+    (when (and (not windows?) (null? devices)) (error 'test "expected an emulated camera"))
     (check-fails cam:png)
     (assert (not (cam:update!)))
+    (let ([expected (cond [windows? 'unavailable]
+                          [(file-exists? (string-append path "deny")) 'denied]
+                          [else 'granted])]
+          [events '()])
+      (assert (eq? (permissions:status 'camera) expected))
+      (check-fails (lambda () (permissions:status 'typo)))
+      ((permissions:request 'camera) (lambda (event) (set! events (cons event events))))
+      (unless windows?
+        (assert (permissions:pending?))
+        (assert (eq? (permissions:status 'camera) 'busy))
+        (let ([reply #f])
+          (permissions:request! 'camera (lambda (result) (set! reply result)))
+          (assert (eq? reply 'busy)))
+        (assert (eq? (cam:open! (car devices)) 'busy))
+        (wait-for (lambda (_) (deliver-permission))))
+      (assert (not (permissions:pending?)))
+      (assert (not (deliver-permission)))
+      (assert (equal? events (list (list 'permission 'camera expected)))))
     (cond
       [windows?
        (assert (null? devices))
        (assert (= 1 ((foreign-procedure "moi_camera_test_frame" () int))))
        (assert (and (= 48 (cam:width)) (= 64 (cam:height))))]
-      [(null? devices) (error 'test "expected an emulated camera")]
       [else
        (log-line (format "emulated devices ~s" (map cam:device-position devices)))
        (unless (file-exists? (string-append path "deny"))

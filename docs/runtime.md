@@ -187,6 +187,8 @@ The following procedures are exported by [`(moi)`](../scheme/moi.sls). The drawi
 | `(close-sensor)` | Release the accelerometer and gyroscope. Import `(moi device)` for `gyroscope` readings. |
 | `(haptic)`, `(haptic-effect)` | Request Android tap feedback immediately or return an effect to run after committing the model. |
 
+Use [moi/permissions](system.md#request-camera-access) for a portable camera permission check, callback or event effect.
+
 Import `(prefix (moi android) android:)` separately for `(android:request-permission name callback)`. The callback receives `granted`, `denied`, `busy` or `unavailable`. A second request while one is pending reports `busy`. Declare required Android permissions in the app manifest. The [camera module](services.md#camera) handles its own declaration and request. The mascot requires no runtime permissions.
 
 For compatibility, the [compiler](../tools/compile.ss) imports the original unqualified names for scripts without an initial `import`. Use explicit imports when moving a script into a project.

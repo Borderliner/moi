@@ -45,3 +45,36 @@ Call `open-url!` in response to a user action. It returns `#t` when the OS accep
 `web-url?` checks the same syntax without launching anything. It accepts absolute HTTP or HTTPS addresses up to 8,192 printable ASCII characters, using DNS labels or IPv4, an optional numeric port from 1 through 65535, and percent-encoded paths, queries and fragments. Encode international domains as ASCII. Credentials, IPv6 literals, whitespace, malformed escapes and other schemes are rejected. This check does not establish trust in a destination.
 
 Inbound [deep links](navigation.md#platform-delivery) arrive as `(open-url url)` events. Validate them against your app's routes. Network requests use [moi/http](async.md#http-and-https) and its separate transport rules. Opening a browser needs no network module.
+
+## Request camera access
+
+Opening a [camera](services.md#camera) already handles access. To show an explanation first or collect a result before opening, import `moi/permissions` together with `moi/camera`. Only the camera import adds the Android permission or macOS usage description. A release with just `moi/permissions` has no camera backend.
+
+```scheme
+(import
+  moi
+  moi/camera
+  moi/permissions)
+
+(defevent update [model event]
+  [(ask-camera)
+    (moi/with-effects model (permissions/request 'camera))]
+  [(permission kind result)
+    (case result
+      [(granted unavailable) (try-open-camera model)]
+      [(denied) (show-alternative model)]
+      [else model])]
+  [else model])
+```
+
+Here `try-open-camera` and `show-alternative` are app functions. Check for an empty device list and handle the result of `camera/open!` even after a grant. For example, offer a file picker when capture is unavailable.
+
+| Result | Meaning |
+| --- | --- |
+| `granted` | Access is allowed. Hardware might be missing or in use. |
+| `denied` | Access is currently off. Android also reports this before the first request. Avoid repeatedly prompting after denial. |
+| `prompt` | macOS has no decision yet. Only a status check returns this value. |
+| `busy` | A request is in progress or its result awaits delivery. |
+| `unavailable` | No explicit request is available. Windows and Linux enforce access when opening the device. This also covers a missing camera import or an unavailable OS service. |
+
+`(permissions/status 'camera)` never prompts. `(permissions/request 'camera)` creates an effect. For a callback, use `(permissions/request! 'camera callback)` on the application thread. The callback receives the result symbol and may run immediately for busy or unavailable requests. Other results arrive through the running event loop. `(permissions/pending?)` reports a pending callback, including a [raw Android request](runtime.md). An implicit camera prompt may also make the status busy. Camera is the only portable permission kind in this release.

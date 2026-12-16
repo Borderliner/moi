@@ -1,4 +1,5 @@
 #include "modules/camera/camera.h"
+#include "platform/platform.h"
 #include <camera/NdkCameraManager.h>
 #include <media/NdkImageReader.h>
 
@@ -25,6 +26,7 @@ static void SDLCALL permission(void *ctx, const char *name, bool granted) {
     (void)name;
     int id = (int)(uintptr_t)ctx;
     SDL_CompareAndSwapAtomicInt(&ticket, id, id + (granted ? 1 : 2));
+    moi_finish_camera_prompt();
 }
 static void lost(void *ctx, ACameraDevice *camera) {
     (void)camera;
@@ -126,10 +128,14 @@ int moi_capture_start(Uint32 id, int w, int h) {
     if (!*name) return UNAVAILABLE;
     selected = SDL_strdup(name);
     if (!selected || !choose_size(w, h)) return UNAVAILABLE;
+    if (!moi_claim_camera_prompt()) return BUSY;
     generation = generation >= SDL_MAX_SINT32 - 7 ? 4 : generation + 4;
     SDL_SetAtomicInt(&ticket, generation);
     if (!SDL_RequestAndroidPermission("android.permission.CAMERA", permission,
-                                      (void *)(uintptr_t)generation)) return UNAVAILABLE;
+                                      (void *)(uintptr_t)generation)) {
+        moi_finish_camera_prompt();
+        return UNAVAILABLE;
+    }
     return PENDING;
 }
 

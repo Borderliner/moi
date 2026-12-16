@@ -1,6 +1,6 @@
 # Native services
 
-See the [platform matrix](capabilities.md) for backend coverage. Use `(system/supports? 'camera)` after importing `moi/system` to check if the app includes the camera adapter. Device discovery and permission checks still happen through the camera API.
+See the [platform matrix](capabilities.md) for backend coverage. Use `(system/supports? 'camera)` after importing `moi/system` to check if the app includes the camera adapter. Use the camera API to discover devices and open a stream. You can also [request permission separately](system.md#request-camera-access) before opening.
 
 [System preferences and links](system.md) · [Files](#app-files) · [Documents and dialogs](documents.md) · [Windows and displays](windows.md) · [SQLite](#sqlite-databases) · [Typed records](#typed-records) · [Camera](#camera) · [Playback](#audio-and-video) · [Clipboard and controllers](#clipboard-and-controllers) · [Sensors and haptics](#sensors-power-and-haptics)
 

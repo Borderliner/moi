@@ -27,6 +27,7 @@
       (file-dialogs        core     supported     supported     supported     supported)
       (documents           core     supported     supported     supported     supported)
       (persisted-grants    core     unavailable   supported     unavailable   unavailable)
+      (camera-permission   camera   unavailable   supported     unavailable   supported)
       (camera              camera   supported     supported     experimental  experimental)
       (gamepad             gamepad  supported     supported     experimental  experimental)
       (database            database supported     supported     supported     supported)

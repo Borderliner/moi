@@ -100,6 +100,16 @@
    (open-url! "Ask the OS to open an HTTP or HTTPS link after a user action. Invalid links and unsupported schemes are rejected."
     "#t if the system accepted the handoff, otherwise #f." "(@ \"https://example.org/help\")")))
 
+(document! "permissions"
+ '((status "Check camera access without prompting. Import moi/camera to include the platform declarations."
+    "One of 'granted, 'denied, 'prompt, 'busy or 'unavailable. On Android 'denied includes access never requested." "(@ 'camera)")
+   (request! "Request camera permission on the application thread. The callback can run immediately when busy or unavailable."
+    "The callback receives 'granted, 'denied, 'busy or 'unavailable." "(@ 'camera handle-access)")
+   (request "Create an effect for moi/with-effects. It sends a (permission camera result) event, including for unavailable platforms."
+    "An effect. The result is 'granted, 'denied, 'busy or 'unavailable." "(@ 'camera)")
+   (pending? "Check whether a permission callback is awaiting delivery, including an explicit Android request."
+    "A boolean. The camera's own prompt is tracked separately by status." "(@)")))
+
 (document! "private/permissions"
  '((request-permission "Request a manifest permission by its Android string name. The callback receives `granted`, `denied`, `busy` or `unavailable` and may run immediately."
     "The result arrives through the callback." "(@ \"android.permission.CAMERA\" handle-permission)")))

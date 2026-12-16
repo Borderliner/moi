@@ -410,8 +410,8 @@ The [platform matrix](docs/capabilities.md) tracks support by target. The [relea
 
 ### 0.48.0 · Networking parity and system integration
 
-- [ ] Complete macOS HTTP and WebSocket support and run the same transport, cancellation and error tests on every target.
-- [ ] Unify permission outcomes, appearance and accessibility preferences, locale and URL handling. Define fallbacks when hardware or platform policy limits an operation.
+- [x] Complete macOS HTTP and WebSocket support and run the same transport, cancellation and error tests on every target.
+- [x] Unify permission outcomes, appearance and accessibility preferences, locale and URL handling. Define fallbacks when hardware or platform policy limits an operation.
 
 ### 0.49.0 · Notifications, sharing and desktop integration
 

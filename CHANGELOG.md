@@ -4,6 +4,7 @@
 
 - [HTTP and WebSockets](docs/async.md#http-and-https) now use URLSession on macOS. The same loopback tests exercise all four platforms, including cancellation, response limits, redirects and untrusted certificates.
 - [moi/system](docs/system.md) exposes appearance, accessibility and locale preferences, opt-in change events and browser handoff. Standard glass surfaces turn opaque when the user requests stronger contrast or less transparency.
+- [moi/permissions](docs/system.md#request-camera-access) checks or requests camera access on Android and macOS. Apps can handle the result through a callback or an effect. Windows and Linux check access when opening the device.
 
 ## 0.47.0 · Windows, displays and documents
 

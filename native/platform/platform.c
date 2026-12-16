@@ -1,6 +1,12 @@
 #include <SDL3/SDL.h>
 #include "platform/platform.h"
 
+#if !defined(MOI_CAMERA) || (!defined(__ANDROID__) && !defined(__APPLE__))
+// Platforms without a separate prompt enforce policy on device open.
+int moi_camera_permission_status(void) { return MOI_UNAVAILABLE; }
+int moi_request_camera_permission(void) { return 0; }
+#endif
+
 static SDL_Sensor *accelerometer, *gyroscope;
 static bool sensor_init_failed;
 static float axes[3], rotation[3];

@@ -1,4 +1,5 @@
 #include "modules/camera/camera.h"
+#include "platform/platform.h"
 
 static SDL_Camera *camera;
 static SDL_CameraID *devices;
@@ -34,6 +35,12 @@ int moi_capture_status(void) {
 }
 
 int moi_capture_start(Uint32 id, int width, int height) {
+#ifdef __APPLE__
+    int status = moi_camera_permission_status();
+    if (status == MOI_BUSY) return BUSY;
+    if (status == MOI_DENIED) return DENIED;
+    if (status == MOI_UNAVAILABLE) return UNAVAILABLE;
+#endif
     SDL_CameraSpec spec = {0};
     spec.width = width;
     spec.height = height;

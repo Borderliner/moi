@@ -10,10 +10,19 @@
   (format "(import
   moi
   moi/system
+  moi/permissions
   moi/container~a)
 
 (assert (eq? (system/platform) '~a))
 (assert (system/supports? 'files))
+(assert (eq? (system/supports? 'camera-permission) ~s))
+(assert (not (permissions/pending?)))
+(if (system/supports? 'camera-permission)
+    (assert (memq (permissions/status 'camera) '(granted denied prompt)))
+    (let ([event #f])
+      (assert (eq? (permissions/status 'camera) 'unavailable))
+      ((permissions/request 'camera) (fn [value] (set! event value)))
+      (assert (equal? event '(permission camera unavailable)))))
 (assert (system/supports? 'appearance))
 (assert (system/supports? 'accessibility-preferences))
 (assert (system/supports? 'locale))
@@ -44,8 +53,9 @@
 (assert (= (length (system/linked-modules)) ~a))
 (moi/log-line \"PASS native capabilities ~a ~s\")
 (container/run 0 (fn [model event] model) (fn [model] (container/label :title \"Probe\")))
-" (if optional? "\n  moi/gamepad\n  moi/database" "") os
-  (and (or mobile? mac?) #t) optional? optional? (if optional? 2 0) os optional?))
+" (if optional? (cat "\n  moi/gamepad\n  moi/database" (if mac? "\n  moi/camera" "")) "") os
+  (and optional? mac? #t) (and (or mobile? mac?) #t) optional? optional?
+  (if optional? (if mac? 3 2) 0) os optional?))
 
 (define (inspect data optional?)
   (let ([s (utf8->string data)])
@@ -54,7 +64,9 @@
       (ensure (eq? (and (find-at s name) #t) optional?) "Incorrect linkage of ~a" name))
       '("moi_db_open" "moi_pad_count"))
     (for-each (lambda (name) (ensure (not (find-at s name)) "Unexpected linkage of ~a" name))
-      '("moi_camera_count" "moi_net_create" "moi_player_call"))))
+      '("moi_net_create" "moi_player_call"))
+    (ensure (eq? (and (find-at s "moi_camera_count") #t) (and mac? optional? #t))
+            "Incorrect camera linkage")))
 
 (define (desktop-probe package optional?)
   (let* ([dir (tmp (if optional? "services" "core"))]
