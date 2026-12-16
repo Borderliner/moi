@@ -76,3 +76,17 @@ Use symbols exactly as listed. Unknown capabilities and explicit unknown targets
 - `moi-playback` enables playback. `moi-metadata` enables tags and embedded artwork independently. The compatibility import `moi/playback` selects both. Linux playback requires a provider such as mpv. Codec support, track contents and artwork vary by file and provider. The module list does not identify a particular decoder.
 
 See [service APIs](services.md) and the [native layout](../native/README.md). The [catalog](../scheme/moi/private/capabilities.sls) drives the public queries and the desktop build. The host tests compare every matrix row with that catalog.
+
+## Conformance checks
+
+`moi test` checks every published row and all four platform columns against the Scheme catalog. Run `moi test --suite capabilities` on a desktop host to build two release apps. The first includes optional modules and the second removes them. Both apps compare their module list, status and support flags with this table. They also [exercise the same contracts](../tests/services/contracts.moi) for displays, windows, storage, permissions, preferences and device readings. The optional build queries SQLite and enumerates controllers.
+
+The suite checks native symbols in both builds. A compressed core probe must fit in 5 MiB on Windows or macOS, 6 MiB on Linux and 6.5 MiB on Android. These limits apply to the probe including the runtime. An app with bundled media or extra packages will have a different size.
+
+CI runs the desktop probes and inspects the Android x86-64 binary and permissions. To run the same release checks **inside Android**, supply a dedicated [test emulator](testing.md) with `moi test --suite capabilities --target x86_64 --serial emulator-5554`. Substitute the emulator's serial and supported ABI. An absent sensor reading is a hardware observation. A missing backend is tracked as `unimplemented` in the matrix. Neither test simulates a user's permission grant or asserts that a physical device exists.
+
+## Compatibility in 0.50.0
+
+The public Scheme exports and [native plug-in headers](../native/include/) are unchanged from 0.49.0. No API is newly deprecated or removed. Existing apps can keep using `moi/playback`. New code can import `moi-playback` and `moi-metadata` separately to avoid linking services it does not use. Keep the existing import until both replacements are available on every required target.
+
+The remaining implementation gaps are device haptics on Windows, sensor readings and device haptics on Linux, and sensor readings, playback, media metadata and cover art on macOS. Android media sessions remain Android-specific. A missing provider requires a different fallback from a denied permission or a temporarily disconnected device.

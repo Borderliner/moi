@@ -70,6 +70,8 @@ jobs:
         run: ./moi.cmd test --suite windows
       - name: Exercise WinHTTP with the loopback server
         run: ./moi.cmd test --suite network
+      - name: Exercise callback queues and device cleanup with virtual peripherals
+        run: ./moi.cmd test --suite native-services --service peripherals --target windows
       - name: Check Windows release capabilities and native module isolation
         run: ./moi.cmd test --suite capabilities
       - name: Check Android release module isolation
@@ -77,6 +79,7 @@ jobs:
       - name: Test release packaging and native plugin selection
         run: |
           ./moi.cmd test --suite native-services --service windows --target windows
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           ./moi.cmd test --suite native-services --service documents --target windows
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           ./moi.cmd test --suite providers --target windows

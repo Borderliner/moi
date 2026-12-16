@@ -1,5 +1,5 @@
 (import (chezscheme) (prefix (moi clipboard) clip:) (prefix (moi gamepad) pad:)
-        (prefix (moi device) device:) (only (moi private native) poll delay-ms log-line)
+        (prefix (moi system) system/) (prefix (moi device) device:) (only (moi private native) poll delay-ms log-line)
         (probe))
 (run-probe
   (lambda ()
@@ -61,7 +61,9 @@
       (assert (or (not level) (<= 0 level 100)))
       (assert (or (not accel) (= 3 (vector-length accel))))
       (assert (or (not gyro) (= 3 (vector-length gyro))))
-      (unless windows?
+      ;; The dedicated Android AVDs provide these virtual devices. Do not
+      ;; require physical devices on desktop hosts or headless runners.
+      (when (eq? (system/platform) 'android)
         (assert (and level accel gyro))
         (delay-ms 100)
         (poll)

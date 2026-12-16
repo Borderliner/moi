@@ -6,60 +6,41 @@
 (define os (if mobile? "android" host))
 (define id (test-id "capabilities"))
 (define app (tmp "Capabilities"))
+;; Use the published table as an independent expectation for the release
+;; runtime. The host test also checks all four columns against the catalog.
+(define column (case (string->symbol os) [(windows) 3] [(android) 4] [(linux) 5] [(macos) 6]))
+(define rows
+  (map (lambda (line)
+         (let ([cells (map trim (split line "|"))])
+           (same (length cells) 8)
+           (map string->symbol (list (replace (cadr cells) "`" "") (caddr cells) (list-ref cells column)))))
+       (filter (lambda (s) (starts? s "| `")) (lines "docs/capabilities.md"))))
+(copy "tests/services/contracts.moi" (path app "probe/contracts.moi"))
 (define (source optional?)
+  (define modules (if optional? (append '(gamepad database)
+    (cond [mac? '(camera)] [mobile? '(session)] [else '()])) '()))
   (format "(import
   moi
-  moi/system
-  moi/permissions
-  moi/container~a)
-(assert (eq? (system/supports? 'media-session) ~s))~a
+  moi/container
+  probe/contracts~a)
 
-(assert (eq? (system/platform) '~a))
-(assert (system/supports? 'files))
-(assert (eq? (system/supports? 'camera-permission) ~s))
-(assert (not (permissions/pending?)))
-(if (system/supports? 'camera-permission)
-    (assert (memq (permissions/status 'camera) '(granted denied prompt)))
-    (let ([event #f])
-      (assert (eq? (permissions/status 'camera) 'unavailable))
-      ((permissions/request 'camera) (fn [value] (set! event value)))
-      (assert (equal? event '(permission camera unavailable)))))
-(assert (system/supports? 'appearance))
-(assert (system/supports? 'accessibility-preferences))
-(assert (system/supports? 'locale))
-(assert (system/supports? 'open-url))
-(assert (memq (system/appearance) '(unknown light dark)))
-(assert (boolean? (system/high-contrast?)))
-(assert (boolean? (system/reduced-motion?)))
-(assert (boolean? (system/reduced-transparency?)))
-(assert (> (system/text-scale) 0))
-(assert (for-all string? (system/locales)))
-(assert (string? (system/locale)))
-(assert (system/web-url? \"https://example.org\"))
-(assert (not (system/open-url! \"file:///no-launch\")))
-(system/watch! #t)
-(assert (system/supports? 'windows))
-(assert (system/supports? 'displays))
-(assert (eq? (system/supports? 'multiple-windows) (not (eq? (system/platform) 'android))))
-(assert (system/supports? 'file-dialogs))
-(assert (system/supports? 'documents))
-(assert (eq? (system/supports? 'persisted-grants) (eq? (system/platform) 'android)))
-(assert (not (system/supports? 'http)))
-(assert (not (system/supports? 'cover-art)))
-(assert (eq? (system/capability-status 'http 'macos) 'supported))
-(assert (eq? (system/capability-status 'database) 'supported))
-(assert (eq? (system/supports? 'haptics) ~s))
-(assert (eq? (system/supports? 'gamepad) ~s))
-(assert (eq? (system/supports? 'database) ~s))
-(assert (= (length (system/linked-modules)) ~a))
+(contracts/check-platform '~a '~s '~s)
+~a~a
 (moi/log-line \"PASS native capabilities ~a ~s\")
 (container/run 0 (fn [model event] model) (fn [model] (container/label :title \"Probe\")))
-" (if optional? (cat "\n  moi/gamepad\n  moi/database" (cond [mac? "\n  moi/camera"] [mobile? "\n  moi/media-session"] [else ""])) "")
-  (and mobile? optional?)
+" (if optional? (cat "\n  moi/files\n  moi/gamepad\n  moi/database"
+      (cond [mac? "\n  moi/camera"] [mobile? "\n  moi/media-session"] [else ""])) "")
+  os modules rows
+  (if optional?
+    "(assert (list? (gamepad/devices)))
+(let ([root (files/open-root \"moi-contract-test\")]
+      [file (format \"probe-~x-~x.db\" (get-process-id) (random 999999))])
+  (database/with-database root file '()
+    (fn [db] (assert (equal? (database/query db \"SELECT ?\" 42) (list (vector 42))))))
+  (files/remove-file! root file))" "")
   (if (and mobile? optional?)
-      "\n(assert (media-session/available?))\n(assert (media-session/end!))\n(assert (media-session/end!))" "") os
-  (and optional? mac? #t) (and (or mobile? mac?) #t) optional? optional?
-  (if optional? (if (or mac? mobile?) 3 2) 0) os optional?))
+      "\n(assert (media-session/available?))\n(assert (media-session/end!))\n(assert (media-session/end!))" "")
+  os optional?))
 
 (define (inspect data optional?)
   (let ([s (utf8->string data)])
@@ -73,6 +54,17 @@
             "Incorrect Android media session linkage")
     (ensure (eq? (and (find-at s "moi_camera_count") #t) (and mac? optional? #t))
             "Incorrect camera linkage")))
+
+;; Guard the uninstrumented compressed core, including the bundled runtime.
+;; App assets and opt-in providers have separate workload measurements.
+(define (check-size package)
+  (let* ([limit (case (string->symbol os)
+                  [(windows macos) (* 5 mib)]
+                  [(linux) (* 6 mib)]
+                  [(android) (* 13 (div mib 2))])]
+         [actual (size package)])
+    (printf "Core release ~a, ~a bytes (limit ~a)\n" platform-name actual limit)
+    (ensure (<= 1 actual limit) "Core package exceeds the ~a budget" platform-name)))
 
 (define (desktop-probe package optional?)
   (let* ([dir (tmp (if optional? "services" "core"))]
@@ -115,6 +107,7 @@
             '("executable" . "Probe") '("version" . "0.1.0") '("versionCode" . 1)))
 (for-each (lambda (optional?)
   (save (path app "main.moi") (source optional?))
-  ((if mobile? android-probe desktop-probe)
-   (built (moi "build" app "--release" "--target" platform-name)) optional?))
+  (let ([package (built (moi "build" app "--release" "--target" platform-name))])
+    (unless optional? (check-size package))
+    ((if mobile? android-probe desktop-probe) package optional?)))
   '(#t #f))
