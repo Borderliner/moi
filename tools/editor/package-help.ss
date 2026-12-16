@@ -209,3 +209,23 @@
 (document-package! "moi-channels/app" '("0.1.0")
  '((listen "Turn a channel into app events using a nonblocking app-thread event constructor. An optional cleanup runs on completion, cancellation or replacement."
     "A keyed effect for moi/with-effects." "(@ 'index messages (fn [value] (list 'status value)))")))
+
+(document-package! "moi-sound" '("0.1.0")
+ '((load "Preload a short WAV relative to the app assets folder. Call once on the app thread before playback."
+    "A reusable clip, or #f if the audio device, file or a clip slot is unavailable." "(@ \"sounds/complete.wav\")")
+   (play! "Start a voice on the app thread. Options are :volume (0–1), :pitch (0.125–8), :pan (−1 to 1), :loop, :group and :fade-in (milliseconds)."
+    "A voice, or #f when paused, out of voices or the clip was unloaded." "(@ clip :volume 0.6 :pan -0.2)")
+   (playing? "Check whether this particular voice is still active."
+    "#t while active, #f once stopped or finished." "(@ voice)")
+   (stop! "Stop one voice immediately. Other instances of the clip keep playing."
+    "#t if the voice was active." "(@ voice)")
+   (fade-out! "Fade one voice from its current gain and stop it. Use 0 to 60000 whole milliseconds."
+    "#t if the voice was active." "(@ voice 150)")
+   (unload! "Stop every instance of the clip and release the decoded samples."
+    "#t if the clip was loaded." "(@ clip)")
+   (group "Look up or create a group by symbol. Up to 15 named groups are available."
+    "A shared group handle for use with play!, volume! and mute!." "(@ 'effects)")
+   (volume! "Set a voice or group gain from 0 (silent) to 1 (full)."
+    "#t if the voice or group accepted the change." "(@ effects 0.4)")
+   (mute! "Mute a group without interrupting playback. Pass #f to unmute."
+    "#t if the group accepted the change." "(@ effects #f)")))

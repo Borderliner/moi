@@ -421,6 +421,29 @@
       "requires": {
         "moi-playback": "0.1.0"
       }
+    },
+    {
+      "name": "moi-sound",
+      "version": "0.1.0",
+      "summary": "Preload short WAV effects and mix overlapping voices, stereo panning, pitch, groups and fades.",
+      "license": "MIT",
+      "repository": "https://github.com/moi-meta/moi-sound",
+      "documentation": "https://github.com/moi-meta/moi-sound/blob/v0.1.0/README.md",
+      "source": "https://github.com/moi-meta/moi-sound/releases/download/v0.1.0/moi-sound-0.1.0.zip",
+      "sha256": "a45cbc61710921bd59abe7b6aada28ed617ce19dd9bd2f00d263df1e1cba3084",
+      "sdk": {
+        "min": "0.51.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "windows-x64",
+        "linux-x64",
+        "macos-arm64",
+        "macos-x64",
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
     }
   ]
 }

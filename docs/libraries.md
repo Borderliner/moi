@@ -105,6 +105,23 @@ Linux targets can map a regular file to `runtime/libexample.so.2` and list `"lin
 
 Windows targets can specify `"exports": {"example.dll": ["example_init"]}` to link C imports with delay loading. Android targets can specify `"links": ["libexample.so"]`. Declare every runtime dependency that needs to ship, including libraries loaded indirectly. The CLI rejects conflicting names and checks binary architectures. Only imported plugins fetch archives for a build. Downloads are limited to 256 MiB and checked by digest on every use under `moi-cache/artifacts`. No package-supplied install commands run. Review native code and its dependencies as carefully as your own code.
 
+## Short sound effects
+
+Run `moi add moi-sound` and place a short WAV file at `assets/sounds/complete.wav`. The [plugin](https://github.com/moi-meta/moi-sound) uses SDL3 directly and works independently of the media packages. Preload a clip on the app thread, then start a voice in response to a user action.
+
+```scheme
+(import moi-sound:sound)
+
+(def clip (sound/load "sounds/complete.wav"))
+(def effects (sound/group 'effects))
+
+(defn confirm! []
+  (when clip
+    (sound/play! clip :group effects :volume 0.55)))
+```
+
+Each call starts a separate voice. Keep the handle to stop or fade a loop, and use `(sound/mute! effects)` to silence the group. Loading and playback can return `#f`, so the UI should still work when audio is unavailable. Use `(sound/unload! clip)` when the clip is no longer needed. [Daybreak](../examples/daybreak/main.moi) loads on opt-in and releases the clip on opt-out.
+
 ## Migrating media projects
 
 In 0.46.0 you can use either media library on its own. The SDK includes the provider interface and compatibility imports. The native implementations come from signed package releases.
