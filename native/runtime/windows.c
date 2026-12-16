@@ -5,7 +5,7 @@
 #include "rendering/effects.h"
 #include <scheme.h>
 #ifdef __ANDROID__
-#include <jni.h>
+#include "platform/android/bridge.h"
 #endif
 
 typedef struct Viewport {
@@ -186,16 +186,12 @@ static int moi_window_command(Uint32 id, int op, int a, int b, const char *title
     if (op == 0) return SDL_SetWindowFullscreen(win, a != 0);
 #ifdef __ANDROID__
     if (op == 10) {
-        JNIEnv *env = SDL_GetAndroidJNIEnv();
-        if (!env || (*env)->PushLocalFrame(env, 4) < 0) return 0;
+        JNIEnv *env = moi_jni_begin(4);
+        if (!env) return 0;
         jobject activity = SDL_GetAndroidActivity();
-        jclass cls = activity ? (*env)->GetObjectClass(env, activity) : NULL;
-        jmethodID set = cls ? (*env)->GetMethodID(env, cls, "requestOrientation", "(I)V") : NULL;
+        jmethodID set = moi_jni_method(env, activity, "requestOrientation", "(I)V");
         if (set) (*env)->CallVoidMethod(env, activity, set, a);
-        bool failed = (*env)->ExceptionCheck(env);
-        if (failed) (*env)->ExceptionClear(env);
-        (*env)->PopLocalFrame(env, NULL);
-        return set && !failed;
+        return moi_jni_end(env) && set;
     }
 #else
     switch (op) {

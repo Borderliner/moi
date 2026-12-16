@@ -20,3 +20,5 @@ The entry point is [runtime/main.c](runtime/main.c). [CMakeLists.txt](CMakeLists
 [moi_plugin.h](include/moi_plugin.h) defines the ABI 2 lifecycle and named provider tables. [moi_plugin_v1.h](include/moi_plugin_v1.h) preserves ABI 1. Playback implementations live in external packages and share [moi_playback.h](include/moi_playback.h). Packages include these headers by name. Only headers in `include/` are public.
 
 [plugin_manager.h](plugins/plugin_manager.h) declares how the runtime starts, calls and stops the selected plugins. Keep internal headers beside their implementations and name them for the work they do. The build gives the manager access to the generated plugin table and keeps the native source root off package include paths. See [native packages](../docs/plugins.md) and [integration tests](../docs/testing.md#integration-runner).
+
+Android service calls share [the JNI bridge](platform/android/bridge.h). Use one local reference frame per operation and the activity class loader for optional Java code. The media session caches its class on the application thread until shutdown. No JNI environment or activity is cached.

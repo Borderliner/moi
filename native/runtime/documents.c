@@ -2,7 +2,7 @@
 #include "runtime/documents.h"
 #include "runtime/windows.h"
 #ifdef __ANDROID__
-#include <jni.h>
+#include "platform/android/bridge.h"
 #endif
 
 // Kept in sync with (moi documents) and the Android SAF adapter. Inputs
@@ -115,21 +115,17 @@ static Reply *dialog(int op, const char *value) {
 }
 #else
 static Reply *android_request(int op, const char *value, const void *input, int n) {
-    JNIEnv *env = SDL_GetAndroidJNIEnv();
-    if (!env || (*env)->PushLocalFrame(env, 12) < 0) return NULL;
+    JNIEnv *env = moi_jni_begin(12);
+    if (!env) return NULL;
     Reply *r = NULL;
     jobject activity = SDL_GetAndroidActivity();
-    jclass cls = activity ? (*env)->GetObjectClass(env, activity) : NULL;
-    jmethodID method = cls ? (*env)->GetMethodID(env, cls, "documentRequest", "(I[B[BI)[B") : NULL;
-    int len = (int)SDL_strlen(value);
-    jbyteArray path = method ? (*env)->NewByteArray(env, len) : NULL;
+    jmethodID method = moi_jni_method(env, activity, "documentRequest", "(I[B[BI)[B");
+    jbyteArray path = method ? moi_jni_bytes(env, value, SDL_strlen(value)) : NULL;
     jbyteArray data = NULL;
     if (!path) goto done;
-    if (len) (*env)->SetByteArrayRegion(env, path, 0, len, (const jbyte *)value);
     if (op == WRITE_DOCUMENT) {
-        data = (*env)->NewByteArray(env, n);
+        data = moi_jni_bytes(env, input, n);
         if (!data) goto done;
-        if (n) (*env)->SetByteArrayRegion(env, data, 0, n, input);
     }
     jbyteArray result = (*env)->CallObjectMethod(env, activity, method, op, path, data, n);
     if (result && !(*env)->ExceptionCheck(env)) {
@@ -138,12 +134,7 @@ static Reply *android_request(int op, const char *value, const void *input, int 
         if (r && length) (*env)->GetByteArrayRegion(env, result, 0, length, (jbyte *)r->bytes);
     }
 done:
-    if ((*env)->ExceptionCheck(env)) {
-        (*env)->ExceptionClear(env);
-        SDL_free(r);
-        r = NULL;
-    }
-    (*env)->PopLocalFrame(env, NULL);
+    if (!moi_jni_end(env)) { SDL_free(r); return NULL; }
     return r;
 }
 #endif

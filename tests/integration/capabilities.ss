@@ -12,7 +12,7 @@
   moi/system
   moi/permissions
   moi/container~a)
-(assert (eq? (system/supports? 'media-session) ~s))
+(assert (eq? (system/supports? 'media-session) ~s))~a
 
 (assert (eq? (system/platform) '~a))
 (assert (system/supports? 'files))
@@ -55,7 +55,9 @@
 (moi/log-line \"PASS native capabilities ~a ~s\")
 (container/run 0 (fn [model event] model) (fn [model] (container/label :title \"Probe\")))
 " (if optional? (cat "\n  moi/gamepad\n  moi/database" (cond [mac? "\n  moi/camera"] [mobile? "\n  moi/media-session"] [else ""])) "")
-  (and mobile? optional?) os
+  (and mobile? optional?)
+  (if (and mobile? optional?)
+      "\n(assert (media-session/available?))\n(assert (media-session/end!))\n(assert (media-session/end!))" "") os
   (and optional? mac? #t) (and (or mobile? mac?) #t) optional? optional?
   (if optional? (if (or mac? mobile?) 3 2) 0) os optional?))
 

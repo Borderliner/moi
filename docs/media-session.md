@@ -1,5 +1,7 @@
 # Android media controls
 
+Call the session API from the app thread, including for updates triggered by worker results. Android callbacks enter a queue that the app thread drains.
+
 Import `moi/media-session` in a player to publish its current track to Android. The import enables a private foreground service, a platform MediaSession and a MediaStyle notification. It adds the foreground service, media playback and wake lock permissions. The module has no decoder or queue of its own. Apps without the import ship none of this service code. On desktop these calls return `#f`.
 
 ```scheme

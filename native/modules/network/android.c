@@ -1,20 +1,6 @@
 #include <SDL3/SDL.h>
-#include <jni.h>
+#include "platform/android/bridge.h"
 #include "modules/network/network.h"
-
-// A native worker has no application class loader for FindClass.
-static jclass network_class(JNIEnv *env) {
-    jobject activity = SDL_GetAndroidActivity();
-    if (!activity) return NULL;
-    jclass owner = (*env)->GetObjectClass(env, activity);
-    jmethodID getter = (*env)->GetMethodID(env, owner, "getClassLoader", "()Ljava/lang/ClassLoader;");
-    jobject loader = getter ? (*env)->CallObjectMethod(env, activity, getter) : NULL;
-    if (!loader) return NULL;
-    jclass cls = (*env)->GetObjectClass(env, loader);
-    jmethodID load = (*env)->GetMethodID(env, cls, "loadClass", "(Ljava/lang/String;)Ljava/lang/Class;");
-    jstring name = (*env)->NewStringUTF(env, "org.moi.scheme.Network");
-    return load && name ? (*env)->CallObjectMethod(env, loader, load, name) : NULL;
-}
 
 static int copy_result(JNIEnv *env, jobject obj, jclass cls, const char *name,
                        unsigned char **bytes, int *size) {
@@ -57,68 +43,56 @@ static int response(JNIEnv *env, Transport *t, jclass cls, jobject obj) {
 }
 
 int moi_net_execute(Transport *t) {
-    JNIEnv *env = SDL_GetAndroidJNIEnv();
-    if (!env || (*env)->PushLocalFrame(env, 24) < 0) return moi_net_fail(t, "no JNI environment");
+    JNIEnv *env = moi_jni_begin(24);
+    if (!env) return moi_net_fail(t, "no JNI environment");
     int status = moi_net_fail(t, "network client unavailable");
-    jclass cls = network_class(env);
+    jclass cls = moi_jni_class(env, SDL_GetAndroidActivity(), "org.moi.scheme.Network");
     if (!cls) goto done;
     jmethodID init = (*env)->GetMethodID(env, cls, "<init>",
         "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BII)V");
     if (!init) goto done;
     jstring method = (*env)->NewStringUTF(env, t->method);
-    jstring url = (*env)->NewStringUTF(env, t->url);
-    jstring fields = (*env)->NewStringUTF(env, t->fields);
-    jbyteArray input = (*env)->NewByteArray(env, t->length);
-    if (!input || !method || !url || !fields) goto done;
-    if (t->length) (*env)->SetByteArrayRegion(env, input, 0, t->length, (const jbyte *)t->input);
+    jstring url = method ? (*env)->NewStringUTF(env, t->url) : NULL;
+    jstring fields = url ? (*env)->NewStringUTF(env, t->fields) : NULL;
+    jbyteArray input = fields ? moi_jni_bytes(env, t->input, t->length) : NULL;
+    if (!input) goto done;
     jobject obj = (*env)->NewObject(env, cls, init, method, url, fields, input, t->timeout, t->limit);
     if (obj && !(*env)->ExceptionCheck(env)) status = response(env, t, cls, obj);
 done:
-    if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
-    (*env)->PopLocalFrame(env, NULL);
-    return status;
+    return moi_jni_end(env) ? status : -1;
 }
 
 int moi_net_send(Transport *t, int text) {
-    JNIEnv *env = SDL_GetAndroidJNIEnv();
-    if (!env || (*env)->PushLocalFrame(env, 8) < 0) return moi_net_fail(t, "no JNI environment");
+    JNIEnv *env = moi_jni_begin(8);
+    if (!env) return moi_net_fail(t, "no JNI environment");
     jobject socket = t->state;
-    jclass cls = (*env)->GetObjectClass(env, socket);
-    jmethodID send = (*env)->GetMethodID(env, cls, "send", "([BZ)Z");
-    jbyteArray input = (*env)->NewByteArray(env, t->length);
-    if (input && t->length)
-        (*env)->SetByteArrayRegion(env, input, 0, t->length, (const jbyte *)t->input);
-    int ok = input && send && (*env)->CallBooleanMethod(env, socket, send, input, text ? JNI_TRUE : JNI_FALSE);
-    if ((*env)->ExceptionCheck(env)) {
-        (*env)->ExceptionClear(env);
-        ok = 0;
-    }
-    (*env)->PopLocalFrame(env, NULL);
-    return ok ? 0 : moi_net_fail(t, "WebSocket send failed");
+    jmethodID send = moi_jni_method(env, socket, "send", "([BZ)Z");
+    jbyteArray input = send ? moi_jni_bytes(env, t->input, t->length) : NULL;
+    int ok = input && (*env)->CallBooleanMethod(env, socket, send, input, text ? JNI_TRUE : JNI_FALSE);
+    return moi_jni_end(env) && ok ? 0 : moi_net_fail(t, "WebSocket send failed");
 }
 
 int moi_net_receive(Transport *t) {
-    JNIEnv *env = SDL_GetAndroidJNIEnv();
-    if (!env || (*env)->PushLocalFrame(env, 8) < 0) return moi_net_fail(t, "no JNI environment");
+    JNIEnv *env = moi_jni_begin(8);
+    if (!env) return moi_net_fail(t, "no JNI environment");
     jobject socket = t->state;
-    jclass cls = (*env)->GetObjectClass(env, socket);
-    jmethodID receive = (*env)->GetMethodID(env, cls, "receive", "()V");
+    jclass cls = socket ? (*env)->GetObjectClass(env, socket) : NULL;
+    jmethodID receive = cls ? (*env)->GetMethodID(env, cls, "receive", "()V") : NULL;
     int status = moi_net_fail(t, "WebSocket receive failed");
     if (receive) (*env)->CallVoidMethod(env, socket, receive);
     if (!(*env)->ExceptionCheck(env) && receive) status = response(env, t, cls, socket);
-    if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
-    (*env)->PopLocalFrame(env, NULL);
-    return status;
+    return moi_jni_end(env) ? status : -1;
 }
 
 void moi_net_close(Transport *t) {
     jobject socket = t->state;
     if (!socket) return;
-    JNIEnv *env = SDL_GetAndroidJNIEnv();
-    jclass cls = (*env)->GetObjectClass(env, socket);
-    jmethodID close = (*env)->GetMethodID(env, cls, "close", "()V");
-    if (close) (*env)->CallVoidMethod(env, socket, close);
-    if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
-    (*env)->DeleteLocalRef(env, cls);
-    (*env)->DeleteGlobalRef(env, socket);
+    JNIEnv *env = moi_jni_begin(2);
+    if (env) {
+        jmethodID close = moi_jni_method(env, socket, "close", "()V");
+        if (close) (*env)->CallVoidMethod(env, socket, close);
+        moi_jni_end(env);
+    } else env = SDL_GetAndroidJNIEnv();
+    if (env) (*env)->DeleteGlobalRef(env, socket);
+    t->state = NULL;
 }
