@@ -158,6 +158,13 @@
     (same (filter number? (map string->number (split answers "\n"))) (map (lambda (n) (+ 43 n)) (iota 25)))))
 (define (console-test key)
   (define tree (command "inspect"))
+  ;; These libraries are absent from the sample app. The live host must
+  ;; still make them available for imports after the first frame.
+  (same (raw (cat "(import (prefix (moi window) window/) (prefix (moi display) display/) "
+                  "(prefix (moi documents) documents/)) "
+                  "(list (positive? (window/primary)) (pair? (display/all)) "
+                  "(documents/folder? (documents/standard-directory 'home)))"))
+        "(#t #t #t)")
   (has tree (cat "#" key " button increment ") "First 1" "] focused" "computed increment runs=1 time=" "us inputs=(" "signal badge runs=0")
   (same (console (cat (if application? "" "(import (moi syntax))")
           "(defn bump \"Increment.\" [n] (+ n 1)) (list (doc bump) (bump 2))")) "(\"Increment.\" 3)")
