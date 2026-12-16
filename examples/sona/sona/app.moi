@@ -25,6 +25,7 @@
 
   (def root #f)
   (def background? #f)
+  (def dropped '())
   (def announced? #f)
   (defn end-session []
     (when announced?
@@ -341,6 +342,7 @@
 
   (defevent step [d event]
     [(start)
+      (window/watch-drops! #t)
       (canvas/window-size! 1040 762)
       (let* ([s (browse (restore d))]
           [reply (and (playback/document-provider?) (documents/selection))]
@@ -358,6 +360,24 @@
               (moi/with-effects (deck-update next [scanning #t] [summary "Loading library…"])
                 (library-job root next.folder #t))]
             [else next])))]
+    [(drop window-id kind data)
+      (case kind
+        [(begin) (set! dropped '()) d]
+        [(file)
+          (when (and (not (and (>= (string-length data) 2)
+                           (member (substring data 0 2) '("//" "\\\\"))))
+                     (member (extension data) '("mp3" "m4a" "aac" "wav" "flac" "ogg" "opus"
+                         "wma" "aiff" "ape" "alac" "ac3" "dts" "mp4" "mov" "webm"
+                         "mkv" "avi" "m4v" "wmv"))
+                     (guard (e [else #f]) (file-regular? data)))
+            (set! dropped (cons data dropped)))
+          d]
+        [(complete)
+          (let ([paths (reverse dropped)])
+            (set! dropped '())
+            (if (or d.picker (null? paths)) d
+              (import-files (deck-update d [picker 'append]) paths #f)))]
+        [else d])]
     [(scan) (choose d 'directory)]
     [(refresh) (if (and d.folder (not d.scanning)) (begin-scan d d.folder) d)]
     [(forget-folder)

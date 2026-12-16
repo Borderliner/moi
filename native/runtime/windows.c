@@ -17,7 +17,8 @@ typedef struct Viewport {
 
 static SDL_Window *primary;
 static Viewport *others, *drawing;
-static bool watch;
+static bool watch, drops;
+static char *drop_data;
 static char message[128];
 
 SDL_Window *moi_primary_window(void) { return primary; }
@@ -112,6 +113,9 @@ static int moi_window_end(int commit) {
 void moi_windows_shutdown(void) {
     if (drawing) moi_window_end(0);
     while (others) moi_window_close(SDL_GetWindowID(others->window));
+    SDL_free(drop_data);
+    drop_data = NULL;
+    drops = false;
     primary = NULL;
     watch = false;
 }
@@ -198,6 +202,20 @@ static int moi_display_info(Uint32 id, double *out) {
     return 1;
 }
 
+static int moi_watch_drops(int enabled) {
+#ifdef __ANDROID__
+    (void)enabled;
+    return 0;
+#else
+    drops = enabled != 0;
+    SDL_SetEventEnabled(SDL_EVENT_DROP_FILE, drops);
+    SDL_SetEventEnabled(SDL_EVENT_DROP_TEXT, drops);
+    SDL_SetEventEnabled(SDL_EVENT_DROP_BEGIN, drops);
+    SDL_SetEventEnabled(SDL_EVENT_DROP_COMPLETE, drops);
+    return 1;
+#endif
+}
+static const char *moi_drop_data(void) { return drop_data ? drop_data : ""; }
 static void moi_window_watch(int enabled) { watch = enabled != 0; }
 static const char *moi_window_event(void) { return message; }
 static int emit(const char *topic, Uint32 id, const char *kind, int a, int b) {
@@ -207,6 +225,16 @@ static int emit(const char *topic, Uint32 id, const char *kind, int a, int b) {
 }
 
 int moi_windows_event(const SDL_Event *e) {
+    if (e->type >= SDL_EVENT_DROP_FILE && e->type <= SDL_EVENT_DROP_COMPLETE) {
+        if (!drops) return 0;
+        const char *kind = e->type == SDL_EVENT_DROP_FILE ? "file" :
+                           e->type == SDL_EVENT_DROP_TEXT ? "text" :
+                           e->type == SDL_EVENT_DROP_BEGIN ? "begin" : "complete";
+        SDL_free(drop_data);
+        drop_data = e->drop.data ? SDL_strdup(e->drop.data) : NULL;
+        SDL_snprintf(message, sizeof(message), "(drop %u %s)", e->drop.windowID, kind);
+        return 9;
+    }
     if (e->type >= SDL_EVENT_DISPLAY_FIRST && e->type <= SDL_EVENT_DISPLAY_LAST) {
         moi_canvas_resize();
         if (!watch) return 5;
@@ -298,6 +326,7 @@ void moi_windows_register(SDL_Window *main) {
     BIND(moi_window_primary); BIND(moi_window_open); BIND(moi_window_close);
     BIND(moi_window_begin); BIND(moi_window_end); BIND(moi_window_info);
     BIND(moi_window_title); BIND(moi_window_command); BIND(moi_window_watch);
+    BIND(moi_watch_drops); BIND(moi_drop_data);
     BIND(moi_window_event); BIND(moi_displays); BIND(moi_display_primary);
     BIND(moi_display_name); BIND(moi_display_info);
 #undef BIND

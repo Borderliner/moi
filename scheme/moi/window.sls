@@ -1,5 +1,5 @@
 (library (moi window)
-  (export primary open! close! paint! watch! title title! state
+  (export primary open! close! paint! watch! watch-drops! title title! state
           bounds pixel-size scale display-id visible? focused? on-top?
           resize! move! fullscreen! minimize! maximize! restore! raise!
           on-top! show! hide! orientation!)
@@ -29,6 +29,8 @@
     (check-title text)
     (let ([id (create text width height)]) (and (positive? id) id)))
   (define (close! id) (not (zero? (destroy id))))
+  (define (watch-drops! enabled?)
+    (positive? ((foreign-procedure "moi_watch_drops" (int) int) (flag enabled?))))
   (define (watch! enabled?) (watch (flag enabled?)))
 
   (define (paint! id color draw)

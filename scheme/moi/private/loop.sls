@@ -100,11 +100,15 @@
           (set! dirty? #t)
           (handle '(system-changed)))
         (cond [(= code 7) (handle (list 'open-url (link-url)))]
-              [(= code 8)
+              [(memv code '(8 9))
                (set! dirty? #t)
-               (handle (call-with-port
-                         (open-string-input-port ((foreign-procedure "moi_window_event" () string)))
-                         read))]
+               (let ([fields (call-with-port
+                               (open-string-input-port ((foreign-procedure "moi_window_event" () string)))
+                               read)])
+                 ;; File paths and arbitrary text never enter the Scheme reader.
+                 (handle (if (= code 9)
+                             (append fields (list ((foreign-procedure "moi_drop_data" () string))))
+                             fields)))]
               [(and input (memv code '(2 6))) (route code)]
               [(= code 2) (handle (list 'tap (pointer-x) (pointer-y)))])
         (let ([event (media:media-event time #f)]) (when event (handle event)))

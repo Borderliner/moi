@@ -8,6 +8,8 @@
     "#t on success. Primary and stale IDs return #f." "(@ preview)")
    (paint! "Clear a secondary window to the RGB background, draw with canvas operations and present its frame. Call on the UI thread, outside any other secondary paint."
     "#t if presented. The original drawing context is restored even if the procedure raises." "(@ preview #x152438 (fn [] (draw-preview)))")
+   (watch-drops! "Opt in to (drop window-id kind data) events for desktop file and text drops. The kind is begin, file, text or complete."
+    "#t on desktop, #f on Android." "(@ #t)")
    (watch! "Opt in to window and display changes in update. Events carry ID, kind and two integer fields. New secondary windows always deliver their own events."
     "No useful value." "(@ #t)")
    (title (("id")) "Read a window’s current title."

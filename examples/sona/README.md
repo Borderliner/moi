@@ -6,6 +6,8 @@ A local music and video player for Windows, Linux and Android, built with moi, C
 
 Sona 0.7.0 publishes audio to [Android's system media controls](../../docs/media-session.md). Start a song, press Home or lock the screen, then use the system panel or headset to pause, resume, seek or change tracks. The same queue, repeat and shuffle settings apply. Android receives the current title, artist, album and available artwork. Video pauses when Sona leaves the foreground. Back closes a sheet or dialog first and minimizes an active music player from the root screen. Removing the task ends playback. Sona does not restore a killed player from the lock screen.
 
+On desktop, drop music or video files onto Sona to append them to the queue in drop order. The current song keeps playing.
+
 Sona uses [moi/documents](../../docs/documents.md) for all file and folder dialogs, playlist I/O and Android grants. The always-on-top shortcut uses [moi/window](../../docs/windows.md). The player imports [moi-playback](https://github.com/moi-meta/moi-playback) for transport and video, [moi-metadata](https://github.com/moi-meta/moi-metadata) for the library and cover art, and [mpv](https://github.com/moi-meta/mpv) for decoding. The app owns the queue, playlists, subtitle selection and shortcuts.
 
 ## Release comparison
