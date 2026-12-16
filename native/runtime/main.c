@@ -15,9 +15,6 @@
 #ifdef MOI_PLUGINS
 #include "plugins/plugin_manager.h"
 #endif
-#ifdef MOI_PLAYBACK
-#include "modules/playback/playback.h"
-#endif
 #include "rendering/effects.h"
 #include "input/ui.h"
 #include "accessibility/access.h"
@@ -589,9 +586,6 @@ int main(int argc, char **argv) {
 #endif
     moi_peripherals_close();
     moi_sensor_close();
-#ifdef MOI_PLAYBACK
-    moi_playback_close();
-#endif
     moi_ui_destroy();
     moi_media_clear();
     SDL_DestroyRenderer(renderer);

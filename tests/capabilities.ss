@@ -19,7 +19,7 @@
 (assert (not (system/platform)))
 (assert (null? (system/linked-modules)))
 (assert (equal? catalog:platforms '(windows android linux macos)))
-(assert (equal? catalog:modules '(camera gamepad database images network playback)))
+(assert (equal? catalog:modules '(camera gamepad database images network playback metadata)))
 (assert (= (length names) (length rows)))
 (for-each
  (lambda (name line)
@@ -55,6 +55,9 @@
 (assert (catalog:enabled? 'http 'windows '(network)))
 (assert (not (catalog:module-implemented? 'network 'macos)))
 (assert (catalog:module-implemented? 'playback 'linux))
+(assert (catalog:enabled? 'media-metadata 'windows '(metadata)))
+(assert (not (catalog:enabled? 'playback 'windows '(metadata))))
+(assert (not (catalog:enabled? 'cover-art 'android '(playback))))
 (assert (not (catalog:enabled? 'android-permissions 'linux catalog:modules)))
 (reject (lambda () (system/capability-status 'unknown)))
 (reject (lambda () (system/capability-status 'http #f)))

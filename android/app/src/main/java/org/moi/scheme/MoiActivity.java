@@ -131,8 +131,8 @@ public final class MoiActivity extends SDLActivity {
     // Keep sibling grants separate from catalog selections, including
     // results delivered to a new Activity after background process death.
     private static final int GRANT_FOLDER = 0x4d4f, PICK_TREE = 0x4d50;
-    volatile String mediaFolder;
-    final java.util.concurrent.atomic.AtomicReference<String> mediaTree =
+    private volatile String folderGrant;
+    private final java.util.concurrent.atomic.AtomicReference<String> selectedTree =
         new java.util.concurrent.atomic.AtomicReference<>();
 
     @Override
@@ -148,18 +148,21 @@ public final class MoiActivity extends SDLActivity {
                 result = requestCode == PICK_TREE ? data.getData().toString() : "ready";
             } catch (SecurityException ignored) { result = "denied"; }
         }
-        if (requestCode == PICK_TREE) mediaTree.set(result);
-        else mediaFolder = result;
+        if (requestCode == PICK_TREE) selectedTree.set(result);
+        else folderGrant = result;
     }
 
-    void chooseMediaFolder(boolean tree) {
-        if (tree) mediaTree.set(null);
-        else mediaFolder = null;
+    public String folderGrantResult() { return folderGrant; }
+    public String takeSelectedTree() { return selectedTree.getAndSet(null); }
+
+    public void chooseDocumentFolder(boolean tree) {
+        if (tree) selectedTree.set(null);
+        else folderGrant = null;
         runOnUiThread(() -> {
             try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), tree ? PICK_TREE : GRANT_FOLDER); }
             catch (RuntimeException e) {
-                if (tree) mediaTree.set("denied");
-                else mediaFolder = "denied";
+                if (tree) selectedTree.set("denied");
+                else folderGrant = "denied";
             }
         });
     }

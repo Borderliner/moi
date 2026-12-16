@@ -1,4 +1,4 @@
-(import (chezscheme) (prefix (mpv) v:) (prefix (moi playback) p:)
+(import (chezscheme) (prefix (mpv) v:) (prefix (moi-playback) p:)
         (prefix (moi canvas) c:) (prefix (moi layout) l:) (prefix (moi files) f:)
         (only (moi private native) poll) (probe))
 (define key (foreign-procedure "moi_cinema_test_key" (string int int) int))

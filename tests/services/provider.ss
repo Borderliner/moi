@@ -2,6 +2,8 @@
 (run-probe
   (lambda ()
     (assert (= 0 (check)))
+    (assert (equal? (playback/display-name "clips/test.mp4") "test.mp4"))
+    (assert (foreign-entry? "moi_player_cover"))
     (assert (playback/load-asset! "clip.bin"))
     (assert (eq? 'paused (playback/status)))
     (assert (= 12.5 (playback/position)))

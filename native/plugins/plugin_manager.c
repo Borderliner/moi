@@ -51,6 +51,7 @@ void moi_plugin_bind(const char *name, void *function) {
 }
 
 void moi_plugins_init(SDL_Window *window) {
+    moi_plugin_bind("moi_provider_find", (void *)moi_provider_find);
     for (size_t i = 0; i < SDL_arraysize(plugins); ++i) {
         if (plugins[i].init) plugins[i].init(window);
         ++active;

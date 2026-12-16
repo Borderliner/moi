@@ -20,7 +20,7 @@
  '((perform-when (("enabled?" "[key]" "[report cancelled?]" "body ...") ("enabled?" "[key timeout]" "[report cancelled?]" "body ...") ("enabled?" "[key timeout lane]" "[report cancelled?]" "body ...")) "Start a worker when the condition is true, or cancel the key when false. Bind two names for reporting progress and checking cancellation. Timeout is in seconds."
     "An effect to return with the model." "(@ path ['cover 10] [report cancelled?]\n  (playback/cover-rgba path 128))")))
 
-(document! "playback"
+(define media-guides
  '((load-asset! "Load bundled media by a relative asset name. Use forward slashes and omit a leading slash."
     "A boolean indicating whether the player accepted the request. Check `status` for progress." "(@ \"audio/intro.ogg\")")
    (load-file! "Load a filesystem path or a selected Android content URI. Decoding can finish later."
@@ -73,6 +73,8 @@
     "A `(title artist album seconds)` list, or `#f`. Unknown duration is zero." "(@ path)")
    (cover-rgba "Decode embedded cover art to raw square RGBA pixels. The integer side length must be 1 to 1024."
     "A bytevector with four bytes per pixel, or `#f` if unavailable." "(@ path 120)")))
+
+(document! "playback" media-guides)
 
 (document! "files"
  '((open-root "Open or create the application's data directory. Use a stable simple application name."

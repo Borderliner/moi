@@ -25,8 +25,8 @@
       (http                network  supported     supported     experimental  unimplemented)
       (websocket           network  supported     supported     experimental  unimplemented)
       (playback            playback supported     supported     experimental  unimplemented)
-      (media-metadata      playback supported     supported     experimental  unimplemented)
-      (cover-art           playback supported     supported     experimental  unimplemented)))
+      (media-metadata      metadata supported     supported     experimental  unimplemented)
+      (cover-art           metadata supported     supported     experimental  unimplemented)))
 
   (define (names) (map car catalog))
   (define modules

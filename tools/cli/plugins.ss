@@ -23,7 +23,7 @@
          '("advapi32" "bcrypt" "comdlg32" "crypt32" "d3d11" "dwmapi" "dxgi" "gdi32" "hid" "ole32" "oleaut32"
            "propsys" "setupapi" "shell32" "shlwapi" "user32" "uuid" "windowsapp" "winhttp" "winmm" "ws2_32")]
         [(starts? key "macos-") '("m" "z" "iconv" "pthread")]
-        [(equal? key "linux-x64") '("dl" "m" "pthread" "rt" "z")]
+        [(equal? key "linux-x64") '("dl" "m" "pthread" "rt" "z" "mediainfo" "gdk-pixbuf-2.0")]
         [else '("aaudio" "android" "camera2ndk" "dl" "EGL" "GLESv2" "GLESv3" "jnigraphics" "log" "m" "mediandk" "OpenSLES" "vulkan" "z")]))
 (define (binary-name? s k)
   (let* ([parts (split s ".")] [name (car parts)] [win? (equal? k "windows-x64")])

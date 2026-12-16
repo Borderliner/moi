@@ -56,18 +56,12 @@ static void release(Entry *entry) {
     SDL_zerop(entry);
 }
 
-#ifdef MOI_PLAYBACK
-#include "modules/playback/playback.h"
-#endif
 #ifdef MOI_PLUGINS
 #include "plugins/plugin_manager.h"
 #endif
 void moi_media_clear(void) {
 #ifdef MOI_PLUGINS
     moi_plugins_reset();
-#endif
-#if defined(MOI_PLAYBACK) && !defined(MOI_LINUX)
-    moi_player_reset();
 #endif
 #ifndef __ANDROID__
     moi_text_clear();

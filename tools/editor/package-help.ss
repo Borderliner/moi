@@ -18,7 +18,14 @@
               (document-source! (path+ bundled (string-append file ".sls")) rows))))))
     package-catalog))
 
-(document-package! "mpv" '("1.0.0" "2.0.0" "2.1.0")
+;; Share the documented bindings with the combined compatibility library.
+(let-values ([(metadata playback)
+              (partition (lambda (row) (memq (car row) '(display-name directory-entries media-tags cover-art cover-rgba)))
+                         media-guides)])
+  (document-package! "moi-playback" '("0.1.0") playback)
+  (document-package! "moi-metadata" '("0.1.0") metadata))
+
+(document-package! "mpv" '("1.0.0" "2.0.0" "2.1.0" "2.2.0")
  '((player-keys! "Enable mpv keyboard input during fullscreen playback. Disable it when returning to app shortcuts."
     "No useful value." "(@ #t)")
    (player-action "Poll the next player action that the application should handle."

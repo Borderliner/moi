@@ -2,7 +2,7 @@
 (define platform-name (or requested (if serial "x86_64" host)))
 (define phone? (member platform-name '("x86_64" "arm64-v8a")))
 (define service (if (equal? suite "network") "network"
-  (choice 'service '("files" "database" "camera" "peripherals" "network" "workers" "playback" "cinema" "plugin" "provider") "files")))
+  (choice 'service '("files" "database" "camera" "peripherals" "network" "workers" "metadata" "playback" "cinema" "plugin" "provider") "files")))
 (define (service? name) (equal? service name))
 (define id (test-id service))
 (define dir (tmp "app"))
@@ -45,6 +45,9 @@
   (when (service? "cinema") (asset "cinema.mkv"))
   (when (service? "playback")
     (asset "playback.mp4")
+    (unless linux-media? (moi "add" "moi-playback" "--project" dir "--target" platform-name)))
+  (when (service? "metadata")
+    (moi "add" "moi-metadata" "--project" dir "--target" platform-name)
     (when (member platform-name '("windows" "linux")) (copy "tests/services/cover.mp3" (path dir "cover.mp3"))))
   (when (and windows? (not phone?))
     (when (service? "peripherals") (putenv "SDL_VIDEO_DRIVER" "dummy"))

@@ -17,6 +17,6 @@ The entry point is [runtime/main.c](runtime/main.c). [CMakeLists.txt](CMakeLists
 
 [Native capabilities](../docs/capabilities.md) describes the platform matrix and import checks. When adding an adapter, update the [catalog](../scheme/moi/private/capabilities.sls), the build flags, the host identifiers and the release probes together.
 
-[moi_plugin.h](include/moi_plugin.h) defines the ABI 1 descriptor for one plugin. A playback provider also uses [moi_playback.h](include/moi_playback.h). Packages include these headers by name. Only headers in `include/` are public.
+[moi_plugin.h](include/moi_plugin.h) defines the ABI 2 lifecycle and named provider tables. [moi_plugin_v1.h](include/moi_plugin_v1.h) preserves ABI 1. Playback implementations live in external packages and share [moi_playback.h](include/moi_playback.h). Packages include these headers by name. Only headers in `include/` are public.
 
 [plugin_manager.h](plugins/plugin_manager.h) declares how the runtime starts, calls and stops the selected plugins. Keep internal headers beside their implementations and name them for the work they do. The build gives the manager access to the generated plugin table and keeps the native source root off package include paths. See [native packages](../docs/plugins.md) and [integration tests](../docs/testing.md#integration-runner).

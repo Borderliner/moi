@@ -48,7 +48,6 @@ android {
                 arguments "-DMOI_SERVICE_PROBE=${serviceProbe ? 'ON' : 'OFF'}"
                 arguments "-DMOI_CAMERA=${live || modules.contains('camera') ? 'ON' : 'OFF'}"
                 arguments "-DMOI_GAMEPAD=${live || modules.contains('gamepad') ? 'ON' : 'OFF'}"
-                arguments "-DMOI_PLAYBACK=${modules.contains('playback') ? 'ON' : 'OFF'}"
                 arguments "-DMOI_NETWORK=${modules.contains('network') ? 'ON' : 'OFF'}"
                 arguments "-DMOI_IMAGES=${modules.contains('images') ? 'ON' : 'OFF'}"
                 arguments "-DMOI_DATABASE=${modules.contains('database') ? 'ON' : 'OFF'}"
@@ -88,8 +87,7 @@ android {
         sourceSets.main.java.srcDir new File(pluginDir, '.platform/android/java')
         sourceSets.main.res.srcDir new File(pluginDir, '.platform/android/res')
     }
-    if (modules.contains('playback')) {
-        sourceSets.main.java.srcDir 'src/playback/java'
+    if (modules.contains('playback') || modules.contains('plugin:moi-playback')) {
         androidResources.noCompress += ['m4a','mp3','mp4','wav']
     }
     if (modules.contains('network') || providers.gradleProperty('moiPermissions').getOrElse('false') == 'true') {

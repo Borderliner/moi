@@ -1,9 +1,6 @@
 #include "runtime/modules.h"
 #include <scheme.h>
 #include "input/peripherals.h"
-#ifdef MOI_PLAYBACK
-#include "modules/playback/playback.h"
-#endif
 #ifdef MOI_CAMERA
 #include "modules/camera/camera.h"
 #endif
@@ -43,18 +40,12 @@ static const char *system_info(void) {
 #ifdef MOI_NETWORK
         " network"
 #endif
-#ifdef MOI_PLAYBACK
-        " playback"
-#endif
         ;
 }
 
 void moi_modules_register(SDL_Window *window) {
     Sforeign_symbol("moi_system_info", (void *)system_info);
     (void)window;
-#ifdef MOI_PLAYBACK
-    moi_playback_register(window);
-#endif
 #ifdef MOI_NETWORK
     moi_network_register();
 #endif

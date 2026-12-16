@@ -22,7 +22,7 @@
                 (let ([implemented? (capabilities:module-implemented? module (string->symbol host))])
                   (when (and (not implemented?) (module? (symbol->string module)))
                     (fail "Native module ~a is not implemented on ~a." module host))
-                  implemented?))
+                  (and implemented? (not (memq module '(playback metadata))))))
               capabilities:modules)))
   (define options (append
     (list (cmake-def "CHEZ_ROOT" chez) (cmake-def "SDL3_DIR" (desktop-sdl))
@@ -40,8 +40,6 @@
   (define stamp (path native "moi-config.txt"))
   (define signature (join (append (list root cmake (env "CL" "") (env "_CL_" "") (env "LINK" "")) options) "\n"))
   (safe! native) (safe! resources)
-  (when (and (equal? host "linux") (module? "playback") (not (file? (path plugins "playback.txt"))))
-    (fail "Linux playback requires a playback provider. Add mpv and import it in your app."))
   (when windows? (save-changed (path resources "moi.ico") (bytes (project-icon "windowsIcon" "assets/moi.ico"))))
   (save-changed (path resources "moi-title.h") (cat "#define MOI_TITLE \"" (apply cat (map (lambda (n) (format "\\x~2,'0x" n))
                                           (bytevector->u8-list (string->utf8 (cfg "name"))))) "\"\n"))

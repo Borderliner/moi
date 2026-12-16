@@ -45,7 +45,7 @@ Install `libsoup-3.0-dev` and `glib-networking` for projects using `moi/http` or
 
 ## Media playback
 
-Import `moi/playback` and one [playback provider](plugins.md) that targets Linux. The toolkit handles file selection, local metadata, embedded JPEG and PNG artwork, and window controls. Playback stays in the plugin. Applications without playback need none of the following packages.
+Run `moi add mpv` and import `moi-playback:playback` and `mpv`. The [playback package](https://github.com/moi-meta/moi-playback) handles file selection and window controls. The decoder ships with mpv. For local metadata and embedded JPEG and PNG artwork, add `moi-metadata` separately. Only this package needs MediaInfo and GdkPixbuf.
 
 ```sh
 sudo apt-get install libmediainfo-dev libgdk-pixbuf-2.0-dev zenity

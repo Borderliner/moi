@@ -74,8 +74,33 @@
             (apply append (map entry names entries (iota (length names))))
             '("    return NULL;" "}"))))
 
+;; Old (moi playback) combined both libraries. Resolve only that import
+;; against the SDK snapshot, respecting explicit pins and the normal hash
+;; checks. Never write these implicit dependencies into the user's project.
 (define (stage-plugins!)
   (define ns (selected "plugin:"))
+  (define (stage!)
+    (when (module? "playback")
+      (let ([items (array (read-json (path root "packages/registry-v1.json")) "packages")])
+        (for-each
+          (lambda (name)
+            (unless (file? (path libs (cat name ".moi-package.json")))
+              (let ([item (find (lambda (e) (and (equal? (ref e "name") name)
+                                                (equal? (ref e "version") "0.1.0"))) items)])
+                (ensure item "Missing compatibility package ~a" name)
+                (expand-libraries (or project libs)
+                  (obj (cons name (apply obj (map (lambda (k) (cons k (ref item k)))
+                                                  '("source" "version" "sha256"))))) libs)))
+            (set! ns (cons name ns)))
+          '("moi-playback" "moi-metadata"))))
+    (stage-selected! (sorted (unique ns)))
+    (write-notices!))
+  (if (and (module? "playback") (not libs))
+      (scratch (under root "build/packages")
+        (lambda (d) (set! libs d) (stage!) (set! libs #f)))
+      (stage!)))
+
+(define (stage-selected! ns)
   (define key (platform target))
   (define permissions '())
   (remove-tree (safe! plugins))
@@ -87,8 +112,7 @@
              [files (source-list (walk src) (if desktop? host "android") t)])
         (set! permissions (append permissions (array n "permissions")))
         (when (ref n "role")
-          (ensure (module? "playback") "~a must import (moi playback) to provide playback" name)
-          (save (path plugins "playback.txt") name))
+          (ensure (member "moi-playback" ns) "~a requires (moi-playback) or (moi playback)" name))
         (for-each (lambda (s)
           (let ([dest (if (or desktop? (member (ext s) '("c" "h"))) (under dir (leaf s))
                           (under plugins (path ".platform" s)))])

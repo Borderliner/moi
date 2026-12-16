@@ -46,14 +46,14 @@ Use symbols exactly as listed. Unknown capabilities and explicit unknown targets
 | `http` | network | supported | supported | experimental | unimplemented |
 | `websocket` | network | supported | supported | experimental | unimplemented |
 | `playback` | playback | supported | supported | experimental | unimplemented |
-| `media-metadata` | playback | supported | supported | experimental | unimplemented |
-| `cover-art` | playback | supported | supported | experimental | unimplemented |
+| `media-metadata` | metadata | supported | supported | experimental | unimplemented |
+| `cover-art` | metadata | supported | supported | experimental | unimplemented |
 
 ## Operational limits
 
 - Always handle operation results. A linked camera can have no devices or be denied permission. The pinned SDL builds for Linux and macOS have no device sensor backend. Where a backend exists, a sensor can still be absent, a battery unknown and a clipboard empty. Haptics refers to device feedback, separate from controller rumble.
 - `files` covers application storage. `file-dialogs` tracks a general document API. The media picker in `moi/playback` has a narrower contract.
 - HTTP and WebSocket support depends on the network module. A successful capability query says nothing about connectivity or server responses.
-- Playback, metadata and embedded artwork still share a module. Linux playback requires a provider such as mpv. Codec support, track contents and artwork vary by file and provider. The module list does not identify a particular decoder.
+- `moi-playback` enables playback. `moi-metadata` enables tags and embedded artwork independently. The compatibility import `moi/playback` selects both. Linux playback requires a provider such as mpv. Codec support, track contents and artwork vary by file and provider. The module list does not identify a particular decoder.
 
 See [service APIs](services.md) and the [native layout](../native/README.md). The [catalog](../scheme/moi/private/capabilities.sls) drives the public queries and the desktop build. The host tests compare every matrix row with that catalog.

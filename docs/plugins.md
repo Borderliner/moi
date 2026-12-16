@@ -120,16 +120,23 @@ The manager checks table names, count, revision and nonempty storage before star
 
 ### Playback providers
 
-Import `(moi playback)` in the package, set `native.role` to `"playback"`
-and include [moi_playback.h](../native/include/moi_playback.h) with SDK 0.36.0
-or later. Attach a static `MoiPlaybackV1` to `MoiPluginV1.playback`.
-The [test provider](../tests/services/provider.c) is a complete example.
+For a decoder, require `moi-playback` 0.1.0, import `(moi-playback)` and
+include [moi_playback.h](../native/include/moi_playback.h). Declare
+`"provides": {"moi.playback": 1}` and `"needs": {"moi.playback.host": 1}` in
+`native`. Export a static `MoiPlaybackV1` through `MOI_PROVIDER` and look up
+`moi.playback.host` with `sizeof(MoiPlaybackHostV1)`. See [mpv](https://github.com/moi-meta/mpv/blob/v2.2.0/native/cinema.c).
+The [playback package](https://github.com/moi-meta/moi-playback) owns the player, platform engines and window callbacks.
+The [metadata package](https://github.com/moi-meta/moi-metadata) exposes `moi.metadata` independently.
+
+For existing ABI 1 code, the CLI adapts `native.role: "playback"` and
+`MoiPluginV1.playback` into the same service. See the [compatibility test](../tests/services/provider.c).
+
 The host selects one provider on load. Return nonzero on successful actions,
 seconds for position and duration, pixels for dimensions and a
 `MOI_PLAYBACK_*` state for status. A new load and shutdown both close
 active playback. Release renderer resources on reset and support repeated closes.
 
-`moi_playback_host_v1()` returns a borrowed table. Use `gain` to tint video
+The ABI 1 accessor `moi_playback_host_v1()` returns a borrowed table. Use `gain` to tint video
 on Windows, `pick` to launch a system picker and `window` for the two window
 actions. The Android-only `resolve` returns the number of UTF-8 bytes written
 or zero. Retain takes a URI, relative lookup takes a URI and name separated
