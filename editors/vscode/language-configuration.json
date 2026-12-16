@@ -14,6 +14,10 @@
     [
       "[",
       "]"
+    ],
+    [
+      "{",
+      "}"
     ]
   ],
   "autoClosingPairs": [
@@ -40,11 +44,19 @@
         "comment",
         "string"
       ]
+    },
+    {
+      "open": "{",
+      "close": "}",
+      "notIn": [
+        "comment",
+        "string"
+      ]
     }
   ],
-  "wordPattern": "[^\\s()\\[\\]'\",;`\\.]+",
+  "wordPattern": "[^\\s()\\[\\]{}'\",;`\\.]+",
   "indentationRules": {
-    "increaseIndentPattern": "^[^;]*[\\(\\[][^\\)\\];]*(;.*)?$",
-    "decreaseIndentPattern": "^\\s*[\\)\\]]"
+    "increaseIndentPattern": "^[^;]*[\\(\\[{][^\\)\\]};]*(;.*)?$",
+    "decreaseIndentPattern": "^\\s*[\\)\\]}]"
   }
 }

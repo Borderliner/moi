@@ -1,6 +1,6 @@
 id = "moi"
 name = "moi"
-version = "0.33.0"
+version = "0.34.0"
 schema_version = 1
 authors = ["Mohammadreza Hajianpour"]
 description = "moi syntax, navigation and diagnostics using the moi SDK."

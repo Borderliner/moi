@@ -1,6 +1,6 @@
 # moi for VS Code
 
-Install the [moi SDK](https://github.com/moi-meta/moi#installation) and download [moi-language-0.33.0.vsix](https://github.com/moi-meta/moi/releases/download/v0.53.0/moi-language-0.33.0.vsix) from SDK 0.53.0. Choose **Extensions → Install from VSIX…** or run `code --install-extension moi-language-0.33.0.vsix`. Open a trusted project with a `.moi` file.
+Install the [moi SDK](https://github.com/moi-meta/moi#installation) and download [moi-language-0.34.0.vsix](https://github.com/moi-meta/moi/releases/download/v0.55.0/moi-language-0.34.0.vsix) from SDK 0.55.0. Choose **Extensions → Install from VSIX…** or run `code --install-extension moi-language-0.34.0.vsix`. Open a trusted project with a `.moi` file.
 
 Run `moi deps` in the project folder before navigating into a package. Hover over a procedure for its arguments and examples. Ctrl+click a module path in `import` to open its library.
 

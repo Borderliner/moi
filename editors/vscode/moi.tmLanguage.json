@@ -3,6 +3,9 @@
   "scopeName": "source.moi",
   "patterns": [
     {
+      "include": "#record"
+    },
+    {
       "include": "#comments"
     },
     {
@@ -10,20 +13,20 @@
     },
     {
       "name": "constant.language.moi",
-      "match": "(?<![^\\s(\\[])(?:#t|#f|:[^\\s()\\[\\]\";]+)(?=$|[\\s()\\[\\]\";])"
+      "match": "(?<![^\\s(\\[])(?:#t|#f|:[^\\s()\\[\\]{}\";]+)(?=$|[\\s()\\[\\]{}\";])"
     },
     {
       "name": "constant.numeric.moi",
       "match": "(?<![\\w/])[-+]?\\b\\d+(?:\\.\\d+)?\\b"
     },
     {
-      "begin": "(?<=\\()\\s*(defn|defview|defmemo|defevent|fn)(?=$|[\\s()\\[\\]\";])",
+      "begin": "(?<=\\()\\s*(defn|defview|defmemo|defevent|fn)(?=$|[\\s()\\[\\]{}\";])",
       "beginCaptures": {
         "1": {
           "name": "keyword.declaration.moi"
         }
       },
-      "end": "(?<=\\])|(?=[()])|(?<!\\S)(case)(?=$|[\\s()\\[\\]\";])",
+      "end": "(?<=\\])|(?=[()])|(?<!\\S)(case)(?=$|[\\s()\\[\\]{}\";])",
       "endCaptures": {
         "1": {
           "name": "keyword.control.moi"
@@ -41,18 +44,18 @@
         },
         {
           "name": "entity.name.function.moi",
-          "match": "[^\\s()\\[\\]\"';,\\x60]+"
+          "match": "[^\\s()\\[\\]{}\"';,\\x60]+"
         }
       ]
     },
     {
-      "begin": "(?<=\\()\\s*(defstruct|defmodel)(?=$|[\\s()\\[\\]\";])",
+      "begin": "(?<=\\()\\s*(defstruct)(?=$|[\\s()\\[\\]{}\";])",
       "beginCaptures": {
         "1": {
           "name": "keyword.declaration.moi"
         }
       },
-      "end": "([^\\s()\\[\\]\"';,\\x60]+)|(?=[()\\[\\]\"])",
+      "end": "([^\\s()\\[\\]{}\"';,\\x60]+)|(?=[()\\[\\]{}\"])",
       "endCaptures": {
         "1": {
           "name": "entity.name.type.moi"
@@ -65,13 +68,13 @@
       ]
     },
     {
-      "begin": "(?<=\\()\\s*(def|defsignal|defcomputed)(?=$|[\\s()\\[\\]\";])",
+      "begin": "(?<=\\()\\s*(def|defsignal|defcomputed)(?=$|[\\s()\\[\\]{}\";])",
       "beginCaptures": {
         "1": {
           "name": "keyword.declaration.moi"
         }
       },
-      "end": "([^\\s()\\[\\]\"';,\\x60]+)|(?=[()\\[\\]\"])",
+      "end": "([^\\s()\\[\\]{}\"';,\\x60]+)|(?=[()\\[\\]{}\"])",
       "endCaptures": {
         "1": {
           "name": "variable.other.constant.moi"
@@ -85,11 +88,11 @@
     },
     {
       "name": "keyword.control.moi",
-      "match": "(?<=\\()\\s*(?:import|open|library|export|rename|only|prefix|except|if|let\\*?|cond|when|case|unless|bind|fields|if-let|when-let|->>?|as->)(?=$|[\\s()\\[\\]\";])"
+      "match": "(?<=\\()\\s*(?:import|open|library|export|rename|only|prefix|except|if|let\\*?|cond|when|match|case|unless|bind|fields|if-let|when-let|->>?|as->)(?=$|[\\s()\\[\\]{}\";])"
     },
     {
       "name": "entity.name.function.call.moi",
-      "match": "(?<=\\()[^\\s()\\[\\]\"';,\\x60]+"
+      "match": "(?<=\\()[^\\s()\\[\\]{}\"';,\\x60]+"
     },
     {
       "name": "variable.other.property.moi",
@@ -97,7 +100,7 @@
     },
     {
       "name": "variable.other.readwrite.moi",
-      "match": "[^\\s()\\[\\]\"';,.\\x60]+"
+      "match": "[^\\s()\\[\\]{}\"';,.\\x60]+"
     }
   ],
   "repository": {
@@ -138,6 +141,9 @@
       "end": "\\]",
       "patterns": [
         {
+          "include": "#record"
+        },
+        {
           "include": "#comments"
         },
         {
@@ -148,11 +154,43 @@
         },
         {
           "name": "keyword.control.moi",
-          "match": "(?<=\\()(?:fields|list|vector)(?=$|[\\s()\\[\\]\";])|(?<!\\S)(?:as|&)(?=$|[\\s()\\[\\]\";])"
+          "match": "(?<=\\()(?:fields|list|vector)(?=$|[\\s()\\[\\]{}\";])|(?<!\\S)(?:as|&)(?=$|[\\s()\\[\\]{}\";])"
         },
         {
           "name": "variable.parameter.moi",
-          "match": "[^\\s()\\[\\]\"';,\\x60]+"
+          "match": "[^\\s()\\[\\]{}\"';,\\x60]+"
+        }
+      ]
+    },
+    "record": {
+      "begin": "(\\{)\\s*([^\\s()\\[\\]{}\"';,\\x60]+)?",
+      "end": "\\}",
+      "beginCaptures": {
+        "1": {
+          "name": "punctuation.section.braces.begin.moi"
+        },
+        "2": {
+          "name": "entity.name.type.moi"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.braces.end.moi"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#record"
+        },
+        {
+          "include": "#parameters"
+        },
+        {
+          "name": "variable.parameter.moi",
+          "match": "[^\\s()\\[\\]{}\"';,\\x60]+"
         }
       ]
     }

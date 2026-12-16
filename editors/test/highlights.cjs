@@ -40,6 +40,8 @@ async function run() {
     parser.setLanguage(lang);
     const query = file => new ts.Query(lang, source("zed", "languages", "moi", file));
     const highlights = query("highlights.scm");
+    query("brackets.scm");
+    query("indents.scm");
     const outline = query("outline.scm");
 
     function check(text, expected, name) {
@@ -84,10 +86,15 @@ async function run() {
     }
     check("(defcomputed doubled (* 2 @clicks))", [["@clicks", "variable.other.readwrite", "variable"]], "doubled");
     check("(fn [count event] (list count event))", args);
-    check("(defn read [(fields Task [title as label]) count] label)",
+    check("(defn read [{Task [title as label]} count] label)",
           [["label", "variable.parameter", "variable"], args[0]], "read");
-    check("(defmodel State [count 0])", [["State", "entity.name.type", "type"]], "State");
-    check("(defstruct Point [x y])", [["Point", "entity.name.type", "type"]], "Point");
+    check("(defstruct State [count 0])", [["State", "entity.name.type", "type"]], "State");
+    check("(defstruct Point x y)", [["Point", "entity.name.type", "type"]], "Point");
+    check("(defn render [{Task id [owner as {User name}]}] name)",
+          [["Task", "entity.name.type", "type"], ["id", "variable.parameter", "variable"],
+           ["User", "entity.name.type", "type"], ["name", "variable.parameter", "variable"]], "render");
+    check("(match task [{Task title} title] [else #f])",
+          [["match", "keyword.control", "keyword"], ["Task", "entity.name.type", "type"]]);
     check("(let ([count 1]) (display count))", [["count", "variable.other.readwrite", "variable"]]);
     check("(import (open app/model))", [["open", "keyword.control", "keyword"]]);
     console.log("PASS VS Code TextMate and Zed Tree-sitter declarations, parameters and calls");
