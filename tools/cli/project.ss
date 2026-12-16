@@ -92,6 +92,9 @@
   (printf "Created ~a\n" d))
 (define (migrate src)
   (let ([single (file? src)] [review? #f] [jobs '()])
+    (define old? (option 'from-054))
+    (define (convert proc file . dest)
+      (apply proc scheme "--script" "tools/migrate.ss" (append (opt old? "--from-054") (list file) dest)))
     (ensure (if single (member (ext src) '("moi" "ss" "sls" "scm" "sps"))
                 (and src (file? (path src "moi.json")))) "Pass a .moi or Scheme file or project directory to migrate.")
     (when output
@@ -99,10 +102,11 @@
       (ensure (if single (equal? (ext output) "moi")
                   (starts? (relative src output) "../")) "Choose a new sibling path and .moi for a single file."))
     (for-each (lambda (name)
-      (let* ([convert? (or single (and (not (starts? name "assets/")) (member (ext name) '("moi" "ss" "sls"))))]
+      (let* ([convert? (or single (and (not (starts? name "assets/"))
+                                       (member (ext name) (if old? '("moi") '("moi" "ss" "sls")))))]
              [file (if single src (path src name))] [to (if convert? (cat (stem name) ".moi") name)])
         (when convert?
-          (case (status scheme "--script" "tools/migrate.ss" file)
+          (case (convert status file)
             [(0) (void)] [(2) (set! review? #t)] [else (fail "Cannot read ~a" file)]))
         (ensure (not (assoc (string-downcase to) jobs)) "Conflicting output paths for ~a" to)
         (set! jobs (cons (list (string-downcase to) to file convert?) jobs))))
@@ -113,6 +117,6 @@
           (for-each (lambda (job)
             (let ([to (if single output (path output (cadr job)))])
               (mkdirs (parent to))
-              (if (cadddr job) (run scheme "--script" "tools/migrate.ss" (caddr job) to)
+              (if (cadddr job) (convert run (caddr job) to)
                   (copy (caddr job) to)))) jobs)
           (printf "Created ~a\n" output)))))

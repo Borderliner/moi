@@ -2,7 +2,8 @@
 ;; punctuation, so comments, strings and formatting survive migration.
 (import (chezscheme))
 (include "scheme/moi/private/vocabulary.ss")
-(define args (command-line-arguments))
+(define old? (equal? (car (command-line-arguments)) "--from-054"))
+(define args (if old? (cdr (command-line-arguments)) (command-line-arguments)))
 (define file (car args))
 (define application? (string-ci=? (path-extension file) "moi"))
 (define output (and (pair? (cdr args)) (cadr args)))
@@ -157,6 +158,15 @@
           (report key "name the target with as")))
       (walk spec))
     specs))
+(define (model a h xs)
+  ;; Existing exports, imported aliases and procedure-valued uses of
+  ;; make-X can all survive, including in files outside this project.
+  (let* ([type (raw (cadr xs))] [i (end a)]
+         [indent (make-string (sub1 (source-column a)) #\space)])
+    (edit h "defstruct")
+    (replace i i (format "\n~a(defn make-~a [] (~a-new))" indent type type))))
+(define (source-column a)
+  (let-values ([(path line col) (locate-source-object-source (annotation-source a) #t #t)]) col))
 (define (walk a)
   (let ([x (raw a)])
     (cond
@@ -180,11 +190,14 @@
                (edit h "def") (for-each walk (cdr xs))]
               [else (review a "convert this definition manually")])]
            [(eq? tag 'event-case) (review h "lift this match into a two-argument defevent")]
-           [(memq tag '(lambda case-lambda define-model))
+           [(eq? tag 'define-model)
+            (model a h xs)
+            (for-each walk (cddr xs))]
+           [(memq tag '(lambda case-lambda))
             (if (and (eq? tag 'lambda) (or (null? (cdr x)) (not (list? (cadr x)))))
                 (review h "use fn with & rest")
                 (begin
-                  (edit h (case tag [(lambda) "fn"] [(case-lambda) "fn case"] [else "defmodel"]))
+                  (edit h (if (eq? tag 'lambda) "fn" "fn case"))
                   (for-each walk (cdr xs))))]
            [(and (eq? tag 'fields) (>= (length xs) 3))
             (walk (cadr xs)) (pattern (cddr xs))]
@@ -199,8 +212,24 @@
             (loop next (cons x items)))))))
 (unless (and (pair? forms) (pair? (raw (car forms))) (memq (car (raw (car forms))) '(library import)))
   (printf "~a:1:1  REVIEW  add an explicit import header~%" file) (exit 2))
-;; Application declarations and field patterns are already in moi syntax.
-;; Only references to renamed namespaces should change in their bodies.
+;; [x y] can be either an old field list or one defaulted field. Only
+;; rewrite record declarations when the caller identifies the old grammar.
+(define (legacy-record a)
+  (let* ([xs (parts a)] [h (car xs)] [x (raw a)])
+    (case (car x)
+      [(defmodel) (when (>= (length xs) 2) (model a h xs))]
+      [(defstruct)
+       (if (and (= (length x) 3) (list? (caddr x)) (for-all symbol? (caddr x)))
+           (let ([fields (caddr xs)])
+             (report fields "remove the positional field wrapper")
+             (replace (start fields) (+ 1 (start fields)) "")
+             (replace (- (end fields) 1) (end fields) ""))
+           (review a "expected a pre-0.55 positional declaration"))]
+      [(fields)
+       (when (>= (length xs) 3)
+         (replace (start a) (+ 1 (start a)) "{")
+         (remove-token h)
+         (replace (- (end a) 1) (end a) "}"))])))
 (define (references a depth)
   (let ([x (raw a)])
     (cond
@@ -211,6 +240,7 @@
          [(and (= depth 0) (memq (car x) '(quote syntax))) (void)]
          [(not (list? x)) (review a "check references in dotted data")]
          [else
+          (when (and old? (zero? depth)) (legacy-record a))
           (let ([next (case (car x)
                         [(quasiquote) (+ depth 1)]
                         [(unquote unquote-splicing) (max 0 (- depth 1))]
@@ -222,7 +252,7 @@
     (unless (and (pair? program) (pair? (raw (car program))) (eq? (car (raw (car program))) 'import))
       (review first "expected an import header") (exit 2))
     (imports (car program))
-    (unless (null? prefixes)
+    (when (or old? (pair? prefixes))
       (when library? (references (caddr (parts first)) 0))
       (for-each (lambda (item) (references item 0)) (cdr program)))))
 (if application? (migrate-application) (for-each walk forms))

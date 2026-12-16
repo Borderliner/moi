@@ -185,6 +185,8 @@ In `defevent`, the first name in each message pattern is always the literal tag.
 
 ## Upgrading from 0.54
 
+Preview with `moi migrate MyApp --from-054`. Add `--output MyApp55` to write a sibling copy. Use this flag only on pre-0.55 application sources. It removes the positional field wrapper, converts record patterns and keeps a small `make-Name` forwarding function for existing callers and exports. Remove that function once all callers use `Name-new`. Project migration with this flag copies Scheme files unchanged. Update any macros used directly from those files separately, then run `moi test MyApp55` and `moi check MyApp55`.
+
 Replace `defmodel` with `defstruct`, change `make-Name` to `Name-new` and update exports. Remove the single field-list wrapper from older positional declarations. This matters even for two fields, because `(defstruct Point [x y])` now declares **one** field named `x` with default expression `y`. Write `(defstruct Point x y)`. In application patterns, replace `(fields Point x y)` with `{Point x y}`. Scheme libraries keep `(fields ...)`. Check uses of `_` in handlers because it now discards the value.
 
 ## Fields and patterns

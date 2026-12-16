@@ -8,7 +8,7 @@ moi • Chez Scheme and SDL3
   moi clean [--dry-run] [--cache] [--target windows|linux|macos|arm64-v8a|x86_64]
   moi new Counter [--name "Tap Counter"] [--id com.example.counter]
   moi new counter.moi
-  moi migrate project-or-file [--output new-path]
+  moi migrate project-or-file [--from-054] [--output new-path]
   moi lsp
   moi fmt [project|file.moi] [--check]
   moi lint [project|file.moi] [--check]

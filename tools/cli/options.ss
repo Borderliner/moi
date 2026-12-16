@@ -8,7 +8,7 @@
 (define suite-values
   '(service runs app baseline candidate metric percentile max-ratio pattern hertz budget))
 (define flags
-  (append suite-flags '(check dry-run cache dev json release host-only pick reset disabled selected
+  (append suite-flags '(check dry-run cache dev json release host-only pick reset disabled selected from-054
                         restore scheme checkout publish warm-framework legacy prepare-only headless)))
 (define values-needed
   (append suite-values '(suite registry kind project sha256 format target renderer seconds output serial name site
@@ -73,7 +73,7 @@
   (for-each (lambda (rule)
     (when (option (car rule))
       (ensure (memq action (cdr rule)) "Use --~a with ~a." (car rule) (cdr rule))))
-    '((suite test) (headless emulator) (prepare-only emulator) (check fmt lint) (scheme repl) (dev add) (kind new) (name new) (id new)
+    '((suite test) (from-054 migrate) (headless emulator) (prepare-only emulator) (check fmt lint) (scheme repl) (dev add) (kind new) (name new) (id new)
       (json inspect search info) (registry search info add update test) (sha256 add update)
       (project add remove update tools) (source tools test) (repository tools) (version tools) (publish tools) (checkout tools) (legacy tools) (warm-framework tools) (format package) (host-only setup doctor prepare) (release build prepare package)))
   (ensure (not (and requested (option 'host-only))) "Choose either --target or --host-only.")
