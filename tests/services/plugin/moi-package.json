@@ -1,0 +1,63 @@
+{
+  "name": "test-plugin",
+  "version": "1.0.0",
+  "native": {
+    "abi": 1,
+    "sdk": {
+      "min": "0.22.0",
+      "before": "1.0.0"
+    },
+    "targets": {
+      "windows-x64": {
+        "sources": [
+          "windows/platform.cpp"
+        ],
+        "systemLibraries": [
+          "winmm"
+        ]
+      },
+      "linux-x64": {
+        "systemLibraries": [
+          "m"
+        ]
+      },
+      "macos-arm64": {
+        "sources": [
+          "macos/platform.m"
+        ],
+        "systemLibraries": [
+          "m"
+        ]
+      },
+      "macos-x64": {
+        "sources": [
+          "macos/platform.m"
+        ],
+        "systemLibraries": [
+          "m"
+        ]
+      },
+      "android-arm64-v8a": {
+        "sources": [
+          "android/java/demo/plugin/Bridge.java",
+          "android/res/raw/test_plugin_message.txt"
+        ],
+        "systemLibraries": [
+          "log"
+        ]
+      },
+      "android-x86_64": {
+        "sources": [
+          "android/java/demo/plugin/Bridge.java",
+          "android/res/raw/test_plugin_message.txt"
+        ],
+        "systemLibraries": [
+          "log"
+        ]
+      }
+    },
+    "permissions": [
+      "android.permission.VIBRATE"
+    ]
+  }
+}

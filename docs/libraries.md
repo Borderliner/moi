@@ -93,7 +93,7 @@ The SDK range has an inclusive lower bound and an exclusive upper bound. Only li
 
 See [platform sources](plugins.md#platform-sources) for Windows C++, macOS Objective-C, Android Java and resource files, and system libraries.
 
-Put shared C11 source and header files directly in `native/`, with optional platform files in `native/windows/`, `native/linux/`, `native/macos/` and `native/android/`. Use distinct lowercase file names. Include `moi_plugin.h` and define a `const MoiPluginV1 moi_sample_plugin` descriptor. Replace hyphens in the package name with underscores. In `init`, use `moi_plugin_bind` to register package-prefixed foreign procedures. The [header](../native/moi_plugin.h) defines optional foreground, SDL event, redraw, draw, reset and shutdown hooks. The [integration test](../tests/native-services.ps1) creates a plugin from scratch.
+Put shared C11 source and header files directly in `native/`, with optional platform files in `native/windows/`, `native/linux/`, `native/macos/` and `native/android/`. Use distinct lowercase file names. Include `moi_plugin.h` and define a `const MoiPluginV1 moi_sample_plugin` descriptor. Replace hyphens in the package name with underscores. In `init`, use `moi_plugin_bind` to register package-prefixed foreign procedures. The [header](../native/moi_plugin.h) defines optional foreground, SDL event, redraw, draw, reset and shutdown hooks. The [integration test](../tests/integration/native-services.ss) creates a plugin from scratch.
 
 An import of a library in the package's namespace activates its native code. An unused pin does not activate the plugin. Restart `moi dev` after changing the native dependency set. Run `moi deps MyApp --target windows` or select an Android ABI to check target support.
 

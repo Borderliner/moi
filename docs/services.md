@@ -25,7 +25,7 @@ Paths are relative to the root and use forward slashes. `resolve` returns the OS
 
 Use `entries` on a root or a named directory for a sorted list, and `exists?` and `directory?` to check paths. `create-directory!` creates one level. `remove-file!` deletes a regular file. `remove-directory!` requires an empty directory. I/O failures raise Scheme conditions.
 
-Run `pwsh -File tests/native-services.ps1 -Suite files -Target windows` or substitute `-Target x86_64 -Serial DEVICE_ID` for the emulator. Tests use an isolated application and cover failed replacements, Unicode, binary data and invalid paths.
+Run `moi test --suite native-services --service files --target windows` or substitute `--target x86_64 --serial DEVICE_ID` for the emulator. Tests use an isolated application and cover failed replacements, Unicode, binary data and invalid paths.
 
 ## SQLite databases
 
@@ -113,7 +113,7 @@ Use `(mpv/pick! kind)` for `'playlist`, `'save` or `'subtitle`, then poll `playb
 
 Use `(mpv/player-keys! #t)` to route SDL keyboard events to the active player. Disable routing on exit or before showing a modal. Poll `mpv/player-action` for `#f`, `sync` or a host command (`leave`, `controls`, `queue`, `open`, `next`, `previous`, `first`, `last`, `ontop`, `remember`, `quit`). Use `mpv/player-level`, `mpv/player-muted?`, `mpv/player-rate` and the playback position and status to synchronize controls. Use `mpv/set-player-muted!`, `mpv/toggle-on-top!` and `mpv/quit!` to change mute, toggle the desktop window's stacking order or post a quit event.
 
-Run `pwsh -File tests/native-services.ps1 -Suite cinema` to test switching both silent audio streams and loading a SubRip sidecar alongside the embedded subtitle in the four-second MKV fixture.
+Run `moi test --suite native-services --service cinema` to test switching both silent audio streams and loading a SubRip sidecar alongside the embedded subtitle in the four-second MKV fixture.
 
 ## Camera
 
@@ -135,7 +135,7 @@ In `.moi`, import `moi/camera`. In Scheme, import `(prefix (moi camera) camera/)
 4. Draw `(camera/preview bounds)` in a canvas painter. It respects the current transform, clip and opacity. Use `(camera/width)` and `(camera/height)` for the upright image dimensions. Both are zero until the first frame.
 5. `(camera/png)` returns a bytevector. `(camera/save! root name)` uses the atomic file writer. Both require a frame. Call `(camera/close!)` when leaving the preview. The runtime also closes the stream on pause and exit. Reopen after resume when the user requests it.
 
-Run `tests/native-services.ps1 -Suite camera` with a Windows target for a synthetic rotated surface, device absence and simulated disconnect. The Android test needs an emulator configured with emulated front and back cameras. It checks permission denial, capture, saving, background release and reopening. The Windows test never opens a webcam.
+Run `moi test --suite native-services --service camera` with a Windows target for a synthetic rotated surface, device absence and simulated disconnect. The Android test needs an emulator configured with emulated front and back cameras. It checks permission denial, capture, saving, background release and reopening. The Windows test never opens a webcam.
 
 ## Clipboard and controllers
 
@@ -173,8 +173,8 @@ Run the following from the repository root in PowerShell 7. Replace `DEVICE_ID` 
 
 ```powershell
 foreach ($suite in 'files','database','camera','peripherals') {
-    pwsh -File tests/native-services.ps1 -Suite $suite -Target windows
-    pwsh -File tests/native-services.ps1 -Suite $suite -Target x86_64 -Serial DEVICE_ID
+    moi test --suite native-services --service $suite --target windows
+    moi test --suite native-services --service $suite --target x86_64 --serial DEVICE_ID
 }
 ```
 

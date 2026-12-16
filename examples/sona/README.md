@@ -97,8 +97,8 @@ The Windows accessibility test builds a separate project with four original inst
 ```powershell
 ./moi.ps1 test examples/sona
 ./tests/access.ps1 -Sona -Background
-./tests/native-services.ps1 -Suite playback
-./tests/native-services.ps1 -Suite cinema
+moi test --suite native-services --service playback
+moi test --suite native-services --service cinema
 ```
 
 For a visual check, open a file with a title wider than the panel. Pause playback and check that the title still scrolls to the end and back without touching the heart. Switch to a shorter title and verify that it stays still.

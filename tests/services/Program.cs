@@ -3,6 +3,14 @@ using System;
 using System.Diagnostics;
 
 using var server = new MoiLoopback();
+// The Scheme runner owns the test process and the optional adb mapping.
+if (args.Length == 1) {
+    var path = args[0];
+    System.IO.File.WriteAllText(path, server.Port.ToString());
+    while (!System.IO.File.Exists(path + ".stop")) System.Threading.Thread.Sleep(50);
+    System.IO.File.WriteAllText(path + ".count", server.Handshakes.ToString());
+    return;
+}
 var start = new ProcessStartInfo("./moi") { UseShellExecute = false };
 start.ArgumentList.Add("tools");
 start.ArgumentList.Add("test-network");
