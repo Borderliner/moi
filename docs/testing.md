@@ -89,6 +89,7 @@ The [Stability workflow](../.github/workflows/stability.yml) runs the Windows pa
 | `moi test --suite diagnostics` | Crash a release callback with sensitive fixture data. Check local redaction, recovery after relaunch and removal. |
 | `moi test --suite desktop-release` | Inspect the ZIP, executable name, GUI subsystem and symbols and run the extracted release. |
 | `moi test --suite themes` | Check three palettes, nested themes and opaque fallbacks. |
+| `moi test --suite native-services --service windows` | Check monitor metrics, secondary drawing, close isolation, error recovery and Android's single-window behavior. |
 | `moi test --suite native-services --service metadata` | Read a directory, tags and cover art on desktop. Check invalid content URIs on Android. Assert that the player is absent. |
 | `moi test --suite native-services --service playback` | Prepare a silent two-second color test, play, display, pause, seek, change speed and reach the end. Use `--target x86_64 --serial emulator-5584` or `--target arm64-v8a --serial emulator-5584` for Android. |
 | `moi test --suite native-services --service workers` | Run 128 short jobs while the UI thread keeps executing. Add `--target x86_64 --serial emulator-5582` or `--target arm64-v8a --serial emulator-5582` to exercise Android thread teardown. |
@@ -178,14 +179,14 @@ The packaging script stages the mascot as a project and runs the same `--release
 ./moi.cmd tools verify-demo --source build/distribution
 ```
 
-For the older signing key, use `moi tools verify-apks --source dist/v0.46.0 --legacy` with the two downloaded legacy APKs. Packaging and APK verification require no Python.
+For the older signing key, use `moi tools verify-apks --source dist/v0.47.0 --legacy` with the two downloaded legacy APKs. Packaging and APK verification require no Python.
 
 Stage the Windows ZIP and both APKs from `build/distribution/`. Other Windows builds can overwrite the convenience copy in `build/`. Pass `--source build/distribution` to `moi test --suite android` or `moi test --suite stability` to run the exact distribution builds. Android may reject a downgrade or an upgrade signed with another key. Use a fresh test AVD for incompatible installations.
 
-To verify a downloaded release, place `moi-windows-x64.zip`, `moi-arm64-v8a.apk` and `moi-x86_64.apk` together in a directory such as `dist/v0.46.0`. Run this from the matching checkout after preparing the two Android targets.
+To verify a downloaded release, place `moi-windows-x64.zip`, `moi-arm64-v8a.apk` and `moi-x86_64.apk` together in a directory such as `dist/v0.47.0`. Run this from the matching checkout after preparing the two Android targets.
 
 ```powershell
-moi tools verify-demo --source dist/v0.46.0
+moi tools verify-demo --source dist/v0.47.0
 ```
 
 This check compares the packaged boot images with fresh development builds. It decompresses the records without executing the downloaded Scheme code. On Windows, every probe must also match a development build converted to Chez's native VFASL format. The check verifies that the mascot excludes the reload service, REPL compiler, picker, preview controls, frame tracing, native test fixtures, optional SQLite and media backends, and Android camera permission. Use the [release notes](../CHANGELOG.md) to choose between the two Android signing keys for demo upgrades. The demo keys are for testing. Use your own signing configuration for store distribution.

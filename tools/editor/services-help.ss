@@ -1,4 +1,76 @@
 ;; Device and service APIs, keyed by their defining library.
+(document! "window"
+ '((primary (()) "Get the application window created by moi."
+    "The integer window ID." "(@)")
+   (open! "Create a resizable desktop window with a title and logical dimensions. Paint it to show the first frame."
+    "A new ID, or #f on Android or failure." "(@ \"Preview\" 480 320)")
+   (close! "Destroy a secondary window and its rendering resources."
+    "#t on success. Primary and stale IDs return #f." "(@ preview)")
+   (paint! "Clear a secondary window to the RGB background, draw with canvas operations and present its frame. Call on the UI thread, outside any other secondary paint."
+    "#t if presented. The original drawing context is restored even if the procedure raises." "(@ preview #x152438 (fn [] (draw-preview)))")
+   (watch! "Opt in to window and display changes in update. Events carry ID, kind and two integer fields. New secondary windows always deliver their own events."
+    "No useful value." "(@ #t)")
+   (title (("id")) "Read a window’s current title."
+    "A string or #f for a stale ID." "(@ preview)")
+   (title! "Request a new desktop window title."
+    "A boolean indicating whether the system accepted the request." "(@ preview \"Overview\")")
+   (state "Read current window state. Changes such as fullscreen can take effect asynchronously."
+    "One of normal, minimized, maximized, fullscreen or #f for a stale ID." "(@ preview)")
+   (bounds "Read the position and size in desktop window coordinates."
+    "A layout bounds value or #f for a stale ID." "(@ preview)")
+   (pixel-size "Read the drawable size in physical pixels at origin zero."
+    "A layout bounds value or #f for a stale ID." "(@ preview)")
+   (scale "Read the number of drawable pixels per logical unit."
+    "A scale factor or #f for a stale ID." "(@ preview)")
+   (display-id "Find the display currently hosting the window."
+    "An ID for moi/display or #f if unknown." "(@ preview)")
+   (visible? "Check whether a window is shown, including when covered."
+    "A boolean. Stale IDs return #f." "(@ preview)")
+   (focused? "Check for keyboard focus."
+    "A boolean. Stale IDs return #f." "(@ preview)")
+   (on-top? "Check whether the window stays above normal windows."
+    "A boolean. Stale IDs return #f." "(@ preview)")
+   (resize! "Request a desktop client size in logical units without recentering."
+    "A boolean indicating whether the system accepted the request." "(@ preview 600 400)")
+   (move! "Request a position in desktop coordinates. The window manager may restrict placement."
+    "A boolean indicating whether the system accepted the request." "(@ preview 120 90)")
+   (fullscreen! "Request fullscreen or return to windowed mode."
+    "A boolean indicating whether the system accepted the request." "(@ preview #t)")
+   (minimize! "Minimize a desktop window."
+    "A boolean indicating whether the system accepted the request." "(@ preview)")
+   (maximize! "Maximize a resizable desktop window."
+    "A boolean indicating whether the system accepted the request." "(@ preview)")
+   (restore! "Restore a minimized or maximized window."
+    "A boolean indicating whether the system accepted the request." "(@ preview)")
+   (raise! "Request foreground focus on desktop."
+    "A boolean indicating whether the system accepted the request." "(@ preview)")
+   (on-top! "Request or clear always-on-top behavior."
+    "A boolean indicating whether the system accepted the request." "(@ preview #t)")
+   (show! "Show a desktop window."
+    "A boolean indicating whether the system accepted the request." "(@ preview)")
+   (hide! "Hide a desktop window without releasing its resources."
+    "A boolean indicating whether the system accepted the request." "(@ preview)")
+   (orientation! "Request auto, portrait or landscape for the Android activity. System policy may override the request."
+    "#t when submitted on Android, #f on desktop." "(@ 'landscape)")))
+
+(document! "display"
+ '((all "Enumerate the connected displays again after a monitor change."
+    "A list of display IDs." "(@)")
+   (primary "Find the primary display."
+    "A display ID or #f." "(@)")
+   (name (("id")) "Read the system-provided monitor name."
+    "A string or #f if unavailable." "(@ monitor)")
+   (bounds "Read the display bounds in desktop coordinates, including negative origins."
+    "A layout bounds value or #f for a stale ID." "(@ monitor)")
+   (usable-bounds "Read the work area excluding system panels. Falls back to full bounds."
+    "A layout bounds value or #f for a stale ID." "(@ monitor)")
+   (scale "Get the display content scale. Use window/scale for actual window pixels per logical unit."
+    "A positive number or #f if unavailable." "(@ monitor)")
+   (orientation "Read the current hardware orientation of a display."
+    "One of landscape, portrait, landscape-flipped, portrait-flipped, unknown or #f after disconnect." "(@ monitor)")
+   (refresh-rate "Read the current display mode’s nominal refresh rate."
+    "Hertz or #f when unknown." "(@ monitor)")))
+
 (document! "system"
  '((platform "Identify the target running this app." "windows, android, linux or macos, or #f outside a moi host." "(@)")
    (capabilities "List all known capability names, including unimplemented ones." "A fresh list of symbols for capability-status or supports?." "(@)")

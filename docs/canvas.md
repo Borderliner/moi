@@ -1,5 +1,7 @@
 # Canvas and display
 
+For monitors, fullscreen and secondary canvases, see [windows and displays](windows.md).
+
 In `.moi`, import `moi/canvas` and `moi/layout`. In Scheme, import `(prefix (moi canvas) canvas/)` and `(prefix (moi layout) layout/)`. Call `(canvas/responsive!)` once before `moi/run` to draw in density-independent units across the whole window. The default keeps the 360 × 640 letterboxed canvas. Windows apps that opt in can resize their window.
 
 A desktop app can request an initial size in logical units with `(canvas/window-size! 1024 740)` in its `start` handler. This centers a responsive Windows window and limits it to the usable display. Windows shows the window after the first successful frame, so intermediate startup sizes stay hidden. It returns `#f` on Android or when resizing is unavailable. Continue using the reported viewport as the user resizes the window.

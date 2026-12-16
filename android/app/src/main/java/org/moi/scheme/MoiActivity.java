@@ -25,6 +25,16 @@ public final class MoiActivity extends SDLActivity {
     private volatile boolean initialWindowedStyle;
     private MoiAccessibility accessibility;
 
+    public void requestOrientation(int mode) {
+        runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            int request = mode == 1 ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                : mode == 2 ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+            setRequestedOrientation(request);
+        });
+    }
+
     // Called on the SDL thread only for apps opting into system bar styling.
     public void systemBars(int darkIcons) {
         runOnUiThread(() -> {

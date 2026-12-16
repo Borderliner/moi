@@ -7,6 +7,41 @@ static SDL_Window *window;
 static SDL_Renderer *renderer;
 static bool responsive;
 static float scale, width, height;
+static struct {
+    SDL_Window *window;
+    SDL_Renderer *renderer;
+    bool responsive;
+    float scale, width, height;
+} saved;
+
+SDL_Renderer *moi_canvas_renderer(void) { return renderer; }
+
+// The secondary canvas is always responsive. Restore even a letterboxed
+// primary canvas without modifying its viewport or active render target.
+void moi_canvas_enter(SDL_Window *other, SDL_Renderer *ren) {
+    saved.window = window;
+    saved.renderer = renderer;
+    saved.responsive = responsive;
+    saved.scale = scale;
+    saved.width = width;
+    saved.height = height;
+    window = other;
+    renderer = ren;
+    responsive = true;
+    moi_geometry_init(renderer);
+    moi_canvas_resize();
+}
+
+void moi_canvas_leave(void) {
+    window = saved.window;
+    renderer = saved.renderer;
+    responsive = saved.responsive;
+    scale = saved.scale;
+    width = saved.width;
+    height = saved.height;
+    saved.window = NULL;
+    moi_geometry_init(renderer);
+}
 
 void moi_canvas_init(SDL_Window *win, SDL_Renderer *ren) {
     window = win;
@@ -57,7 +92,7 @@ static int moi_responsive(void) {
 
 static int moi_window_size(int width, int height) {
 #ifndef __ANDROID__
-    if (!responsive) return 0;
+    if (!responsive || saved.window) return 0;
     SDL_Rect room;
 #ifdef MOI_MACOS
     int w = width, h = height;
@@ -105,7 +140,7 @@ static void moi_viewport(float *out) {
         SDL_RenderCoordinatesFromWindow(renderer, (float)(safe.x + safe.w),
                                         (float)(safe.y + safe.h), &x1, &y1);
     }
-    int bottom = moi_ui_visible_bottom();
+    int bottom = saved.window ? 0 : moi_ui_visible_bottom();
     float unused, edge;
     if (bottom > 0 && SDL_RenderCoordinatesFromWindow(renderer, 0, (float)bottom, &unused, &edge))
         y1 = SDL_min(y1, edge);

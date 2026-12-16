@@ -5,7 +5,7 @@
           rectangle rounded-rect linear-gradient radial-gradient sweep-gradient fill-path
           asset-bytes make-bitmap bitmap? image image-size image-region fitted-image masked-image shader-image image-effect svg animation-info animated-image camera-preview
           label measure-text fit-text)
-  (import (chezscheme) (only (moi private instrument) project-clip mark-region note-paint) (prefix (moi layout) l:)
+  (import (chezscheme) (moi private paint-state) (only (moi private instrument) project-clip mark-region note-paint) (prefix (moi layout) l:)
           (only (moi text) grapheme-breaks))
 
   (define enable (foreign-procedure "moi_responsive" () int))
@@ -44,16 +44,12 @@
     (let ([data (make-bytevector (* 8 (length xs)))])
       (do ([xs xs (cdr xs)] [i 0 (+ i 8)]) ((null? xs) data)
         (bytevector-ieee-double-native-set! data i (coordinate (car xs))))))
-  (define matrix (make-parameter '(1 0 0 1 0 0)))
-  (define alpha (make-parameter 1))
-  (define scissor (make-parameter '(0 0 -1 -1)))
   ;; The standalone compiler erases the entire marker, including its inputs.
   (define-syntax region
     (lambda (form)
       (syntax-case form ()
         [(_ key bounds body more ...)
          (mark-region form #'(key bounds (matrix) (scissor) (alpha)) #'(let () body more ...))])))
-  (define blend (make-parameter 0))
   (define (composite mode thunk)
     (let ([v (case mode [(over) 0] [(add) 1] [(multiply) 2] [(copy) 3]
                [else (error 'composite "expected over, add, multiply or copy" mode)])])

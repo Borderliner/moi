@@ -14,6 +14,9 @@
 
 (assert (eq? (system/platform) '~a))
 (assert (system/supports? 'files))
+(assert (system/supports? 'windows))
+(assert (system/supports? 'displays))
+(assert (eq? (system/supports? 'multiple-windows) (not (eq? (system/platform) 'android))))
 (assert (not (system/supports? 'file-dialogs)))
 (assert (not (system/supports? 'http)))
 (assert (not (system/supports? 'cover-art)))

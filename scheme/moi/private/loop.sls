@@ -95,6 +95,11 @@
         (set! phase 'permission)
         (when (and (deliver-permission) legacy?) (set! dirty? #t))
         (cond [(= code 7) (handle (list 'open-url (link-url)))]
+              [(= code 8)
+               (set! dirty? #t)
+               (handle (call-with-port
+                         (open-string-input-port ((foreign-procedure "moi_window_event" () string)))
+                         read))]
               [(and input (memv code '(2 6))) (route code)]
               [(= code 2) (handle (list 'tap (pointer-x) (pointer-y)))])
         (set! phase 'worker)

@@ -10,6 +10,9 @@ typedef struct {
     int count;
 } MoiProgram;
 
+typedef struct MoiEffects MoiEffects;
+MoiEffects *moi_effects_create(void);
+void moi_effects_select(MoiEffects *state);
 void moi_effects_init(SDL_Renderer *renderer, SDL_GPUDevice *device);
 void moi_effects_clear(void);
 void moi_program_clear(MoiProgram *program);

@@ -2,7 +2,7 @@
 (define platform-name (or requested (if serial "x86_64" host)))
 (define phone? (member platform-name '("x86_64" "arm64-v8a")))
 (define service (if (equal? suite "network") "network"
-  (choice 'service '("files" "database" "camera" "peripherals" "network" "workers" "metadata" "playback" "cinema" "plugin" "provider") "files")))
+  (choice 'service '("files" "database" "camera" "peripherals" "network" "workers" "windows" "metadata" "playback" "cinema" "plugin" "provider") "files")))
 (define (service? name) (equal? service name))
 (define id (test-id service))
 (define dir (tmp "app"))

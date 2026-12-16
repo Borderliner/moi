@@ -1,5 +1,9 @@
 # Release notes
 
+## 0.47.0 · Windows, displays and documents
+
+- Use [moi/window and moi/display](docs/windows.md) to manage the main window, paint secondary desktop windows, inspect monitor geometry and react to display changes. Android supports fullscreen and orientation requests on its activity window.
+
 ## 0.46.0 · Native providers and media packages
 
 - Native plugins can publish and consume named, versioned function tables through [ABI 2](docs/plugins.md#versioned-providers). ABI 1 descriptors and the existing header names remain supported.

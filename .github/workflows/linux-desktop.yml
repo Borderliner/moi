@@ -42,6 +42,7 @@ jobs:
         run: |
           dbus-run-session -- xvfb-run -a ./moi test --suite linux
           dbus-run-session -- xvfb-run -a ./moi test --suite capabilities
+          dbus-run-session -- xvfb-run -a ./moi test --suite native-services --service windows
           dbus-run-session -- xvfb-run -a ./moi test --suite providers
           dbus-run-session -- xvfb-run -a ./moi test --suite native-services --service metadata
           dbus-run-session -- xvfb-run -a ./moi test --suite network

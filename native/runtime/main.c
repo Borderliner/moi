@@ -8,6 +8,7 @@
 #include <string.h>
 #include "platform/platform.h"
 #include "runtime/modules.h"
+#include "runtime/windows.h"
 #include "rendering/canvas.h"
 #include "modules/camera/camera.h"
 #include "input/peripherals.h"
@@ -194,24 +195,24 @@ static int renderer_lost(void) {
 
 static void moi_log(const char *message) { SDL_Log("moi: %s", message); }
 static void moi_color(int rgb) {
-    SDL_SetRenderDrawColor(renderer, (rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, 255);
+    SDL_SetRenderDrawColor(moi_canvas_renderer(), (rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, 255);
 }
 static void moi_clear(int rgb) {
     moi_color(rgb);
-    SDL_RenderClear(renderer);
+    SDL_RenderClear(moi_canvas_renderer());
 }
 static void moi_rect(int left, int top, int width, int height, int rgb) {
     SDL_FRect r = {(float)left, (float)top, (float)width, (float)height};
     moi_color(rgb);
-    SDL_RenderFillRect(renderer, &r);
+    SDL_RenderFillRect(moi_canvas_renderer(), &r);
 }
 static void moi_text(int left, int top, int scale, int rgb, const char *s) {
     moi_color(rgb);
     float sx, sy;
-    SDL_GetRenderScale(renderer, &sx, &sy);
-    SDL_SetRenderScale(renderer, sx * scale, sy * scale);
-    SDL_RenderDebugText(renderer, (float)left / scale, (float)top / scale, s);
-    SDL_SetRenderScale(renderer, sx, sy);
+    SDL_GetRenderScale(moi_canvas_renderer(), &sx, &sy);
+    SDL_SetRenderScale(moi_canvas_renderer(), sx * scale, sy * scale);
+    SDL_RenderDebugText(moi_canvas_renderer(), (float)left / scale, (float)top / scale, s);
+    SDL_SetRenderScale(moi_canvas_renderer(), sx, sy);
 }
 static int moi_x(void) { return x; }
 static int moi_y(void) { return y; }
@@ -347,6 +348,9 @@ static int moi_next(void) {
     }
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
+        int route = moi_windows_event(&e);
+        if (route > 0) return route;
+        if (!route) continue;
 #ifdef MOI_GAMEPAD
         if (e.type == SDL_EVENT_GAMEPAD_REMOVED) moi_pad_close(e.gdevice.which);
 #endif
@@ -424,6 +428,7 @@ static int moi_replace_file(const char *from, const char *to) {
 }
 
 static void register_api(void) {
+    moi_windows_register(window);
     moi_modules_register(window);
 #ifdef MOI_RENDER_BENCHMARK
     Sforeign_symbol("moi_profile", (void *)profile_mark);
@@ -586,6 +591,7 @@ int main(int argc, char **argv) {
 #endif
     moi_peripherals_close();
     moi_sensor_close();
+    moi_windows_shutdown();
     moi_ui_destroy();
     moi_media_clear();
     SDL_DestroyRenderer(renderer);

@@ -27,7 +27,6 @@ typedef struct {
     int pixels;
 } Entry;
 
-static Entry cache[SLOTS];
 // Keep speculative measurements (e.g. ellipsis candidates) out of the
 // texture budget. Cache pixel dimensions, then apply the current scale.
 typedef struct {
@@ -35,30 +34,74 @@ typedef struct {
     Uint32 hash;
     double width, height;
 } LabelSize;
-static LabelSize sizes[SLOTS];
-static unsigned next_size;
-static int total;
-static Uint64 clock_id;
-static Uint64 uploads;
-static SDL_Renderer *renderer;
-static SDL_GPUDevice *device;
-static SDL_GPUShader *filter;
-static SDL_GPURenderState *effects[2];
-static bool tried_filter;
+struct MoiMedia {
+    Entry cache[SLOTS];
+    LabelSize sizes[SLOTS];
+    unsigned next_size;
+    int total;
+    Uint64 clock_id;
+    Uint64 uploads;
+    SDL_Renderer *renderer;
+    SDL_GPUDevice *device;
+    SDL_GPUShader *filter;
+    SDL_GPURenderState *effects[2];
+    bool tried_filter;
+    MoiEffects *programs;
+};
 
-static Uint64 moi_texture_uploads(void) { return uploads; }
+static MoiMedia primary, *media = &primary;
+
+void moi_media_select(MoiMedia *state) {
+    media = state ? state : &primary;
+    moi_effects_select(media->programs);
+}
+
+MoiMedia *moi_media_create(SDL_Renderer *ren) {
+    MoiMedia *state = SDL_calloc(1, sizeof(MoiMedia));
+    if (!state || !(state->programs = moi_effects_create())) {
+        SDL_free(state);
+        return NULL;
+    }
+    moi_media_select(state);
+    moi_media_init(ren);
+    moi_media_select(NULL);
+    return state;
+}
+
+static Uint64 moi_texture_uploads(void) { return media->uploads; }
 
 static void release(Entry *entry) {
     if (!entry->texture) return;
     SDL_DestroyTexture(entry->texture);
     SDL_free(entry->key);
-    total -= entry->pixels;
+    media->total -= entry->pixels;
     SDL_zerop(entry);
 }
 
 #ifdef MOI_PLUGINS
 #include "plugins/plugin_manager.h"
 #endif
+static void clear_renderer(void) {
+    moi_effects_clear();
+    for (int i = 0; i < SLOTS; ++i) release(&media->cache[i]);
+    SDL_memset(media->sizes, 0, sizeof(media->sizes));
+    for (int i = 0; i < 2; ++i) {
+        if (media->effects[i]) SDL_DestroyGPURenderState(media->effects[i]);
+        media->effects[i] = NULL;
+    }
+    if (media->filter) SDL_ReleaseGPUShader(media->device, media->filter);
+    media->filter = NULL;
+    media->tried_filter = false;
+}
+
+void moi_media_destroy(MoiMedia *state) {
+    moi_media_select(state);
+    clear_renderer();
+    moi_media_select(NULL);
+    SDL_free(state->programs);
+    SDL_free(state);
+}
+
 void moi_media_clear(void) {
 #ifdef MOI_PLUGINS
     moi_plugins_reset();
@@ -66,25 +109,16 @@ void moi_media_clear(void) {
 #ifndef __ANDROID__
     moi_text_clear();
 #endif
-    moi_effects_clear();
 #ifdef MOI_IMAGES
     moi_formats_clear();
 #endif
-    for (int i = 0; i < SLOTS; ++i) release(&cache[i]);
-    SDL_memset(sizes, 0, sizeof(sizes));
-    for (int i = 0; i < 2; ++i) {
-        if (effects[i]) SDL_DestroyGPURenderState(effects[i]);
-        effects[i] = NULL;
-    }
-    if (filter) SDL_ReleaseGPUShader(device, filter);
-    filter = NULL;
-    tried_filter = false;
+    clear_renderer();
 }
 
 static Entry *oldest(void) {
     Entry *victim = NULL;
     for (int i = 0; i < SLOTS; ++i) {
-        Entry *e = &cache[i];
+        Entry *e = &media->cache[i];
         if (e->texture && (!victim || e->last < victim->last)) victim = e;
     }
     return victim;
@@ -93,9 +127,9 @@ static Entry *oldest(void) {
 SDL_Texture *moi_texture_find(const char *key) {
     Uint32 hash = SDL_murmur3_32(key, SDL_strlen(key), 0);
     for (int i = 0; i < SLOTS; ++i) {
-        if (cache[i].texture && cache[i].hash == hash && SDL_strcmp(cache[i].key, key) == 0) {
-            cache[i].last = ++clock_id;
-            return cache[i].texture;
+        if (media->cache[i].texture && media->cache[i].hash == hash && SDL_strcmp(media->cache[i].key, key) == 0) {
+            media->cache[i].last = ++media->clock_id;
+            return media->cache[i].texture;
         }
     }
     return NULL;
@@ -109,16 +143,16 @@ SDL_Texture *moi_texture_put(const char *key, SDL_Surface *surface) {
         return NULL;
     }
     int pixels = surface->w * surface->h;
-    while (total + pixels > MAX_PIXELS) release(oldest());
+    while (media->total + pixels > MAX_PIXELS) release(oldest());
     Entry *entry = NULL;
     for (int i = 0; i < SLOTS; ++i) {
-        if (!cache[i].texture) { entry = &cache[i]; break; }
+        if (!media->cache[i].texture) { entry = &media->cache[i]; break; }
     }
     if (!entry) {
         entry = oldest();
         release(entry);
     }
-    SDL_Texture *texture = SDL_CreateTextureFromSurface(renderer, surface);
+    SDL_Texture *texture = SDL_CreateTextureFromSurface(media->renderer, surface);
     SDL_DestroySurface(surface);
     if (!texture) return NULL;
     entry->key = SDL_strdup(key);
@@ -129,10 +163,10 @@ SDL_Texture *moi_texture_put(const char *key, SDL_Surface *surface) {
     SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_BLEND);
     entry->hash = SDL_murmur3_32(key, SDL_strlen(key), 0);
     entry->texture = texture;
-    entry->last = ++clock_id;
+    entry->last = ++media->clock_id;
     entry->pixels = pixels;
-    total += pixels;
-    ++uploads;
+    media->total += pixels;
+    ++media->uploads;
     return texture;
 }
 
@@ -285,7 +319,7 @@ static int moi_svg(const MoiPaint *p, const char *name, const double *box, int t
 #ifdef MOI_IMAGES
     if (box[2] <= 0 || box[3] <= 0) return 1;
     float sx, sy;
-    if (!SDL_GetRenderScale(renderer, &sx, &sy)) return 0;
+    if (!SDL_GetRenderScale(media->renderer, &sx, &sy)) return 0;
     double w = SDL_ceil(box[2] * SDL_sqrt(p->a*p->a*sx*sx + p->b*p->b*sy*sy));
     double h = SDL_ceil(box[3] * SDL_sqrt(p->c*p->c*sx*sx + p->d*p->d*sy*sy));
     if (w <= 0 || h <= 0) return 1;
@@ -349,9 +383,9 @@ static int moi_gif(const MoiPaint *p, const char *name, const double *box, doubl
 // Two immutable uniform sets let alternate filtered and ordinary images
 // share the SDL batch without overwriting uniforms still needed by a draw.
 static void init_filter(void) {
-    tried_filter = true;
-    if (!device) return;
-    SDL_GPUShaderFormat formats = SDL_GetGPUShaderFormats(device);
+    media->tried_filter = true;
+    if (!media->device) return;
+    SDL_GPUShaderFormat formats = SDL_GetGPUShaderFormats(media->device);
     SDL_GPUShaderCreateInfo info = {0};
 #ifdef MOI_HAS_spv
     if (formats & SDL_GPU_SHADERFORMAT_SPIRV) {
@@ -379,16 +413,16 @@ static void init_filter(void) {
     info.stage = SDL_GPU_SHADERSTAGE_FRAGMENT;
     info.num_samplers = 1;
     info.num_uniform_buffers = 1;
-    filter = SDL_CreateGPUShader(device, &info);
-    if (!filter) return;
+    media->filter = SDL_CreateGPUShader(media->device, &info);
+    if (!media->filter) return;
     SDL_GPURenderStateCreateInfo state = {0};
-    state.fragment_shader = filter;
+    state.fragment_shader = media->filter;
     for (int i = 0; i < 2; ++i) {
         const float weights[] = {.2126f, .7152f, .0722f, (float)i};
-        effects[i] = SDL_CreateGPURenderState(renderer, &state);
-        if (effects[i] && !SDL_SetGPURenderStateFragmentUniforms(effects[i], 0, weights, sizeof(weights))) {
-            SDL_DestroyGPURenderState(effects[i]);
-            effects[i] = NULL;
+        media->effects[i] = SDL_CreateGPURenderState(media->renderer, &state);
+        if (media->effects[i] && !SDL_SetGPURenderStateFragmentUniforms(media->effects[i], 0, weights, sizeof(weights))) {
+            SDL_DestroyGPURenderState(media->effects[i]);
+            media->effects[i] = NULL;
         }
     }
 }
@@ -420,10 +454,10 @@ static SDL_Texture *filtered_image(const char *name, int mode) {
 
 static int moi_image_effect(const MoiPaint *p, const char *name, const double *box, int mode) {
     if (mode < 0 || mode >= 2) return 0;
-    if (!tried_filter) init_filter();
-    if (effects[mode] && SDL_SetGPURenderState(renderer, effects[mode])) {
+    if (!media->tried_filter) init_filter();
+    if (media->effects[mode] && SDL_SetGPURenderState(media->renderer, media->effects[mode])) {
         int ok = moi_image(p, name, box);
-        return SDL_SetGPURenderState(renderer, NULL) && ok ? 2 : 0;
+        return SDL_SetGPURenderState(media->renderer, NULL) && ok ? 2 : 0;
     }
     SDL_Texture *tex = filtered_image(name, mode);
     return tex && moi_blit(p, tex, (float)box[0], (float)box[1], (float)box[2], (float)box[3], 0xffffff);
@@ -432,7 +466,7 @@ static int moi_image_effect(const MoiPaint *p, const char *name, const double *b
 static int font_pixels(double size, double *scale) {
     if (!(size > 0 && size <= 1024)) return 0;
     float sx, sy;
-    if (!SDL_GetRenderScale(renderer, &sx, &sy)) return 0;
+    if (!SDL_GetRenderScale(media->renderer, &sx, &sy)) return 0;
     int px = SDL_max(1, (int)SDL_round(size * sy));
     if (px > 1024) {
         SDL_SetError("Font exceeds 1024 pixels");
@@ -497,7 +531,7 @@ static int moi_measure(const char *text, const char *font, double size, int weig
     double scale;
     int px = font_pixels(size, &scale);
     if (!px) return 0;
-    char local[sizeof(sizes[0].key)], *key = label_key(text, font, px, weight, local, sizeof(local));
+    char local[sizeof(media->sizes[0].key)], *key = label_key(text, font, px, weight, local, sizeof(local));
     if (!key) return 0;
     SDL_Texture *t = moi_texture_find(key);
     if (t) {
@@ -509,9 +543,9 @@ static int moi_measure(const char *text, const char *font, double size, int weig
     Uint32 hash = SDL_murmur3_32(key, SDL_strlen(key), 0);
     if (key == local) {
         for (int i = 0; i < SLOTS; ++i) {
-            if (sizes[i].hash == hash && SDL_strcmp(sizes[i].key, key) == 0) {
-                out[0] = sizes[i].width / scale;
-                out[1] = sizes[i].height / scale;
+            if (media->sizes[i].hash == hash && SDL_strcmp(media->sizes[i].key, key) == 0) {
+                out[0] = media->sizes[i].width / scale;
+                out[1] = media->sizes[i].height / scale;
                 return 1;
             }
         }
@@ -521,7 +555,7 @@ static int moi_measure(const char *text, const char *font, double size, int weig
     SDL_free(path);
     if (key != local) SDL_free(key);
     else if (ok) {
-        LabelSize *entry = &sizes[next_size++ % SLOTS];
+        LabelSize *entry = &media->sizes[media->next_size++ % SLOTS];
         SDL_strlcpy(entry->key, key, sizeof(entry->key));
         entry->hash = hash;
         entry->width = out[0];
@@ -550,9 +584,9 @@ static int moi_label(const MoiPaint *p, const char *text, const char *font,
 }
 
 void moi_media_init(SDL_Renderer *ren) {
-    renderer = ren;
-    device = SDL_strcmp(SDL_GetRendererName(ren), SDL_GPU_RENDERER) == 0 ? SDL_GetGPURendererDevice(ren) : NULL;
-    moi_effects_init(ren, device);
+    media->renderer = ren;
+    media->device = SDL_strcmp(SDL_GetRendererName(ren), SDL_GPU_RENDERER) == 0 ? SDL_GetGPURendererDevice(ren) : NULL;
+    moi_effects_init(ren, media->device);
 }
 
 void moi_media_register(void) {

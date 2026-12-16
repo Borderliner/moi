@@ -104,7 +104,7 @@ target_link_libraries(main PRIVATE SDL3::SDL3 chez)
 # the same runtime and drawing code for all four backends.
 target_include_directories(main PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_sources(main PRIVATE
-    runtime/main.c runtime/modules.c platform/platform.c input/ui.c input/peripherals.c
+    runtime/main.c runtime/modules.c runtime/windows.c platform/platform.c input/ui.c input/peripherals.c
     rendering/canvas.c rendering/geometry.c rendering/media.c rendering/gradient.c rendering/effects.c)
 include(modules/build.cmake)
 
