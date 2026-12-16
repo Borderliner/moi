@@ -46,7 +46,7 @@ version accordingly. This example shows the `targets` object for `host-info`.
 }
 ```
 
-For [macOS](macos.md), set the SDK minimum to 0.41.0 or later. Each CPU has a separate manifest key. Test each one you advertise on a native Mac. Both use C11 and accept explicitly declared Objective-C `.m` files compiled with ARC. Cocoa is already linked. The system library list accepts `m`, `z`, `iconv` and `pthread`. Use source builds with optional shared headers. Per-target archives, packaged dynamic libraries and playback providers are unsupported on macOS.
+For [macOS](macos.md), set the SDK minimum to 0.41.0 or later. Each CPU has a separate manifest key. Test each one you advertise on a native Mac. Both use C11 and accept explicitly declared Objective-C `.m` files compiled with ARC. Cocoa is already linked. The system library list accepts `m`, `z`, `iconv` and `pthread`. From SDK 0.54.0 a Mac target can request `AVFoundation`, `CoreMedia` and `ImageIO` in a `frameworks` array. Use `archives` to pin ZIP or tar.gz members including notices and thin Mach-O libraries. Map the regular library file to `runtime/libNAME.dylib`. The SDK checks the CPU and library type, then signs each copy in `Contents/Frameworks` before signing the app. In development the libraries live under `lib/` next to the executable. Load them at runtime using the executable location. Mac targets do not accept `links` or `exports`.
 
 Declare each supported ABI separately. Portable and platform `.c` and `.h`
 files are still selected automatically. Windows also accepts declared

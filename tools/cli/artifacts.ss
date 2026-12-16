@@ -1,10 +1,17 @@
 (define (machine! b key)
-  (if (equal? key "windows-x64")
+  (cond
+    [(equal? key "windows-x64")
       (let ([off (u32 b 60)])
         (ensure (and (= #x5a4d (u16 b 0)) (= #x4550 (u32 b off)) (= #x8664 (u16 b (+ off 4))))
-                "Expected an x64 DLL"))
+                "Expected an x64 DLL"))]
+    [(starts? key "macos-")
+     ;; Require a thin, little-endian Mach-O dynamic library for this CPU.
+     (ensure (and (>= (bytevector-length b) 32) (= (u32 b 0) #xfeedfacf)
+                  (= (u32 b 4) (if (equal? key "macos-arm64") #x100000c #x1000007))
+                  (= (u32 b 12) 6)) "Wrong Mach-O library for ~a" key)]
+    [else
       (ensure (and (= #x464c457f (u32 b 0)) (= #x0102 (u16 b 4)) (= 3 (u16 b 16))
-                   (= (if (equal? key "android-arm64-v8a") 183 62) (u16 b 18))) "Wrong ELF machine for ~a" key)))
+                   (= (if (equal? key "android-arm64-v8a") 183 62) (u16 b 18))) "Wrong ELF machine for ~a" key)]))
 (define (tar-member file src limit)
   ;; List the exact requested name before extracting it to stdout. Only
   ;; regular files may be selected, never directories, links or duplicates.
@@ -12,7 +19,7 @@
          [listing (filter nonempty? (split (replace (capture tar "-tvf" file src) "\r" "") "\n"))]
          [entry (and (= 1 (length listing)) (car listing))]
          [parts (and entry (filter nonempty? (split entry " ")))]
-         [length-field (and parts (list-ref parts (if windows? 4 2)))]
+         [length-field (and parts (list-ref parts (if (or windows? mac?) 4 2)))]
          [n (and length-field (string->number length-field))])
     (ensure (and entry (starts? entry "-") (ends? entry (cat " " src)) (fixnum? n) (<= 0 n limit))
             "Invalid or duplicate native member ~a" src)
@@ -120,6 +127,7 @@
         (ensure (exists (lambda (f) (member (ext f) '("c" "cpp" "m"))) (names dir))
                 "~a requires implementation sources for ~a" name key)
         (when (has? t "systemLibraries") (write-lines (path dir "system.txt") (array t "systemLibraries")))
+        (when (has? t "frameworks") (write-lines (path dir "frameworks.txt") (array t "frameworks")))
         (for-each (lambda (a) (extract! a dir key)) (append (array n "shared") (array t "archives")))
         (when (has? t "links") (write-lines (path dir "links.txt") (array t "links")))
         (for-each (lambda (p)
