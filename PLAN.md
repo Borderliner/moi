@@ -389,31 +389,62 @@ Daybreak reached 357 ms on Windows and 645 ms on ARM64 with the faster renderer 
 
 [The integration runner](docs/testing.md#integration-runner) now covers the former PowerShell and Python fixtures and desktop release tests. The standalone shell checks exercise installation and shell activation.
 
-### 0.45.0 · Redefine a function in a running app
+### 0.45.0 · Native architecture and capability contracts
+
+- [ ] Separate the runtime, rendering, input, text, accessibility, platform adapters, plugin host and optional services. Keep existing application imports and ABI 1 headers compatible.
+- [ ] Publish a platform matrix and provide `moi/system` queries for supported, experimental, unavailable and unimplemented capabilities. Distinguish platform support from what an app linked.
+- [ ] Exercise the contract on Windows, Android, Linux and both Mac architectures. Verify optional module isolation in release builds and keep existing examples working.
+
+### 0.46.0 · Media packages and a general plugin ABI
+
+- [ ] Move playback and metadata, including embedded artwork, into independent packages. Keep playlist and subtitle policy in the player. Preserve existing users through a documented migration.
+- [ ] Replace the playback-specific plugin slot with versioned provider contracts. Test ABI 1 compatibility and independent packages. Migrate Sona and compare release size and behavior.
+
+### 0.47.0 · Windows, displays and documents
+
+- [ ] Support window state, fullscreen, multiple windows, monitors, scaling, orientation and display changes.
+- [ ] Add reusable open, save and folder dialogs, standard directories and document handles. Handle cancellation, Android URI access and persisted grants. Exercise the APIs in Sona and a non-media app.
+
+### 0.48.0 · Networking parity and system integration
+
+- [ ] Complete macOS HTTP and WebSocket support and run the same transport, cancellation and error tests on every target.
+- [ ] Unify permission outcomes, appearance and accessibility preferences, locale and URL handling. Define fallbacks when hardware or platform policy limits an operation.
+
+### 0.49.0 · Notifications, sharing and desktop integration
+
+- [ ] Provide notifications, sharing, richer clipboard formats and drag and drop. Cover cancellation and permission denial.
+- [ ] Add desktop menus, context menus and tray integration where available. Define the mobile equivalents and unsupported states.
+
+### 0.50.0 · Cross-platform conformance and SDK stabilization
+
+- [ ] Run shared behavior tests for standard modules across all supported platforms. Track missing implementations separately from hardware limits and check the published matrix in CI.
+- [ ] Review compatibility, deprecation paths, release packaging, startup and size. Test representative media and non-media apps and document remaining platform gaps.
+
+### 0.51.0 · Redefine a function in a running app
 
 - [ ] Extend [hot reload and the REPL](docs/development.md) so an editor selection or REPL definition can replace a function used by the running app. Recompile affected callers when necessary and explain when a restart is required.
 - [ ] Apply compatible changes between frames. Preserve the model, focus, scroll position and timers. Keep the last working definition on failure and let the developer undo a change or save it to source.
 - [ ] Change a reducer, a view and a helper imported from another library on Windows and Android. Verify the next event uses the new behavior in the same process without repeating startup effects.
 
-### 0.46.0 · Inspect and rewind application state
+### 0.52.0 · Inspect and rewind application state
 
 - [ ] Record a bounded, opt-in history of events and model snapshots. Show what changed after each event and let developers exclude sensitive fields.
 - [ ] Pause event delivery, inspect an earlier model and render its view. Resume from the latest state or branch from a selected snapshot. Define how timers, pending work and late results behave on each path.
 - [ ] Keep replay from repeating external effects. Use recorded or simulated results and make clear that rewinding a model cannot undo file writes, database commits or network requests. Test a [Folio](examples/folio) edit and an asynchronous save without writing twice.
 
-### 0.47.0 · Experiment with animations through the REPL
+### 0.53.0 · Experiment with animations through the REPL
 
 - [ ] Select a live animation by component and key. Inspect its value, target, velocity and curve, then change spring parameters, easing or duration from the [REPL](docs/development.md#repl-and-inspector).
 - [ ] Pause, step, scrub, replay and retarget motion without restarting the app. Let developers reset temporary overrides or copy the resulting [motion settings](docs/motion.md) into application source.
 - [ ] Tune Daybreak's calendar while it opens, reverse it midway and check continuity. Verify reduced motion and compare the saved result with the live preview.
 
-### 0.48.0 · Author declarative language extensions
+### 0.54.0 · Author declarative language extensions
 
 - [ ] Document how to build and share a small declarative language using hygienic Chez macros, ordinary libraries and the moi frontend. Keep extensions opt-in and preserve the application's vocabulary and reader rules.
 - [ ] Let extension authors describe their forms for completion, formatting and diagnostics. Preserve the user's source location through expansion so the inspector can navigate to the original form.
 - [ ] Publish an example extension as a [package](docs/plugins.md) and use it in two apps without changing the SDK. Test malformed forms, hygiene, single evaluation and equivalent behavior with ordinary Scheme.
 
-### 0.49.0 · From a live session to a standalone native app
+### 0.55.0 · From a live session to a standalone native app
 
 - [ ] Build on the existing [native release process](docs/distribution.md). Show which live function and animation edits are temporary. Let developers review and save the changes they want to ship.
 - [ ] Compile the saved moi program and its Scheme dependencies from a clean checkout using pinned versions. Package the runtime, assets, native libraries and notices needed on each target. Exclude the development compiler, REPL, inspector, session data and recorded history.
