@@ -2,12 +2,12 @@
 
 Try checkboxes, favorites and animated reordering with the
 [view macros](../../docs/views.md). Run from the repository root with a
-[configured SDK](../../README.md#installation).
+[configured SDK](../../README.md#installation). The [parity test](tests/parity.moi) compares layout, accessible names and input through the headless tree before either spelling reaches a renderer.
 
 ```sh
 moi test examples/tasks
-moi run examples/tasks -Target windows
-moi build examples/tasks -Target arm64-v8a
+moi run examples/tasks --target windows
+moi build examples/tasks --target arm64-v8a --release
 ```
 
 Check **Sketch** to change the progress count. Star **Read**, then press

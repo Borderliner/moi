@@ -4,7 +4,16 @@ An offline notebook for Windows and Android. The library groups notes in Studio,
 
 Choose **فا** or **EN** in the header to change the interface language for the current session. [moi-i18n](https://github.com/moi-meta/moi-i18n) translates messages and mirrors toolbar and folder choices. Note text and stored folder identifiers stay unchanged.
 
-From the repository root, run `./moi.ps1 run examples/folio -Target windows` or `./moi.ps1 build examples/folio -Target arm64-v8a`. Run `./moi.ps1 test examples/folio` for the model tests.
+From the repository root, restore the pinned translation package and try the model tests before launching the app.
+
+```sh
+moi deps examples/folio
+moi test examples/folio
+moi run examples/folio --target windows
+moi build examples/folio --target arm64-v8a --release
+```
+
+Use [Android signing](../../docs/distribution.md#signing) for an installable release. To run a development build directly, use `moi run examples/folio --serial DEVICE_ID`.
 
 - [The model](folio/model.moi) stores each tab’s filter, selection and draft in a [navigation stack](../../docs/navigation.md).
 - [The view](folio/view.moi) uses a virtual list, a shared card and title transition, an interactive Back gesture, a bottom sheet for folders and a discard dialog. The [memoized](../../docs/reactive.md#memoized-ui) list reuses visible cards while its filtered results stay equal. The editor supports mixed writing directions.

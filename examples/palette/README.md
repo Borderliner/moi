@@ -7,4 +7,4 @@ moi run examples/palette --target windows
 moi run examples/palette --target arm64-v8a --serial DEVICE_ID
 ```
 
-See [main.moi](main.moi) for the selection model, clipboard handler and swatch layout. The manifest pins both packages. The first build downloads both packages. Subsequent builds work offline with the verified cache.
+See [main.moi](main.moi) for the selection model, clipboard handler and swatch layout. The [manifest](moi.json) pins `moi-swatches` directly. It brings in `moi-spectrum` for color conversion. Inspect the graph with `moi info moi-swatches` and restore the verified ZIPs with `moi deps examples/palette`. Both packages target Windows and Android.

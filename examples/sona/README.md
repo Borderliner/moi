@@ -4,13 +4,15 @@ A local music and video player for Windows, Linux and Android, built with moi, C
 
 ![Sona with the library pinned beside the player and two items queued](../../docs/sona-windows.png)
 
-Sona 0.7.0 publishes audio to [Android's system media controls](../../docs/media-session.md). Start a song, press Home or lock the screen, then use the system panel or headset to pause, resume, seek or change tracks. The same queue, repeat and shuffle settings apply. Android receives the current title, artist, album and available artwork. Video pauses when Sona leaves the foreground. Back closes a sheet or dialog first and minimizes an active music player from the root screen. Removing the task ends playback. Sona does not restore a killed player from the lock screen.
+Sona publishes audio to [Android's system media controls](../../docs/media-session.md). Start a song, press Home or lock the screen, then use the system panel or headset to pause, resume, seek or change tracks. The same queue, repeat and shuffle settings apply. Android receives the current title, artist, album and available artwork. Video pauses when Sona leaves the foreground. Back closes a sheet or dialog first and minimizes an active music player from the root screen. Removing the task ends playback. Sona does not restore a killed player from the lock screen.
 
 On desktop, drop music or video files onto Sona to append them to the queue in drop order. The current song keeps playing.
 
 Sona uses [moi/documents](../../docs/documents.md) for all file and folder dialogs, playlist I/O and Android grants. The always-on-top shortcut uses [moi/window](../../docs/windows.md). The player imports [moi-playback](https://github.com/moi-meta/moi-playback) for transport and video, [moi-metadata](https://github.com/moi-meta/moi-metadata) for the library and cover art, and [moi-mpv](https://github.com/moi-meta/moi-mpv) for decoding. The app owns the queue, playlists, subtitle selection and shortcuts.
 
 ## Release comparison
+
+These measurements document the 0.6.0 to 0.6.1 package split. For the current app version and dependency pins, see [moi.json](moi.json).
 
 The same Windows x64 and Android ARM64 release commands built both versions. The APKs were unsigned. Both versions use libmpv 0.41.0 and exclude test media.
 
@@ -25,12 +27,12 @@ Both release workloads completed with the 432-track fixture on Windows and the A
 
 On Linux x64 install the [desktop](../../docs/linux.md#build-a-first-app), [network](../../docs/linux.md#http-and-websockets) and [playback](../../docs/linux.md#media-playback) dependencies. Run `./moi build examples/sona --target linux --release` and extract the archive under `build/release/org.moi.sona/`. Keep the `lib/` directory beside `Sona`. The app loads its bundled mpv engine when a file opens.
 
-Use the CLI from the same checkout as Sona. Run these commands from the repository root in PowerShell.
+Run the Windows commands below from the repository root. The [manifest](moi.json) pins `moi-mpv` and the [player](sona/app.moi) imports it as `moi-mpv:mpv`. The desktop and Android releases omit the test media.
 
 ```powershell
-./moi.ps1 run examples/sona --target windows
-./moi.ps1 build examples/sona --target windows --release
-./moi.ps1 build examples/sona --target arm64-v8a --release
+.\moi.cmd run examples/sona --target windows
+.\moi.cmd build examples/sona --target windows --release
+.\moi.cmd build examples/sona --target arm64-v8a --release
 ```
 
 Extract the entire Windows ZIP and run `Sona.exe`. Android release builds need [a signing key](../../docs/distribution.md#signing) for installation. For a development APK, omit `--release`.
@@ -112,7 +114,7 @@ The Windows accessibility test builds a separate project with four original inst
 ## Checks
 
 ```powershell
-./moi.ps1 test examples/sona
+.\moi.cmd test examples/sona
 moi test --suite access --app sona --background
 moi test --suite native-services --service metadata
 moi test --suite native-services --service playback

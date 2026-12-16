@@ -18,33 +18,30 @@ Run `moi dev examples/daybreak --target windows` and use `moi inspect --target w
 
 Choose **Starred first**, then pick the same task again. Its path still ends in `tasks / 2 / edit` on the sample list. To check a reload, insert a blank line above the marker, save and pick again. The [live picker](../../docs/development.md#pick-a-control) should follow the new line.
 
-## Downloads
-
-The [0.7.0 release](https://github.com/moi-meta/moi/releases/tag/v0.7.0) includes prebuilt Daybreak demos for [Windows x64](https://github.com/moi-meta/moi/releases/download/v0.7.0/Daybreak-windows-x64-release.zip), [Android ARM64](https://github.com/moi-meta/moi/releases/download/v0.7.0/Daybreak-arm64-v8a-release.apk) and [Android x86-64](https://github.com/moi-meta/moi/releases/download/v0.7.0/Daybreak-x86_64-release.apk). Extract the Windows ZIP before running `Daybreak.exe`. The APKs use a demo signing key.
-
 ## Run
 
-For the current version, follow the [source setup guide](../../docs/projects.md#building-from-source) and run the commands for your target from the repository root. You can also use the installed `moi` command with the path to this example.
+Use the [checkout launcher](../../docs/projects.md#building-from-source) from the SDK root. On Windows use `.\moi.cmd` in place of `./moi`. Choose the build command for your target.
 
-```powershell
-./moi.ps1 test examples/daybreak
-./moi.ps1 run examples/daybreak -Target windows
-./moi.ps1 build examples/daybreak -Target arm64-v8a
-./moi.ps1 build examples/daybreak -Target x86_64
+```sh
+./moi test examples/daybreak
+./moi check examples/daybreak
+./moi build examples/daybreak --release --target windows
+./moi build examples/daybreak --release --target linux
+./moi build examples/daybreak --release --target arm64-v8a
+./moi build examples/daybreak --release --target x86_64
 ```
 
-Android builds use the debug signature and application ID `org.moi.daybreak`. On Windows, extract the complete `build/moi-windows-x64.zip` before running `moi.exe`. To package a desktop build without a console, run the following in that extracted folder from a Visual Studio Developer PowerShell.
+The CLI prints a path under `build/release/org.moi.daybreak/`. Extract the desktop archive before launching `daybreak.exe` or `daybreak`. Windows release builds already use the GUI subsystem. For an Android release, [configure signing](../../docs/distribution.md#signing). For development, `moi run examples/daybreak --serial DEVICE_ID` builds and launches the app with a development signature.
 
-```powershell
-Rename-Item -LiteralPath moi.exe -NewName Daybreak.exe
-editbin.exe /SUBSYSTEM:WINDOWS Daybreak.exe
-```
+## Downloads
+
+The [0.7.0 archives](https://github.com/moi-meta/moi/releases/tag/v0.7.0) preserve an earlier Daybreak demo. Build from the current [manifest](moi.json) to try completion sounds. The latest SDK demo downloads launch the mascot.
 
 ## Compare renderers
 
-For the default Android renderer, run `./moi.ps1 build examples/daybreak`. To request SDL GPU, use `./moi.ps1 build examples/daybreak -Renderer gpu`. Each build replaces the previous APK. If SDL GPU cannot start, moi [tries other renderers](../../docs/canvas.md#choosing-a-renderer). Check the `moi: renderer` line in Android Logcat to confirm which backend ran. See the [benchmark results](../../docs/renderer.md#measurements) for startup time, memory use and frame intervals.
+For the default Android renderer, run `moi build examples/daybreak --release`. To request SDL GPU, use `moi build examples/daybreak --release --renderer gpu`. Each build replaces the previous APK. If SDL GPU cannot start, moi [tries other renderers](../../docs/canvas.md#choosing-a-renderer). Check the `moi: renderer` line in Android Logcat to confirm which backend ran. See the [benchmark results](../../docs/renderer.md#measurements) for startup time, memory use and frame intervals.
 
-For side-by-side testing, copy the example to two project directories. Give each copy a different `name` and `id` in [`moi.json`](moi.json), such as **Daybreak Base** (`org.moi.daybreak.base`) and **Daybreak GPU** (`org.moi.daybreak.gpu`). Set `"renderer": "gpu"` in the second copy. Run `./moi.ps1 run PATH -Serial DEVICE_ID` for each copy, substituting its directory and the serial from `./moi.ps1 doctor`. The two apps have independent task lists. Try opening and closing the calendar and task editor in both.
+For side-by-side testing, copy the example to two project directories. Give each copy a different `name` and `id` in [`moi.json`](moi.json), such as **Daybreak Base** (`org.moi.daybreak.base`) and **Daybreak GPU** (`org.moi.daybreak.gpu`). Set `"renderer": "gpu"` in the second copy. Run `moi run PATH --serial DEVICE_ID` for each copy, substituting its directory and the serial from `moi doctor`. The two apps have independent task lists. Try opening and closing the calendar and task editor in both.
 
 ## Plan the day
 
