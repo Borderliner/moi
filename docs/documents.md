@@ -2,6 +2,8 @@
 
 Import `moi/documents` to work with files the user chooses. Use [moi/files](services.md#app-files) for data inside an app-owned root. Neither library requires a playback provider or broad Android storage permissions.
 
+[Tally](../examples/tally/main.moi) counts words or folder entries and saves a report. [Sona](../examples/sona/sona/app.moi) uses multiple selection, persistent folder access and playlist export.
+
 ## Ask, then collect one result
 
 Start a dialog on the app thread. Only one request can be outstanding, including a result waiting to be collected. The commands return `#t` when accepted and `#f` when busy or unavailable.

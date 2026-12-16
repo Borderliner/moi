@@ -395,7 +395,7 @@ Daybreak reached 357 ms on Windows and 645 ms on ARM64 with the faster renderer 
 - [x] Publish a platform matrix and provide `moi/system` queries for supported, experimental, unavailable and unimplemented capabilities. Distinguish platform support from what an app linked.
 - [x] Exercise the contract on Windows, Android, Linux and both Mac architectures. Verify optional module isolation in release builds and keep existing examples working.
 
-The [platform matrix](docs/capabilities.md) covers 21 capabilities. The [release probe](tests/integration/capabilities.ss) checks the API and executable with and without database and gamepad imports. [Native module boundaries](native/README.md) keep artwork and metadata in optional playback until the package migration.
+The [platform matrix](docs/capabilities.md) tracks support by target. The [release probe](tests/integration/capabilities.ss) checks the API and executable with and without database and gamepad imports. [Native module boundaries](native/README.md) now separate playback from the metadata package that provides artwork.
 
 ### 0.46.0 · Media packages and a general plugin ABI
 
@@ -405,8 +405,8 @@ The [platform matrix](docs/capabilities.md) covers 21 capabilities. The [release
 
 ### 0.47.0 · Windows, displays and documents
 
-- [ ] Support window state, fullscreen, multiple windows, monitors, scaling, orientation and display changes.
-- [ ] Add reusable open, save and folder dialogs, standard directories and document handles. Handle cancellation, Android URI access and persisted grants. Exercise the APIs in Sona and a non-media app.
+- [x] Support [window state, fullscreen, multiple windows, monitors, scaling, orientation and display changes](docs/windows.md). Desktop apps can add canvas windows. Android uses its activity window.
+- [x] Add reusable [open, save and folder dialogs, standard directories and document handles](docs/documents.md). Handle cancellation, Android URI access and persisted grants. Exercise the APIs in [Sona](examples/sona) and [Tally](examples/tally).
 
 ### 0.48.0 · Networking parity and system integration
 

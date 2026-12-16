@@ -1,0 +1,116 @@
+(import
+  moi
+  moi/async
+  moi/canvas
+  moi/documents
+  moi/system
+  moi/theme
+  moi/view
+  moi/window)
+
+;; Report two counts without keeping the contents in application state.
+(defmodel report [mode #f] [summary #f] [source #f] [preview #f]
+  [status "Choose a text file or a folder"])
+
+(defn count-words [text]
+  (let loop ([i 0] [inside? #f] [words 0])
+    (if (= i (string-length text)) words
+      (let ([word? (not (char-whitespace? (string-ref text i)))])
+        (loop (+ i 1) word? (if (and word? (not inside?)) (+ words 1) words))))))
+
+(defn count-items [doc]
+  (if (documents/folder? doc)
+    (if-let [items (documents/children doc)]
+      (let ([folders (length (filter documents/folder? items))])
+        (list (format "Files   ~a" (- (length items) folders)) (format "Folders   ~a" folders)))
+      #f)
+    (if-let [text (documents/read-text doc)]
+      (list (format "Words   ~a" (count-words text)) (format "Characters   ~a" (string-length text)))
+      #f)))
+
+(defn refresh [s]
+  (when (and s.preview s.summary)
+    (window/paint! s.preview #x142e31
+      (fn []
+        (canvas/label 22 17 14 #x79e8c1 "TALLY")
+        (canvas/label 22 46 22 #xffffff (car s.summary))
+        (canvas/label 22 83 22 #xffffff (cadr s.summary)))))
+  s)
+
+(defn selected [s doc]
+  (let ([saving? (eq? s.mode 'save)] [path (documents/locator doc)])
+    (moi/with-effects
+      (report-update s [mode 'working] [status (if saving? "Saving…" "Counting…")])
+      (moi/cancel 'picker)
+      (async/perform s.mode
+        (fn [report-progress cancelled?]
+          (if saving?
+            (and (not (equal? s.source path))
+              (documents/write-text! doc (format "~a\n~a\n" (car s.summary) (cadr s.summary))))
+            (let ([counts (count-items doc)])
+              (and counts (list path counts)))))
+        30))))
+
+(defevent update [s event]
+  [(start)
+    (window/title! (window/primary) "Tally")
+    ;; Discard a result after process death. Never save a lost report.
+    (documents/selection)
+    s]
+  [(choose kind)
+    (if (case kind
+        [(file) (documents/open! '("txt" "md"))]
+        [(folder) (documents/folder!)]
+        [(save) (documents/save! "Tally.txt")])
+      (moi/with-effects (report-update s [mode kind] [status "Waiting for selection…"])
+        (moi/every 'picker .15))
+      (report-update s [status "Dialog unavailable"]))]
+  [(timer key elapsed)
+    (let ([result (documents/selection)])
+      (cond [(not result) s]
+        [(pair? result) (selected s (car result))]
+        [else (moi/with-effects (report-update s [mode #f]
+              [status (if (eq? result 'cancelled) "Cancelled" "Selection unavailable")])
+            (moi/cancel 'picker))]))]
+  [(worker key status value)
+    (cond
+      [(not (and (eq? status 'done) value))
+        (report-update s [mode #f] [status (if (eq? key 'save) "Choose a new report file" "Couldn’t read selection")])]
+      [(eq? key 'save) (report-update s [mode #f] [status "Report saved"])]
+      [else (refresh (report-update s [mode #f] [source (car value)] [summary (cadr value)]
+            [status (if (eq? key 'folder) "Top level only" "UTF-8 text")]))])]
+  [(preview)
+    (if s.preview
+      (begin (window/close! s.preview) (report-update s [preview #f]))
+      (if-let [id (window/open! "Tally" 320 144)]
+        (refresh (report-update s [preview id]))
+        (report-update s [status "Preview unavailable"])))]
+  [(window id kind a b)
+    (cond [(not (eqv? id s.preview)) s]
+      [(eq? kind 'closed) (report-update s [preview #f])]
+      [(memq kind '(resized pixels exposed scale)) (refresh s)]
+      [else s])]
+  [else s])
+
+(defview view [s]
+  (view/system-bars! #t #t)
+  (view/themed theme/day
+    (view/inset 'page 18
+      (view/scroll-view 'scroll 'vertical
+        (view/column 'report 12 'center
+          (view/type-style 'display (view/label 'title "Tally"))
+          (view/label 'status s.status)
+          (view/disabled s.mode
+            (view/row 'actions 8 'center
+              (view/button 'open "Open text" '(choose file))
+              (view/button 'browse "Folder" '(choose folder))))
+          (view/type-style 'title (view/label 'first (if s.summary (car s.summary) "—")))
+          (view/type-style 'title (view/label 'second (if s.summary (cadr s.summary) "—")))
+          (view/disabled (or s.mode (not s.summary))
+            (view/selected #t (view/button 'save "Save report" '(choose save))))
+          (if (system/supports? 'multiple-windows)
+            (view/disabled (not s.summary)
+              (view/text-button 'preview (if s.preview "Close preview" "Pop out report") '(preview)))
+            (view/label 'hint "Counts stay on your device")))))))
+
+(view/run (make-report) update view)

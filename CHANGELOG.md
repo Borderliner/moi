@@ -4,6 +4,7 @@
 
 - Use [moi/window and moi/display](docs/windows.md) to manage the main window, paint secondary desktop windows, inspect monitor geometry and react to display changes. Android supports fullscreen and orientation requests on its activity window.
 - [moi/documents](docs/documents.md) opens system dialogs and reads or writes selected files without a media dependency. Android apps can keep and release provider grants.
+- Try [Tally](examples/tally) for a standalone document and preview example. [Sona 0.6.2](examples/sona) now uses the same dialogs to open media and subtitles, choose library folders and exchange playlists.
 
 ## 0.46.0 · Native providers and media packages
 

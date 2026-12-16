@@ -180,6 +180,8 @@ In the event handler, call `(reactive/update! clicks add1)`. The button reads `@
 | [Libraries](docs/libraries.md) and [distribution](docs/distribution.md) | Share Scheme and native plugins, pin dependencies, sign Android releases and diagnose callback failures. |
 | [Canvas](docs/canvas.md) and [renderers](docs/renderer.md) | Draw gradients, SVG, animated GIFs, paths and Unicode text. Try glass, shadows and custom shaders. Compare the default renderer with SDL GPU. |
 | [Background work and networking](docs/async.md) | Run cancellable jobs, move SQLite off the UI thread, parse JSON and use HTTP or WebSockets. |
+| [Windows and displays](docs/windows.md) | Manage fullscreen and monitor changes, and draw a preview in a second desktop window. |
+| [Documents and dialogs](docs/documents.md) | Choose files and folders, save documents and manage Android access across restarts. |
 | [Native capabilities](docs/capabilities.md) | Compare Windows, Android, Linux and macOS support and check what your app linked with `moi/system`. |
 | [Native services](docs/services.md) | Play audio and video, store files, migrate SQLite databases, capture photos and read gamepads, clipboard data and sensors. |
 
@@ -197,6 +199,7 @@ All examples use the [`.moi` application language](docs/language.md). Start with
 - [Mascot demo](examples/hello.moi) · Drag the robot, switch themes and watch live sensor readings. [Download the Windows and Android builds](https://github.com/moi-meta/moi/releases/latest) or [compare the three themes](docs/themes.md#try-the-mascot-demo).
 - [Folio](examples/folio) · Edit and search a local SQLite notebook, move notes between folders and restore a draft after restarting.
 - [Characters](examples/characters) · Compare graphemes and Unicode code points as you type. See how a timer, a cancellable worker, a sliding result and a scrolling label fit together.
+- [Tally](examples/tally) · Count words or folder entries, pop out a live report on desktop and save it through the system picker.
 - [Text editor](examples/editor.moi) · Try multiline Persian and Arabic input, selection, validation and password masking.
 - [Theme studio](examples/themes.moi) · Adjust a theme while preserving field contents and focus.
 - [Virtual list](examples/list.moi) · Scroll through 10,000 rows and select an item.
