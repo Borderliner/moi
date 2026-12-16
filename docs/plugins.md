@@ -151,7 +151,7 @@ and legacy bindings for published packages.
 
 Add a small application at `tests/probe/main.moi` inside the package repository. Include any test-only assets in `tests/probe/assets/`. The application should exercise the public API, log `PASS package probe` using `moi/log-line` on success and draw three frames in desktop smoke mode. The test sources and assets stay out of the package ZIP.
 
-From the SDK checkout, run `moi test --suite package-probe --source ../measurements` to build a fresh archive, install it in a temporary project and exercise a release build on the current desktop. The desktop probe uses SDL’s dummy audio driver. Use `--target x86_64 --serial emulator-5584` or `--target arm64-v8a --serial emulator-5584` to sign and test on a compatible SDK emulator. Without a serial the Android check only builds and inspects the APK. Compare the printed SHA-256 across targets and with your release ZIP.
+From the SDK checkout, run `moi test --suite package-probe --source ../measurements` to build a fresh archive, install it in a temporary project and exercise a release build on the current desktop. The desktop probe uses SDL’s dummy audio driver. Use `--target x86_64 --serial emulator-5584` or `--target arm64-v8a --serial emulator-5584` to sign and test on a compatible SDK emulator. Without a serial the Android check only builds and inspects the APK. The probe resolves required packages from the SDK snapshot. Use `--registry path/to/registry-v1.json` to check a candidate with unpublished dependencies. Compare the printed SHA-256 across targets and with your release ZIP.
 
 ## Signed GitHub Releases
 
