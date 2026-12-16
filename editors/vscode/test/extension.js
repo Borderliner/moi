@@ -49,17 +49,24 @@ exports.run = async function () {
         const info = await run("vscode.executeHoverProvider", target.uri, at(target, marker, offset));
         assert.match(info.flatMap(h => h.contents).map(c => c.value || c).join("\n"), expected);
     };
-    for (const name of ["moi/view", "moi/layout", "moi/files", "moi/canvas", "moi/playback", "moi/async"]) {
+    for (const name of ["moi/view", "moi/layout", "moi/files", "moi/canvas", "moi/async"]) {
         const links = await run("vscode.executeDefinitionProvider", app.uri, at(app, name, 5));
         assert.ok(links.some(link => link.uri.path.endsWith("/" + name + ".sls")), name);
     }
     await checkHover(app, "suppress-greeting", 3, /startup banner/);
     await checkHover(app, "playback/volume!", 10, /player volume/);
     await checkHover(app, "(deck-update ", 3, /deck-update record \[field value\][\s\S]*Returns[\s\S]*Example/);
-    await checkHover(doc, "(Task 1", 2, /Task id title completed\? favorite\?[\s\S]*immutable/);
+    await checkHover(doc, "(Task-new", 2, /Task-new[\s\S]*named fields[\s\S]*immutable/);
+    const card = await vscode.workspace.openTextDocument(path.join(path.dirname(file), "tasks/card.moi"));
+    await vscode.window.showTextDocument(card);
+    await checkHover(card, "Task-update", 3, /Copy a `Task` record/);
+    const title = await run("vscode.executeDefinitionProvider", card.uri, at(card, "ui/text title", 10));
+    assert.ok(title.some(link => link.range.start.isEqual(at(card, "{Task id title", 9))), "record pattern binding");
     const root = await run("vscode.executeDefinitionProvider", app.uri, at(app, "    moi", 5));
     assert.ok(root.some(link => link.uri.path.endsWith("/scheme/moi.sls")), "root SDK import");
     const pin = require(path.join(sona, "../moi.json")).dependencies["moi-mpv"];
+    const playback = await run("vscode.executeDefinitionProvider", app.uri, at(app, "moi-playback:playback", 5));
+    assert.ok(playback.some(link => link.uri.path.endsWith("/moi-playback.sls")), "playback package");
     const mpv = path.resolve(sona, "../../../build/editor-packages", pin.sha256, "moi-mpv.sls");
     if (require("node:fs").existsSync(mpv)) {
         const links = await run("vscode.executeDefinitionProvider", app.uri, at(app, "moi-mpv:mpv", 1));
