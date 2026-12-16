@@ -14,7 +14,7 @@ import okhttp3.Response;
 import okhttp3.WebSocket;
 import okio.ByteString;
 
-// Referenced by native/android/network.c, only packaged for a network import.
+// Referenced by native/modules/network/android.c, only packaged for a network import.
 public final class Network {
     private static final OkHttpClient BASE = new OkHttpClient.Builder()
             .followRedirects(false).followSslRedirects(false).retryOnConnectionFailure(false).build();

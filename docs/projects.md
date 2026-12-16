@@ -168,5 +168,5 @@ For Windows, Ninja checks whether the existing native executable is current befo
 
 1. The [CLI](../tools/moi.ss) prepares Chez on the host. For Android it also generates a cross-compiler and target headers.
 2. For `build` and `run`, [whole-program compilation](../tools/compile.ss) links the app and its Scheme libraries into a target-specific `app.boot`. The package includes `petite.boot`. Only [live development](development.md) needs the full Chez compiler in the app.
-3. [CMake](../native/CMakeLists.txt) builds the Android kernel from the matching Chez source or links the Chez DLL on Windows. The [native entry point](../native/main.c) registers foreign procedures, loads the boot files and starts Scheme on the SDL thread.
+3. [CMake](../native/CMakeLists.txt) builds the Android kernel from the matching Chez source or links the Chez DLL on Windows. The [native entry point](../native/runtime/main.c) registers foreign procedures, loads the boot files and starts Scheme on the SDL thread.
 4. The [event loop](runtime.md) applies updates and effects. The [UI library](ui.md) reconciles keyed controls and draws the current view. Device calls use [platform services](services.md) behind Scheme procedures.

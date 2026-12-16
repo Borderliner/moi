@@ -1,6 +1,6 @@
 // Exercise private event bindings in this test executable only.
 #include <assert.h>
-#include "ui.c"
+#include "input/ui.c"
 
 void check_input(SDL_Window *win, SDL_Renderer *ren) {
     moi_ui_init(win, ren);

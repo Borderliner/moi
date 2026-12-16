@@ -5,7 +5,7 @@
 (define (check-metal)
   (for-each (lambda (shader)
     (let ([air (tmp (cat shader ".air"))])
-      (ok "xcrun" "-sdk" "macosx" "metal" "-c" (cat "native/shaders/" shader ".metal") "-o" air)
+      (ok "xcrun" "-sdk" "macosx" "metal" "-c" (cat "native/rendering/shaders/" shader ".metal") "-o" air)
       (ok "xcrun" "-sdk" "macosx" "metallib" air "-o" (tmp (cat shader ".metallib")))))
     '("image" "panel")))
 (define (check-mascot)

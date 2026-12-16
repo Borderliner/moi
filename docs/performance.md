@@ -77,7 +77,7 @@ On an A34 running Android 16, an earlier Daybreak trace took 547 ms from pixel f
 
 ### Loading Chez on Android
 
-The Sona benchmark loads 470 entries from Petite and 117 from the app. In Chez 10.4.1, the boot loader changes code page permissions across generations for every entry, even for ordinary FASL. The cost varies with the size of the code heap and system load. The [Android build](../native/android/chez-fasl.cmake) generates a local copy of the loader that uses Chez's ordinary generation-zero allocation path for these entries. VFASL can allocate directly in static space and retains its original path. Both paths preserve write-or-execute protection and instruction-cache synchronization. The installed Chez sources stay unchanged.
+The Sona benchmark loads 470 entries from Petite and 117 from the app. In Chez 10.4.1, the boot loader changes code page permissions across generations for every entry, even for ordinary FASL. The cost varies with the size of the code heap and system load. The [Android build](../native/platform/android/chez-fasl.cmake) generates a local copy of the loader that uses Chez's ordinary generation-zero allocation path for these entries. VFASL can allocate directly in static space and retains its original path. Both paths preserve write-or-execute protection and instruction-cache synchronization. The installed Chez sources stay unchanged.
 
 When updating Chez, check `S_code` in `alloc.c`, the code write window in `fasl_entry`, and the current-segment handling in `segment.c`. Run the workload tests on ARM64 and the release and worker tests on the 16 KiB emulator. Compare `chez_ms` separately from process launch to detect changes hidden by Android scheduling.
 

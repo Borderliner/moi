@@ -1,8 +1,8 @@
 #import <AppKit/AppKit.h>
 #include <assert.h>
-#include "access.h"
-#include "text.h"
-#include "ui.h"
+#include "accessibility/access.h"
+#include "text/text.h"
+#include "input/ui.h"
 
 void check_input(SDL_Window *, SDL_Renderer *);
 void check_action(int, const char *);

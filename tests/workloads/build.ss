@@ -5,13 +5,13 @@
   (let ([s (text file)]) (ensure (find-at s from) "Missing fixture anchor ~s in ~a" from file)
     (save file (replace s from to))))
 (define (instrument)
-  (define main (path clone "native/main.c"))
+  (define main (path clone "native/runtime/main.c"))
   (define java-dir (path clone "android/app/src/main/java/org/moi/scheme"))
   (define files (ok "git" "ls-files" "-z" "--" "android" "native" "scheme" "tools" "packages" "assets"
                     "LICENSE" "UNICODE-LICENSE.txt" "moi" "moi.cmd"))
   (for-each (lambda (f) (copy (under root f) (under clone f))) (filter nonempty? (split files "\x0;")))
   (copy "tests/workloads/trace.sls" (path clone "tools/production/moi/private/trace.sls"))
-  (copy "tests/workloads/metrics.h" (path clone "native/metrics.h"))
+  (copy "tests/workloads/metrics.h" (path clone "native/runtime/metrics.h"))
   (patch main "static int handled;"
          "static int handled;\n#include \"metrics.h\"")
   (patch main "BIND(moi_log);"
