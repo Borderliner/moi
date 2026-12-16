@@ -103,12 +103,12 @@ static bool simulate_loss;
 static SDL_Renderer *create_renderer(const char *choice) {
     SDL_Renderer *ren = NULL;
 #ifdef __ANDROID__
-    // SDL 3.4.22 dereferences a null Vulkan entry point on the API 30
-    // emulator before it can return a failure. Keep physical devices on GPU.
+    // Vulkan startup can crash SDL on API 30 or the emulator process
+    // itself on API 35. Neither failure reaches SDL's error fallback.
     char emulator[PROP_VALUE_MAX];
-    if (!SDL_strcmp(choice, "gpu") && SDL_GetAndroidSDKVersion() == 30 &&
+    if (!SDL_strcmp(choice, "gpu") &&
         __system_property_get("ro.kernel.qemu", emulator) > 0 && !SDL_strcmp(emulator, "1")) {
-        SDL_Log("moi: using default renderer on Android 11 emulator");
+        SDL_Log("moi: using default renderer on Android emulator");
         choice = "default";
     }
 #endif

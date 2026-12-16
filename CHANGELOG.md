@@ -9,7 +9,7 @@
 - Desktop windows can receive file and text drops. Sona appends dropped media files to its queue.
 - [Clipboard](docs/services.md#clipboard-and-controllers) operations exchange HTML fragments with a plain-text fallback on all four targets.
 - [Sona 0.7.0](examples/sona) keeps music playing with the screen locked and handles system transport controls using its existing queue. Video still pauses on leaving the app.
-- GPU projects fall back to SDL's default renderer on the Android 11 emulator to avoid a Vulkan initialization crash.
+- GPU projects fall back to SDL's default renderer on Android emulators to avoid a Vulkan initialization crash.
 
 ## 0.48.0 · Networking parity and system integration
 
