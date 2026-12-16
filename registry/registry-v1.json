@@ -444,6 +444,217 @@
         "android-x86_64"
       ],
       "requires": {}
+    },
+    {
+      "name": "moi-forms",
+      "version": "0.2.0",
+      "summary": "Validate fields, track edits and route submission errors in immutable forms.",
+      "license": "MIT",
+      "repository": "https://github.com/moi-meta/moi-forms/tree/v0.1.0",
+      "documentation": "https://github.com/moi-meta/moi-forms/blob/v0.2.0/README.md",
+      "source": "https://github.com/Borderliner/moi-forms/releases/download/v0.2.0/moi-forms-0.2.0.zip",
+      "sha256": "ce87ca10968abb9820d743d66805f148d2b48be91283c3984e650c962c4596af",
+      "sdk": {
+        "min": "0.34.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "windows-x64",
+        "linux-x64",
+        "macos-arm64",
+        "macos-x64",
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
+    },
+    {
+      "name": "moi-icons",
+      "version": "0.2.0",
+      "summary": "Tint and animate pixel-aligned vector icons for navigation, actions and playback.",
+      "license": "MIT",
+      "repository": "https://github.com/moi-meta/moi-icons/tree/v0.1.0",
+      "documentation": "https://github.com/moi-meta/moi-icons/blob/v0.2.0/README.md",
+      "source": "https://github.com/Borderliner/moi-icons/releases/download/v0.2.0/moi-icons-0.2.0.zip",
+      "sha256": "f20a85bb8205d61ad16a2483fc65e1d204f4532496455ffc284b69211d8e1429",
+      "sdk": {
+        "min": "0.34.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "windows-x64",
+        "linux-x64",
+        "macos-arm64",
+        "macos-x64",
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
+    },
+    {
+      "name": "moi-test",
+      "version": "0.2.0",
+      "summary": "Mount components, simulate input and compare RGBA screenshots in host tests.",
+      "license": "MIT",
+      "repository": "https://github.com/moi-meta/moi-test/tree/v0.1.0",
+      "documentation": "https://github.com/moi-meta/moi-test/blob/v0.2.0/README.md",
+      "source": "https://github.com/Borderliner/moi-test/releases/download/v0.2.0/moi-test-0.2.0.zip",
+      "sha256": "1f20a5601c60c069840b91c8503105d6bf8b4e7203521de6ec5de94ccc102a05",
+      "sdk": {
+        "min": "0.34.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "windows-x64",
+        "linux-x64",
+        "macos-arm64",
+        "macos-x64",
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
+    },
+    {
+      "name": "moi-i18n",
+      "version": "0.2.0",
+      "summary": "Translate messages, choose English and Persian plurals and mirror layout direction.",
+      "license": "MIT",
+      "repository": "https://github.com/moi-meta/moi-i18n/tree/v0.1.0",
+      "documentation": "https://github.com/moi-meta/moi-i18n/blob/v0.2.0/README.md",
+      "source": "https://github.com/Borderliner/moi-i18n/releases/download/v0.2.0/moi-i18n-0.2.0.zip",
+      "sha256": "cc92de220711546cea9c1fb8184e913a25c646851d215cc2b21aafd51533a098",
+      "sdk": {
+        "min": "0.34.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "windows-x64",
+        "linux-x64",
+        "macos-arm64",
+        "macos-x64",
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
+    },
+    {
+      "name": "moi-spectrum",
+      "version": "2.1.0",
+      "summary": "Native HSV to RGB color conversion without external libraries.",
+      "license": "LicenseRef-moi (all rights reserved)",
+      "repository": "https://github.com/moi-meta/moi-spectrum",
+      "documentation": "https://github.com/moi-meta/moi-spectrum/blob/v2.1.0/README.md",
+      "source": "https://github.com/moi-meta/moi-spectrum/releases/download/v2.1.0/moi-spectrum-2.1.0.zip",
+      "sha256": "028cbf908a582ff065b66fd17d4ae07f47967564569f1de849a072834f70eb97",
+      "sdk": {
+        "min": "0.24.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "windows-x64",
+        "linux-x64",
+        "macos-arm64",
+        "macos-x64",
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
+    },
+    {
+      "name": "moi-swatches",
+      "version": "3.1.0",
+      "summary": "Accessible color buttons and five-shade ramps for moi UI.",
+      "license": "LicenseRef-moi (all rights reserved)",
+      "repository": "https://github.com/moi-meta/moi-swatches",
+      "documentation": "https://github.com/moi-meta/moi-swatches/blob/v3.1.0/README.md",
+      "source": "https://github.com/moi-meta/moi-swatches/releases/download/v3.1.0/moi-swatches-3.1.0.zip",
+      "sha256": "734e21fa56575bc2dab64072b1bcab75e91af97b55ab758b0bd17166c105e958",
+      "sdk": {
+        "min": "0.35.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "windows-x64",
+        "linux-x64",
+        "macos-arm64",
+        "macos-x64",
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {
+        "moi-spectrum": "2.1.0"
+      }
+    },
+    {
+      "name": "moi-playback",
+      "version": "0.2.0",
+      "summary": "Play audio and video using platform engines or a decoder provider.",
+      "license": "MIT",
+      "repository": "https://github.com/moi-meta/moi-playback",
+      "documentation": "https://github.com/moi-meta/moi-playback/blob/v0.2.0/README.md",
+      "source": "https://github.com/moi-meta/moi-playback/releases/download/v0.2.0/moi-playback-0.2.0.zip",
+      "sha256": "5792f990fa658b9df9a01b6280f173ca19a8d0e4da7c90253b18a65cb541ae12",
+      "sdk": {
+        "min": "0.54.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "windows-x64",
+        "linux-x64",
+        "macos-arm64",
+        "macos-x64",
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
+    },
+    {
+      "name": "moi-metadata",
+      "version": "0.2.0",
+      "summary": "Read media tags, directory entries and embedded artwork independently of playback.",
+      "license": "MIT",
+      "repository": "https://github.com/moi-meta/moi-metadata",
+      "documentation": "https://github.com/moi-meta/moi-metadata/blob/v0.2.0/README.md",
+      "source": "https://github.com/moi-meta/moi-metadata/releases/download/v0.2.0/moi-metadata-0.2.0.zip",
+      "sha256": "8f2bdf9d189862552da543ad40c782748124b4651709114f1d233a94be24e1ac",
+      "sdk": {
+        "min": "0.54.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "windows-x64",
+        "linux-x64",
+        "macos-arm64",
+        "macos-x64",
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
+    },
+    {
+      "name": "moi-mpv",
+      "version": "3.1.0",
+      "summary": "Local music and video playback with libmpv, track selection and subtitles.",
+      "license": "LicenseRef-moi (all rights reserved) and separate upstream terms",
+      "repository": "https://github.com/moi-meta/moi-mpv",
+      "documentation": "https://github.com/moi-meta/moi-mpv/blob/v3.1.0/README.md",
+      "source": "https://github.com/moi-meta/moi-mpv/releases/download/v3.1.0/moi-mpv-3.1.0.zip",
+      "sha256": "8ce16eca832ef30a4395b97e869cbbc3b48de1b59e8761870a780cd16ebea301",
+      "sdk": {
+        "min": "0.54.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "windows-x64",
+        "linux-x64",
+        "macos-arm64",
+        "macos-x64",
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {
+        "moi-playback": "0.2.0"
+      }
     }
   ]
 }

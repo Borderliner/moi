@@ -4,9 +4,9 @@
   "linkScheme": "moi-folio",
   "dependencies": {
     "moi-i18n": {
-      "version": "0.1.0",
-      "source": "https://github.com/moi-meta/moi-i18n/releases/download/v0.1.0/moi-i18n-0.1.0.zip",
-      "sha256": "7c661a666f7a6ea62ba2db17573c754973bbadc543a0640ac1881da398bc2262",
+      "version": "0.2.0",
+      "source": "https://github.com/Borderliner/moi-i18n/releases/download/v0.2.0/moi-i18n-0.2.0.zip",
+      "sha256": "cc92de220711546cea9c1fb8184e913a25c646851d215cc2b21aafd51533a098",
       "constraints": {
         "sdk": {
           "min": "0.34.0",
@@ -14,6 +14,9 @@
         },
         "targets": [
           "windows-x64",
+          "linux-x64",
+          "macos-arm64",
+          "macos-x64",
           "android-arm64-v8a",
           "android-x86_64"
         ]

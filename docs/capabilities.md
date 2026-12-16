@@ -65,9 +65,9 @@ Use symbols exactly as listed. Unknown capabilities and explicit unknown targets
 | `http` | network | supported | supported | supported | supported |
 | `websocket` | network | supported | supported | supported | supported |
 | `media-session` | session | unavailable | supported | unavailable | unavailable |
-| `playback` | playback | supported | supported | experimental | unimplemented |
-| `media-metadata` | metadata | supported | supported | experimental | unimplemented |
-| `cover-art` | metadata | supported | supported | experimental | unimplemented |
+| `playback` | playback | supported | supported | experimental | experimental |
+| `media-metadata` | metadata | supported | supported | experimental | experimental |
+| `cover-art` | metadata | supported | supported | experimental | experimental |
 
 ## Operational limits
 
@@ -75,7 +75,7 @@ Use symbols exactly as listed. Unknown capabilities and explicit unknown targets
 - [Windows and displays](windows.md) covers the primary window on every target. Extra canvas windows are desktop-only. Window placement and orientation requests depend on system policy.
 - `files` covers application storage. [moi/documents](documents.md) covers native dialogs, device directories and user-selected files. Persisting a grant requires Android provider support.
 - HTTP and WebSocket support depends on the network module. A successful capability query says nothing about connectivity or server responses.
-- `moi-playback` enables playback. `moi-metadata` enables tags and embedded artwork independently. The compatibility import `moi/playback` selects both. Linux playback requires a provider such as moi-mpv. Codec support, track contents and artwork vary by file and provider. The module list does not identify a particular decoder.
+- `moi-playback` enables playback. `moi-metadata` enables tags and embedded artwork independently. The compatibility import `moi/playback` selects both. Linux and macOS playback require a provider such as moi-mpv. Codec support, track contents and artwork vary by file and provider. The module list does not identify a particular decoder.
 
 See [service APIs](services.md) and the [native layout](../native/README.md). The [catalog](../scheme/moi/private/capabilities.sls) drives the public queries and the desktop build. The host tests compare every matrix row with that catalog.
 
@@ -91,4 +91,4 @@ CI runs the desktop probes and inspects the Android x86-64 binary and permission
 
 The public Scheme exports and [native plug-in headers](../native/include/) are unchanged from 0.49.0. No API is newly deprecated or removed. Existing apps can keep using `moi/playback`. New code can import `moi-playback` and `moi-metadata` separately to avoid linking services it does not use. Keep the existing import until both replacements are available on every required target.
 
-The remaining implementation gaps are device haptics on Windows, sensor readings and device haptics on Linux, and sensor readings, playback, media metadata and cover art on macOS. Android media sessions remain Android-specific. A missing provider requires a different fallback from a denied permission or a temporarily disconnected device.
+The remaining implementation gaps are device haptics on Windows, sensor readings and device haptics on Linux, and sensor readings on macOS. Android media sessions remain Android-specific. A missing provider requires a different fallback from a denied permission or a temporarily disconnected device.

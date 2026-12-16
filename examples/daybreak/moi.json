@@ -7,9 +7,9 @@
   "windowsIcon": "icon.ico",
   "dependencies": {
     "moi-forms": {
-      "version": "0.1.0",
-      "source": "https://github.com/moi-meta/moi-forms/releases/download/v0.1.0/moi-forms-0.1.0.zip",
-      "sha256": "5897c6ade160025c46780350fbba2d6baba6ccad3adb1c386946036751f1d35e",
+      "version": "0.2.0",
+      "source": "https://github.com/Borderliner/moi-forms/releases/download/v0.2.0/moi-forms-0.2.0.zip",
+      "sha256": "ce87ca10968abb9820d743d66805f148d2b48be91283c3984e650c962c4596af",
       "constraints": {
         "sdk": {
           "min": "0.34.0",
@@ -18,6 +18,8 @@
         "targets": [
           "windows-x64",
           "linux-x64",
+          "macos-arm64",
+          "macos-x64",
           "android-arm64-v8a",
           "android-x86_64"
         ]
@@ -43,9 +45,9 @@
       }
     },
     "moi-test": {
-      "version": "0.1.0",
-      "source": "https://github.com/moi-meta/moi-test/releases/download/v0.1.0/moi-test-0.1.0.zip",
-      "sha256": "5d909449be8bfdc3578918cc66a08f187668ffa0f899ab60c658c3f367b4c0cc",
+      "version": "0.2.0",
+      "source": "https://github.com/Borderliner/moi-test/releases/download/v0.2.0/moi-test-0.2.0.zip",
+      "sha256": "1f20a5601c60c069840b91c8503105d6bf8b4e7203521de6ec5de94ccc102a05",
       "constraints": {
         "sdk": {
           "min": "0.34.0",
@@ -54,6 +56,8 @@
         "targets": [
           "windows-x64",
           "linux-x64",
+          "macos-arm64",
+          "macos-x64",
           "android-arm64-v8a",
           "android-x86_64"
         ]

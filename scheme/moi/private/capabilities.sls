@@ -42,9 +42,9 @@
       (http                network  supported     supported     supported     supported)
       (websocket           network  supported     supported     supported     supported)
       (media-session       session  unavailable   supported     unavailable   unavailable)
-      (playback            playback supported     supported     experimental  unimplemented)
-      (media-metadata      metadata supported     supported     experimental  unimplemented)
-      (cover-art           metadata supported     supported     experimental  unimplemented)))
+      (playback            playback supported     supported     experimental  experimental)
+      (media-metadata      metadata supported     supported     experimental  experimental)
+      (cover-art           metadata supported     supported     experimental  experimental)))
 
   (define (names) (map car catalog))
   (define modules

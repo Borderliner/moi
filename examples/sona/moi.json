@@ -9,26 +9,28 @@
   "windowsIcon": "icon.ico",
   "dependencies": {
     "moi-mpv": {
-      "version": "3.0.0",
-      "source": "https://github.com/moi-meta/moi-mpv/releases/download/v3.0.0/moi-mpv-3.0.0.zip",
-      "sha256": "83c0522b34064419fe7fdda33f754e92365ebf1db9e8f411a6f20284a0ad7844",
+      "version": "3.1.0",
+      "source": "https://github.com/moi-meta/moi-mpv/releases/download/v3.1.0/moi-mpv-3.1.0.zip",
+      "sha256": "8ce16eca832ef30a4395b97e869cbbc3b48de1b59e8761870a780cd16ebea301",
       "constraints": {
         "sdk": {
-          "min": "0.46.0",
+          "min": "0.54.0",
           "before": "1.0.0"
         },
         "targets": [
           "windows-x64",
+          "linux-x64",
+          "macos-arm64",
+          "macos-x64",
           "android-arm64-v8a",
-          "android-x86_64",
-          "linux-x64"
+          "android-x86_64"
         ]
       }
     },
     "moi-icons": {
-      "version": "0.1.0",
-      "source": "https://github.com/moi-meta/moi-icons/releases/download/v0.1.0/moi-icons-0.1.0.zip",
-      "sha256": "1b47e465a6b08d7e1f7e9f93fdf049bd96ad9eb5042a659fa4aff398a64d2f9b",
+      "version": "0.2.0",
+      "source": "https://github.com/Borderliner/moi-icons/releases/download/v0.2.0/moi-icons-0.2.0.zip",
+      "sha256": "f20a85bb8205d61ad16a2483fc65e1d204f4532496455ffc284b69211d8e1429",
       "constraints": {
         "sdk": {
           "min": "0.34.0",
@@ -37,40 +39,46 @@
         "targets": [
           "windows-x64",
           "linux-x64",
+          "macos-arm64",
+          "macos-x64",
           "android-arm64-v8a",
           "android-x86_64"
         ]
       }
     },
     "moi-metadata": {
-      "version": "0.1.0",
-      "source": "https://github.com/moi-meta/moi-metadata/releases/download/v0.1.0/moi-metadata-0.1.0.zip",
-      "sha256": "761bbf2adbbb6b8eb7f08169a9bc6256a2613274b8dd7955a4143249678e90dd",
+      "version": "0.2.0",
+      "source": "https://github.com/moi-meta/moi-metadata/releases/download/v0.2.0/moi-metadata-0.2.0.zip",
+      "sha256": "8f2bdf9d189862552da543ad40c782748124b4651709114f1d233a94be24e1ac",
       "constraints": {
         "sdk": {
-          "min": "0.46.0",
+          "min": "0.54.0",
           "before": "1.0.0"
         },
         "targets": [
           "windows-x64",
           "linux-x64",
+          "macos-arm64",
+          "macos-x64",
           "android-arm64-v8a",
           "android-x86_64"
         ]
       }
     },
     "moi-playback": {
-      "version": "0.1.0",
-      "source": "https://github.com/moi-meta/moi-playback/releases/download/v0.1.0/moi-playback-0.1.0.zip",
-      "sha256": "be96b1b605507b057eece754d784a67a7f88f8db9d43fad0d4cbf33450499669",
+      "version": "0.2.0",
+      "source": "https://github.com/moi-meta/moi-playback/releases/download/v0.2.0/moi-playback-0.2.0.zip",
+      "sha256": "5792f990fa658b9df9a01b6280f173ca19a8d0e4da7c90253b18a65cb541ae12",
       "constraints": {
         "sdk": {
-          "min": "0.46.0",
+          "min": "0.54.0",
           "before": "1.0.0"
         },
         "targets": [
           "windows-x64",
           "linux-x64",
+          "macos-arm64",
+          "macos-x64",
           "android-arm64-v8a",
           "android-x86_64"
         ]
