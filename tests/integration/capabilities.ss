@@ -1,11 +1,7 @@
 ;; Rebuild the same release with and without optional services. Check both
 ;; the executable itself and the public API from within the compiled app.
-(load "tests/device.ss")
-(define platform-name (or requested (if serial abi host)))
-(define mobile? (member platform-name '("x86_64" "arm64-v8a")))
+(load "tests/probe-release.ss")
 (define os (if mobile? "android" host))
-(define id (test-id "capabilities"))
-(define app (tmp "Capabilities"))
 ;; Use the published table as an independent expectation for the release
 ;; runtime. The host test also checks all four columns against the catalog.
 (define column (case (string->symbol os) [(windows) 3] [(android) 4] [(linux) 5] [(macos) 6]))
@@ -66,48 +62,17 @@
     (printf "Core release ~a, ~a bytes (limit ~a)\n" platform-name actual limit)
     (ensure (<= 1 actual limit) "Core package exceeds the ~a budget" platform-name)))
 
-(define (desktop-probe package optional?)
-  (let* ([dir (tmp (if optional? "services" "core"))]
-         [binary (path dir (cond [windows? "Probe.exe"] [mac? "Probe.app/Contents/MacOS/Probe"] [else "Probe"]))])
-    (mkdirs dir)
-    (cond [windows? (unzip package dir)]
-          [mac? (ok "ditto" "-x" "-k" package dir)]
-          [else (ok "tar" "-xzf" package "-C" dir)])
-    (inspect (bytes binary) optional?)
-    (if windows?
-        (smoke dir binary)
-        (has (in-dir dir (lambda () (ok "env" "MOI_RENDERER=software" binary "--smoke")))
-             (format "PASS native capabilities ~a ~s" os optional?)))
-    (must-exist (path dir "frame-2.png"))))
+(define (check-package! package optional?)
+  (unless optional? (check-size package))
+  (when mobile?
+    (let ([permissions (aapt "permissions" package)])
+      ((if optional? has lacks) permissions "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+                                           "android.permission.WAKE_LOCK")
+      (lacks permissions "android.permission.POST_NOTIFICATIONS")))
+  (probe-release package (lambda (data) (inspect data optional?))
+    (format "PASS native capabilities ~a ~s" os optional?)))
 
-(define (android-probe package optional?)
-  (let ([permissions (aapt "permissions" package)])
-    ((if optional? has lacks) permissions "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
-                                         "android.permission.WAKE_LOCK")
-    (lacks permissions "android.permission.POST_NOTIFICATIONS"))
-  (inspect (entry-bytes package (cat "lib/" abi "/libmain.so")) optional?)
-  (when serial
-    (with-apk id package (lambda ()
-      (let ([pid (launch id)])
-        (await-log (lambda () (app-log pid))
-          (format "PASS native capabilities android ~s" optional?) "moi: first frame"))))))
-
-(ensure (or mobile? (equal? platform-name host)) "Choose the current desktop host or an Android ABI")
-(when serial
-  (ensure mobile? "Use --serial with an Android ABI")
-  (check-avd)
-  (putenv "MOI_KEYSTORE" (tmp "test.p12"))
-  (putenv "MOI_KEY_ALIAS" "test")
-  (putenv "MOI_STORE_PASSWORD" (fresh))
-  (ok (exe (path jdk "bin/keytool")) "-genkeypair" "-keyalg" "RSA" "-keysize" "2048"
-      "-dname" "CN=Temporary" "-validity" "2" "-alias" "test" "-keystore" (tmp "test.p12")
-      "-storepass:env" "MOI_STORE_PASSWORD"))
-(write-json (path app "moi.json") (obj (cons "id" id) '("name" . "Probe")
-            (cons "renderer" (if serial "gpu" "default"))
-            '("executable" . "Probe") '("version" . "0.1.0") '("versionCode" . 1)))
 (for-each (lambda (optional?)
   (save (path app "main.moi") (source optional?))
-  (let ([package (built (moi "build" app "--release" "--target" platform-name))])
-    (unless optional? (check-size package))
-    ((if mobile? android-probe desktop-probe) package optional?)))
+  (check-package! (built (moi "build" app "--release" "--target" platform-name)) optional?))
   '(#t #f))

@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main, codex/macos-desktop]
-    paths: ['moi', 'native/**', 'platforms/**', 'registry/**', 'docs/capabilities.md', 'tests/services/**', 'tools/**', 'tests/desktop-probes.ss', 'tests/desktop-release.ss', 'tests/integration.ss', 'tests/integration/macos*.ss', 'tests/integration/capabilities.ss', 'tests/device.ss', 'scheme/**', 'tests/macos*', 'tests/macos/**', 'tests/shaders/**', '.github/workflows/macos-desktop.yml']
+    paths: ['moi', 'native/**', 'platforms/**', 'registry/**', 'docs/capabilities.md', 'tests/services/**', 'tools/**', 'tests/desktop-probes.ss', 'tests/desktop-release.ss', 'tests/integration.ss', 'tests/integration/macos*.ss', 'tests/integration/capabilities.ss', 'tests/probe-release.ss', 'tests/device.ss', 'scheme/**', 'tests/macos*', 'tests/macos/**', 'tests/shaders/**', '.github/workflows/macos-desktop.yml']
   pull_request:
-    paths: ['moi', 'native/**', 'platforms/**', 'registry/**', 'docs/capabilities.md', 'tests/services/**', 'tools/**', 'tests/desktop-probes.ss', 'tests/desktop-release.ss', 'tests/integration.ss', 'tests/integration/macos*.ss', 'tests/integration/capabilities.ss', 'tests/device.ss', 'scheme/**', 'tests/macos*', 'tests/macos/**', 'tests/shaders/**', '.github/workflows/macos-desktop.yml']
+    paths: ['moi', 'native/**', 'platforms/**', 'registry/**', 'docs/capabilities.md', 'tests/services/**', 'tools/**', 'tests/desktop-probes.ss', 'tests/desktop-release.ss', 'tests/integration.ss', 'tests/integration/macos*.ss', 'tests/integration/capabilities.ss', 'tests/probe-release.ss', 'tests/device.ss', 'scheme/**', 'tests/macos*', 'tests/macos/**', 'tests/shaders/**', '.github/workflows/macos-desktop.yml']
 
 permissions:
   contents: read

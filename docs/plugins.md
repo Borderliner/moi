@@ -147,6 +147,12 @@ are reserved. Bind your package's own Scheme entry points with
 `moi_plugin_bind`. The host keeps the original ABI 1 descriptor layout
 and legacy bindings for published packages.
 
+## Testing a package before publication
+
+Add a small application at `tests/probe/main.moi` inside the package repository. Include any test-only assets in `tests/probe/assets/`. The application should exercise the public API, log `PASS package probe` using `moi/log-line` on success and draw three frames in desktop smoke mode. The test sources and assets stay out of the package ZIP.
+
+From the SDK checkout, run `moi test --suite package-probe --source ../measurements` to build a fresh archive, install it in a temporary project and exercise a release build on the current desktop. The desktop probe uses SDL’s dummy audio driver. Use `--target x86_64 --serial emulator-5584` or `--target arm64-v8a --serial emulator-5584` to sign and test on a compatible SDK emulator. Without a serial the Android check only builds and inspects the APK. Compare the printed SHA-256 across targets and with your release ZIP.
+
 ## Signed GitHub Releases
 
 A package can have its own public repository, version history and issue tracker. Name the repository after its namespace and publish from a signed, annotated `v<version>` tag. From a moi checkout, these commands first rebuild the signed source locally, then publish after you have tested that ZIP and pushed the same tag.
