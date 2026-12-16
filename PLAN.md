@@ -435,8 +435,9 @@ The [platform matrix](docs/capabilities.md) tracks support by target. The [relea
 
 ### 0.53.0 · Low-latency sound effects
 
-- [ ] Publish `moi-sound` as an opt-in native plugin using SDL3 behind a backend-independent Scheme API. Support preloading, overlapping voices, volume, pitch, panning, looping, fades, sound groups and resource cleanup.
-- [ ] Demonstrate optional completion sounds in Daybreak. Verify mixing, foreground changes, cleanup, package isolation and release behavior across platforms. Leave spatial audio and more advanced mixing open to another backend.
+- [x] Publish `moi-sound` as an opt-in native plugin using SDL3 behind a backend-independent Scheme API. Support preloading, overlapping voices, volume, pitch, panning, looping, fades, sound groups and resource cleanup.
+- [x] Demonstrate optional completion sounds in Daybreak. Verify mixing, foreground changes, cleanup, package isolation and release behavior across platforms. Leave spatial audio and more advanced mixing open to another backend.
+- [x] Align the package and repository names for moi-mpv, moi-spectrum and moi-swatches. Upgrade Sona, Palette and editor support while keeping old versions installable.
 
 ### 0.54.0 · Redefine a function in a running app
 

@@ -1,5 +1,11 @@
 # Release notes
 
+## 0.53.0 · Low-latency sound effects
+
+- Install [moi-sound 0.1.0](https://github.com/moi-meta/moi-sound/releases/tag/v0.1.0) with `moi add moi-sound`. Preload WAV clips, mix overlapping voices, change pitch, pan, loop, fade or mute a group. The optional SDL3 plugin releases idle audio devices. No media player is required.
+- Try **Organize → Completion sound** in [Daybreak](https://github.com/moi-meta/moi/tree/v0.53.0/examples/daybreak). Sound defaults to off. Existing task lists load automatically and the app remembers your choice.
+- The [package catalog](https://moi-meta.github.io/moi-registry/) now uses [moi-mpv 3.0.0](https://github.com/moi-meta/moi-mpv), [moi-spectrum 2.0.0](https://github.com/moi-meta/moi-spectrum) and [moi-swatches 3.0.0](https://github.com/moi-meta/moi-swatches). Sona, Palette and editor help use the new names. Existing pins remain valid. See the [migration guide](https://github.com/moi-meta/moi/blob/v0.53.0/docs/libraries.md#migrating-media-projects).
+
 ## 0.52.0 · Structured concurrency and messaging
 
 - Fixed a Windows cache race when concurrent builds fetched the same archive. The second download verifies and reuses the first result.
