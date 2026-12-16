@@ -1,5 +1,11 @@
 # Release notes
 
+## 0.51.0 · Platform hosts and independent packages
+
+- Separated Android, Windows, Linux and macOS [build hosts and adapters](platforms/) from the shared native runtime. The CLI still builds from the app manifest. Custom Gradle scripts should open `platforms/android/` and `moi clean` recognizes old and new intermediates.
+- Removed the last three bundled package copies. Find packages, usage guides and contribution instructions in [moi-registry](https://github.com/moi-meta/moi-registry). The SDK includes a catalog snapshot for offline discovery.
+- Existing `sdk:` locks for mpv, swatches and spectrum 1.0.0 work unchanged. The first restore needs the original release ZIP or a cached copy. The CLI verifies both the archive and the original source index before use.
+
 ## 0.50.0 · Cross-platform conformance and SDK stabilization
 
 - Fixed an Android race that could lose the link that reopened a paused app. Menu and share callbacks now use bounded queues with a dedicated wakeup path.

@@ -425,8 +425,8 @@ The [platform matrix](docs/capabilities.md) tracks support by target. The [relea
 
 ### 0.51.0 · Platform hosts and independent packages
 
-- [ ] Move Android packaging and the four OS adapters into `platforms/`. Keep the common native runtime and plugin contracts shared. Build the examples through the CLI without any user-managed platform code.
-- [ ] Remove bundled package sources. Keep a registry snapshot for offline discovery, migrate package guides to the registry and verify existing 1.0.0 pins against immutable release archives. Test first use, offline reuse and corrupt downloads.
+- [x] Move Android packaging and the four OS adapters into `platforms/`. Keep the common native runtime and plugin contracts shared. Build the examples through the CLI without any user-managed platform code.
+- [x] Remove bundled package sources. Keep a registry snapshot for offline discovery, migrate package guides to the registry and verify existing 1.0.0 pins against immutable release archives. Test first use, offline reuse and corrupt downloads.
 
 ### 0.52.0 · Structured concurrency and messaging
 
