@@ -58,6 +58,38 @@ public final class MoiActivity extends SDLActivity {
                 android.content.ClipData.newHtmlText("", a, b));
             return 1;
         }
+        android.app.NotificationManager manager = getSystemService(android.app.NotificationManager.class);
+        if (manager == null) return 0;
+        if (op == 4) {
+            manager.cancel("moi", id);
+            return 1;
+        }
+        String channel = "moi.alerts";
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            return op == 1 ? 3 : 2;
+        }
+        android.app.NotificationChannel current = manager.getNotificationChannel(channel);
+        if (!manager.areNotificationsEnabled() ||
+                (current != null && current.getImportance() == android.app.NotificationManager.IMPORTANCE_NONE))
+            return 2;
+        if (op == 1) return 1;
+        if (op == 3) {
+            if (current == null)
+                manager.createNotificationChannel(new android.app.NotificationChannel(
+                    channel, "Notifications", android.app.NotificationManager.IMPORTANCE_DEFAULT));
+            Intent open = new Intent(this, MoiActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            android.app.PendingIntent tap = android.app.PendingIntent.getActivity(this, id, open,
+                    android.app.PendingIntent.FLAG_IMMUTABLE | android.app.PendingIntent.FLAG_UPDATE_CURRENT);
+            try {
+                manager.notify("moi", id, new android.app.Notification.Builder(this, channel)
+                    .setSmallIcon(getApplicationInfo().icon).setContentTitle(a).setContentText(b)
+                    .setStyle(new android.app.Notification.BigTextStyle().bigText(b))
+                    .setContentIntent(tap).setAutoCancel(true).build());
+                return 1;
+            } catch (SecurityException denied) { return 2; }
+        }
         return 0;
     }
 

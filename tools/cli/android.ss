@@ -56,6 +56,7 @@
                                 '("android.permission.FOREGROUND_SERVICE"
                                   "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
                                   "android.permission.WAKE_LOCK") '())
+                              (opt (module? "notifications") "android.permission.POST_NOTIFICATIONS")
                               (opt (module? "network") "android.permission.INTERNET")
                               (if (file? (path plugins "permissions.txt")) (lines (path plugins "permissions.txt")) '())))
   (when (module? "session")

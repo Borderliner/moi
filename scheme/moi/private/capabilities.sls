@@ -21,6 +21,7 @@
       (haptics             core     unimplemented supported     unimplemented experimental)
       (android-permissions core     unavailable   supported     unavailable   unavailable)
       (windows             core     supported     supported     supported     supported)
+      (notifications       core     experimental  supported     experimental  experimental)
       (drag-and-drop       core     supported     unavailable   supported     supported)
       (multiple-windows    core     supported     unavailable   supported     supported)
       (displays            core     supported     supported     supported     supported)

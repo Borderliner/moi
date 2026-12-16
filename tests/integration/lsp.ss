@@ -174,6 +174,8 @@
 (change "(import moi/permissions)\n(permissions/status 'camera)\n(permissions/request 'camera)")
 (hover "permissions/status" "prompt" "Example")
 (hover "permissions/request" "permission camera" "Example")
+(change "(import moi/notifications)\n(notifications/show! 1 title body)")
+(hover "notifications/show!" "title" "permission" "Example")
 (change "(import moi/media-session)\n(media-session/publish! key title artist album duration position 1)")
 (hover "media-session/publish!" "position" "foreground" "Example")
 (change "(import (prefix (moi ui) ui/")

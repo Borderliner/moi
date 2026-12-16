@@ -1,0 +1,28 @@
+(library (moi notifications)
+  (export status request! show! cancel!)
+  (import (chezscheme) (moi private integration) (moi private permissions)
+          (only (moi system) platform))
+
+  (define (status)
+    (vector-ref '#(unavailable granted denied prompt busy unknown) (action 1 0 "" "")))
+  (define (request! callback)
+    (unless (procedure? callback) (error 'request! "expected a callback" callback))
+    (let ([permission (status)])
+      (cond [(not (eq? permission 'prompt)) (callback permission)]
+            [(eq? (platform) 'android)
+             (request-permission "android.permission.POST_NOTIFICATIONS" callback)]
+            [else (submit! (lambda () (action 2 0 "" "")) callback)])))
+  (define (check-id who id)
+    (unless (and (fixnum? id) (<= 1 id 65535))
+      (error who "expected an integer from 1 to 65535" id)))
+  (define (show! id title body)
+    (check-id 'show! id)
+    (check-text 'show! title 120)
+    (check-text 'show! body 4096)
+    (case (status)
+      [(denied) 'denied] [(prompt) 'prompt] [(busy) 'busy] [(unavailable) 'unavailable]
+      [else (case (action 3 id title body)
+              [(1) 'submitted] [(2) 'denied] [(0) 'unavailable] [else 'failed])]))
+  (define (cancel! id)
+    (check-id 'cancel! id)
+    (= 1 (action 4 id "" ""))))

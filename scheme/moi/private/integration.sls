@@ -1,0 +1,13 @@
+(library (moi private integration)
+  (export action check-text)
+  (import (chezscheme))
+
+  (define action (foreign-procedure "moi_system_action" (int int string string) int))
+  (define (check-text who value limit)
+    (unless (and (string? value) (<= 1 (string-length value) limit)
+                 (not (string-contains-nul? value)))
+      (error who "expected nonempty text without NUL within the length limit" limit)))
+  (define (string-contains-nul? value)
+    (let loop ([i 0])
+      (and (< i (string-length value))
+           (or (char=? (string-ref value i) #\nul) (loop (+ i 1)))))))

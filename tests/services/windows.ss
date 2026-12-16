@@ -1,5 +1,6 @@
 (import (chezscheme) (probe) (prefix (moi window) window/) (prefix (moi display) display/)
         (prefix (moi canvas) canvas/) (prefix (moi layout) layout/) (prefix (moi system) system/)
+        (prefix (moi notifications) notifications/)
         (only (moi private native) poll))
 (run-probe
   (lambda ()
@@ -10,6 +11,10 @@
         (assert (positive? (layout/width box)))
         (canvas/rectangle box #x142753)
         (canvas/label 8 8 14 #xffffff "Second window")))
+    (assert (memq (notifications/status) '(unknown unavailable denied prompt granted)))
+    (check-fails (lambda () (notifications/request! 42)))
+    (check-fails (lambda () (notifications/show! 123 "test" "bad\x0;text")))
+    (check-fails (lambda () (notifications/cancel! 65536)))
     (assert (positive? main))
     (assert (memv monitor (display/all)))
     (assert (layout/bounds? (display/bounds monitor)))

@@ -94,6 +94,7 @@
         (cond [(nonempty? s) s] [(equal? name "result") #f]
               [else (same (read-result "result") "") #f])))))
   ((if (service? "camera") has lacks) permissions camera)
+  ((if (service? "windows") has lacks) permissions "android.permission.POST_NOTIFICATIONS")
   ((if (service? "network") has lacks) permissions "android.permission.INTERNET")
   (when (service? "plugin") (has permissions "android.permission.VIBRATE"))
   (with-apk id apk (lambda ()

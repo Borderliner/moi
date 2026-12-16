@@ -9,6 +9,7 @@
 #include "platform/platform.h"
 #include "runtime/modules.h"
 #include "runtime/windows.h"
+#include "runtime/integration.h"
 #include "runtime/documents.h"
 #include "rendering/canvas.h"
 #include "modules/camera/camera.h"
@@ -463,6 +464,7 @@ static void register_api(void) {
     BIND(moi_wait); BIND(moi_active); BIND(moi_haptic); BIND(moi_power); BIND(moi_sensor_open);
     BIND(moi_sensor_axis); BIND(moi_sensor_close);
     BIND(moi_gyro_open); BIND(moi_gyro_axis);
+    BIND(moi_system_action);
     BIND(moi_request_permission); BIND(moi_permission_result);
     BIND(moi_camera_permission_status); BIND(moi_request_camera_permission);
     BIND(moi_system_preference); BIND(moi_preferred_locales); BIND(moi_open_url);

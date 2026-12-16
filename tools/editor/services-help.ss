@@ -437,3 +437,13 @@
     "A boolean, always #f for local paths." "(@ item 'read)")
    (release! "Give up persisted Android access for read (default), write or read-write. The document remains intact."
     "#t if released, #f if unsupported or denied." "(@ item 'read)")))
+
+(document! "notifications"
+ '((status "Check system notification access without prompting. A prompt may still require a trip to system settings after denial."
+    "Returns granted, prompt, denied, busy, unknown or unavailable." "(@)")
+   (request! "Ask the system for notification permission. The callback receives a status symbol and can run immediately."
+    "Returns an unspecified value. Handle denied and unavailable without retry loops." "(@ handle-access)")
+   (show! "Submit or replace a local notification. Use an integer ID from 1 to 65535, a title up to 120 characters and a body up to 4096. Check permission first."
+    "Returns submitted, denied, prompt, busy, unavailable or failed. The OS decides whether to display it." "(@ 7 \"Export\" \"Your file is ready\")")
+   (cancel! "Ask the system to withdraw a notification by its integer ID."
+    "Returns true if the system accepted the cancellation." "(@ 7)")))
