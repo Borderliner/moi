@@ -4,6 +4,8 @@ A local daily planner written in Chez Scheme with moi and SDL3. Tap the date to 
 
 The task editor validates titles with [moi-forms](https://github.com/moi-meta/moi-forms). Its host suite sends a button tap through [moi-test](https://github.com/moi-meta/moi-test), which is only installed for tests. The first build downloads the pinned form and sound libraries.
 
+Daybreak 0.53.0 uses Android version code 57. Earlier Android builds inherited the SDK version code, including 56 on moi 0.52.0. Use the same application signing key to upgrade and keep your local task list.
+
 ## Completion sound
 
 Open **Organize** and turn on **Completion sound**. Daybreak remembers the setting locally. Existing task lists load with sound off. Checking a task plays a short two-note chime. Reopening, starring or deleting a task stays quiet. Turning the option off releases the clip.
