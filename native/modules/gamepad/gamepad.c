@@ -1,5 +1,5 @@
 #include <scheme.h>
-#include "input/peripherals.h"
+#include "modules/gamepad/gamepad.h"
 
 typedef struct Pad {
     SDL_JoystickID id;
