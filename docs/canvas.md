@@ -24,7 +24,7 @@ Choose a string, symbol or exact integer with a unique printed name within the n
 
 ## Choosing a renderer
 
-Set `"renderer": "gpu"` in `moi.json` or run `moi build Counter -Renderer gpu`. The command-line selection overrides the project for that build. The choices are `default` (SDL's normal selection), `gpu` (SDL GPU with the same canvas operations) and `software`. The `MOI_RENDERER` environment variable can override the packaged choice for a desktop process.
+Set `"renderer": "gpu"` in `moi.json` or run `moi build Counter --renderer gpu`. The command-line selection overrides the project for that build. The choices are `default` (SDL's normal selection), `gpu` (SDL GPU with the same canvas operations) and `software`. The `MOI_RENDERER` environment variable can override the packaged choice for a desktop process.
 
 On GPU startup failure, moi retries SDL's normal selection, then software. Check `(canvas/backend)` or the startup log to see what actually ran. A renderer reset invalidates cached textures. An unrecoverable device-loss event switches to a software renderer and redraws using the current model, viewport and UI state. On Windows, run `moi test --suite renderers --require-gpu` to exercise readback, forced loss and a missing driver.
 
@@ -54,9 +54,9 @@ The call returns `'gpu` when the program ran and `'fallback` when it drew the or
 
 ```scheme
 (canvas/clip (canvas/safe-area)
-  (lambda ()
+  (fn []
     (canvas/translate 20 24
-      (lambda ()
+      (fn []
         (canvas/rounded-rect (layout/bounds 0 0 160 60) 18
           (canvas/linear-gradient 'horizontal #x65f7cc #x69c7ff))
         (canvas/fill-path '((20 14) (38 30) (20 46)) #x142134)))))
@@ -73,7 +73,7 @@ Run `moi test --suite canvas` for a Windows software-renderer pixel test.
 Use `(canvas/linear-gradient 'vertical start end)` for a two-color fill. Rectangles, rounded rectangles and closed paths also accept stops.
 
 ```scheme
-(define sky '((0 #x1b274f) (.58 #x994870) (1 #xffc27a)))
+(def sky '((0 #x1b274f) (.58 #x994870) (1 #xffc27a)))
 (canvas/rounded-rect card 18 (canvas/linear-gradient .6 sky))
 (canvas/rectangle glow (canvas/radial-gradient .4 .3 .65 '((0 #xffeeac) (1 #xffeeac 0))))
 (canvas/rectangle dial (canvas/sweep-gradient .5 .5 0 sky))
@@ -142,12 +142,12 @@ Both formats accept up to 8 MiB per file. An SVG raster fits the two-megapixel t
 ;; Once at startup
 (canvas/responsive!)
 ;; In the frame callback
-(define panel (layout/bounds 36 96 288 120))
+(def panel (layout/bounds 36 96 288 120))
 (canvas/backdrop #x141326
-  (lambda ()
+  (fn []
     (canvas/rectangle (canvas/viewport)
       (canvas/linear-gradient 'horizontal '((0 #x903868) (.55 #x33478b) (1 #x151331))))))
-(canvas/opacity .2 (lambda () (canvas/shadow (layout/bounds 36 104 288 120) 22 12 #x090018)))
+(canvas/opacity .2 (fn [] (canvas/shadow (layout/bounds 36 104 288 120) 22 12 #x090018)))
 (canvas/glass panel 22 8 #xffffff .88)
 (canvas/label 56 136 22 #x201730 "Good morning")
 ```
@@ -178,8 +178,8 @@ The GPU caches one transparent, full-resolution layer in addition to the backdro
 ## Unicode labels
 
 ```scheme
-(define hello "سلام دنیا")
-(define box (canvas/measure-text 24 hello))
+(def hello "سلام دنیا")
+(def box (canvas/measure-text 24 hello))
 (canvas/label (- 180 (/ (layout/width box) 2)) 48 24 #x9bf1c9 hello)
 (canvas/label 16 104 18 #xffffff "Custom type" "fonts/regular.ttf")
 (canvas/measure-text 18 "Favorite" #f 'medium)

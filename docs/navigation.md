@@ -4,13 +4,12 @@ Keep navigation in the application model. Each visit has an identity, a symbolic
 
 ```scheme
 (import
-  (chezscheme)
-  (prefix (moi navigation) navigation/))
+  moi/navigation)
 
-(define home (navigation/start (navigation/screen 'folders) (navigation/screen 'search)))
-(define reading (navigation/push home (navigation/screen 'note 42 "Draft")))
-(define edited (navigation/set-state reading "First revision"))
-(define searching (navigation/select-tab edited 'search))
+(def home (navigation/start (navigation/screen 'folders) (navigation/screen 'search)))
+(def reading (navigation/push home (navigation/screen 'note 42 "Draft")))
+(def edited (navigation/set-state reading "First revision"))
+(def searching (navigation/select-tab edited 'search))
 (navigation/state (navigation/current (navigation/back searching)))  ; "First revision"
 ```
 
@@ -32,29 +31,28 @@ The initial screens name the tabs. `navigation/tab-names` lists them in declarat
 
 ## Screen host
 
-Import `(moi navigation ui)` to compose a screen host, tab row or overlay. Render each visit from its argument and state. During a transition the host can render the previous visit beneath the active one. Keep rendering free of side effects. The outgoing layer is inert and excluded from snapshots. Pass the available width in logical coordinates to `host`. Keep the host at the root of your view so it receives Back.
+Import `moi/navigation/ui:navigation-ui` to compose a screen host, tab row or overlay. Render each visit from its argument and state. During a transition the host can render the previous visit beneath the active one. Keep rendering free of side effects. The outgoing layer is inert and excluded from snapshots. Pass the available width in logical coordinates to `host`. Keep the host at the root of your view so it receives Back.
 
 ```scheme
 (import
-  (chezscheme)
-  (prefix (moi view) view/)
-  (prefix (moi layout) layout/)
-  (prefix (moi navigation) navigation/)
-  (prefix (moi navigation ui) navigation-ui/))
+  moi/view
+  moi/layout
+  moi/navigation
+  moi/navigation/ui:navigation-ui)
 
-(define (update model event)
+(defn update [model event]
   (case (car event)
     [(navigation) (navigation/handle model event)]
     [(open) (navigation/push model (navigation/screen 'detail))]
     [else model]))
 
-(define (render visit)
+(defn render [visit]
   (case (navigation/name visit)
     [(home) (view/button 'open "Read" '(open))]
     [(detail) (view/label 'story "Swipe from the left edge to return")]))
 
 (view/run-sized (navigation/start (navigation/screen 'home)) update
-  (lambda (model area) (navigation-ui/host 'pages model (layout/width area) render)))
+  (fn [model area] (navigation-ui/host 'pages model (layout/width area) render)))
 ```
 
 Return `(navigation-ui/tabs key navigation label-procedure)` inside a screen to switch tabs. The procedure receives a tab symbol and returns its accessible label. Both the tab row and host send `navigation` events. Apply `navigation/handle` to the navigation value in your update procedure. At the first root, Back is left to the platform.

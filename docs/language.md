@@ -2,6 +2,8 @@
 
 Use `.moi` for application code. Chez reads, expands and natively compiles the program. A `.sls` library or a `.ss` script keeps its Scheme environment. These files can share ordinary procedures, records, immutable models, UI elements and event lists without adapters.
 
+For example, `(import moi/ui moi/view)` brings in `ui/button` and `view/run`. The [counter](../README.md#a-counter-in-moi) uses both. If you are writing a Chez library, see [using the macros from Scheme](syntax.md).
+
 Use `moi check main.moi` to compile a program without launching it. In a project
 with `moi.json`, run `moi build .` or `moi test .`. The latter runs files
 ending in `.moi` and `.ss` under `tests/`. Give each library one source file.

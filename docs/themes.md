@@ -12,10 +12,9 @@ In `.moi`, import `moi/theme`. In Scheme, import `(prefix (moi theme) theme/)`. 
 
 ```scheme
 (import
-  (chezscheme)
-  (prefix (moi theme) theme/)
-  (prefix (moi motion) motion/))
-(define garden
+  moi/theme
+  moi/motion)
+(def garden
   (theme/derive theme/day
     '(color accent #x4056a1)
     '(type title 28)
@@ -66,7 +65,7 @@ Solid surfaces use the surface color and panel radius. A glass surface adds a tr
   <img src="high-contrast.png" width="220" alt="High Contrast theme with a bright yellow focus outline">
 </p>
 
-Download the [Windows and Android demos](https://github.com/moi-meta/moi/releases/latest) or run `./moi.ps1 run -Target windows` from the repository root. Tap the robot twice, open **Motion** and return to **Hello**. The tap count should still be two.
+Download the [Windows and Android demos](https://github.com/moi-meta/moi/releases/latest) or run `.\moi.cmd run --target windows` from the repository root. Tap the robot twice, open **Motion** and return to **Hello**. The tap count should still be two.
 
 Use the button above the robot to cycle through Night, Day and High Contrast. The active tab, counter and sensor data stay in the model. The switch is local to this run. The [view](../examples/hello.moi) uses the resolved palette for its painters, a glass navigation surface, and named motion curves for the highlight and robot.
 
@@ -74,20 +73,19 @@ The mascot is available as an [SVG](../assets/moi.svg), a [PNG](../assets/moi.pn
 
 ## Theme studio
 
-Run `./moi.ps1 run examples/themes.moi -Target windows` or build the same [example](../examples/themes.moi) for Android. Type a name, choose a palette, then toggle Square corners and Larger type. The preview derives its appearance from those settings. Changing the palette leaves the text and other options intact. Reset preview restores the initial configuration.
+Run `.\moi.cmd run examples/themes.moi --target windows` or build the same [example](../examples/themes.moi) for Android. Type a name, choose a palette, then toggle Square corners and Larger type. The preview derives its appearance from those settings. Changing the palette leaves the text and other options intact. Reset preview restores the initial configuration.
 
 This view uses Day for the page and Night for the button.
 
 ```scheme
 (import
-  (chezscheme)
-  (prefix (moi view) view/)
-  (prefix (moi theme) theme/))
-(define (view count)
+  moi/view
+  moi/theme)
+(defn view [count]
   (view/themed theme/day
     (view/inset 'page 'xl
       (view/column 'main 'md 'center
         (view/type-style 'title (view/label 'value (format "Count  ~a" count)))
         (view/themed theme/night (view/button 'add "Add one" '(add)))))))
-(view/run 0 (lambda (n event) (if (eq? (car event) 'add) (+ n 1) n)) view)
+(view/run 0 (fn [n event] (if (eq? (car event) 'add) (+ n 1) n)) view)
 ```

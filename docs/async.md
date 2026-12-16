@@ -1,19 +1,18 @@
 # Background work
 
-`(moi async)` runs Scheme work on Chez threads. A worker receives a progress procedure and a cancellation predicate and returns one value. Start it as an effect. Only the application thread delivers events, updates the model and draws.
+`moi/async` runs Scheme work on Chez threads. A worker receives a progress procedure and a cancellation predicate and returns one value. Start it as an effect. Only the application thread delivers events, updates the model and draws.
 
 ```scheme
 (import
-  (chezscheme)
-  (prefix (moi) moi:)
-  (prefix (moi async) async/))
+  moi
+  moi/async)
 
-(define (update model event)
+(defn update [model event]
   (case (car event)
     [(start)
-     (moi:with-effects model
+     (moi/with-effects model
        (async/perform 'count
-         (lambda (progress! cancelled?)
+         (fn [progress! cancelled?]
            (let loop ([i 0])
              (cond [(cancelled?) #f]
                    [(= i 10000) i]
@@ -21,7 +20,7 @@
                     (when (zero? (mod i 1000)) (progress! i))
                     (loop (+ i 1))])))
          5))]
-    [(stop-count) (moi:with-effects model (async/cancel 'count))]
+    [(stop-count) (moi/with-effects model (async/cancel 'count))]
     [(worker)
      (case (caddr event)
        [(progress done) (cadddr event)]
@@ -51,7 +50,7 @@ When a selection changes, load its preview or cancel the previous request if not
 ```scheme
 (if path
     (async/perform 'preview
-      (lambda (report stopped?) (read-preview path stopped?)) 12)
+      (fn [report stopped?] (read-preview path stopped?)) 12)
     (async/cancel 'preview))
 ```
 
@@ -66,34 +65,33 @@ The condition and key run once, in that order. The bracketed group accepts a key
 
 ## SQLite
 
-Use `perform` from `(moi database)` for a worker-owned connection. Create the storage root once and reuse it.
+Import `moi/database` and use `database/perform` for a worker-owned connection. Create the storage root once and reuse it.
 
 ```scheme
-(db:perform 'read-notes root "folio.db" migrations
-  (lambda (db progress! cancelled?)
-    (db:query db "SELECT id, title FROM note WHERE folder = ?" "Travel"))
+(database/perform 'read-notes root "folio.db" migrations
+  (fn [db progress! cancelled?]
+    (database/query db "SELECT id, title FROM note WHERE folder = ?" "Travel"))
   5)
 ```
 
 The worker opens the database, runs pending migrations, calls the procedure, then closes the connection even if the procedure raises an exception. Return rows or another value independent of the connection. Do not retain the handle. Requests for the same root object and filename run in order. Use different keys for operations that must all run. Reuse a key only when the latest result supersedes earlier ones.
 
-A timeout or cancellation suppresses a late result. It cannot undo a write that SQLite has committed. Use `db:transaction` for atomic changes. Check cancellation between batches and raise an exception inside a transaction if it must roll back.
+A timeout or cancellation suppresses a late result. It cannot undo a write that SQLite has committed. Use `database/transaction` for atomic changes. Check cancellation between batches and raise an exception inside a transaction if it must roll back.
 
 ## JSON
 
-`(moi json)` works on Scheme strings. Use `utf8->string` and `string->utf8` at the byte boundary.
+`moi/json` works on Scheme strings. Use `utf8->string` and `string->utf8` at the byte boundary.
 
 ```scheme
 (import
-  (chezscheme)
-  (prefix (moi json) json:))
+  moi/json)
 
-(define note (json:object (cons "title" "Morning") (cons "tags" '#("Home"))))
-(define wire (json:stringify note))
-(json:ref (json:parse wire) "title")  ; "Morning"
+(def note (json/object (cons "title" "Morning") (cons "tags" '#("Home"))))
+(def wire (json/stringify note))
+(json/ref (json/parse wire) "title")  ; "Morning"
 ```
 
-Objects keep their member order. Use `json:object?` to test for one, `json:members` to get a list of key/value pairs and `(json:ref obj key [default])` for lookup. A missing key defaults to `#f`. Choose a distinct default when a value can be false. Arrays are vectors. JSON null is `json:null-value`. Integers without a decimal point or exponent stay exact. Other numbers use finite floating point.
+Objects keep their member order. Use `json/object?` to test for one, `json/members` to get a list of key/value pairs and `(json/ref obj key [default])` for lookup. A missing key defaults to `#f`. Choose a distinct default when a value can be false. Arrays are vectors. JSON null is `json/null-value`. Integers without a decimal point or exponent stay exact. Other numbers use finite floating point.
 
 The codec rejects duplicate object keys, invalid escapes, unpaired surrogates, nonfinite numbers, numbers longer than 1,024 characters and values deeper than 128 levels. Parsing accepts one complete value and raises a condition on malformed input.
 
@@ -103,54 +101,52 @@ Return a `request` effect from your update procedure. Each request runs on a wor
 
 ```scheme
 (import
-  (chezscheme)
-  (prefix (moi) moi:)
-  (prefix (moi http) http:)
-  (prefix (moi json) json:))
+  moi
+  moi/http
+  moi/json)
 
-(define (update model event)
+(defn update [model event]
   (case (car event)
     [(start)
-     (moi:with-effects model
-       (http:request 'note "GET" "http://127.0.0.1:8080/note"
+     (moi/with-effects model
+       (http/request 'note "GET" "http://127.0.0.1:8080/note"
          '(("Accept" . "application/json")) #f 5 65536))]
     [(worker)
      (if (and (eq? (cadr event) 'note) (eq? (caddr event) 'done))
          (let ([r (cadddr event)])
-           (if (= (http:status r) 200)
+           (if (= (http/status r) 200)
                (guard (e [else model])
-                 (json:ref (json:parse (http:text r)) "title" model))
+                 (json/ref (json/parse (http/text r)) "title" model))
                model))
          model)]
     [else model]))
 ```
 
-`(http:request key method url [headers [body [seconds [limit]]]])` accepts `"GET"`, `"HEAD"`, `"POST"`, `"PUT"`, `"PATCH"` or `"DELETE"`. Pass an association list of ASCII header pairs and a string, bytevector or `#f` for the body. GET and HEAD take no body. The default timeout is 15 seconds and the default response limit is 4 MiB. Choose a timeout from 0.001 to 300 seconds and a positive byte limit up to 64 MiB. Uploads are limited to 64 MiB.
+`(http/request key method url [headers [body [seconds [limit]]]])` accepts `"GET"`, `"HEAD"`, `"POST"`, `"PUT"`, `"PATCH"` or `"DELETE"`. Pass an association list of ASCII header pairs and a string, bytevector or `#f` for the body. GET and HEAD take no body. The default timeout is 15 seconds and the default response limit is 4 MiB. Choose a timeout from 0.001 to 300 seconds and a positive byte limit up to 64 MiB. Uploads are limited to 64 MiB.
 
-An HTTP response, including a redirect or 404, arrives as `done`. Use `http:response?`, `http:status`, `http:headers`, `(http:header response name)`, `http:body` for a bytevector or `http:text` for UTF-8. Header lookup is case insensitive and returns the first value or `#f`. A transport error raises a condition on the worker. Handle both `failed` and `timeout`. Cancellation stops delivery. In-flight native I/O may continue until its timeout.
+An HTTP response, including a redirect or 404, arrives as `done`. Use `http/response?`, `http/status`, `http/headers`, `(http/header response name)`, `http/body` for a bytevector or `http/text` for UTF-8. Header lookup is case insensitive and returns the first value or `#f`. A transport error raises a condition on the worker. Handle both `failed` and `timeout`. Cancellation stops delivery. In-flight native I/O may continue until its timeout.
 
-Use `http:fetch` with the same arguments after the key inside an existing worker to compose multiple requests or parse a large response off the UI thread. It blocks the calling thread. Check `cancelled?` between operations.
+Use `http/fetch` with the same arguments after the key inside an existing worker to compose multiple requests or parse a large response off the UI thread. It blocks the calling thread. Check `cancelled?` between operations.
 
 Use HTTPS with percent-encoded URLs. Credentials in the URL and fragments are rejected. Only `127.0.0.1` and `localhost` accept cleartext. On Android these refer to the device itself. The client uses platform trust checks, leaves redirects to the caller and does not persist cookies. Avoid passing credentials to a redirect target without checking its origin.
 
-Scheme validates requests, schedules work and decodes JSON. The HTTP transport uses WinHTTP on Windows, [URLSession on macOS](macos.md), [libsoup 3 on Linux](linux.md#http-and-websockets) and OkHttp 5.3.2 on Android. Importing the transport adds the Android Internet permission and resolves the client through Gradle on the first build. Restart `moi dev` after adding the first network import to an Android app. Using `(moi json)` alone adds no network dependency.
+Scheme validates requests, schedules work and decodes JSON. The HTTP transport uses WinHTTP on Windows, [URLSession on macOS](macos.md), [libsoup 3 on Linux](linux.md#http-and-websockets) and OkHttp 5.3.2 on Android. Importing the transport adds the Android Internet permission and resolves the client through Gradle on the first build. Restart `moi dev` after adding the first network import to an Android app. Using `moi/json` alone adds no network dependency.
 
 ## WebSockets
 
-`(moi websocket)` opens a connection on a worker and closes it when the callback returns or raises a condition. This effect sends a text message to a local echo server and returns the reply as `(worker echo done value)`.
+`moi/websocket` opens a connection on a worker and closes it when the callback returns or raises a condition. This effect sends a text message to a local echo server and returns the reply as `(worker echo done value)`.
 
 ```scheme
 (import
-  (chezscheme)
-  (prefix (moi websocket) ws:))
+  moi/websocket)
 
-(ws:perform 'echo "ws://127.0.0.1:8080/socket"
-  (lambda (send! receive! report! cancelled?)
+(websocket/perform 'echo "ws://127.0.0.1:8080/socket"
+  (fn [send! receive! report! cancelled?]
     (send! "Hello")
     (receive!)))
 ```
 
-`(ws:perform key url work [headers [seconds [limit]]])` accepts `wss://` URLs and local `ws://` URLs. Headers follow the HTTP rules. The default timeout is 10 seconds per connection or I/O operation. The default message limit is 1 MiB. The same ranges as HTTP apply. `(ws:call-with-websocket url work [headers [seconds [limit]]])` runs in the current worker and calls `work` with just `send!` and `receive!`.
+`(websocket/perform key url work [headers [seconds [limit]]])` accepts `wss://` URLs and local `ws://` URLs. Headers follow the HTTP rules. The default timeout is 10 seconds per connection or I/O operation. The default message limit is 1 MiB. The same ranges as HTTP apply. `(websocket/call-with-websocket url work [headers [seconds [limit]]])` runs in the current worker and calls `work` with just `send!` and `receive!`.
 
 - Pass a string or bytevector to `send!`. Read complete messages in order with `receive!`. A close frame produces an EOF object. An I/O error or timeout raises a condition.
 - Keep both procedures inside the callback and on its thread. A connection occupies one worker. Cancellation takes effect between operations. Set the timeout to bound a blocked receive.

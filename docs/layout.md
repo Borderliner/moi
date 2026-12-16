@@ -3,7 +3,7 @@
 In `.moi`, import `moi/layout`. In Scheme, import `(prefix (moi layout) layout/)`. Layout is pure Scheme and works in headless tests.
 
 ```scheme
-(define (toolbar area)
+(defn toolbar [area]
   (layout/row (layout/inset area 12) 8 'center
     (layout/item 'back 44 44)
     (layout/item 'title (layout/flex 1 32 #f) 24)

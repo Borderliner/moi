@@ -20,19 +20,19 @@ Use `moi/view` in applications. For headless tests, import `moi/view/tree:view` 
 These forms work in both `(moi view)` and the SDL-free `(moi view tree)`.
 
 ```scheme
-(view/define-component (task-title key title [locked? #f])
+(defview task-title [key title [locked? #f]]
   (view/with ([view/disabled locked?]
-            [view/on-submit (list 'save key)])
+               [view/on-submit (list 'save key)])
     (view/field key "Task name" title
-      (lambda (text) (list 'rename key text)))))
+      (fn [text] (list 'rename key text)))))
 
-(define (task-list tasks)
+(defn task-list [tasks]
   (view/for (view/column 'tasks 8 'center) ([task tasks])
     (task-title (car task) (cdr task))))
 ```
 
 - `view/with` expands to ordinary nested calls. The first modifier is outermost. Each receives the element as its last argument. An empty modifier list returns the element. Keep modifier arguments pure, since Scheme leaves procedure argument evaluation order unspecified.
-- `view/define-component` defines a procedure that checks its result is one UI element. Optional positional arguments follow required ones. Omitted defaults run left to right and can use earlier arguments. The returned element keeps its own key and gains no wrapper node.
+- `defview` (or `view/define-component` in a Scheme library) defines a procedure that checks its result is one UI element. Optional positional arguments follow required ones. Omitted defaults run left to right and can use earlier arguments. The returned element keeps its own key and gains no wrapper node.
 - `view/for` appends the mapped elements to the parent arguments using `apply`. It accepts one or more equal-length lists, in parallel. Use the item ID for the child key so reordering preserves focus. Empty lists produce a parent with no additional children. The usual sibling-key checks apply.
 
 ## Layout and identity
@@ -62,7 +62,7 @@ For long lists use a fixed-height `lazy-column`. The [10,000-row example](../exa
 
 ```scheme
 (view/lazy-column 'messages messages message-id
-  (lambda (item)
+  (fn [item]
     (view/button 'open (message-title item) (list 'open (message-id item))))
   52)
 ```
@@ -107,12 +107,10 @@ Use `(view/make-tree)` for a new independent tree and `(view/reconcile! tree (vi
 
 ## Text boundaries
 
-Import `(moi text)` to work with user-perceived characters. The functions take Scheme string indices. `grapheme-breaks` returns all boundary indices, including zero and the length. `previous-grapheme` and `next-grapheme` return the adjacent boundary and stop at either end. `text-direction` returns `rtl`, `ltr` or `neutral` based on the first strong character.
+Import `(open moi/text)` to work with user-perceived characters. The functions take Scheme string indices. `grapheme-breaks` returns all boundary indices, including zero and the length. `previous-grapheme` and `next-grapheme` return the adjacent boundary and stop at either end. `text-direction` returns `rtl`, `ltr` or `neutral` based on the first strong character.
 
 ```scheme
-(import
-  (chezscheme)
-  (moi text))
+(import (open moi/text))
 (grapheme-breaks "سَ👩🏽‍💻")    ; (0 2 6)
 (grapheme-count "سَ👩🏽‍💻")     ; 2
 (previous-grapheme "سَ👩🏽‍💻" 6) ; 2
@@ -131,14 +129,14 @@ The tables implement [Unicode 17 extended grapheme boundaries](https://www.unico
 
 ### Text editing
 
-The [editor example](../examples/editor.moi) includes a Persian and Arabic note, a validated email address, a number and a password. Run `./moi.ps1 run examples/editor.moi -Target windows` or build it for Android.
+The [editor example](../examples/editor.moi) includes a Persian and Arabic note, a validated email address, a number and a password. Run `.\moi.cmd run examples/editor.moi --target windows` or build it for Android.
 
 ```scheme
 (view/validation-error (and (not (memv #\@ (string->list address)))
                           "Include @ in the email address")
   (view/input-mode 'email
     (view/on-submit '(send)
-      (view/field 'address "Email" address (lambda (s) (list 'address s))))))
+      (view/field 'address "Email" address (fn [s] (list 'address s))))))
 ```
 
 `input-mode` accepts `text`, `number`, `email` or `password` on a single line. Modes request an appropriate keyboard. Validate values in your update procedure, especially after pasting. Use `validation-error` with a nonempty message to display an error, include it in the accessible name and block submission. Pass `#f` to clear it.
@@ -162,24 +160,23 @@ In headless tests use `(select start end)`, `(place index)`, `(place index shift
 
 Wrap an element in `(view/gestures handler element)` to receive gesture data. Return an application event or `#f`. A movement of more than eight logical units starts a drag. The original element keeps capture outside its bounds. The handler receives `(drag x y dx dy)` and `(drag-end x y dx dy)` with total displacement. A release after at least half a second produces `(long-press x y)`. A short tap on a custom canvas produces `(tap x y)`. Buttons and checkboxes use their regular activation message for taps. Native cancellation sends `(cancel)`. Removing a captured element drops the capture.
 
-Use [`moi:event-case`](runtime.md#matching-messages) to name the coordinates. For example, [Daybreak](../examples/daybreak/day/sheets.moi) dismisses its sheet on a downward drag. The app chooses the threshold. [Sona](../examples/sona/sona/view.moi) uses `(- x dx)` to keep a drag on its starting side even when it crosses the middle.
+Use [`defevent`](runtime.md#matching-messages) to name the coordinates. For example, [Daybreak](../examples/daybreak/day/sheets.moi) dismisses its sheet on a downward drag. The app chooses the threshold. [Sona](../examples/sona/sona/view.moi) uses `(- x dx)` to keep a drag on its starting side even when it crosses the middle.
 
 ```scheme
-(view/gestures
-  (lambda (event)
-    (moi:event-case event
-      [(drag-end x y dx dy) (and (> dy 48) '(back))]
-      [else #f]))
-  surface)
+(defevent dismiss-drag [_ event]
+  [(drag-end x y dx dy) (and (> dy 48) '(back))]
+  [else #f])
+
+(view/gestures (fn [event] (dismiss-drag #f event)) surface)
 ```
 
 In tests, `(view/input! tree event)` returns a message or `#f`. Pass `(down x y time)`, `(move x y time)`, `(up x y time)` with seconds, `(hover x y)`, `(cancel)`, `(key tab)`, `(key backtab)`, `(text "…")`, `(compose "…")`, `(focus id)` or `(activate id)`. Inspect `focused`, `hovered`, `pressed`, `composition` and `cursor` on the same tree. Reconcile again after applying a message to the model.
 
 ## Running a view
 
-Import `moi/view` and use `(view/run initial update view)`. An optional fourth procedure receives the same failure record as `moi:run`. Input processing can report the phase `input`. The [form example](../examples/form.moi) runs with `./moi.ps1 run examples/form.moi -Target windows`. The UI uses the responsive canvas and fits the root into the safe area.
+Import `moi/view` and use `(view/run initial update view)`. An optional fourth procedure receives the same failure record as `moi/run`. Input processing can report the phase `input`. The [form example](../examples/form.moi) runs with `.\moi.cmd run examples/form.moi --target windows`. The UI uses the responsive canvas and fits the root into the safe area.
 
-A new model builds a new description. Resizing reuses the description and recalculates bounds. Changes to focus, hover, pressed state and composition repaint the current tree. Use immutable models and return the same object for an unchanged model. One primary pointer is captured at a time. Pausing cancels capture, closes the software keyboard and preserves valid focus for resume. The original `moi:run` still receives a tap on pointer down.
+A new model builds a new description. Resizing reuses the description and recalculates bounds. Changes to focus, hover, pressed state and composition repaint the current tree. Use immutable models and return the same object for an unchanged model. One primary pointer is captured at a time. Pausing cancels capture, closes the software keyboard and preserves valid focus for resume. The original `moi/run` still receives a tap on pointer down.
 
 ## Motion
 
@@ -215,7 +212,7 @@ On Windows the SDL window exposes simple [Microsoft Active Accessibility childre
 
 Use `moi test --suite access` on Windows to exercise accessible names, roles, focus, checked state, text input and activation against a separate build of the form. It runs only the test executable it builds. The checks exercise platform APIs. Manual testing with screen readers remains important.
 
-On Android, the responsive UI uses the space above the software keyboard when the OS reports an overlay. Dismissing it restores the full safe area. You can run `moi test --suite ui-android --serial emulator-5582 --expect-keyboard` on the dedicated Android 11 emulator. This builds a temporary project and tests the virtual nodes, typing, keyboard layout, Tab navigation, checkbox, dragged release and Reset. The test removes its own package and leaves the x86-64 build output pointing to the fixture. Run `./moi.ps1 build --target x86_64` to build the demo again. Omit `--expect-keyboard` on emulators configured with a hardware keyboard.
+On Android, the responsive UI uses the space above the software keyboard when the OS reports an overlay. Dismissing it restores the full safe area. You can run `moi test --suite ui-android --serial emulator-5582 --expect-keyboard` on the dedicated Android 11 emulator. This builds a temporary project and tests the virtual nodes, typing, keyboard layout, Tab navigation, checkbox, dragged release and Reset. The test removes its own package and leaves the x86-64 build output pointing to the fixture. Run `.\moi.cmd build --target x86_64` to build the demo again. Omit `--expect-keyboard` on emulators configured with a hardware keyboard.
 
 ## Responsive views and editor actions
 

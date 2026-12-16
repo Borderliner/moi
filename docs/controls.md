@@ -1,10 +1,10 @@
 # Controls
 
-Run `moi run examples/reading.moi -Target windows` or build the same [reading log](../examples/reading.moi) for Android. It keeps two independent counts and swaps themes while preserving the selected unit.
+Run `moi run examples/reading.moi --target windows` or build the same [reading log](../examples/reading.moi) for Android. It keeps two independent counts and swaps themes while preserving the selected unit.
 
 ## Connect a value to a view
 
-Import `(moi view)` with the prefix `view/`. Each interactive element has a stable key, a readable name, and a message or message constructor. Apply the message to your model or signal, then provide the new value to the next view.
+Import `moi/view` to use the `view/` constructors. Each interactive element has a stable key, a readable name, and a message or message constructor. Apply the message to your model or signal, then provide the new value to the next view.
 
 ```scheme
 (view/column 'reading 8 'center
@@ -13,7 +13,7 @@ Import `(moi view)` with the prefix `view/`. Each interactive element has a stab
     (view/radio 'pages "Pages" (eq? unit 'pages) '(unit pages) 'units)
     (view/radio 'minutes "Minutes" (eq? unit 'minutes) '(unit minutes) 'units))
   (view/slider 'read "Read today" amount 0 goal 1
-    (lambda (n) (list 'amount n)))
+    (fn [n] (list 'amount n)))
   (view/progress-bar 'goal "Daily goal" (/ amount goal)))
 ```
 
@@ -40,11 +40,11 @@ Android exposes a switch, radio button, seek bar, progress bar or spinner, with 
 In `.moi`, import `moi/controls`. In Scheme, import `(prefix (moi controls) controls/)`. These controls combine ordinary UI elements. Their input arguments represent the current state. Message constructors should be pure because the view can call them while building an action.
 
 ```scheme
-(controls/search-field 'query "Search notes" text (lambda (s) (list 'query s)))
+(controls/search-field 'query "Search notes" text (fn [s] (list 'query s)))
 (controls/dropdown 'place "Room" '((a . "Atrium") (b . "Balcony"))
-  place open? '(toggle) (lambda (key) (list 'choose key)))
-(controls/date-picker 'day "Visit" '(2024 2 29) (lambda (ymd) (list 'date ymd)) 1)
-(controls/time-picker 'clock "Start" 570 (lambda (minutes) (list 'time minutes)))
+  place open? '(toggle) (fn [key] (list 'choose key)))
+(controls/date-picker 'day "Visit" '(2024 2 29) (fn [ymd] (list 'date ymd)) 1)
+(controls/time-picker 'clock "Start" 570 (fn [minutes] (list 'time minutes)))
 ```
 
 - A nonempty search field includes a clear button that sends the empty string. The field keeps its identity as the button appears. See [Folio](../examples/folio/folio/view.moi).
@@ -56,7 +56,7 @@ Use `view/text-button` for a borderless button with the same arguments and seman
 
 ## Responsive layouts and overlays
 
-[Studio](../examples/studio.moi) is a rehearsal planner that combines a calendar, room grid, time picker and confirmation flow. Run `moi run examples/studio.moi -Target windows` and resize the window. Pass the available content width after padding. Use `view/run-viewport` for edge-to-edge sheets. Size the page controls from the safe area and let the overlay cover the viewport. For a layout contained entirely in the safe area, use `view/run-sized`.
+[Studio](../examples/studio.moi) is a rehearsal planner that combines a calendar, room grid, time picker and confirmation flow. Run `moi run examples/studio.moi --target windows` and resize the window. Pass the available content width after padding. Use `view/run-viewport` for edge-to-edge sheets. Size the page controls from the safe area and let the overlay cover the viewport. For a layout contained entirely in the safe area, use `view/run-sized`.
 
 ```scheme
 (controls/split-view 'panes width 640 12 calendar details)
@@ -79,7 +79,7 @@ Keep the wrapper mounted and supply `#f` while closed. The page stays mounted an
 For a sheet that reaches under Android's gesture bar, use `view/run-viewport` and put the safe area inside the overlay. `safe-content` sizes the page to the safe rectangle and forwards Back and wheel actions. `sheet-panel` takes the desired content height, adds a themed background and reserves space for the system bars.
 
 ```scheme
-(define (view model screen safe)
+(defn view [model screen safe]
   (controls/bottom-sheet 'review
     (controls/safe-content 'page safe (page model))
     (and (open? model)
@@ -91,7 +91,7 @@ For a sheet that reaches under Android's gesture bar, use `view/run-viewport` an
 
 ```scheme
 (controls/loading 'results (and pending? "Opening notes…")
-  (lambda () (results-view model)))
+  (fn [] (results-view model)))
 
 (controls/tooltip "Show the selected date and room"
   (view/button 'review "Review" '(review)))

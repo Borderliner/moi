@@ -1,5 +1,7 @@
 # Signals and computed values
 
+If the value should survive navigation, appear in a saved file or change in response to a business event, start with the [model and update loop](runtime.md). For an example of a local signal driving a view, see [the reading log](../examples/reading.moi).
+
 Keep navigation and durable state in the app model. A signal is useful for a value that changes often, such as a slider position or a playback counter. In `.moi`, `clicks` is the cell and `@clicks` reads its current value. The three declarations below come from the application prelude. Import `moi/reactive` for operations such as updating the signal.
 
 ## A counter that only rebuilds its button

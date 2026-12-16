@@ -3,9 +3,9 @@
 In `.moi`, import `moi/motion`. In Scheme, import `(prefix (moi motion) motion/)` to sample a scalar in pure Scheme. A track is immutable. Keep the result of each operation.
 
 ```scheme
-(define rise (motion/retarget (motion/at 0) 48 (motion/spring 3 .75)))
-(define halfway (motion/advance rise .10))
-(define fall (motion/retarget halfway 0 (motion/spring 3 .75)))
+(def rise (motion/retarget (motion/at 0) 48 (motion/spring 3 .75)))
+(def halfway (motion/advance rise .10))
+(def fall (motion/retarget halfway 0 (motion/spring 3 .75)))
 (motion/value (motion/advance fall .05))
 ```
 
@@ -22,7 +22,7 @@ Use finite real values and nonnegative time intervals. Clamp samples for propert
 Use `moi/view/tree:view` for a headless tree. Layout calculates the destination. The current `node-bounds` is the box used by painters, accessible nodes, keyboard placement and pointer input.
 
 ```scheme
-(define (chip x dragging?)
+(defn chip [x dragging?]
   (view/transition (and (not dragging?) (motion/spring))
     (view/offset x 0 (view/size 96 48 (view/button 'chip "Slide" '(slide))))))
 ```
@@ -40,7 +40,11 @@ The UI checks [Windows client-area animation](https://learn.microsoft.com/en-us/
 
 ## Try the demo
 
-Run `./moi.ps1 run examples/hello.moi -Target windows`. Tap the mascot to make it hop, drag it sideways or up, then release to let it spring back. Switch tabs before the indicator arrives to reverse the transition. The [view](../examples/hello.moi) gives the indicator a stable key and animates the mascot's two painter values. The [model](../examples/demo/model.moi) stores the drag displacement and destination. It never schedules a per-frame timer.
+The Motion tab in [Hello](../examples/hello.moi) shows accelerometer data. The animation examples are the mascot and the tab indicator.
+
+[View the original Android sensor screen](motion.png)
+
+Run `.\moi.cmd run examples/hello.moi --target windows`. Tap the mascot to make it hop, drag it sideways or up, then release to let it spring back. Switch tabs before the indicator arrives to reverse the transition. The [view](../examples/hello.moi) gives the indicator a stable key and animates the mascot's two painter values. The [model](../examples/demo/model.moi) stores the drag displacement and destination. It never schedules a per-frame timer.
 
 ## Screen entry and shared elements
 

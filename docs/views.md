@@ -3,7 +3,7 @@
 Import `moi/ui` for concise view expressions. Use `moi/view` to run the
 app and to access the [layout and runtime API](ui.md). Both libraries build the same
 elements, so a view written with one can be a child of the other.
-Try [Tasks](../examples/tasks) for a runnable side-by-side comparison.
+Try [Tasks](../examples/tasks) for a runnable side-by-side comparison. When an element needs to keep focus or animate across a list reorder, use its stable task ID as the key. Use [signals](reactive.md) for independent updates and [motion](motion.md) for transitions.
 
 In applications written for 0.35–0.37, replace `(prefix (moi container) container/)`
 with `moi/view` and use `view/` at call sites. In 0.34 and earlier, the positional
