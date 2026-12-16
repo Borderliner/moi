@@ -33,8 +33,8 @@ Use symbols exactly as listed. Unknown capabilities and explicit unknown targets
 | `files` | core | supported | supported | supported | supported |
 | `clipboard` | core | supported | supported | supported | supported |
 | `battery` | core | supported | supported | supported | supported |
-| `accelerometer` | core | experimental | supported | experimental | experimental |
-| `gyroscope` | core | experimental | supported | experimental | experimental |
+| `accelerometer` | core | experimental | supported | unimplemented | unimplemented |
+| `gyroscope` | core | experimental | supported | unimplemented | unimplemented |
 | `haptics` | core | unimplemented | supported | unimplemented | experimental |
 | `android-permissions` | core | unavailable | supported | unavailable | unavailable |
 | `file-dialogs` | core | unimplemented | unimplemented | unimplemented | unimplemented |
@@ -51,7 +51,7 @@ Use symbols exactly as listed. Unknown capabilities and explicit unknown targets
 
 ## Operational limits
 
-- Always handle operation results. A linked camera can have no devices or be denied permission. A sensor can be absent, a battery unknown and a clipboard empty. Haptics refers to device feedback, separate from controller rumble.
+- Always handle operation results. A linked camera can have no devices or be denied permission. The pinned SDL builds for Linux and macOS have no device sensor backend. Where a backend exists, a sensor can still be absent, a battery unknown and a clipboard empty. Haptics refers to device feedback, separate from controller rumble.
 - `files` covers application storage. `file-dialogs` tracks a general document API. The media picker in `moi/playback` has a narrower contract.
 - HTTP and WebSocket support depends on the network module. A successful capability query says nothing about connectivity or server responses.
 - Playback, metadata and embedded artwork still share a module. Linux playback requires a provider such as mpv. Codec support, track contents and artwork vary by file and provider. The module list does not identify a particular decoder.

@@ -40,6 +40,12 @@
  names rows)
 (set-car! names 'changed)
 (assert (not (memq 'changed (system/capabilities))))
+(for-each
+ (lambda (sensor)
+   (assert (catalog:enabled? sensor 'android '()))
+   (assert (not (catalog:enabled? sensor 'linux '())))
+   (assert (not (catalog:enabled? sensor 'macos '()))))
+ '(accelerometer gyroscope))
 (assert (catalog:enabled? 'haptics 'android '()))
 (assert (not (catalog:enabled? 'haptics 'windows '())))
 (assert (not (catalog:enabled? 'http 'windows '(camera))))
