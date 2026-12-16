@@ -2,6 +2,7 @@
   (export view)
   (import
     moi/view
+    moi/media-session
     moi/canvas
     moi/layout
     moi-playback:playback
@@ -167,7 +168,9 @@
         [back (case panel [(online) '(tracks)] [(results) '(online)]
             [else (cond [panel '(dismiss)] [d.full '(back)]
                 [(and d.sheet (eq? d.browser 'library) d.group) '(group #f)]
-                [d.sheet '(back)] [else #f])])])
+                [d.sheet '(back)]
+                [(and (media-session/available?) (not d.playing-video) (playing? d)) '(background)]
+                [else #f])])])
       (view/system-bars! (daylight? d) (daylight? d))
       (view/with ([view/on-back back]
           [view/animate 'daylight (if d.day 1 0) (motion/tween .39 'ease-out)]

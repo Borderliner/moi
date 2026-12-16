@@ -8,6 +8,7 @@
     moi/canvas
     moi/window
     moi/documents
+    moi/media-session
     moi-playback:playback
     moi-metadata:metadata
     moi/async
@@ -23,6 +24,43 @@
     (open sona/view))
 
   (def root #f)
+  (def background? #f)
+  (def announced? #f)
+  (defn end-session []
+    (when announced?
+      (set! announced? #f)
+      (media-session/end!)))
+  (defn start-audio [d]
+    (cond
+      [(and d.playing-video background?) (deck-update d [status 'paused])]
+      [(and (not d.playing-video) (media-session/available?) (not (media-session/acquire!)))
+        (deck-update d [status 'paused] [notice "Audio is in use. Try playing again."])]
+      [else (playback/play!) (deck-update d [status 'playing])]))
+
+  ;; Android extrapolates position from the last timestamp and rate.
+  ;; Publish on discontinuities, not at the decoder's display refresh rate.
+  (defn system-player [d next event]
+    (when (media-session/available?)
+      (cond
+        [(or (eq? (car event) 'stop) (equal? event '(media stop #f))
+             next.playing-video (not next.id) (memq next.status '(ended failed empty)))
+          (end-session)]
+        [(and (or announced? (eq? next.status 'playing))
+              (memq next.status '(playing paused)))
+          (let ([first? (not announced?)])
+            (when (or first? (not (eq? d.status next.status))
+                      (not (eq? d.items next.items)) (not (= d.rate next.rate))
+                      (not (= d.seek-until next.seek-until)) (eq? (car event) 'resume))
+              (let ([t (current next)])
+                (set! announced?
+                  (media-session/publish! next.id t.title t.artist (or t.album "")
+                    next.duration next.position (if (eq? next.status 'playing) next.rate 0)))))
+            (when (and announced? (or first? (eq? d.status 'loading)
+                          (not (eq? d.sleeve next.sleeve))))
+              (let ([image (if next.sleeve (car next.sleeve) (Track-art (current next)))])
+                (when (canvas/bitmap? image)
+                  (media-session/artwork! (layout/width (canvas/image-size image))
+                    (canvas/bitmap-rgba image))))))])))
   (defn restore [initial]
     (guard (e [else initial])
       (set! root (files/open-root (or (getenv "SONA_STORE") "Sona")))
@@ -68,8 +106,8 @@
       (volume s)
       (restore-position s)
       (when (and (<= .5 s.rate 2) (not (= s.rate 1))) (playback/speed! s.rate))
-      (when d.auto (playback/play!))
-      (deck-update s [auto #f] [rate (mpv/player-rate)] [status (if d.auto 'playing 'paused)])))
+      (let ([next (deck-update s [auto #f] [rate (mpv/player-rate)] [status 'paused])])
+        (if d.auto (start-audio next) next))))
   (defn clock [d]
     (let ([st (playback/status)])
       (cond
@@ -92,7 +130,7 @@
       [(loading) (deck-update d [auto (not d.auto)])]
       [(failed ended) (open-item (show-item d (current d) #t))]
       [(playing) (playback/pause!) (deck-update d [status 'paused])]
-      [else (playback/play!) (deck-update d [status 'playing])]))
+      [else (start-audio d)]))
   (defn full [d active]
     (if (playback/fullscreen! active) (deck-update d [full active] [sheet (and (not active) d.pinned)] [chrome #t] [light .5] [drag #f] [tap #f] [hud #f]) d))
   (defn enqueue [d tracks]
@@ -385,10 +423,24 @@
           (if d.folder (merge-tags (merge-tags d value) d.catalog)
             (browse (merge-tags d value)))]
         [else d])]
+    [(background) (media-session/background!) d]
+    [(media command seconds)
+      (if (or (not d.id) d.playing-video) d
+        (case command
+          [(tick) (if (active? d) (watch d (clock d)) d)]
+          [(play) (if (playing? d) d (watch d (toggle d)))]
+          [(pause stop) (if (playing? d) (watch d (toggle d)) d)]
+          [(previous next) (watch d (act d (list command)))]
+          [(seek) (if (positive? d.duration) (act d (list 'seek seconds)) d)]
+          [else d]))]
+    [(resume) (set! background? #f) d]
     [(pause)
+      (set! background? #t)
       (save d)
-      (when (playing? d) (playback/pause!))
-      (watch d (deck-update d [auto #f] [status (if (eq? 'playing d.status) 'paused d.status)]))]
+      (if (and announced? (not d.playing-video)) d
+        (begin
+          (when (playing? d) (playback/pause!))
+          (watch d (deck-update d [auto #f] [status (if (eq? 'playing d.status) 'paused d.status)]))))]
     [(stop) (save d) (playback/close!) d]
     [else
       (let ([next (act d event)])
@@ -409,6 +461,7 @@
           [ready? (and (eq? d.status 'loading)
               (memq next.status '(paused playing))
               next.playing-video (not (Track-bundled? (current next))))])
+        (system-player d next event)
         (moi/effects next
           [(and leaving (eq? d.panel 'playlists)) (async/cancel 'load-music)]
           [keys-changed?
@@ -423,8 +476,8 @@
                 (and d.scrub (not next.scrub))))
             (moi/after 'hide 3.2)]
           ;; Only a newly selected local track needs a large texture.
-          [changed?
-            (async/perform-when (and path (not (Track-bundled? (current next)))) ['sleeve 12] (report cancelled?)
+          [(or changed? (and (eq? (car event) 'resume) (not next.sleeve)))
+            (async/perform-when (and (not background?) path (not (Track-bundled? (current next)))) ['sleeve 12] (report cancelled?)
               (if-let [pixels (metadata/cover-rgba path cover-side)]
                 (and (not (cancelled?))
                   (list path (canvas/make-bitmap cover-side cover-side pixels)

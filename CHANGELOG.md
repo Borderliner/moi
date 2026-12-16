@@ -3,6 +3,7 @@
 ## 0.49.0 · Notifications, sharing and desktop integration
 
 - [moi/media-session](docs/media-session.md) adds opt-in Android media controls, audio focus and background playback events without bundling a decoder.
+- [Sona 0.7.0](examples/sona) keeps music playing with the screen locked and handles system transport controls using its existing queue. Video still pauses on leaving the app.
 - GPU projects fall back to SDL's default renderer on the Android 11 emulator to avoid a Vulkan initialization crash.
 
 ## 0.48.0 · Networking parity and system integration
