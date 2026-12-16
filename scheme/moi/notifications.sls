@@ -3,14 +3,21 @@
   (import (chezscheme) (moi private integration) (moi private permissions)
           (only (moi system) platform))
 
-  (define (status)
+  (define denied? #f)
+  (define (system-status)
     (vector-ref '#(unavailable granted denied prompt busy unknown) (action 1 0 "" "")))
+  (define (status)
+    (let ([permission (system-status)])
+      (if (and denied? (eq? permission 'prompt)) 'denied permission)))
   (define (request! callback)
     (unless (procedure? callback) (error 'request! "expected a callback" callback))
-    (let ([permission (status)])
+    (let ([permission (system-status)])
       (cond [(not (eq? permission 'prompt)) (callback permission)]
             [(eq? (platform) 'android)
-             (request-permission "android.permission.POST_NOTIFICATIONS" callback)]
+             (request-permission "android.permission.POST_NOTIFICATIONS"
+               (lambda (answer)
+                 (when (memq answer '(denied granted)) (set! denied? (eq? answer 'denied)))
+                 (callback answer)))]
             [else (submit! (lambda () (action 2 0 "" "")) callback)])))
   (define (check-id who id)
     (unless (and (fixnum? id) (<= 1 id 65535))
