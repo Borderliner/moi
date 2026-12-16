@@ -383,9 +383,11 @@ Daybreak reached 357 ms on Windows and 645 ms on ARM64 with the faster renderer 
 
 ### 0.44.0 · Integration tests in Chez Scheme
 
-- [ ] Share assertions, bounded subprocesses, temporary projects and failure reporting across suites. Exercise the installed command and real tools with spaces and Unicode in paths.
-- [ ] Move compiler, editor, live development, package, release, performance and device integration checks into Chez. Keep platform adapters small and test native shell activation in the relevant shell.
-- [ ] Run the migrated suites in CI and document how to run each one locally. Check both success and failure paths, including corrupt files, rollback, timeouts and cleanup. Prioritize release builds.
+- [x] Share assertions, bounded subprocesses, temporary projects and failure reporting across suites. Exercise the installed command and real tools with spaces and Unicode in paths.
+- [x] Move compiler, editor, live development, package, release, performance and device integration checks into Chez. Keep platform adapters small and test native shell activation in the relevant shell.
+- [x] Run the migrated suites in CI and document how to run each one locally. Check both success and failure paths, including corrupt files, rollback, timeouts and cleanup. Prioritize release builds.
+
+[The integration runner](docs/testing.md#integration-runner) now covers the former PowerShell and Python fixtures and desktop release tests. The standalone shell checks exercise installation and shell activation.
 
 ### 0.45.0 · Redefine a function in a running app
 

@@ -33,6 +33,22 @@ and cleanup. The language suite checks source locations and diagnostics.
 The cache suite changes macro dependencies without changing timestamps,
 then exercises corrupt cache recovery.
 
+| Command | What it checks |
+| --- | --- |
+| `moi test --suite lsp` | Real language server requests through the launcher, including diagnostics, hover and navigation. |
+| `moi test --suite device-modules --target windows` | Native symbols follow the imported modules after successive release builds. Also accepts Android ABIs. |
+| `moi test --suite native-services --service plugin --build-only` | Compile and inspect a native plugin without launching an app. Set `--target x86_64` to check Android Java and resource packaging. |
+| `moi test --suite profile-regression` | Compare profiler reports against synthetic inputs. |
+| `moi test --suite performance-regression` | Validate startup comparisons and detect missing or inconsistent timestamps. |
+| `moi test --suite workload-regression` | Exercise workload reports and budgets with synthetic data. |
+| `moi test --suite idle-regression` | Check battery interval calculations and malformed samples. |
+
+For a release workload, start with `moi test --suite workloads --target windows --app daybreak --runs 1`.
+See [performance](performance.md#release-workloads) for comparisons and trace analysis.
+Run the [Linux desktop](linux.md) or [Mac desktop](macos.md) suite on the corresponding host.
+The Windows accessibility suite uses the system .NET Framework compiler for the MSAA client.
+The network suite uses the .NET 8 SDK on PATH or in `$MOI_SDK/dotnet8` for its local HTTPS and WebSocket server.
+
 To add a suite, put a Chez script in `tests/integration/NAME.ss` and use the
 helpers in [integration.ss](../tests/integration.ss). Keep fixtures under
 `tmp` and exercise commands through `moi` or `bad`. A failing assertion
@@ -97,8 +113,8 @@ Use disposable emulators for these checks. Tests install apps, send input, stop 
 ### Build the mascot demo
 
 ```powershell
-./moi.cmd build -Target arm64-v8a
-./moi.cmd build -Target x86_64
+./moi.cmd build --target arm64-v8a
+./moi.cmd build --target x86_64
 ./moi.cmd tools verify-apks
 ```
 
@@ -133,7 +149,7 @@ moi test --suite stability --serial emulator-5584 --target arm64-v8a
 
 - **Themes.** Start the mascot demo on **Hello** in Night mode. Run `moi test --suite theme-demo --serial emulator-5582` to check all three backgrounds, the tap count and accessible focus.
 - **Forms.** Run `moi test --suite ui-android --serial emulator-5582 --expect-keyboard` to test editing, keyboard layout and accessibility. Omit `--expect-keyboard` when Android hides the software keyboard. See [accessibility coverage](ui.md#accessibility).
-- **Reading log.** Run `moi test --suite controls --serial emulator-5584` to check Android widget roles, checked states, slider touch and arrow keys. Add `--target arm64-v8a` to exercise translation on the same emulator. With `--studio` the test changes months, checks drawer isolation and Back, chooses a room and checks a sheet screenshot for side gaps under `build/checks`.
+- **Reading log.** Run `moi test --suite controls --serial emulator-5584` to check Android widget roles, checked states, slider touch and arrow keys. Add `--target arm64-v8a` to exercise translation on the same emulator. With `--studio` the test changes months, checks drawer isolation and Back, chooses a room and checks a temporary sheet screenshot for side gaps.
 - **Folio.** Use `moi test --suite folio --serial emulator-5584 --target arm64-v8a` to open a deep link, edit a draft, force-stop the test app, restore it, move and save a note, restart and search. Omit `--target` to use native x86-64.
 - **Editor.** Run `moi test --suite ui-android --serial emulator-5584 --fields` to inspect multiline, email, numeric and password keyboards, validation and password masking on Android 15.
 - **Scrolling.** Run `moi test --suite ui-android --serial emulator-5584 --scroll` to swipe a [virtual list](ui.md#scrolling-and-virtualized-lists), check accessible rows, jump to the end and activate the final item.

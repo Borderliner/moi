@@ -4,7 +4,9 @@
 
 - Run individual integration checks with [`moi test --suite NAME`](docs/testing.md#integration-runner). Use `--suite list` to discover the suites in your checkout.
 - Run the same tests locally and on CI with isolated fixtures, process timeouts and diagnostics. The default `moi test` and project test commands are unchanged.
-- Windows SDK upgrades install the matching process adapter alongside the previous version so existing launchers keep working.
+- Chez now drives Windows accessibility, Android lifecycle and permission tests, native desktop releases, editor checks, package fixtures and performance analysis. The network fixture uses a local .NET peer.
+- Windows SDK upgrades install the matching process adapter alongside the previous version. Fresh installations create the launcher in `$HOME/.moi/bin`.
+- Android REPL results retain empty strings and whitespace.
 
 ## 0.43.0 · One Chez Scheme toolchain
 

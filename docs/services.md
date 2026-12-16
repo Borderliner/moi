@@ -29,7 +29,7 @@ Run `moi test --suite native-services --service files --target windows` or subst
 
 ## SQLite databases
 
-The [SQLite amalgamation](https://www.sqlite.org/download.html) is pinned in the SDK. Run `./moi.ps1 setup` when upgrading a source checkout. Normal builds link the engine only when they import `(moi database)`. Development builds include it for live imports.
+The [SQLite amalgamation](https://www.sqlite.org/download.html) is pinned in the SDK. Run `./moi.cmd setup` when upgrading a source checkout. Normal builds link the engine only when they import `(moi database)`. Development builds include it for live imports.
 
 ```scheme
 (import
@@ -53,7 +53,7 @@ Append one migration procedure per schema version. Opening runs the missing step
 
 Pass exactly one statement and bind values to `?` placeholders. `query` returns a list of row vectors. `execute!` returns SQLite's most recent change count for inserts, updates and deletes. `last-insert-id` returns the last inserted row ID. Parameters support signed 64-bit integers, finite numbers, booleans (0 or 1), UTF-8 strings, bytevectors and `database/sql-null`. Catch SQLite failures with `database-error?` and inspect `database-error-code`. The API is synchronous. Keep work on the app thread short.
 
-Run the service tests with `-Suite database` for bound values, duplicate keys, savepoints, upgrade recovery and reopen checks.
+Run the service tests with `--service database` for bound values, duplicate keys, savepoints, upgrade recovery and reopen checks.
 
 ### Typed records
 
@@ -123,7 +123,7 @@ The canvas library alone leaves out the camera driver. Its low-level
 Live development hosts include the bindings to support reloads. Android
 still requires the camera import for the permission.
 
-From the repository root, run [the camera sample](../examples/camera.moi) with `./moi.ps1 run examples/camera.moi -Target windows` or `./moi.ps1 run examples/camera.moi -Serial DEVICE_ID`. On Android this [standalone script](projects.md#single-file-experiments) shares the mascot demo’s package ID. Use a test device if you want to keep the mascot installed.
+From the repository root, run [the camera sample](../examples/camera.moi) with `./moi.cmd run examples/camera.moi --target windows` or `./moi.cmd run examples/camera.moi --serial DEVICE_ID`. On Android this [standalone script](projects.md#single-file-experiments) shares the mascot demo’s package ID. Use a test device if you want to keep the mascot installed.
 
 Tap **Open camera** to start a preview. **Save photo** writes the latest frame to the app's private `snapshot.png` and closes the stream.
 
@@ -169,13 +169,11 @@ In `.moi`, import `moi/device`. In Scheme, import `(prefix (moi device) device/)
 
 ## Verification
 
-Run the following from the repository root in PowerShell 7. Replace `DEVICE_ID` with the serial of a disposable Android emulator with both cameras set to **emulated**. The [standard test profiles](testing.md#android-emulators) start with cameras disabled. The tests install and remove their own test packages. The camera test changes camera permission only for its disposable package. The clipboard test writes and clears text in the emulator.
+Run these commands from the repository root. Replace `files` with `database`, `camera` or `peripherals` for each corresponding probe. Replace `DEVICE_ID` with the serial of a disposable Android emulator with both cameras set to **emulated**. The [standard test profiles](testing.md#android-emulators) start with cameras disabled. The tests install and remove their own test packages. The camera test changes camera permission only for its disposable package. The clipboard test writes and clears text in the emulator.
 
-```powershell
-foreach ($suite in 'files','database','camera','peripherals') {
-    moi test --suite native-services --service $suite --target windows
-    moi test --suite native-services --service $suite --target x86_64 --serial DEVICE_ID
-}
+```text
+moi test --suite native-services --service files --target windows
+moi test --suite native-services --service files --target x86_64 --serial DEVICE_ID
 ```
 
 All four suites passed on Windows x64, Android 15 x86_64 and Android 15 ARM64 via the emulator's translation layer. The Android emulator used 16 KiB pages. The Windows camera and gamepad tests used synthetic input. The Android camera used emulated devices. Controller tests used SDL virtual hardware. The accelerometer, gyroscope and battery tests checked emulator readings. The haptic check exercises the callback only. Physical camera quality, controller rumble and vibration still need hardware to evaluate.

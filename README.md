@@ -206,7 +206,7 @@ For a fresh install of the **Android mascot demo**, choose `moi-arm64-v8a.apk` f
 
 ## Verification
 
-Run `moi test Counter` for your project. To work on moi itself, see [building from source](docs/projects.md#building-from-source) and [testing the framework](docs/testing.md). The [Stability workflow](.github/workflows/stability.yml) covers host builds and packages. Device checks run separately.
+Run `moi test Counter` for your project. From the SDK checkout, use `moi test --suite list` to discover [integration suites](docs/testing.md#integration-runner) and `moi test --suite runner` to check the harness. To work on moi itself, see [building from source](docs/projects.md#building-from-source) and [testing the framework](docs/testing.md). The [Stability workflow](.github/workflows/stability.yml) covers host builds and packages. Device checks run separately.
 
 ## License
 
