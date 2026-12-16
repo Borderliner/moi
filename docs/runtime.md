@@ -20,20 +20,20 @@ The runtime owns one model per app. Use a number, list or immutable record. The 
 
 ## Immutable models
 
-Use `defmodel` in a `.moi` program when a record has defaults and updates usually replace only a few fields. The corresponding macro in an ordinary Scheme library is `define-model` from `(moi model)`.
+Use `defstruct` in a `.moi` program when a record has defaults and updates usually replace only a few fields. The corresponding macro in an ordinary Scheme library is `define-model` from `(moi model)`.
 
 ```scheme
 (import)
 
-(defmodel planner [tasks '()] [day 1] [night? #f])
-(def initial (make-planner))
+(defstruct planner [tasks '()] [day 1] [night? #f])
+(def initial (planner-new))
 (def tomorrow
   (planner-update initial [day (+ 1 initial.day)] [night? #t]))
 ```
 
-The declaration binds the record type `planner`, its predicate `planner?`, the zero-argument constructor `make-planner`, accessors such as `planner-tasks` and the syntax `planner-update`. Export those names individually from an app library as needed. Field names must be distinct identifiers. The name `update` is reserved for the generated updater.
+The declaration binds the record type `planner`, its predicate `planner?`, the positional constructor `planner`, the named constructor `planner-new`, accessors such as `planner-tasks` and the syntax `planner-update`. Export those names individually from an app library as needed. Field names must be distinct identifiers. The field names `new` and `update` are reserved.
 
-Each construction evaluates the defaults once in declaration order. An update evaluates its source once, then its replacements once from left to right. Other fields retain their original values, including shared lists. A call with no replacements returns the source itself. An unknown or repeated field in an update fails at expansion time. Keep nested data immutable too.
+Named construction evaluates supplied values once in written order, then omitted defaults in declaration order. An update evaluates its source once, then its replacements once from left to right. Other fields retain their original values, including shared lists. A call with no replacements returns the source itself. An unknown or repeated field in an update fails at expansion time. Keep nested data immutable too.
 
 ## Rendering
 
@@ -64,13 +64,14 @@ For numeric controls, `(layout/clamp value low high)` limits the value to the in
 
 ## Matching messages
 
-Use `defevent` to match a literal event tag and the exact payload length. The remaining identifiers bind the payload. Unknown tags, malformed lists and incorrect lengths reach the required final `else` clause. Duplicate tags and duplicate bindings within a pattern are syntax errors. The equivalent Scheme form is `event-case` in `(moi state)`.
+Each `defevent` clause starts with a literal event tag. Within a tag the first matching payload and true guard wins. Match symbols with `:name`, bind names directly and discard values with `_`. Unknown or malformed events fall through to the required final `else`. Duplicate bindings and patterns hidden by broader unguarded clauses are errors. Scheme libraries use `event-case` in `(moi state)`. See [matching values](language.md#match-a-value).
 
 ```scheme
 (defevent update [count event]
   [(increment) (+ count 1)]
   [(add amount) (+ count amount)]
-  [(timer key dt) (if (eq? key 'reset) 0 count)]
+  [(timer :reset _) 0]
+  [(worker :count :done (list id n)) :when (positive? id) n]
   [else count])
 ```
 

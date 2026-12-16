@@ -12,16 +12,16 @@
     Track-bundled? timecode collection current liked?
     playing? sequence-step adjacent cycle-loop add-sources
     apply-names apply-covers apply-sleeve deck-sleeve toggle-like
-    show-item learn-format next-speed make-deck deck-update
+    show-item learn-format next-speed deck-new deck-update
     deck-items deck-id deck-likes deck-filter deck-shuffle
     deck-loop deck-rate deck-gain deck-muted deck-sheet
     deck-full deck-status deck-position deck-duration deck-auto
     deck-notice deck-history deck-playing-video deck-folder-label deck-scrub
-    deck-seek-until display-position)
+    deck-seek-until display-position Track-new Track-update)
   (import moi/layout)
 
-  (defstruct Track [source title artist art video? seconds bundled? album])
-  (defmodel deck
+  (defstruct Track source title artist [art #f] [video? #f] [seconds 0] [bundled? #f] [album "Unknown album"])
+  (defstruct deck
     [catalog '()] [folder #f] [folder-label #f] [scanning #f] [summary #f]
     [browser 'library] [group #f] [query ""] [pinned #f] [day #f]
     [target #f] [browse '()] [favorites #f]
@@ -87,25 +87,25 @@
         (format "~a:~a:~a" (div m 60) (two (mod m 60)) s))))
   (defn current
     "Return the selected track or #f if absent. **Example**  `(current player)`"
-    [(fields deck items id)]
-    (find (fn [(fields Track source)] (equal? source id)) items))
+    [{deck items id}]
+    (find (fn [{Track source}] (equal? source id)) items))
   ;;; Check whether the track's source is among the deck's favorites.
   ;;; **Example**  `(liked? player item)`
-  (defn liked? [(fields deck likes) (fields Track source)]
+  (defn liked? [{deck likes} {Track source}]
     (and (member source likes) #t))
   ;;; Report whether playback is active or set to start automatically.
   ;;; **Example**  `(playing? player)`
-  (defn playing? [(fields deck auto status)]
+  (defn playing? [{deck auto status}]
     (or auto (eq? status 'playing)))
   (defn local-music
     "Return the queue entries eligible for M3U export. **Example**  `(local-music player)`"
-    [(fields deck items)]
-    (filter (fn [(fields Track bundled? video?)] (not (or bundled? video?))) items))
+    [{deck items}]
+    (filter (fn [{Track bundled? video?}] (not (or bundled? video?))) items))
 
   ;;; Return queue tracks matching the active music, video or liked filter.
   ;;; **Example**  `(collection player)`
   (defn collection [d]
-    (bind ([(fields deck items [filter as tab]) d])
+    (bind ([{deck items [filter as tab]} d])
       (case tab
         [(music) (remp Track-video? items)]
         [(video) (filter Track-video? items)]
@@ -114,11 +114,11 @@
   ;;; Return a deck with the current source added to or removed from favorites.
   ;;; **Example**  `(toggle-like player)`
   (defn toggle-like [d]
-    (bind ([(fields deck id likes) d])
+    (bind ([{deck id likes} d])
       (deck-update d [likes (if (member id likes) (remove id likes) (cons id likes))])))
   ;;; Return a deck with this track selected and autoplay set by the final flag.
   ;;; **Example**  `(show-item player item #t)`
-  (defn show-item [d (fields Track source video? seconds) auto?]
+  (defn show-item [d {Track source video? seconds} auto?]
     (deck-update d [id source] [position 0] [duration seconds] [scrub #f] [seek-until 0]
       [sleeve (and (equal? d.id source) d.sleeve)]
       [playing-video video?] [auto auto?] [status 'loading]
@@ -129,8 +129,7 @@
   ;;; **Example**  `(learn-format player 240 #f)`
   (defn learn-format [d seconds video?]
     (bind ([old (current d)]
-        [(fields Track source title artist art bundled?) old]
-        [item (Track source title artist art video? seconds bundled? old.album)])
+        [item (Track-update old [video? video?] [seconds seconds])])
       (deck-update d [duration seconds] [playing-video video?]
         [items (substq item old d.items)])))
   ;;; Return the next repeat mode in the cycle from off to all to one.
@@ -203,9 +202,9 @@
         [ext (and dot (string-downcase (substring file (+ dot 1) (string-length file))))]
         [name (if dot (substring file 0 dot) file)]
         [movie (and (member ext '("mp4" "mov" "webm" "mkv" "avi" "m4v" "wmv")) #t)])
-      (Track path (if (string=? name "") "Untitled" name)
-        (if ext (string-append "Local file  ·  " (string-upcase ext)) "Local file")
-        #f movie 0 #f "Unknown album")))
+      (Track-new [source path] [title (if (string=? name "") "Untitled" name)]
+        [artist (if ext (string-append "Local file  ·  " (string-upcase ext)) "Local file")]
+        [video? movie])))
   ;; Keep playback, focus and metadata intact when a document provider replies.
   ;;; Return a deck with track names updated from a source-to-name association list.
   ;;; **Example**  `(apply-names player names)`
@@ -214,19 +213,17 @@
       (let ([entry (assoc item.source names)])
         (if (and entry (cdr entry))
           (let ([new (import-item item.source (cdr entry))])
-            (Track item.source new.title new.artist item.art
-              (if (positive? item.seconds) item.video? new.video?)
-              item.seconds #f item.album))
+            (Track-update item [title new.title] [artist new.artist] [bundled? #f]
+              [video? (if (positive? item.seconds) item.video? new.video?)]))
           item)))
     (deck-update d [items (map rename d.items)]))
   ;;; Return a deck with available cover images applied to matching tracks.
   ;;; **Example**  `(apply-covers player covers)`
   (defn apply-covers [d covers]
     (defn with-cover [item]
-      (bind ([(fields Track source title artist video? seconds bundled?) item])
-        (if-let [entry (and (not bundled?) (assoc source covers))]
-          (Track source title artist (cdr entry) video? seconds #f item.album)
-          item)))
+      (if-let [entry (and (not item.bundled?) (assoc item.source covers))]
+        (Track-update item [art (cdr entry)])
+        item))
     (deck-update d [items (map with-cover d.items)]
       [catalog (if d.folder d.catalog (map with-cover d.catalog))]))
   ;;; Install loaded sleeve images only if their path is still selected. Return the resulting deck.

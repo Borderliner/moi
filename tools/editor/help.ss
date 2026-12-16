@@ -28,7 +28,7 @@
 ;; or evaluating defaults from the user's project.
 (define (record-guide d)
   (define form (decl-form d))
-  (and (memq (head form) '(defstruct defmodel define-model))
+  (and (memq (head form) '(defstruct define-model))
        (id (nth (children form) 1))
        (let* ([type (id (nth (children form) 1))]
               [name (and (decl-original d) (symbol->string (decl-original d)))]
@@ -45,7 +45,14 @@
                   "A boolean." "(@ value)")
                 (make-guide '(("record")) (format "Read `~a` from a `~a` record." field type)
                   "The stored field value." "(@ record)"))]
-           [(eq? (head form) 'defstruct)
+           [(equal? name (string-append type "-new"))
+            (let* ([required (filter-map id (cddr (children form)))]
+                   [pairs (map (lambda (key) (format "[~a ~a]" key key)) required)])
+              (make-guide (list pairs)
+                (format "Build `~a` with named fields in any order. Supply required fields once. Omitted optional fields use their defaults. Fields: ~a."
+                  type (join fields ", "))
+                result (format "(~a)" (join (cons "@" pairs) " "))))]
+           [(and (eq? (head form) 'defstruct) (equal? name type))
             (make-guide (list fields) "Construct a record with one value per field in declaration order."
               result (format "(~a)" (join (cons "@" fields) " ")))]
            [(equal? name (string-append "make-" type))

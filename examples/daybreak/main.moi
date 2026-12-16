@@ -53,12 +53,10 @@
         (fn [_] (configure-sound! initial.chime))
         (moi/after 'intro .02) (moi/every 'date 45)))]
   [(resume) (reduce s (list 'tick (today)))]
-  [(timer key dt)
-    (case key
-      [(intro) (breeze (reduce s '(intro)))]
-      [(rest) (if s.active (breeze s) (plan-update s [awake #f]))]
-      [(date) (reduce s (list 'tick (today)))]
-      [else (reduce s (list key))])]
+  [(timer :intro _) (breeze (reduce s '(intro)))]
+  [(timer :rest _) (if s.active (breeze s) (plan-update s [awake #f]))]
+  [(timer :date _) (reduce s (list :tick (today)))]
+  [(timer key _) (reduce s (list key))]
   [(pause) s]
   [(stop) (configure-sound! #f) s]
   [else

@@ -3,12 +3,12 @@
   moi/view
   moi/ui)
 
-(defmodel Form [name ""] [excited? #f])
+(defstruct Form [name ""] [excited? #f])
 
 (defevent update [model event]
   [(rename text) (Form-update model [name text])]
   [(toggle) (Form-update model [excited? (not model.excited?)])]
-  [(reset) (make-Form)]
+  [(reset) (Form-new)]
   [else model])
 
 (defview view [model]
@@ -26,4 +26,4 @@
           (on-click '(reset)))
         (ui/spacer (key :bottom))))))
 
-(view/run (make-Form) update view)
+(view/run (Form-new) update view)

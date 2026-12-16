@@ -43,19 +43,6 @@
       (let ([next (committed m (all-notes db))])
         (remember! db next)
         next))))
-(defn worker [m key status value]
-  (case status
-    [(done)
-      (case key
-        [(load) (finish-load m value)]
-        [(save) value]
-        [else m])]
-    [(failed timeout)
-      (case key
-        [(load) (set! root #f) (fail m (message m.locale 'open-error))]
-        [(save) (fail m (message m.locale 'failed))]
-        [else (if m.pending m (fail m (message m.locale 'draft-error)))])]
-    [else m]))
 
 (defn checkpoint [m]
   (if (or m.pending (not root)) m
@@ -66,9 +53,17 @@
     (guard (e [else (fail m (message m.locale 'storage))])
       (set! root (files/open-root (or (getenv "FOLIO_STORE") "Folio")))
       (moi/with-effects (busy m :loading) (job :load load-notes)))]
-  [(worker key status value) (worker m key status value)]
+  [(worker :load :done notes) (finish-load m notes)]
+  [(worker :save :done saved) saved]
+  [(worker key status _) :when (memq status '(failed timeout))
+    (case key
+      [(load) (set! root #f) (fail m (message m.locale :open-error))]
+      [(save) (fail m (message m.locale :failed))]
+      [else (if m.pending m (fail m (message m.locale :draft-error)))])]
+  [(worker _ _ _) m]
   [(pause) (checkpoint m)]
-  [(timer key elapsed) (if (eq? key :draft) (checkpoint m) m)]
+  [(timer :draft _) (checkpoint m)]
+  [(timer _ _) m]
   [(save)
     (cond [(not root) (fail m (message m.locale 'storage))]
       [(or m.pending (not (can-save? m))) m]

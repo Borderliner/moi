@@ -18,10 +18,10 @@
   ;;; Return the body text stored in a note row. **Example**  `(body note)`
   (defn body [item] (vector-ref item 3))
   (defn home [] (navigation/start (navigation/screen 'library #f "All") (navigation/screen 'search #f "")))
-  (defmodel book [path (home)] [items '()] [overlay #f] [warning #f]
+  (defstruct book [path (home)] [items '()] [overlay #f] [warning #f]
     [pending #f] [link #f] [locale 'en])
   ;;; The empty notebook with library and search tabs. **Example**  `(current initial)`
-  (def initial (make-book))
+  (def initial (book-new))
   (def navigation book-path)
   (def notes book-items)
   (def layer book-overlay)

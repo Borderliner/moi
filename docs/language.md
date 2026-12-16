@@ -18,7 +18,7 @@ Outside export lists, the formatter preserves existing line breaks. It also pres
 
 `moi lint MyApp --check` reports source locations and fails on diagnostic errors. Lint is always read-only. It uses the same annotated reader, import checks, application syntax and view macros as the compiler. Editor checks expand SDK forms in isolation. Use `moi check` for full binding checks and custom macro expansion in a trusted project.
 
-Lint also checks fields on known record and model values, including imported constructors. For a `(fields Task ...)` pattern it reconstructs the visible record shape without evaluating the model defaults. A parameter with an unknown type can receive a completion hint without a missing-field error. The index follows library exports, prefixes, renames, `only` and `except`. Run `moi deps MyApp` after cloning a project with external packages. The CLI keeps verified Scheme sources under `build/editor-packages/<sha256>` for offline navigation. The editor never downloads or executes project packages.
+Lint also checks fields on known record and model values, including imported constructors. For a `{Task ...}` pattern it reconstructs the visible record shape without evaluating the model defaults. A parameter with an unknown type can receive a completion hint without a missing-field error. The index follows library exports, prefixes, renames, `only` and `except`. Run `moi deps MyApp` after cloning a project with external packages. The CLI keeps verified Scheme sources under `build/editor-packages/<sha256>` for offline navigation. The editor never downloads or executes project packages.
 
 ## Language server
 
@@ -67,15 +67,13 @@ Directory mode copies regular project files and assets and converts `.moi`,
 
 ```scheme
 (library (app model)
-  (export Task make-Task toggle-task update)
+  (export Task Task-new toggle-task update)
   (import)
-  (defmodel Task [id 1] [title "Water the plants"] [completed? #f])
-  (defn toggle-task [id] (list 'toggle id))
+  (defstruct Task id title [completed? #f])
+  (defn toggle-task [id] (list :toggle id))
   (defevent update [task message]
-    [(toggle id)
-     (if (= id task.id)
-         (Task-update task [completed? (not task.completed?)])
-         task)]
+    [(toggle id) :when (= id task.id)
+      (Task-update task [completed? (not task.completed?)])]
     [else task]))
 ```
 
@@ -87,7 +85,7 @@ Directory mode copies regular project files and assets and converts `.moi`,
   (open app/model))
 (defview view [task]
   (view/button task.id task.title (toggle-task task.id)))
-(view/run (make-Task) update view)
+(view/run (Task-new [id 1] [title "Water the plants"]) update view)
 ```
 
 ## Imports
@@ -134,8 +132,8 @@ The application prelude supplies ordinary Chez expressions, data and procedures 
 | Name a function | `(defn twice [n] (+ n n))` | `(define (twice n) (+ n n))` |
 | Pass a function | `(fn [x] (+ x 1))` | `(lambda (x) (+ x 1))` |
 | Multiple arities | `(fn case [() 0] [(x) x])` | `(case-lambda [() 0] [(x) x])` |
-| Immutable record | `(defstruct Point [x y])` | `define-record-type` with immutable fields |
-| Model with defaults | `(defmodel Count [n 0])` | `define-model` |
+| Immutable record | `(defstruct Point x y)` | `define-record-type` with immutable fields |
+| Model with defaults | `(defstruct Count [n 0])` | `define-model` |
 | Keyed view | `(defview title [s] ...)` | `define-component` |
 | Writable signal | `(defsignal clicks 0)` | `(define clicks (reactive/signal 0 'clicks))` |
 | Read a cell | `@clicks` | `(reactive/get clicks)` |
@@ -153,10 +151,46 @@ In `.moi`, a leading `@` on a name reads a cell and subscribes the current compu
 
 Reserve the leading `@` for reads when naming bindings. Quoted symbols such as `'@clicks` remain data. Inside quasiquote, `,@` still introduces splicing, so use `,(reactive/get clicks)` to insert a single value. Scheme files keep their standard reader and use `reactive/get`.
 
+## Immutable records
+
+A single declaration covers both application state and domain data. Use bare names for required fields and `[name default]` for optional ones.
+
+```scheme
+(defstruct Task id title [completed? #f] [favorite? #f])
+(def task (Task-new [title "Read a book"] [id 1]))
+(def finished (Task-update task [completed? #t]))
+(defn caption [{Task title [favorite? as pinned?]}]
+  (if pinned? (string-append "★ " title) title))
+```
+
+- `Task-new` requires each bare field exactly once. Named values evaluate once in written order. Omitted defaults then run in declaration order. An explicit `#f` counts as supplied.
+- `Task` is still a first-class positional constructor. It takes **all** fields in declaration order, including those with defaults. Use it with `apply` to restore data.
+- `Task-update` validates the source before evaluating replacements in written order. It copies unchanged fields without rerunning defaults. A call with no replacements returns the source.
+- `Task?`, `Task-title` and `task.title` test and read instances. Export generated names individually. Reserve the field names `new` and `update`. A record does not implicitly create a reactive cell.
+
+## Match a value
+
+```scheme
+(defn result-title [reply]
+  (match reply
+    [(list :ok {Task title completed?}) :when completed? title]
+    [(list :ok {Task title}) (string-append "Open · " title)]
+    [(list :error message) message]
+    [else "Unexpected response"]))
+```
+
+The expression runs once. Clauses run in order. A bare name binds, `_` discards and `:ok` matches the symbol `ok`. Strings, numbers, booleans, characters and quoted data match by value. List and vector patterns check length unless they end with `& rest`. A record pattern checks its type before reading any field. A failed shape or false guard tries the next clause. The final `else` is required. Pattern names are visible only in that clause's guard and body.
+
+In `defevent`, the first name in each message pattern is always the literal tag. See [message examples](runtime.md#matching-messages). Use braces for record parameters in `defn`, `fn`, `defview` and `defmemo`. In a binding a wrong shape raises an assertion. Choose `match` when a mismatch is expected.
+
+## Upgrading from 0.54
+
+Replace `defmodel` with `defstruct`, change `make-Name` to `Name-new` and update exports. Remove the single field-list wrapper from older positional declarations. This matters even for two fields, because `(defstruct Point [x y])` now declares **one** field named `x` with default expression `y`. Write `(defstruct Point x y)`. In application patterns, replace `(fields Point x y)` with `{Point x y}`. Scheme libraries keep `(fields ...)`. Check uses of `_` in handlers because it now discards the value.
+
 ## Fields and patterns
 
 ```scheme
-(defstruct Point [x y])
+(defstruct Point x y)
 (defn distance [start end]
   (let ([dx (- end.x start.x)]
         [dy (- end.y start.y)])
@@ -166,16 +200,16 @@ Reserve the leading `@` for reads when naming bindings. Quoted symbols such as `
 | Goal | Expression |
 | --- | --- |
 | Compare the same field on two points | `(- end.x start.x)` |
-| Introduce a name for later steps | `(bind ([(fields Point [x as start-x] y) start]) (+ start-x y))` |
+| Introduce a name for later steps | `(bind ([{Point [x as start-x] y} start]) (+ start-x y))` |
 | Read through two records | `task.owner.name` |
 | Read from an imported value | `shop/current.price` |
 
 Prefer dotted reads for symmetric calculations. The name beside each coordinate tells you which point it came from. A dot in an expression identifier separates nonempty components. The receiver is evaluated once per read, left to right. Each step reads a named field on the actual non-opaque record, including records from Scheme libraries. An invalid receiver or missing field fails at the read with the source location. No setter is implied.
 
-Use a `fields` pattern to check the field against a specific imported or locally defined type at expansion. Keep a field name or write `[field as pattern]`. Positional `list` and `vector` patterns nest and support a final `& tail`. Patterns in `fn`, `defn`, `bind`, `if-let` and `when-let` evaluate each input once. Duplicate bindings in the same pattern or parameter list are errors. See [examples and shape checks](syntax.md#patterns-and-branching).
+Use a `{Type field ...}` pattern to check the field against a specific imported or locally defined type at expansion. Keep a field name or write `[field as pattern]`. Positional `list` and `vector` patterns nest and support a final `& tail`. Patterns in `fn`, `defn`, `bind`, `if-let` and `when-let` evaluate each input once. Duplicate bindings in the same pattern or parameter list are errors. See [examples and shape checks](syntax.md#patterns-and-branching).
 
 ## Reading data
 
-The standard Chez reader handles every form. Brackets group parameters and bindings exactly like parentheses. Write `(vector x y)` for evaluated elements and `'#(x y)` for literal data. Build maps with association lists or hashtables. There is no brace reader. Use `#t` and `#f`. Only `#f` is false.
+The standard Chez reader handles every form. Brackets group parameters and bindings exactly like parentheses. Write `(vector x y)` for evaluated elements and `'#(x y)` for literal data. Build maps with association lists or hashtables. The frontend groups brace tokens only for record patterns. Braces inside comments, strings and quoted lists retain their Chez meaning. Use `#t` and `#f`. Only `#f` is false.
 
 In expression position `:primary` expands to the symbol `'primary`. Quote preserves data literally, so `':primary` retains the colon. Quasiquote transforms only active unquotes. For example, `(list 'task.id task.id :star)` contains the symbol `task.id`, the ID value and the symbol `star`. Decimal numbers and dotted pairs keep their reader meanings. No new reader syntax leaks into Scheme.

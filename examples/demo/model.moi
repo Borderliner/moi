@@ -4,11 +4,11 @@
     model-charge model-reading model-drag model-theme)
   (import moi)
 
-  (defmodel model
+  (defstruct model
     [theme 'night] [taps 0] [motion? #f] [raised? #f]
     [charge #f] [reading #f] [drag #f])
   ;;; The demo model before any events arrive. **Example**  `(update initial '(theme))`
-  (def initial (make-model))
+  (def initial (model-new))
 
   (defn read-charge [send!]
     (send! (list 'charge (moi/battery))))
@@ -31,13 +31,11 @@
     [(sample value)
       (if (and state.motion? (not (equal? state.reading value)))
         (model-update state [reading value]) state)]
-    [(timer key dt)
-      (case key
-        [(battery) (moi/with-effects state read-charge)]
-        [(settle) (model-update state [raised? #f])]
-        [(sample) (moi/with-effects state read-motion
-            (moi/after 'sample (if state.reading 0.08 1.0)))]
-        [else state])]
+    [(timer :battery _) (moi/with-effects state read-charge)]
+    [(timer :settle _) (model-update state [raised? #f])]
+    [(timer :sample _)
+      (moi/with-effects state read-motion
+        (moi/after :sample (if state.reading 0.08 1.0)))]
     [(motion)
       (moi/with-effects (model-update state [motion? #t] [raised? #f] [reading #f] [drag #f])
         (fn [_] (moi/log-line "motion"))

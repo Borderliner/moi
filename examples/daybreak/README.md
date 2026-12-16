@@ -54,7 +54,7 @@ With a mouse or touchscreen, feedback follows the painted control while the surr
 
 ## How it works
 
-The pure reducer in [day/model.moi](day/model.moi) uses `defmodel` for the planner, `plan-update` for immutable changes and `defevent` for messages. [main.moi](main.moi) schedules timers and feedback with `moi/effects` and persists the same `daybreak-v1` file format. The sky rests after a quiet interval and respects moi’s reduced-motion setting.
+The pure reducer in [day/model.moi](day/model.moi) uses `defstruct` for the planner, `plan-update` for immutable changes and `defevent` for messages. [main.moi](main.moi) schedules timers and feedback with `moi/effects` and persists the same `daybreak-v1` file format. The sky rests after a quiet interval and respects moi’s reduced-motion setting.
 
 [The root view](day/view.moi) groups input handlers and animation channels with `view/with`. [The agenda](day/agenda.moi) uses a [virtualized column](../../docs/ui.md#scrolling-and-virtualized-lists) keyed by task ID. It keeps the scroll position while the editor is open, reveals saved tasks and returns to the top after filtering. The [memoized](../../docs/reactive.md#memoized-ui) task column keeps its measured text and visible rows when only the sheet or landscape changes. [The sky](day/sky.moi) draws the balloon in a `canvas/with` block that scopes translation, scale and rotation to that sprite.
 

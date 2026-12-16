@@ -56,7 +56,7 @@
                      (list (make-issue at (min (string-length text) (+ at 1)) (message e)))))])
         (let-values ([(x next) (get-datum/annotations p sfd fp)])
           (if (eof-object? x) (make-buffer path text (reverse forms) '())
-              (loop next (cons x forms))))))))
+              (loop next (cons (if (equal? (path-extension path) "moi") (group-patterns x) x) forms))))))))
 
 (define (library-form b)
   (let ([first (nth (buffer-forms b) 0)]) (and (eq? (head first) 'library) first)))
@@ -131,11 +131,11 @@
            [multiline? (and grouped? (or (> (length xs) (+ exports-per-line 1))
                                          (and (eq? a exports) (pair? export-renames))))])
       (if (or (literal? a) (null? xs) (not (for-all annotation? xs))
-              (not (memv (string-ref text i) '(#\( #\[))))
+              (not (memv (string-ref text i) '(#\( #\[ #\{))))
           (copy i j)
           (begin
             (copy i (+ i 1))
-            (let loop ([k (+ i 1)] [rest xs] [previous #f] [count 0])
+            (let loop ([k (+ i 1)] [rest (if (char=? (string-ref text i) #\{) (cdr xs) xs)] [previous #f] [count 0])
               (if (null? rest)
                   (begin (gap k (- j 1) #f indent) (copy (- j 1) j))
                   (let* ([item (car rest)]

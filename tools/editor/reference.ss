@@ -50,12 +50,14 @@
    (doc (("name"))
     "Read the documentation attached to a binding, including through an import or rename."
     "The docstring, or `#f` if absent." "(def answer \"The result.\" 42)\n(@ answer)")
-   (defstruct (("Name" "[field ...]"))
-    "Declare an immutable record with positional fields. Use dot access on instances."
-    "A record type with a constructor, predicate and accessors." "(@ Task [id title])\n(def task (Task 1 \"Read\"))\ntask.title")
-   (defmodel (("Name" "[field default]" "..."))
-    "Declare immutable state with defaults. The generated constructor is `make-Name`. Use `Name-update` to copy a model with selected fields changed."
-    "The model type, constructor, accessors and updater." "(@ Counter [count 0])\n(def state (make-Counter))\n(Counter-update state [count 1])")
+   (defstruct (("Name" "field or [field default] ..."))
+    "Define an immutable record. Bare fields are required for Name-new. A pair supplies a default. Use {Name field} in a pattern."
+    "A positional constructor, Name-new, Name-update, a predicate and immutable accessors."
+    "(@ Task id title [done? #f])\n(def task (Task-new [title \"Read\"] [id 1]))\n(Task-update task [done? #t])")
+   (match (("value" "[pattern body ...] ..." "[else fallback]"))
+    "Test one value against ordered patterns. Use :when for guards, _ to ignore a value and {Type field} to extract a record."
+    "The result of the first matching clause, or the final else."
+    "(@ reply\n  [(list :ok {Task title}) title]\n  [else \"Unavailable\"])")
    (defview (("name" "[parameters ...]" "body ..."))
     "Define a component. Put required arguments before optional `[name default]` arguments. Return one element from the body."
     "A procedure that produces a UI element." "(@ title [task]\n  (ui/text task.title))")
@@ -69,8 +71,8 @@
     "Define a memoized view. Use `[name default]` for trailing optional parameters. Arguments and reactive reads determine when the body runs. The default key is the name. Use `view/keyed` for repeated siblings."
     "A procedure that returns a deferred UI element." "(@ counter []\n  (ui/text (number->string (reactive/get clicks))))")
    (defevent (("name" "[model message]" "[(tag args ...) body ...]" "..." "[else fallback]"))
-    "Define an update handler. Match the event tag and payload length. Finish with `else` to handle unknown messages."
-    "A procedure returning the next model, optionally with effects." "(@ update [count event]\n  [(add n) (+ count n)]\n  [else count])")
+    "Handle an event by tag and payload. :name matches a literal, _ ignores a value and :when checks a guard. Finish with `else` for malformed or unknown messages."
+    "A procedure returning the next model, optionally with effects." "(@ update [count event]\n  [(add n) :when (positive? n) (+ count n)]\n  [else count])")
    (bind (("[[pattern value] ...]" "body ..."))
     "Bind names by matching list, vector or named field patterns. Each input is evaluated once."
     "The result of the body." "(@ [[(list x y) '(3 4)]] (+ x y))")

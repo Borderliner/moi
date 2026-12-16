@@ -5,7 +5,9 @@
   moi/layout)
 
 (def initial
-  (list (Task 1 "Walk" #t #f) (Task 2 "Sketch" #f #t) (Task 3 "Read" #f #f)))
+  (list (Task-new [id 1] [title "Walk"] [completed? #t])
+    (Task-new [id 2] [title "Sketch"] [favorite? #t])
+    (Task-new [id 3] [title "Read"])))
 
 (defview view [tasks]
   (let ([done (length (filter (fn [t] t.completed?) tasks))])

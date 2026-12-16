@@ -38,7 +38,7 @@
           (let ([d (lookup (bindings b) key)])
             (when (and (type? d) (for-all id (decl-fields d)))
               (set! shapes
-                (cons (cons key (list 'defstruct (raw type) (map raw (decl-fields d)))) shapes)))))
+                (cons (cons key (list* 'defstruct (raw type) (map raw (decl-fields d)))) shapes)))))
         (for-each walk parts))))
   (walk a)
   (unless (null? shapes)
@@ -75,9 +75,9 @@
        (let ([env (editor-environment b)])
          (append (filter-map
                    (lambda (a)
-                     (guard (e [(equal? (message e) "expected a defmodel or defstruct type") #f]
+                     (guard (e [(equal? (message e) "expected a defstruct type") #f]
                                [else (diagnostic e a)])
-                       (guard (missing [(equal? (message missing) "expected a defmodel or defstruct type")
+                       (guard (missing [(equal? (message missing) "expected a defstruct type")
                                         (expand-with-shapes b a env)])
                          (expand-source a env))
                        #f))

@@ -99,7 +99,7 @@ Downloads use the account’s quota. Sona stores downloaded subtitles locally an
 
 ## How it works
 
-Start at [main.moi](main.moi). The [model](sona/model.moi) uses `defstruct` for tracks and `defmodel` for the queue and playback state. Follow `defevent` handlers in [app.moi](sona/app.moi) and `defview` components in [view.moi](sona/view.moi) to see how [the application language](../../docs/language.md) connects input to the screen.
+Start at [main.moi](main.moi). The [model](sona/model.moi) uses `defstruct` for tracks and the queue and playback state. Follow `defevent` handlers in [app.moi](sona/app.moi) and `defview` components in [view.moi](sona/view.moi) to see how [the application language](../../docs/language.md) connects input to the screen.
 
 The [application](sona/app.moi) controls [native playback](../../docs/services.md#audio-and-video) and resolves Android document names on a worker. Sona requests SDL_GPU on Windows, Linux and Android, with the [standard renderer fallback](../../docs/renderer.md) if unavailable. Sona pins the [moi-mpv 3.1.0 playback provider](https://github.com/moi-meta/moi-mpv/tree/v3.1.0) for media, including MKV with DTS audio. The first build fetches the provider and its verified libmpv runtime for the selected target. Sona uses the filename and requests the file’s cover or video thumbnail in the background. The library stores small thumbnails. Only the current item needs a large sleeve and a reduced image for the glass backdrop. A music or video symbol identifies files without usable artwork.
 

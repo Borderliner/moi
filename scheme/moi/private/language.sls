@@ -1,6 +1,6 @@
 (library (moi private language)
   (export moi-source moi-form)
-  (import (chezscheme) (moi fields) (only (moi private instrument) preserve-form) (only (moi state) define-model event-case)
+  (import (chezscheme) (moi private braces) (moi fields) (only (moi private instrument) preserve-form) (only (moi state) define-model event-case)
           (only (moi view tree) define-component) (only (moi reactive) get))
 
   ;; Retain the reader's original annotations, including those on nested
@@ -25,7 +25,7 @@
                                (syntax->list #'(body ...))
                                (syntax-violation 'moi "one library per file" (cadr all)))]
                           [_ (cdr all)]))
-                      (loop next (cons (datum->syntax context x) forms))))))
+                      (loop next (cons (datum->syntax context (group-patterns x)) forms))))))
             (lambda () (close-port p)))))
       (syntax-case form ()
         [(k path)
@@ -39,7 +39,7 @@
       (define forbidden
         (list (cons #'define "def or defn") (cons #'lambda "fn")
               (cons #'case-lambda "fn case or defn case")
-              (cons #'define-record-type "defstruct") (cons #'define-model "defmodel")
+              (cons #'define-record-type "defstruct") (cons #'define-model "defstruct")
               (cons #'define-component "defview") (cons #'event-case "defevent")
               (cons #'include "a library import") (cons #'import "the import header")
               (cons #'module "a separate library") (cons #'alias "rename in the import header")
@@ -57,6 +57,7 @@
         (syntax-violation 'moi (format "~a: ~a" (location x) message) x))
       (define (check! id)
         (let ([name (syntax->datum id)])
+          (when (eq? name 'defmodel) (fail id "use defstruct in place of defmodel and Type-new in place of make-Type"))
           (for-each
             (lambda (entry)
               (when (or (eq? name (syntax->datum (car entry)))

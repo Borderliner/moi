@@ -37,7 +37,7 @@
         [(and (pair? form) (eq? (car form) 'import))
          (eval (cons 'import (application-imports "<preview>" (cdr form))) env)
          (loop #f)]
-        [else (loop (eval `(moi-form ,form) env))]))))
+        [else (loop (eval `(moi-form ,(group-patterns form)) env))]))))
 
 (define (preview! request)
   (define expr (json:ref request "expression"))

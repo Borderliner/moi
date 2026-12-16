@@ -1,4 +1,4 @@
-(import (chezscheme) (prefix (moi json) json:))
+(import (chezscheme) (moi private braces) (prefix (moi json) json:))
 (include "tools/editor/source.ss")
 (include "tools/editor/frontend.ss")
 (include "tools/editor/index.ss")

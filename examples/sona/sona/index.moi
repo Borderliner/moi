@@ -16,16 +16,15 @@
   (defn cached [db]
     (map (fn [row]
         (bind ([(vector path stamp title artist album video ms cover) row])
-          (cons stamp (Track path title artist (and (bytevector? cover) cover)
-              (= video 1) (/ ms 1000) #f album))))
+          (cons stamp (Track-new [source path] [title title] [artist artist] [album album]
+              [art (and (bytevector? cover) cover)] [video? (= video 1)] [seconds (/ ms 1000)]))))
       (database/query db "SELECT path,stamp,title,artist,album,video,ms,cover FROM media")))
 
   ;; Pixels live in SQLite. Assign a new renderer key only when hydrating
   ;; the in-memory catalog, without opening any of the original media.
   (defn hydrate [item]
     (if item.art
-      (Track item.source item.title item.artist (canvas/make-bitmap 120 120 item.art)
-        item.video? item.seconds #f item.album)
+      (Track-update item [art (canvas/make-bitmap 120 120 item.art)] [bundled? #f])
       item))
 
   (defn clear! [db]

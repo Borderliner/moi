@@ -1,27 +1,27 @@
 (library (tasks card)
-  (export Task task-card explicit-task-card update)
+  (export Task Task-new task-card explicit-task-card update)
   (import
     moi/ui
     moi/view/tree)
 
-  (defstruct Task [id title completed? favorite?])
+  (defstruct Task id title [completed? #f] [favorite? #f])
   (defn toggle-task [id] (list :toggle id))
   (defn favorite-task [id] (list :favorite id))
 
   ;;; Return a task card with completion and favorite controls. **Example**  `(task-card task)`
-  (defview task-card [task]
+  (defview task-card [{Task id title completed? favorite?}]
     (ui/card
       (ui/row
         (ui/checkbox
-          (name (string-append "Complete " task.title))
-          (checked task.completed?)
-          (on-change (toggle-task task.id)))
-        (ui/text task.title (font-size 16) (font-weight :medium))
+          (name (string-append "Complete " title))
+          (checked completed?)
+          (on-change (toggle-task id)))
+        (ui/text title (font-size 16) (font-weight :medium))
         (ui/spacer)
         (ui/icon-button :star
-          (name (string-append "Favorite " task.title))
-          (selected task.favorite?)
-          (on-click (favorite-task task.id))))
+          (name (string-append "Favorite " title))
+          (selected favorite?)
+          (on-click (favorite-task id))))
       (padding 16)
       (corner-radius 20)
       (animate :spring)))
@@ -48,8 +48,8 @@
   ;;; **Example**  `(update tasks '(toggle 1))`
   (defevent update [tasks event]
     [(toggle id)
-      (change tasks id (fn [t] (Task id t.title (not t.completed?) t.favorite?)))]
+      (change tasks id (fn [t] (Task-update t [completed? (not t.completed?)])))]
     [(favorite id)
-      (change tasks id (fn [t] (Task id t.title t.completed? (not t.favorite?))))]
+      (change tasks id (fn [t] (Task-update t [favorite? (not t.favorite?)])))]
     [(reverse-order) (reverse tasks)]
     [else tasks]))

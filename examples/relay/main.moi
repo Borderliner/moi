@@ -8,7 +8,7 @@
   moi-channels/app:inbox
   relay/count)
 
-(defmodel progress [state 'ready] [received 0] [primes 0] [run 0])
+(defstruct progress [state 'ready] [received 0] [primes 0] [run 0])
 
 (defn start-count [run]
   (fn [send!]
@@ -26,7 +26,7 @@
   [(count)
     (let ([run (+ p.run 1)])
       (moi/with-effects
-        (progress-update (make-progress) [run run] [state 'working])
+        (progress-new [run run] [state 'working])
         (start-count run)))]
   [(cancel)
     (moi/with-effects (progress-update p [state 'cancelled]) (async/cancel 'primes))]
@@ -56,4 +56,4 @@
           (view/button 'cancel "Cancel" '(cancel))
           (view/selected #t (view/button 'count "Count primes" '(count))))))))
 
-(view/run (make-progress) update view)
+(view/run (progress-new) update view)

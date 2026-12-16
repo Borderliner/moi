@@ -44,20 +44,20 @@
     (when (media-session/available?)
       (cond
         [(or (eq? (car event) 'stop) (equal? event '(media stop #f))
-             next.playing-video (not next.id) (memq next.status '(ended failed empty)))
+            next.playing-video (not next.id) (memq next.status '(ended failed empty)))
           (end-session)]
         [(and (or announced? (eq? next.status 'playing))
-              (memq next.status '(playing paused)))
+            (memq next.status '(playing paused)))
           (let ([first? (not announced?)])
             (when (or first? (not (eq? d.status next.status))
-                      (not (eq? d.items next.items)) (not (= d.rate next.rate))
-                      (not (= d.seek-until next.seek-until)) (eq? (car event) 'resume))
+                (not (eq? d.items next.items)) (not (= d.rate next.rate))
+                (not (= d.seek-until next.seek-until)) (eq? (car event) 'resume))
               (let ([t (current next)])
                 (set! announced?
                   (media-session/publish! next.id t.title t.artist (or t.album "")
                     next.duration next.position (if (eq? next.status 'playing) next.rate 0)))))
             (when (and announced? (or first? (eq? d.status 'loading)
-                          (not (eq? d.sleeve next.sleeve))))
+                  (not (eq? d.sleeve next.sleeve))))
               (let ([image (if next.sleeve (car next.sleeve) (Track-art (current next)))])
                 (when (canvas/bitmap? image)
                   (media-session/artwork! (layout/width (canvas/image-size image))
@@ -74,7 +74,7 @@
               [day (eq? #t (car data))] [pinned pinned] [sheet pinned]
               [folder (and (string? folder) folder)]))
           initial))))
-  (defn save [(fields deck likes gain day pinned folder)]
+  (defn save [{deck likes gain day pinned folder}]
     (guard (e [else #f])
       (when root
         (files/write-text! root "settings.scm" (format "~s" (list likes gain day pinned folder))))))
@@ -365,11 +365,11 @@
         [(begin) (set! dropped '()) d]
         [(file)
           (when (and (not (and (>= (string-length data) 2)
-                           (member (substring data 0 2) '("//" "\\\\"))))
-                     (member (extension data) '("mp3" "m4a" "aac" "wav" "flac" "ogg" "opus"
+                  (member (substring data 0 2) '("//" "\\\\"))))
+              (member (extension data) '("mp3" "m4a" "aac" "wav" "flac" "ogg" "opus"
                          "wma" "aiff" "ape" "alac" "ac3" "dts" "mp4" "mov" "webm"
                          "mkv" "avi" "m4v" "wmv"))
-                     (guard (e [else #f]) (file-regular? data)))
+              (guard (e [else #f]) (file-regular? data)))
             (set! dropped (cons data dropped)))
           d]
         [(complete)
@@ -405,44 +405,39 @@
     [(open) (choose d 'media)]
     [(pick kind) (choose d kind)]
     [(folder) (choose d 'grant)]
-    [(timer name elapsed)
-      (case name
-        [(player-keys) (if (using-keys? d) (handle-player-key d) d)]
-        [(refresh-tracks) (if d.playing-video (refresh-tracks d) d)]
-        [(tap)
-          (if (and d.tap d.full)
-            (moi/with-effects (deck-update d [tap #f] [chrome (not d.chrome)])
-              (moi/after 'hide 3.2))
-            (deck-update d [tap #f]))]
-        [(hud) (deck-update d [hud #f])]
-        [(hide)
-          (if (and d.full (playing? d) (not d.panel) (not d.scrub))
-            (deck-update d [chrome #f]) d)]
-        [(picker) (picked d (selection))]
-        [(settle)
-          (if (eq? d.status 'paused)
-            (watch d (clock (deck-update d [position (min d.duration (playback/position))])))
-            d)]
-        [else (watch d (clock d))])]
-    [(worker key status value)
-      (cond
-        [(eq? key 'catalog) (scan-result d status value)]
-        [(eq? key 'captions) (track-result d status value)]
-        [(eq? key 'load-music)
-          (cond [(not (eq? d.panel 'playlists)) d]
-            [(and (eq? status 'done) (pair? value)) (import-files d value #t)]
-            [else (deck-update d [message "No accessible audio files found"])])]
-        [(eq? key 'save-music)
-          (deck-update d [message (if (and (eq? status 'done) value) "Playlist saved" "Couldn’t save playlist")])]
-        [(and (eq? key 'sleeve) (eq? status 'done) value)
-          (apply-sleeve d (car value) (cdr value))]
-        [(and (pair? key) (eq? (car key) 'covers) (memq status '(progress done)))
-          (let ([state (apply-covers d value)])
-            (if d.folder state (browse state)))]
-        [(and (pair? key) (eq? (car key) 'tags) (eq? status 'done))
-          (if d.folder (merge-tags (merge-tags d value) d.catalog)
-            (browse (merge-tags d value)))]
-        [else d])]
+    [(timer :player-keys _) (if (using-keys? d) (handle-player-key d) d)]
+    [(timer :refresh-tracks _) (if d.playing-video (refresh-tracks d) d)]
+    [(timer :tap _)
+      (if (and d.tap d.full)
+        (moi/with-effects (deck-update d [tap #f] [chrome (not d.chrome)])
+          (moi/after :hide 3.2))
+        (deck-update d [tap #f]))]
+    [(timer :hud _) (deck-update d [hud #f])]
+    [(timer :hide _)
+      (if (and d.full (playing? d) (not d.panel) (not d.scrub))
+        (deck-update d [chrome #f]) d)]
+    [(timer :picker _) (picked d (selection))]
+    [(timer :settle _)
+      (if (eq? d.status :paused)
+        (watch d (clock (deck-update d [position (min d.duration (playback/position))])))
+        d)]
+    [(timer _ _) (watch d (clock d))]
+    [(worker :catalog status value) (scan-result d status value)]
+    [(worker :captions status value) (track-result d status value)]
+    [(worker :load-music _ _) :when (not (eq? d.panel :playlists)) d]
+    [(worker :load-music :done files) :when (pair? files) (import-files d files #t)]
+    [(worker :load-music _ _) (deck-update d [message "No accessible audio files found"])]
+    [(worker :save-music :done saved?) :when saved? (deck-update d [message "Playlist saved"])]
+    [(worker :save-music _ _) (deck-update d [message "Couldn’t save playlist"])]
+    [(worker :sleeve :done value) :when (pair? value)
+      (apply-sleeve d (car value) (cdr value))]
+    [(worker (list :covers & _) status value) :when (memq status '(progress done))
+      (let ([state (apply-covers d value)])
+        (if d.folder state (browse state)))]
+    [(worker (list :tags & _) :done value)
+      (if d.folder (merge-tags (merge-tags d value) d.catalog)
+        (browse (merge-tags d value)))]
+    [(worker _ _ _) d]
     [(background) (media-session/background!) d]
     [(media command seconds)
       (if (or (not d.id) d.playing-video) d
@@ -505,7 +500,7 @@
                 #f))]))))
 
   ;;; Register the player update handler and root view using the initial deck.
-  ;;; **Example**  `(run-sona (make-deck))`
+  ;;; **Example**  `(run-sona (deck-new))`
   (defn run-sona [initial]
     (suppress-greeting #t)
     (view/run-viewport initial update view)))

@@ -9,7 +9,7 @@
   moi/window)
 
 ;; Report two counts without keeping the contents in application state.
-(defmodel report [mode #f] [summary #f] [source #f] [preview #f]
+(defstruct report [mode #f] [summary #f] [source #f] [preview #f]
   [status "Choose a text file or a folder"])
 
 (defn count-words [text]
@@ -65,20 +65,20 @@
       (moi/with-effects (report-update s [mode kind] [status "Waiting for selection…"])
         (moi/every 'picker .15))
       (report-update s [status "Dialog unavailable"]))]
-  [(timer key elapsed)
+  [(timer :picker _)
     (let ([result (documents/selection)])
       (cond [(not result) s]
         [(pair? result) (selected s (car result))]
         [else (moi/with-effects (report-update s [mode #f]
               [status (if (eq? result 'cancelled) "Cancelled" "Selection unavailable")])
             (moi/cancel 'picker))]))]
-  [(worker key status value)
-    (cond
-      [(not (and (eq? status 'done) value))
-        (report-update s [mode #f] [status (if (eq? key 'save) "Choose a new report file" "Couldn’t read selection")])]
-      [(eq? key 'save) (report-update s [mode #f] [status "Report saved"])]
-      [else (refresh (report-update s [mode #f] [source (car value)] [summary (cadr value)]
-            [status (if (eq? key 'folder) "Top level only" "UTF-8 text")]))])]
+  [(worker :save :done saved?) :when saved?
+    (report-update s [mode #f] [status "Report saved"])]
+  [(worker :save _ _) (report-update s [mode #f] [status "Choose a new report file"])]
+  [(worker key :done (list path counts))
+    (refresh (report-update s [mode #f] [source path] [summary counts]
+        [status (if (eq? key :folder) "Top level only" "UTF-8 text")]))]
+  [(worker _ _ _) (report-update s [mode #f] [status "Couldn’t read selection"])]
   [(preview)
     (if s.preview
       (begin (window/close! s.preview) (report-update s [preview #f]))
@@ -113,4 +113,4 @@
               (view/text-button 'preview (if s.preview "Close preview" "Pop out report") '(preview)))
             (view/label 'hint "Counts stay on your device")))))))
 
-(view/run (make-report) update view)
+(view/run (report-new) update view)

@@ -2,7 +2,7 @@
 
 The [`.moi` application language](language.md) includes these forms automatically. The examples below show how to use them in Scheme `.ss` and `.sls` files.
 
-In `.moi` code, use `defn`, `defmodel` and `defview` directly. Write `(import moi/view)` for the `view/` prefix. In a `.sls` library, import `(moi syntax)` and use `(prefix (moi view) view/)` for that same prefix. It adds macros to Chez Scheme. Ordinary imports, `let`, `lambda`, records, tail calls and the moi event loop keep their usual behavior. If a library already uses names like `bind` or `->`, use `(only (moi syntax) defn fn)` or `(prefix (moi syntax) s:)`.
+In `.moi` code, use `defn`, `defstruct` and `defview` directly. Write `(import moi/view)` for the `view/` prefix. In a `.sls` library, import `(moi syntax)` and use `(prefix (moi view) view/)` for that same prefix. It adds macros to Chez Scheme. Ordinary imports, `let`, `lambda`, records, tail calls and the moi event loop keep their usual behavior. If a library already uses names like `bind` or `->`, use `(only (moi syntax) defn fn)` or `(prefix (moi syntax) s:)`.
 
 Chez reads `[x y]` and `(x y)` as the same list. Use brackets to make parameters and bindings easier to see. Vectors still use `#(...)`, data lists still need quoting and only `#f` is false. There is no separate reader, map literal or keyword type.
 
@@ -24,7 +24,7 @@ These two snippets can live in the same file. Each takes a previous state and a 
 ```
 
 ```scheme
-(defmodel Counter [count 0])
+(defstruct Counter [count 0])
 (defevent advance [s msg]
   [(add n)
    (bind ([(fields Counter count) s])
@@ -32,10 +32,10 @@ These two snippets can live in the same file. Each takes a previous state and a 
   [else s])
 
 (assert (= (counter-count (step (make-counter) '(add 3)))
-           (Counter-count (advance (make-Counter) '(add 3)))))
+           (Counter-count (advance (Counter-new) '(add 3)))))
 ```
 
-`defmodel` uses [define-model](runtime.md#immutable-models), including default evaluation order, field validation and the generated type-specific updater. A field on the left of an update names a slot. The right side is a normal lexical expression. In the example, `count` is introduced explicitly by `fields`. There is no implicit current model or global `update`.
+Use the same `defstruct` for state and data. `Counter-new` supplies omitted defaults, `Counter` takes every field positionally and `Counter-update` copies an existing value. Ordinary Scheme can still use [define-model](runtime.md#immutable-models). In Scheme files keep `(fields Counter count)` and quote literal symbols in patterns. The equivalent application spelling is `{Counter count}`. See [records and matching](language.md#immutable-records).
 
 `defevent` defines a two-argument procedure around [event-case](runtime.md#matching-messages). The second parameter is the message. Keep the final `else` for unknown or malformed messages. An event body may return a state or the usual state and effects.
 
@@ -43,7 +43,7 @@ These two snippets can live in the same file. Each takes a previous state and a 
 
 ```scheme
 (def limit "Maximum visible rows." 10)
-(defstruct Task [id title done?])
+(defstruct Task id title done?)
 (defn open-titles "Titles of unfinished tasks." [tasks]
   (->> tasks
        (filter (fn [t] (not (Task-done? t))))
@@ -70,13 +70,13 @@ Use `case` to introduce multiple `[(parameters ...) body ...]` clauses. This mar
        [sum (+ first second)])
   (list sum tail rest))                  ; => (3 #(3 4) (5))
 
-(if-let [(fields Task [title name]) (find Task? (list (Task 1 "Tea" #f)))]
+(if-let [(fields Task [title as name]) (find Task? (list (Task 1 "Tea" #f)))]
   name "No tasks")                      ; => "Tea"
 (when-let [title (getenv "TITLE")] (display title) (newline))
 ```
 
 - A name binds the value. `_` discards it. `list` matches a proper list and `vector` matches a vector. Require the exact length or use a final `&` followed by a pattern. List tails share the original list. Vector tails are copies.
-- `(fields Type field [other as alias] ...)` reads named fields of a `defmodel` or `defstruct`. For example, `(fields Point [x as start-x] y)` binds `start-x` and `y`. The target can itself be a pattern. Scheme libraries can still use the original `[other alias]` spelling. The defining library supplies the accessors, so a local name cannot intercept a field read. Export the type identifier for use in another library. A `defstruct` preserves its declared record name for [hot reload](development.md). It binds its positional constructor, predicate and immutable accessors, such as `Task`, `Task?` and `Task-title`.
+- `(fields Type field [other as alias] ...)` reads named fields of a `defstruct`. For example, `(fields Point [x as start-x] y)` binds `start-x` and `y`. The target can itself be a pattern. Scheme libraries can still use the original `[other alias]` spelling. The defining library supplies the accessors, so a local name cannot intercept a field read. Export the type identifier for use in another library. A `defstruct` preserves its declared record name for [hot reload](development.md). It binds its positional constructor, predicate and immutable accessors, such as `Task`, `Task?` and `Task-title`.
 - `bind` evaluates each source once, in order. Later sources can use earlier bindings. A single pattern or argument list cannot bind a name twice. Malformed patterns and unknown fields are syntax errors. Values of the wrong shape raise an assertion at runtime.
 - `if-let` and `when-let` evaluate their source once and destructure only the truthy branch. A shape mismatch is still an error. The fallback of `if-let` sees the outer bindings. `when-let` skips its body on `#f`.
 

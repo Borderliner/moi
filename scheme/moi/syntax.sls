@@ -1,7 +1,8 @@
 (library (moi syntax)
   (export def defn fn doc bind if-let when-let -> ->> as->
-          defstruct defmodel defview defevent defsignal defcomputed defmemo)
-  (import (chezscheme) (only (moi private instrument) function-source) (only (moi state) define-model event-case)
+          defstruct defview defevent match defsignal defcomputed defmemo)
+  (import (chezscheme) (only (moi private instrument) function-source) (only (moi state) event-case)
+          (moi private records) (only (moi private patterns) match-value)
           (only (moi view tree) define-component memo)
           (only (moi reactive) signal computed))
 
@@ -46,73 +47,56 @@
          #'(def name text (computed (lambda () expr) 'name))]
         [_ (syntax-violation 'defcomputed "expected a name, optional docstring and expression" form)])))
 
-  ;; Register the original accessors, not names reconstructed at the match
-  ;; site. Local variables cannot redirect field reads. Both declarations
-  ;; share the same pattern metadata but retain their own constructors.
-  (define-syntax field-info
-    (lambda (form)
-      (syntax-case form ()
-        [(_ kind name field ...)
-         (and (identifier? #'name) (for-all identifier? (syntax->list #'(field ...))))
-         (let* ([base (symbol->string (syntax->datum #'name))]
-                [keys (syntax->datum #'(field ...))]
-                [id (lambda (suffix)
-                      (datum->syntax #'name (string->symbol (string-append base suffix))))])
-           (let loop ([xs keys])
-             (unless (null? xs)
-               (when (memq (car xs) (cdr xs))
-                 (syntax-violation 'defstruct "duplicate field" form))
-               (loop (cdr xs))))
-           ;; Keep the type identifier private while preserving the name
-           ;; Chez reports to the inspector and hot-reload migration.
-           (with-syntax ([type (datum->syntax #'field-info (syntax->datum #'name))]
-                         [pred (id "?")]
-                         [(getter ...) (map (lambda (f) (id (string-append "-" (symbol->string f)))) keys)])
-             (with-syntax ([declare
-                            (if (eq? 'struct (syntax->datum #'kind))
-                                #'(define-record-type (type name pred)
-                                    (fields (immutable field getter) ...))
-                                #'(begin))])
-               #'(begin
-                   declare
-                   (define-property name field-info
-                     (list (cons 'field #'getter) ...))))))]
-        [_ (syntax-violation 'field-info "expected a type name and distinct field names" form)])))
-
   (define-syntax defstruct
     (syntax-rules ()
-      [(_ name (field ...)) (field-info struct name field ...)]))
-  (define-syntax defmodel
-    (syntax-rules ()
-      [(_ name [field value] ...)
-       (begin (define-model name [field value] ...)
-              (field-info model name field ...))]))
+      [(_ name spec ...) (define-struct name spec ...)]))
+  ;; Keep the original argument as a memo input, then destructure it
+  ;; inside the builder. Optional parameters retain component semantics.
+  (define-syntax component-form
+    (lambda (form)
+      (syntax-case form ()
+        [(_ cached? name (arg ...) body more ...)
+         (identifier? #'name)
+         (let ([patterns '()] [inputs '()])
+           (define (parameter a)
+             (syntax-case a ()
+               [(tag type field ...) (eq? (syntax->datum #'tag) 'fields)
+                (let ([tmp (car (generate-temporaries '(record)))])
+                  (set! patterns (cons (list a tmp) patterns))
+                  (set! inputs (cons tmp inputs))
+                  tmp)]
+               [id (identifier? #'id)
+                (begin (set! inputs (cons #'id inputs)) a)]
+               [(id default) (identifier? #'id)
+                (begin (set! inputs (cons #'id inputs)) a)]
+               [_ (syntax-violation 'defview "expected a parameter, record pattern or [parameter default]" form a)]))
+           (let ([params (let loop ([xs (syntax->list #'(arg ...))])
+                           (if (null? xs) '()
+                               (let ([param (parameter (car xs))]) (cons param (loop (cdr xs))))))])
+             (with-syntax ([(param ...) params] [(input ...) (reverse inputs)]
+                           [(binding ...) (reverse patterns)])
+               (with-syntax ([render (if (null? patterns) #'(let () body more ...)
+                                         #'(bind-patterns (binding ...) body more ...))])
+                 (if (syntax->datum #'cached?)
+                     #'(begin
+                         (define identity (gensym))
+                         (define-component (name param ...)
+                           (memo 'name (list identity input ...) (lambda () render))))
+                     #'(define-component (name param ...) render))))))]
+        [_ (syntax-violation 'defview "expected a name, parameters and a view body" form)])))
   (define-syntax defview
     (syntax-rules ()
-      [(_ name (arg ...) body ...) (define-component (name arg ...) body ...)]))
+      [(_ name args body ...) (component-form #f name args body ...)]))
   (define-syntax defmemo
     (lambda (form)
       (syntax-case form ()
         [(_ name text args body more ...)
          (and (identifier? #'name) (string? (syntax->datum #'text)))
          #'(begin (defmemo name args body more ...) (define-property name doc text))]
-        [(_ name (arg ...) body more ...)
-         (identifier? #'name)
-         (with-syntax ([(input ...)
-                        (map (lambda (a)
-                               (syntax-case a ()
-                                 [id (identifier? #'id) #'id]
-                                 [(id default) (identifier? #'id) #'id]
-                                 [_ (syntax-violation 'defmemo "expected a parameter or [parameter default]" form a)]))
-                             (syntax->list #'(arg ...)))])
-           ;; A caller can override the default key with keyed or each.
-           ;; Switching components at that key must discard the old builder
-           ;; even when both components have identical argument values.
-           #'(begin
-               (define identity (gensym))
-               (define-component (name arg ...)
-                 (memo 'name (list identity input ...) (lambda () body more ...)))))]
-        [_ (syntax-violation 'defmemo "expected a name, optional docstring, parameters and a view body" form)])))
+        [(_ name args body ...) #'(component-form #t name args body ...)])))
+  (define-syntax match
+    (syntax-rules ()
+      [(_ expr clause ...) (match-value expr clause ...)]))
   (define-syntax defevent
     (syntax-rules ()
       [(_ name (state message) clause ...)
@@ -165,12 +149,12 @@
                                        (save #`(vector-copy #,src #,n (- (vector-length #,src) #,n)))
                                        tail))])))))
         (define (fields type specs src)
-          (let ([table (and (identifier? type) (lookup type #'field-info))])
-            (unless table (syntax-violation 'bind "expected a defmodel or defstruct type" form type))
+          (let ([table (and (identifier? type) (lookup type #'record-shape))])
+            (unless table (syntax-violation 'bind "expected a defstruct type" form type))
             (for-each
               (lambda (spec)
                 (define (field id pat)
-                  (let ([entry (assq (syntax->datum id) table)])
+                  (let ([entry (assq (syntax->datum id) (cdr table))])
                     (unless entry (syntax-violation 'bind "unknown field" form id))
                     (walk pat (save #`(#,(cdr entry) #,src)))))
                 (syntax-case spec ()

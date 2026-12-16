@@ -4,7 +4,7 @@
 
 ;; A filter never changes what plays next.
 (def paths '("Morning.flac" "Film.mkv" "Morning.flac" "Evening.mp3"))
-(def queue (-> (make-deck) (add-sources paths) toggle-like))
+(def queue (-> (deck-new) (add-sources paths) toggle-like))
 (defn check-queue [d titles id]
   (assert (equal? d.id id))
   (assert (eq? d.status :loading))

@@ -5,9 +5,9 @@
     moi/async
     moi/text)
 
-  (defmodel page [text "Cafe\x301; 👋🏽"] [summary "Reading text…"] [codes "…"] [ready? #f])
+  (defstruct page [text "Cafe\x301; 👋🏽"] [summary "Reading text…"] [codes "…"] [ready? #f])
   ;;; The empty page before the first edit. **Example**  `(update initial '(edit "Hello"))`
-  (def initial (make-page))
+  (def initial (page-new))
 
   ;;; Return the text, character counts and a preview of up to 20 Unicode code points.
   ;;; **Example**  `(describe-text "👋🏽")`
@@ -30,14 +30,13 @@
   (defevent step [page event]
     [(start) (edit page page.text)]
     [(edit text) (edit page text)]
-    [(worker key status result)
-      (if (and (eq? key 'describe-text) (eq? status 'done) (equal? (car result) page.text))
-        (page-update page [summary (cadr result)] [codes (caddr result)] [ready? #t])
-        page)]
+    [(worker :describe-text :done (list text summary codes))
+      :when (equal? text page.text)
+      (page-update page [summary summary] [codes codes] [ready? #t])]
     [else page])
 
   (defevent settled? [_ event]
-    [(timer key dt) (eq? key 'settle)]
+    [(timer :settle _) #t]
     [else #f])
 
   ;;; Return the next page and effects. Editing cancels stale work until the text settles.

@@ -1,8 +1,8 @@
 (import
   (open sona/model)
   (open tests/fixtures/catalog))
-(assert (null? (deck-items (make-deck))))
-(assert (not (current (make-deck))))
+(assert (null? (deck-items (deck-new))))
+(assert (not (current (deck-new))))
 (def d (demo-deck))
 (def preview (deck-update d [position 15] [scrub 39]))
 (assert (= 39 (display-position preview)))

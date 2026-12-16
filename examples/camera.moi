@@ -7,10 +7,10 @@
   moi/files)
 
 (def photos (files/open-root "Camera"))
-(defmodel screen [mode 'idle] [frame 0])
+(defstruct screen [mode 'idle] [frame 0])
 (defn finish [mode]
   (camera/close!)
-  (moi/with-effects (screen-update (make-screen) [mode mode]) (moi/cancel 'preview)))
+  (moi/with-effects (screen-new [mode mode]) (moi/cancel 'preview)))
 (defevent update [s event]
   [(open)
     (let* ([devices (camera/devices)]
@@ -19,7 +19,7 @@
       (if (memq state '(ready pending))
         (moi/with-effects (screen-update s [mode 'pending]) (moi/every 'preview 1/30))
         (finish state)))]
-  [(timer key dt)
+  [(timer :preview _)
     (case (camera/status)
       [(pending) s]
       [(ready) (if (camera/update!)
@@ -64,4 +64,4 @@
           (view/disabled (eq? mode 'pending) (view/button 'open "Open camera" '(open))))
         (view/disabled (not (memq mode '(pending preview))) (view/button 'close "Close" '(close)))))))
 
-(view/run (make-screen) update view)
+(view/run (screen-new) update view)

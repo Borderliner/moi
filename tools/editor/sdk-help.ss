@@ -92,7 +92,7 @@
     "An association list." "(@ twice)")))
 
 (document! "model"
- '((define-model (("name" "[field default] ...")) "Declare an immutable model in a Scheme library. In a .moi file use `defmodel`."
+ '((define-model (("name" "[field default] ...")) "Declare an immutable model in a Scheme library. In a .moi file use `defstruct`."
     "A constructor with defaults, predicate, accessors and updater." "(@ Counter [count 0])")))
 (document! "state"
  '((event-fn (("tag" "fixed ...")) "Capture a symbol and any fixed arguments. Pass the result to a control that supplies one value."

@@ -10,7 +10,7 @@
 (def rooms '((loft . "Loft") (hall . "Hall") (garden . "Garden") (stage . "Stage")))
 (defn today []
   (let ([d (current-date)]) (list (date-year d) (date-month d) (date-day d))))
-(defmodel plan [page 'schedule] [room 'loft] [day (today)] [start 570]
+(defstruct plan [page 'schedule] [room 'loft] [day (today)] [start 570]
   [expanded? #f] [panel #f] [undo #f] [notice #f])
 
 (defevent update [m event]
@@ -27,11 +27,10 @@
     (with-effects
       (plan-update m [room (or m.undo m.room)] [undo #f] [notice "Restored"])
       (after 'dismiss 2))]
-  [(timer key elapsed)
-    (if (eq? key 'dismiss) (plan-update m [undo #f] [notice #f]) m)]
+  [(timer :dismiss _) (plan-update m [undo #f] [notice #f])]
   [(tab v) (plan-update m [page v] [expanded? #f])]
   [(panel v) (plan-update m [panel v] [expanded? #f])]
-  [(reset) (make-plan)]
+  [(reset) (plan-new)]
   [else m])
 
 (defview schedule [m width]
@@ -116,4 +115,4 @@
       (controls/bottom-sheet 'review (controls/drawer 'drawer base menu close 'left) details close)
       confirm close)))
 
-(view/run-viewport (make-plan) update view)
+(view/run-viewport (plan-new) update view)

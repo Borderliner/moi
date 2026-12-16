@@ -20,7 +20,7 @@
 (for-each (lambda (ev) (assert (eq? (handle ev) 'ignored)))
   '(#f () (stop) (rename) (rename 2) (rename 1 2 3) (rename 1 . 2) (start bad)))
 (assert (syntax-error? '(event-case msg [(a x x) x] [else 0])))
-(assert (syntax-error? '(event-case msg [(a) 1] [(a x) x] [else 0])))
+(assert (syntax-error? '(event-case msg [(a y) 1] [(a x) x] [else 0])))
 (assert (syntax-error? '(event-case msg [(start) 1])))
 
 (define history '())

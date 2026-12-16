@@ -1,4 +1,4 @@
-(import (chezscheme) (prefix (moi json) json:))
+(import (chezscheme) (moi private braces) (prefix (moi json) json:))
 (include "tools/editor/source.ss")
 (include "tools/editor/frontend.ss")
 (include "tools/editor/index.ss")
@@ -180,14 +180,23 @@
        [b (repair (parse s))])
   (assert (eq? 'null (hover b (- (string-length s) 14)))))
 (define (check s) (diagnostics (parse s)))
-(assert (null? (check "(import) (defstruct Task [id]) (defn view [task] task.unknown)")))
+(check-format "(defn f [{Task   id [owner as {User  name}]}] name)"
+              "(defn f [{Task id [owner as {User name}]}] name)")
+(assert (null? (check "(import) (defstruct T id [live? #f]) (T-new [id 1])")))
+(assert (equal? (map issue-message (check "(import) (defstruct T id) (T-new [bad 1])"))
+                '("unknown record field")))
+(assert (equal? (map issue-message (check "(import) (defstruct T id) (T-new)"))
+                '("missing required field id")))
+(assert (equal? (map issue-message (check "(import) (defstruct T id) (T-update x [id 1] [id 2])"))
+                '("duplicate record field")))
+(assert (null? (check "(import) (defstruct Task id) (defn view [task] task.unknown)")))
 (assert (equal? "Task has no field missing"
-         (issue-message (car (check "(import) (defmodel Task [id 1]) (def t (make-Task)) t.missing")))))
+         (issue-message (car (check "(import) (defstruct Task [id 1]) (def t (Task-new)) t.missing")))))
 (let* ([path (path+ sdk-root "examples/tasks/probe.moi")]
        [probe (lambda (field)
                 (diagnostics
                   (read-buffer path
-                    (format "(import (prefix (tasks card) t/)) (defn view [(fields t/Task ~a)] #t)" field))))])
+                    (format "(import tasks/card) (defn view [{card/Task ~a}] #t)" field))))])
   (assert (null? (probe "title")))
   (assert (equal? "unknown field" (issue-message (car (probe "titl"))))))
 ;; Validate every exported name through the same re-export and lookup path
@@ -257,9 +266,9 @@
            (or (string=? part (substring s i (+ i (string-length part)))) (loop (+ i 1)))))))
 ;; Record helpers have distinct signatures even when they point to the
 ;; same declaration. Defaults are never run to get a hover example.
-(let ([b (parse (string-append "(import) (defmodel Counter [count (error 'test)]) "
-                   "(defstruct Task [id title]) (def task (Task 1 \"Test\")) "
-                   "(make-Counter) (Counter-update state [count 2]) (Counter? state) "
+(let ([b (parse (string-append "(import) (defstruct Counter [count (error 'test)]) "
+                   "(defstruct Task id title) (def task (Task 1 \"Test\")) "
+                   "(Counter-new) (Counter-update state [count 2]) (Counter? state) "
                    "(Task? task) (Task-title task) task.title"))])
   (for-each
     (lambda (item)
@@ -269,7 +278,7 @@
         (assert (contains-text? info "**Returns**"))
         (assert (contains-text? info "**Example**"))))
     '(("Task" "(Task id title)") ("Task?" "(Task? value)")
-      ("make-Counter" "(make-Counter)") ("Counter?" "(Counter? value)")
+      ("Counter-new" "(Counter-new)") ("Counter?" "(Counter? value)")
       ("Counter-update" "(Counter-update record [field value] ...)")
       ("Task-title" "(Task-title record)") ("task.title" "task.title"))))
 (let* ([b (read-buffer (path+ sdk-root "examples/sona/help.moi")

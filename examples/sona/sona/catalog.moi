@@ -27,9 +27,9 @@
         [who (cond [(and cut (not number?)) (substring name 0 cut)]
             [(>= (length parents) 2) (cadr parents)]
             [item.video? "Local video"] [else "Unknown artist"])])
-      (Track path (useful title (if cut (substring name (+ cut 3) n) name))
-        (useful artist who) art item.video? seconds #f
-        (useful album (if (pair? parents) (car parents) "Unknown album")))))
+      (Track-new [source path] [title (useful title (if cut (substring name (+ cut 3) n) name))]
+        [artist (useful artist who)] [art art] [video? item.video?] [seconds seconds]
+        [album (useful album (if (pair? parents) (car parents) "Unknown album"))])))
 
   ;; The same selection can arrive through the picker, an M3U file or a
   ;; folder scan. Preserve decoder facts and artwork when matching by path.
@@ -39,9 +39,10 @@
     (def index (make-hashtable string-hash string=?))
     (defn merge [t]
       (if-let [entry (hashtable-ref index t.source #f)]
-        (Track t.source entry.title entry.artist (or t.art entry.art)
-          (if (positive? t.seconds) t.video? entry.video?)
-          (if (positive? t.seconds) t.seconds entry.seconds) t.bundled? entry.album) t))
+        (Track-update t [title entry.title] [artist entry.artist] [art (or t.art entry.art)]
+          [video? (if (positive? t.seconds) t.video? entry.video?)]
+          [seconds (if (positive? t.seconds) t.seconds entry.seconds)] [album entry.album])
+        t))
     (for-each (fn [item] (hashtable-set! index item.source item)) tracks)
     (deck-update d [items (map merge d.items)]
       [catalog (if d.folder d.catalog (map merge d.catalog))]))
@@ -112,7 +113,7 @@
         [note (list root (append (reverse files) missing) note changed '())]
         [else (list root (reverse files) #f changed (map Track-source missing))])))
 
-  (defstruct Group [key name items])
+  (defstruct Group key name items)
   ;;; Return the artist for artist browsing or the album for album browsing.
   ;;; **Example**  `(group-name 'artists item)`
   (defn group-name [mode item]

@@ -69,29 +69,36 @@
             (< h 24) (< m 60) (+ (* 60 h) m))))))
   ;;; Category names indexed by a task's numeric tag. **Example**  `(vector-ref labels 0)`
   (def labels '#("Personal" "Work" "Health" "Study"))
-  (defstruct Task [id title due minutes tag starred? done? example?])
+  (defstruct Task id title due
+    [minutes #f] [tag 0] [starred? #f] [done? #f] [example? #f])
   ;;; Return an untitled draft with the given ID and due day.
   ;;; **Example**  `(empty-task next-id (today))`
-  (defn empty-task [n day] (Task n "" day #f 0 #f #f #f))
+  (defn empty-task [n day] (Task-new [id n] [title ""] [due day]))
   ;;; Return a copy of the task with the specified property changed.
   ;;; **Example**  `(update-task task 'title "Evening run")`
   (defn update-task [t property value]
-    (Task t.id
-      (if (eq? property 'title) value t.title)
-      (if (eq? property 'date) value t.due)
-      (if (eq? property 'minutes) value t.minutes)
-      (if (eq? property 'tag) value t.tag)
-      (if (eq? property 'star) value t.starred?)
-      (if (eq? property 'done) value t.done?)
-      (and t.example? (memq property '(done star)) #t)))
+    (match property
+      [:title (Task-update t [title value] [example? #f])]
+      [:date (Task-update t [due value] [example? #f])]
+      [:minutes (Task-update t [minutes value] [example? #f])]
+      [:tag (Task-update t [tag value] [example? #f])]
+      [:star (Task-update t [starred? value])]
+      [:done (Task-update t [done? value])]
+      [else (Task-update t [example? #f])]))
   (defn samples [day]
-    (list (Task 1 "Plan the weekend trip" day 570 0 #t #f #t)
-      (Task 2 "Send the project brief" day 660 1 #f #f #t)
-      (Task 3 "Evening run" day 1050 2 #t #f #t)
-      (Task 4 "Read a chapter" day 1230 3 #f #f #t)
-      (Task 5 "Water the plants" day 495 0 #f #t #t)))
+    (list
+      (Task-new [id 1] [title "Plan the weekend trip"] [due day] [minutes 570]
+        [starred? #t] [example? #t])
+      (Task-new [id 2] [title "Send the project brief"] [due day] [minutes 660]
+        [tag 1] [example? #t])
+      (Task-new [id 3] [title "Evening run"] [due day] [minutes 1050]
+        [tag 2] [starred? #t] [example? #t])
+      (Task-new [id 4] [title "Read a chapter"] [due day] [minutes 1230]
+        [tag 3] [example? #t])
+      (Task-new [id 5] [title "Water the plants"] [due day] [minutes 495]
+        [done? #t] [example? #t])))
 
-  (defmodel plan
+  (defstruct plan
     [tasks '()] [next 6] [today 0] [day 0] [night #f]
     [filter 'all] [sort 'plan] [stars #f] [offset 0] [relative #f] [scroll-id 0] [sheet #f] [draft #f]
     [month 0] [clock ""] [error #f] [notice #f] [undo #f]
@@ -100,7 +107,7 @@
   ;;; Return a fresh plan seeded with sample tasks for the supplied day.
   ;;; **Example**  `(make-state (today))`
   (defn make-state [day]
-    (plan-update (make-plan) [tasks (samples day)] [today day] [day day]
+    (plan-new [tasks (samples day)] [today day] [day day]
       [month (month-start day)]))
   ;;; Return true when the draft belongs to an existing task. **Example**  `(editing? state)`
   (defn editing? [s] (and s.draft (< s.draft.id s.next)))

@@ -9,7 +9,7 @@
   (moi:event-case msg
     [(add n) (counter-update s [count (+ (counter-count s) n)])]
     [else s]))
-(defmodel Counter [count 0])
+(defstruct Counter [count 0])
 (defevent advance [s msg]
   [(add n)
    (bind ([(fields Counter count) s])
@@ -22,7 +22,7 @@
 (define (check-syntax)
   (let* ([messages '((add 4) (add 3 2) (skip) (add 1))]
          [a (fold-left step (make-counter) messages)]
-         [b (apply replay (make-Counter) messages)]
+         [b (apply replay (Counter-new) messages)]
          [tree (container/make-tree)])
     (assert (equal? (doc replay) "Apply a stream of events."))
     (assert (= 5 (counter-count a) (Counter-count b) (field-ref a 'count)

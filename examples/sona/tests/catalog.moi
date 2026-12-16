@@ -40,7 +40,7 @@
 (assert (and (null? (cadddr stopped)) (null? (list-ref stopped 4))))
 (assert (guard (e [else #t]) (rescan (fn [path] #f) (fn [] #f)) #f))
 (display "PASS index reuse, incremental reads, deletion, incomplete folders and cancellation\n")
-(def d (deck-update (make-deck) [catalog tracks]))
+(def d (deck-new [catalog tracks]))
 (def grouped (browse (deck-update d [filter 'albums])))
 (def album (car (deck-browse grouped)))
 (assert (equal? (Group-name album) "Salt Air"))
@@ -64,7 +64,7 @@
 (assert (equal? (deck-items (play-now first (caddr tracks))) (deck-items moved)))
 (display "PASS folder discovery, tag fallback, grouping, search, queue editing and play next\n")
 
-(def external (add-sources (make-deck) '("first")))
+(def external (add-sources (deck-new) '("first")))
 (def enriched (merge-tags (learn-format external 90 #f) tracks))
 (assert (equal? (Track-title (current enriched)) "Afterglow"))
 (assert (equal? (Track-album (current enriched)) "Salt Air"))

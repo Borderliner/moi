@@ -5,7 +5,7 @@
   (open moi-swatches))
 
 ;; Keep the choices and clipboard feedback in the model. The packages own no app state.
-(defmodel palette [hue 165] [shade 2] [message #f])
+(defstruct palette [hue 165] [shade 2] [message #f])
 (defn color [m] (list-ref (ramp m.hue) m.shade))
 (defevent update [m event]
   [(pick index) (palette-update m [shade index] [message #f])]
@@ -38,4 +38,4 @@
         (view/spacer 'bottom)))))
 
 (view/system-bars! #f #f)
-(view/run (make-palette) update view)
+(view/run (palette-new) update view)

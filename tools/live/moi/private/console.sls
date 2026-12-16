@@ -3,7 +3,7 @@
 (library (moi private console)
   (export observe! inspect-tree evaluate reset-console! pick! reset-inspector! capture? pick-event! sync-capture! paint!
           motion-time set-speed! preview! reset-preview! visual-snapshot selected-source)
-  (import (chezscheme) (prefix (moi private regions) region:) (prefix (moi private trace) trace:) (moi private instrument) (prefix (moi theme) t:) (prefix (moi canvas) c:) (prefix (moi json) json:)
+  (import (chezscheme) (moi private braces) (prefix (moi private regions) region:) (prefix (moi private trace) trace:) (moi private instrument) (prefix (moi theme) t:) (prefix (moi canvas) c:) (prefix (moi json) json:)
           (prefix (moi reactive) r:) (prefix (moi view tree) tree:) (prefix (moi layout) l:))
   (define tree #f)
   (include "scheme/moi/private/vocabulary.ss")
@@ -103,7 +103,7 @@
               [(not application?) form]
               [(and (pair? form) (eq? (car form) 'import))
                (cons 'import (application-imports "<repl>" (cdr form)))]
-              [else `(moi-form ,form)]))
+              [else `(moi-form ,(group-patterns form))]))
           (define-top-level-value 'model model bindings)
           (define-top-level-value 'dispatch! send! bindings)
           (define-top-level-value 'ui-tree ui-tree bindings)

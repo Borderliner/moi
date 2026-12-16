@@ -20,7 +20,8 @@
                 [(char=? c #\") (loop (+ i 1) stack (if (eq? mode 'plain) 'string 'plain))]
                 [(eq? mode 'string) (loop (+ i 1) stack mode)]
                 [(char=? c #\;) (loop (+ i 1) stack 'comment)]
-                [(memv c '(#\( #\[)) (loop (+ i 1) (cons (if (char=? c #\() #\) #\]) stack) mode)]
+                [(memv c '(#\( #\[ #\{))
+                 (loop (+ i 1) (cons (case c [(#\() #\)] [(#\[) #\]] [else #\}]) stack) mode)]
                 [(and (pair? stack) (char=? c (car stack))) (loop (+ i 1) (cdr stack) mode)]
                 [else (loop (+ i 1) stack mode)]))))))
 
@@ -29,7 +30,7 @@
   (define (part? i)
     (and (<= 0 i) (< i (string-length s))
          (let ([c (string-ref s i)])
-           (not (or (char-whitespace? c) (memv c '(#\( #\) #\[ #\] #\" #\; #\' #\, #\x60)))))))
+           (not (or (char-whitespace? c) (memv c '(#\( #\) #\[ #\] #\{ #\} #\" #\; #\' #\, #\x60)))))))
   (cons (let loop ([i pos]) (if (part? (- i 1)) (loop (- i 1)) i))
         (let loop ([i pos]) (if (part? i) (loop (+ i 1)) i))))
 (define (word b pos)
@@ -39,7 +40,8 @@
           (substring s (car p) i) (loop (+ i 1))))))
 (define (target b pos)
   (let* ([xs (at-bindings b pos)] [name (word b pos)] [read? (cell-read? b name)])
-    (or (resolve xs (read-name name read?) read?)
+    (or (field-entry (field-context xs (ancestors b pos)) name)
+        (resolve xs (read-name name read?) read?)
         (let ([path (ancestors b pos)])
           (find (lambda (d) (memq (decl-token d) path))
                 (map cdr xs))))))
@@ -175,7 +177,7 @@
             (string-append "\n\n**Optional" (if (memq tag '(row column)) " in `options`" " properties") "**  "
               (join (map (lambda (key) (format "`~a`" key)) options) ", ")))
         (case (decl-original d)
-          [(def defn defevent defmodel defview defstruct defsignal defcomputed defmemo define-component define-model
+          [(def defn defevent defview defstruct defsignal defcomputed defmemo define-component define-model
             define define-record-type define-syntax) "\n\n**Defines**  "]
           [(import export library import-library export-rename open only except prefix rename for)
            (if (decl-source d) "\n\n**Returns**  " "\n\n**Effect**  ")]
@@ -275,7 +277,8 @@
     (if (and form (eq? (car forms) (nth (children form) 0)))
         (header-options b form) '()))
   (define xs (at-bindings b pos))
-  (define type (and (pair? (cdr parts)) (receiver xs (reverse (cdr parts)) #t read?)))
+  (define type (or (field-context xs forms)
+                   (and (pair? (cdr parts)) (receiver xs (reverse (cdr parts)) #t read?))))
   (define seen (make-hashtable string-hash string=?))
   (define range (span b (- pos (string-length prefix)) (cdr bounds)))
   (define (item name kind info doc)

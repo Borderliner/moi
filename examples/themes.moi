@@ -4,8 +4,8 @@
   moi/view
   moi/layout)
 
-(defmodel settings [palette 'night] [name ""] [square? #f] [large? #f])
-(def initial (make-settings))
+(defstruct settings [palette 'night] [name ""] [square? #f] [large? #f])
+(def initial (settings-new))
 
 (defevent update [model event]
   [(palette choice) (settings-update model [palette choice])]

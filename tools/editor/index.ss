@@ -70,14 +70,14 @@
 (define (type-fields f)
   (let ([xs (children f)])
     (case (head f)
-      [(defstruct) (children (nth xs 2))]
-      [(defmodel define-model) (filter-map (lambda (a) (nth (children a) 0)) (cddr xs))]
+      [(defstruct) (filter-map (lambda (a) (if (id a) a (nth (children a) 0))) (cddr xs))]
+      [(define-model) (filter-map (lambda (a) (nth (children a) 0)) (cddr xs))]
       [(define-record-type)
        (let ([fields (find (lambda (a) (eq? (head a) 'fields)) (cddr xs))])
          (and fields (map (lambda (a) (if (id a) a (nth (children a) 1))) (cdr (children fields)))))]
       [else #f])))
 (define (definition b a)
-  (and (memq (head a) '(def defn defstruct defmodel defview defevent defsignal defcomputed defmemo define
+  (and (memq (head a) '(def defn defstruct defview defevent defsignal defcomputed defmemo define
                        define-component define-control define-painter define-syntax define-model define-record-type))
        (let* ([xs (children a)] [target (nth xs 1)]
               ;; A dotted rest parameter makes the signature an improper
@@ -110,9 +110,10 @@
                         (if name (list (cons name d)) '()))]
                      [else
                       (cons (generated (string-append key "?") (decl-token d) #f)
-                        (if (eq? (head (decl-form d)) 'defstruct) '()
-                            (list (generated (string-append "make-" key) (decl-token d) (decl-fields d))
-                                  (generated (string-append key "-update") (decl-token d) (decl-fields d)))))])
+                        (list (generated (if (eq? (head (decl-form d)) 'defstruct)
+                                             (string-append key "-new") (string-append "make-" key))
+                                  (decl-token d) (decl-fields d))
+                              (generated (string-append key "-update") (decl-token d) (decl-fields d))))])
                    (filter-map
                      (lambda (field)
                        (and (id field)
@@ -225,7 +226,20 @@
 (define (locals b forms pos)
   (define (local arg value)
     (and (id arg) (not (eq? (raw arg) '&)) (cons (id arg) (make-decl b arg #f #f value #f))))
-  (define (params xs) (filter-map (lambda (x) (local x #f)) xs))
+  (define (pattern a)
+    (let ([xs (children a)])
+      (cond
+        [(and (id a) (not (memq (raw a) '(_ & else))) (not (starts? (id a) ":")))
+         (list (local a #f))]
+        [(memq (head a) '(list vector)) (params (cdr xs))]
+        [(and (eq? (head a) 'fields) (pair? (cdr xs)))
+         (params (map (lambda (key) (if (id key) key (nth (children key) 2))) (cddr xs)))]
+        [else '()])))
+  (define (params xs) (apply append (map pattern xs)))
+  (define (arm xs event?)
+    (let* ([clause (find (lambda (a) (inside? a pos)) xs)]
+           [pat (nth (children clause) 0)] [parts (children pat)])
+      (if event? (if (pair? parts) (params (cdr parts)) '()) (pattern pat))))
   ;; Internal definitions are mutually visible throughout their own body,
   ;; including at the declaration itself. Never scan a parameter list,
   ;; initializer, sibling clause or arbitrary application for definitions.
@@ -247,13 +261,23 @@
                        [p (if (string? (raw (nth xs i))) (nth xs (+ 1 i)) (nth xs i))])
                   (cond
                     [(eq? 'case (raw p)) (clause-locals (cdr (memq p xs)))]
-                    [(eq? tag 'defevent) (params (children p))]
+                    [(eq? tag 'defevent) (append (arm (if p (cdr (memq p xs)) '()) #t) (params (children p)))]
                     [else (append (internal xs p) (params (children p)))]))]
+               [(eq? tag 'match) (arm (if second (cddr xs) '()) #f)]
+               [(memq tag '(if-let when-let))
+                (if (or (inside? third pos) (and (eq? tag 'when-let) second (> pos (end second))))
+                    (pattern (nth (children second) 0)) '())]
                [(eq? tag 'case-lambda) (clause-locals (cdr xs))]
                [(memq tag '(define define-component define-control define-painter))
                 (let ([args (children second)])
                   (if (pair? args) (append (internal xs second) (params (cdr args))) '()))]
-               [(memq tag '(let let* letrec letrec* bind))
+               [(eq? tag 'bind)
+                (append (internal xs second)
+                  (apply append
+                    (map (lambda (pair)
+                           (if (> pos (end pair)) (pattern (nth (children pair) 0)) '()))
+                         (reverse (children second)))))]
+               [(memq tag '(let let* letrec letrec*))
                 (let* ([named? (and (eq? tag 'let) (id second))]
                        [pairs (if named? third second)])
                   (append
@@ -327,10 +351,12 @@
                  (and field
                       (let* ([key (decl-token field)]
                              [index (- (length (decl-fields type)) (length (memq key (decl-fields type))))]
-                             [value (if (eq? (head (decl-form type)) 'defstruct)
+                             [value (if (eq? (decl-original type) (raw (decl-token type)))
                                         (nth args (+ 1 index))
-                                        (nth (children (find (lambda (x) (eq? key (nth (children x) 0)))
-                                                         (cddr (children (decl-form type))))) 1))])
+                                        (let ([supplied (find (lambda (x) (eq? (raw key) (head x))) args)])
+                                          (nth (children (or supplied
+                                                  (find (lambda (x) (eq? key (nth (children x) 0)))
+                                                    (cddr (children (decl-form type)))))) 1)))])
                         (loop (inferred (append xs (bindings (decl-source type))) value 0) (cdr more))))))))))
 (define (resolve xs name read?)
   (or (lookup xs name)
@@ -346,12 +372,46 @@
              (for-each (lambda (item) (walk item (cons a stack))) (children a))])))
   (for-each (lambda (a) (walk a '())) (body b)))
 
+(define (record-call bindings form)
+  (let ([d (lookup bindings (id (nth (children form) 0)))])
+    (and (type? d) (eq? (head (decl-form d)) 'defstruct)
+         (let* ([base (id (decl-token d))] [name (symbol->string (decl-original d))])
+           (cond [(equal? name (string-append base "-new")) (cons d 1)]
+                 [(equal? name (string-append base "-update")) (cons d 2)]
+                 [else #f])))))
+(define (field-context xs forms)
+  (let* ([token (nth forms 0)] [pair (nth forms 1)] [call (nth forms 2)]
+         [owner (and (eq? token (nth (children pair) 0)) (record-call xs call))])
+    (and owner (>= (length (children call)) (cdr owner)) (memq pair (list-tail (children call) (cdr owner))) (car owner))))
 (define (field-issues b)
   (define result '())
+  (define (issue a message)
+    (set! result (cons (make-issue (start a) (end a) message) result)))
+  (define (check-call name form owner)
+    (let* ([d (car owner)] [skip (cdr owner)] [args (children form)] [seen '()])
+      (when (>= (length args) skip)
+        (for-each
+          (lambda (pair)
+            (let* ([xs (children pair)] [key (car xs)] [field (id key)])
+              (cond [(not (field-entry d field)) (issue key "unknown record field")]
+                    [(member field seen) (issue key "duplicate record field")])
+              (set! seen (cons field seen))))
+          (filter (lambda (pair) (and (= (length (children pair)) 2) (id (car (children pair)))))
+                  (list-tail args skip)))
+        (when (= skip 1)
+          (for-each (lambda (key)
+                      (unless (member key seen)
+                        (issue name (format "missing required field ~a" key))))
+                    (filter-map id (cddr (children (decl-form d)))))))))
   (when (equal? (path-extension (buffer-path b)) "moi")
     (walk-identifiers b
       (lambda (a stack)
         (let* ([s (id a)] [parts (reverse (split-dots s))])
+          (when (and (pair? stack) (eq? a (nth (children (car stack)) 0))
+                     (type? (lookup (bindings b) s)))
+            (let ([owner (record-call (append (locals b stack (start a)) (bindings b)) (car stack))])
+              (when (and owner (not (eq? b (decl-source (car owner)))))
+                (check-call a (car stack) owner))))
           (when (and (pair? (cdr parts)) (not (starts? s ":")) (not (member "" parts)))
             (let* ([xs (append (locals b stack (start a)) (bindings b))]
                    [type (receiver xs (reverse (cdr parts)) #f #f)])

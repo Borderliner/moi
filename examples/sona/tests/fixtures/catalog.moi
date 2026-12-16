@@ -14,4 +14,4 @@
   ;;; Return a test deck with sample media loaded and the first track selected.
   ;;; **Example**  `(demo-deck)`
   (defn demo-deck []
-    (deck-update (make-deck) [items samples] [catalog samples] [id (Track-source (car samples))])))
+    (deck-new [items samples] [catalog samples] [id (Track-source (car samples))])))
