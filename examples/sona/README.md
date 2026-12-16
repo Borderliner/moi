@@ -4,7 +4,7 @@ A local music and video player for Windows, Linux and Android, built with moi, C
 
 ![Sona with the library pinned beside the player and two items queued](../../docs/sona-windows.png)
 
-Sona 0.6.1 imports [moi-playback](https://github.com/moi-meta/moi-playback) for transport and video, [moi-metadata](https://github.com/moi-meta/moi-metadata) for the library and cover art, and [mpv](https://github.com/moi-meta/mpv) for decoding. The app owns the queue, playlists, subtitle selection and shortcuts.
+Sona 0.6.2 uses [moi/documents](../../docs/documents.md) for all file and folder dialogs, playlist I/O and Android grants. The always-on-top shortcut uses [moi/window](../../docs/windows.md). The player imports [moi-playback](https://github.com/moi-meta/moi-playback) for transport and video, [moi-metadata](https://github.com/moi-meta/moi-metadata) for the library and cover art, and [mpv](https://github.com/moi-meta/mpv) for decoding. The app owns the queue, playlists, subtitle selection and shortcuts.
 
 ## Release comparison
 

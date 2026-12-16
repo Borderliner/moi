@@ -6,6 +6,8 @@
     moi/layout
     moi/files
     moi/canvas
+    moi/window
+    moi/documents
     moi-playback:playback
     moi-metadata:metadata
     moi/async
@@ -209,11 +211,48 @@
                   (loop (cdr ps) (if name
                       (cons (tagged file name '() (metadata/media-tags file) #f) out) out))))))))))
 
+  (defn choose [d kind]
+    ;; Android may reclaim Sona while the system picker is visible.
+    ;; Only a library selection should initiate a recursive scan.
+    (when (and (memq kind '(directory grant)) (playback/document-provider?))
+      (guard (e [else #f]) (files/write-text! root "picker" (symbol->string kind))))
+    (let ([started (case kind
+            [(directory grant) (documents/folder!)]
+            [(playlist) (documents/open! '("m3u" "m3u8"))]
+            [(subtitle) (documents/open! '("srt" "ass" "ssa" "vtt" "sub"))]
+            [(save) (documents/save! "Playlist.m3u")]
+            [(append media)
+              (documents/open!
+                '("mp3" "wav" "m4a" "aac" "flac" "ogg" "opus" "mp4" "m4v"
+                  "mov" "mkv" "webm" "avi" "wma" "wmv" "m3u" "m3u8") #t)]
+            [else #f])])
+      (if started
+        (moi/with-effects
+          (deck-update d [picker kind] [panel (and (not (eq? kind 'directory)) d.panel)])
+          (moi/every 'picker .15))
+        (deck-update d [message "Couldn’t open the system picker"]))))
+
+  (defn selection []
+    (let ([result (documents/selection)])
+      (cond
+        [(not (pair? result)) result]
+        [(and (documents/folder? (car result)) (content? (documents/locator (car result)))
+            (not (documents/retain! (car result)))) 'denied]
+        [else (map documents/locator result)])))
+
   (defn picked [d paths]
     (let* ([mode d.picker] [next (deck-update d [picker #f])])
       (cond
         [(not paths) d]
-        [(null? paths) (moi/with-effects next (moi/cancel 'picker))]
+        [(eq? paths 'cancelled) (moi/with-effects next (moi/cancel 'picker))]
+        [(symbol? paths)
+          (moi/with-effects (deck-update next [message (if (eq? paths 'denied)
+                  "Access denied" "Couldn’t select a file")]) (moi/cancel 'picker))]
+        [(eq? mode 'grant)
+          (let ([state (deck-update next [message "Folder access granted"])])
+            (if (and (eq? d.panel 'tracks) (not d.attached))
+              (moi/with-effects state (moi/cancel 'picker) (discover-action root d))
+              (moi/with-effects state (moi/cancel 'picker))))]
         [(eq? mode 'directory) (begin-scan next (car paths))]
         [(eq? mode 'subtitle)
           (moi/with-effects (deck-update next [message "Loading subtitle…"]) (moi/cancel 'picker)
@@ -246,7 +285,9 @@
                 [muted (or (mpv/player-muted?) (zero? level))]))))]
       [(leave) (full d #f)]
       [(controls) (deck-update d [chrome (not d.chrome)])]
-      [(ontop) (mpv/toggle-on-top!) d]
+      [(ontop)
+        (let ([id (window/primary)]) (window/on-top! id (not (window/on-top? id))))
+        d]
       [(queue) (act (full d #f) '(queue))]
       [(open) (step d '(open))]
       [(quit) (mpv/quit!) d]
@@ -263,19 +304,23 @@
   (defevent step [d event]
     [(start)
       (canvas/window-size! 1040 762)
-      (let ([s (browse (restore d))] [pending (and (playback/document-provider?) (playback/directory-selection))])
+      (let* ([s (browse (restore d))]
+          [reply (and (playback/document-provider?) (documents/selection))]
+          [pending (and (pair? reply) (documents/folder? (car reply))
+              (documents/retain! (car reply))
+              (guard (e [else #f]) (equal? "directory" (files/read-text root "picker")))
+              (documents/locator (car reply)))])
         (moi/extend-effects
           [next (if-let [item (current s)]
               (as-> s state (show-item state item #f) (open-item state) (watch d state))
               s)]
           ;; Android can recreate the app while its picker is foreground.
-          (cond [(pair? pending) (begin-scan next (car pending))]
+          (cond [pending (begin-scan next pending)]
             [next.folder
               (moi/with-effects (deck-update next [scanning #t] [summary "Loading library…"])
                 (library-job root next.folder #t))]
             [else next])))]
-    [(scan) (if (playback/choose-directory!)
-        (moi/with-effects (deck-update d [picker 'directory] [panel #f]) (moi/every 'picker .15)) d)]
+    [(scan) (choose d 'directory)]
     [(refresh) (if (and d.folder (not d.scanning)) (begin-scan d d.folder) d)]
     [(forget-folder)
       (moi/with-effects
@@ -298,13 +343,10 @@
         (if (eq? side 'left) (playback/brightness! next.light) (volume next))
         (moi/with-effects next (moi/cancel 'tap) (moi/after 'hud .75)))]
     [(add-files)
-      (if (playback/choose!) (moi/with-effects (deck-update d [picker 'append]) (moi/every 'picker .15)) d)]
-    [(open)
-      (if (playback/choose!) (moi/with-effects (deck-update d [picker 'media]) (moi/every 'picker .15)) d)]
-    [(pick kind)
-      (if (mpv/pick! kind) (moi/with-effects (deck-update d [picker kind]) (moi/every 'picker .15)) d)]
-    [(folder)
-      (if (mpv/choose-folder!) (moi/with-effects d (moi/every 'folder .25)) d)]
+      (choose d 'append)]
+    [(open) (choose d 'media)]
+    [(pick kind) (choose d kind)]
+    [(folder) (choose d 'grant)]
     [(timer name elapsed)
       (case name
         [(player-keys) (if (using-keys? d) (handle-player-key d) d)]
@@ -318,16 +360,7 @@
         [(hide)
           (if (and d.full (playing? d) (not d.panel) (not d.scrub))
             (deck-update d [chrome #f]) d)]
-        [(picker) (picked d (if (eq? 'directory d.picker) (playback/directory-selection) (playback/selection)))]
-        [(folder)
-          (let ([result (mpv/folder-result)])
-            (if (not result) d
-              (let ([state (deck-update d [message (if (equal? result "ready")
-                          "Folder access granted" "No folder selected")])])
-                (if (and (equal? result "ready") (eq? d.panel 'tracks)
-                    (not d.attached))
-                  (moi/with-effects state (moi/cancel 'folder) (discover-action root d))
-                  (moi/with-effects state (moi/cancel 'folder))))))]
+        [(picker) (picked d (selection))]
         [(settle)
           (if (eq? d.status 'paused)
             (watch d (clock (deck-update d [position (min d.duration (playback/position))])))

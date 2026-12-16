@@ -4,6 +4,7 @@
     discover find-online get-online local-subtitle)
   (import
     moi/files
+    moi/documents
     moi/http
     mpv
     moi-metadata:metadata
@@ -87,7 +88,7 @@
     (let* ([name (metadata/display-name path)] [ext (and name (extension name))])
       (and (member ext '("srt" "ass" "ssa" "vtt" "sub"))
         (if (content? path)
-          (let ([bytes (mpv/read-document path)] [file (format "selected-~x.~a" (string-hash path) ext)])
+          (let ([bytes (documents/read-bytes (documents/from-path path) 4194304)] [file (format "selected-~x.~a" (string-hash path) ext)])
             (and bytes (positive? (bytevector-length bytes))
               (begin (files/write-bytes! root file bytes) (list 'attach (files/resolve root file)))))
           (list 'attach path)))))
