@@ -2,11 +2,11 @@
 
 For an app you created, run `moi test Counter` from the directory containing `Counter/`. The [project guide](projects.md#check-test-and-run) explains how the CLI discovers tests.
 
-For the framework, follow [Building from source](projects.md#building-from-source). Run `./moi test` on Linux or macOS and `.\moi.cmd test` on Windows. The separate Windows integration fixtures ending in `.ps1` use PowerShell 7.4 or newer. Run builds and integration suites one at a time. Several tests replace the generated files for their target.
+For the framework, follow [Building from source](projects.md#building-from-source). Run `./moi test` on Linux or macOS and `.\moi.cmd test` on Windows. Integration suites use the same commands on each supported host. The Windows installer test needs PowerShell 7 to run the installer. Run builds and integration suites one at a time. Several tests replace the generated files for their target.
 
 For [release performance checks](performance.md#release-workloads), use the dedicated Daybreak, Folio and Sona workloads. The regular test suite checks the analysis against synthetic traces.
 
-Workloads and build-speed tests keep logs, traces and measurements in `build/workloads` and `build/speed`. Their temporary SDKs, projects and compiled files go in a separate `build/scratch` directory for each run. Packaging, native service probes and release isolation checks also discard their temporary files on success or failure. After a process interruption, use [`moi clean --dry-run`](projects.md#clean-build-outputs) to check for leftovers. Installer tests use the separate SDK directory you supply.
+Workloads and build-speed tests keep logs, traces and measurements in `build/workloads` and `build/speed`. Their temporary SDKs, projects and compiled files go in a separate `build/scratch` directory for each run. Packaging, native service probes and release isolation checks also discard their temporary files on success or failure. After a process interruption, use [`moi clean --dry-run`](projects.md#clean-build-outputs) to check for leftovers. The Windows installer suite creates a disposable SDK. The Unix bootstrap test needs a separate SDK directory.
 
 Run `moi test --suite package-assets --target windows` and repeat with `arm64-v8a` or `x86_64` to check namespaced assets, binary fidelity, decoder inclusion, rejected paths and unused pins in release artifacts.
 
@@ -52,7 +52,7 @@ The first suite checks [Sona’s queue and playback behavior](../examples/sona/t
 
 Run `moi tools build-speed --target arm64-v8a` from a Git checkout with a prepared SDK. On Windows also run it with `--target windows`. Each run extracts HEAD into a new build directory, generates a counter and measures a first release build, an unchanged build and an edit to the button label. The check verifies boot file reuse and rejects stale output after the edit. Use `--warm-framework` to include a separate preparation step. Signing credentials are cleared for this process.
 
-The script reports milliseconds and bytes in `build/speed/<run>/results.json`. The reload value is the median of three project compilations after an initial warm-up. It excludes change detection, device transfer and drawing. The first build may include platform provisioning or Gradle downloads. For installation timing, point `MOI_SDK` at an empty directory and run `sh tests/install.sh` on Unix or `pwsh -NoProfile -File tests/install.ps1` on Windows. The installer uses a local release fixture, so the timing excludes GitHub transfer time. On Windows set `MOI_TEST_PREBUILT` to a matching SDK ZIP to test prebuilt installation, corruption rejection and the first Windows build.
+The script reports milliseconds and bytes in `build/speed/<run>/results.json`. The reload value is the median of three project compilations after an initial warm-up. It excludes change detection, device transfer and drawing. The first build may include platform provisioning or Gradle downloads. For installation timing, use `moi test --suite install` on Windows. Add `--source path/to/moi-sdk-windows-x64.zip` to check a prebuilt SDK, reject corrupt archives, verify warm caches and build the first Windows release. The test uses a local archive of Git HEAD, a temporary user profile and a disposable SDK. On Unix, point `MOI_SDK` at an empty directory and run `sh tests/install.sh` to exercise the piped installer before Chez is available.
 
 The [Stability workflow](../.github/workflows/stability.yml) runs the Windows packaging job on pushes and pull requests. Release branches and manual runs also exercise the installer, Scheme tests and Android builds on Linux and macOS. The Linux job checks activation in Bash, Zsh and Fish. Emulator and physical device checks run separately.
 
@@ -81,8 +81,6 @@ The [Stability workflow](../.github/workflows/stability.yml) runs the Windows pa
 | `moi test --suite renderers --require-gpu` | Check GPU image filters, simulated device loss and fallback. Omit `--require-gpu` when testing on a host without a supported driver. |
 | `moi test --suite live --target windows` | Test hot reload, REPL evaluation, inspection, error recovery, file locks and restart. |
 | `moi test --suite windows` | Unpack the Windows ZIP, capture three software-rendered frames and check starter generation, mocked services and startup failures. |
-
-The `python` commands in this guide use Python 3.11 or later. The [portable CLI](toolchain.md), application builds and Scheme tests run in Chez. Only the Windows integration harnesses below use PowerShell 7.
 
 ## Android emulators
 

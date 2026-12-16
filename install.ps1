@@ -64,13 +64,13 @@
         $env:MOI_SDK = $sdk
         $binary = [regex]::Match([IO.File]::ReadAllText($manifest), '(?m)^([a-fA-F0-9]{64})  moi-sdk-windows-x64\.zip\r?$')
         $bridge = if ([IO.File]::ReadAllText("$framework/moi.cmd").Contains('moi-host-3.dll')) { 'moi-host-3.dll' } else { 'moi-host-2.dll' }
-        $bin = 'csv10.4.1/ta6nt/bin/ta6nt'
-        $upgrade = (Test-Path -LiteralPath "$sdk/$bin/scheme.exe") -and !(Test-Path -LiteralPath "$sdk/$bin/$bridge")
+        $chezBin = 'csv10.4.1/ta6nt/bin/ta6nt'
+        $upgrade = (Test-Path -LiteralPath "$sdk/$chezBin/scheme.exe") -and !(Test-Path -LiteralPath "$sdk/$chezBin/$bridge")
         if ($binary.Success -and $env:MOI_FROM_SOURCE -ne '1' -and
             ($upgrade -or !(Test-Path -LiteralPath "$sdk/csv10.4.1"))) {
             Get-MoiArchive "$release/moi-sdk-windows-x64.zip" 'moi-sdk-windows-x64.zip' $binary.Groups[1].Value
             $payload = "$stage/moi-sdk-windows-x64.zip.dir"
-            foreach ($part in 'csv10.4.1/ta6nt/bin/ta6nt/scheme.exe',"$bin/$bridge",'csv10.4.1/xc-ta6le/s/xpatch',
+            foreach ($part in 'csv10.4.1/ta6nt/bin/ta6nt/scheme.exe',"$chezBin/$bridge",'csv10.4.1/xc-ta6le/s/xpatch',
                                'csv10.4.1/xc-tarm64le/s/xpatch','cache/release-windows/libs') {
                 if (!(Test-Path -LiteralPath "$payload/$part")) { throw "Missing $part in SDK archive." }
             }
@@ -79,7 +79,7 @@
                 [IO.Directory]::Move("$payload/cache","$framework/build/cache")
             }
             if ($upgrade) {
-                [IO.File]::Copy("$payload/$bin/$bridge","$sdk/$bin/$bridge")
+                [IO.File]::Copy("$payload/$chezBin/$bridge","$sdk/$chezBin/$bridge")
             } else {
                 [IO.Directory]::Move("$payload/csv10.4.1","$sdk/csv10.4.1")
             }
