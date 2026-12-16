@@ -139,7 +139,7 @@ In `.moi`, import `moi/camera`. In Scheme, import `(prefix (moi camera) camera/)
 4. Draw `(camera/preview bounds)` in a canvas painter. It respects the current transform, clip and opacity. Use `(camera/width)` and `(camera/height)` for the upright image dimensions. Both are zero until the first frame.
 5. `(camera/png)` returns a bytevector. `(camera/save! root name)` uses the atomic file writer. Both require a frame. Call `(camera/close!)` when leaving the preview. The runtime also closes the stream on pause and exit. Reopen after resume when the user requests it.
 
-Run `moi test --suite native-services --service camera` with a Windows target for a synthetic rotated surface, device absence and simulated disconnect. The Android test needs an emulator configured with emulated front and back cameras. It checks permission denial, capture, saving, background release and reopening. The Windows test never opens a webcam.
+Run `moi test --suite native-services --service camera` with a Windows target for a synthetic rotated surface, device absence and simulated disconnect. The Android test needs a dedicated moi emulator with at least one emulated camera. Start the Android emulator with `-camera-back emulated` or configure a virtual camera in the AVD. The test checks permission outcomes, overlapping requests, capture, saving, background release and reopening. On Android 11 it dismisses the permission dialogs. On Android 15 it sets a fixed denial for the disposable test app. The Windows test never opens a webcam.
 
 ## Clipboard and controllers
 
