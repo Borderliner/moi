@@ -1,6 +1,6 @@
 # macOS desktop
 
-Use `--target macos` on the build Mac. Check packages against `macos-arm64` or `macos-x64` as appropriate. The 0.53.0 registry snapshot includes [moi-channels](https://github.com/moi-meta/moi-channels) and [moi-sound](https://github.com/moi-meta/moi-sound) for both architectures. [Relay](../examples/relay/) exercises the channel bridge. Sona’s playback packages do not declare Mac targets.
+Use `--target macos` on the build Mac. Check packages against `macos-arm64` or `macos-x64` as appropriate. All [examples](../examples/) build on both architectures with the 0.54.0 catalog. [Sona](../examples/sona/) loads its bundled libmpv from `Contents/Frameworks`. Add `moi-metadata` for local tags, versioned directory entries and embedded JPEG or PNG artwork. AVFoundation can read a different set of formats than libmpv can play. Handle absent tags and covers.
 
 Use a native Apple silicon or Intel Mac with Xcode command line tools, CMake and Ninja. The CI matrix uses macOS 15. Run a native shell for your architecture. Each build uses the host Chez compiler and produces a single-architecture binary.
 

@@ -1,6 +1,6 @@
 # Sona
 
-A local music and video player for Windows, Linux and Android, built with moi, Chez Scheme and SDL3. Use **Choose folder** to index a collection or **Open files** for immediate playback. The screenshots are wide and compact Windows previews with the [test media](tests/media), which stays out of app builds.
+A local music and video player for Windows, Linux, macOS and Android, built with moi, Chez Scheme and SDL3. Use **Choose folder** to index a collection or **Open files** for immediate playback. The screenshots are wide and compact Windows previews with the [test media](tests/media), which stays out of app builds.
 
 ![Sona with the library pinned beside the player and two items queued](../../docs/sona-windows.png)
 
@@ -24,6 +24,8 @@ The same Windows x64 and Android ARM64 release commands built both versions. The
 Both release workloads completed with the 432-track fixture on Windows and the Android x86_64 emulator. The smaller dependency set benefits apps that only need tags and artwork. Sona uses both packages.
 
 ## Try it
+
+On [macOS](../../docs/macos.md) run `./moi build examples/sona --target macos --release`. Extract the ZIP and open `Sona.app`. Keep its bundled libraries inside the app.
 
 On Linux x64 install the [desktop](../../docs/linux.md#build-a-first-app), [network](../../docs/linux.md#http-and-websockets) and [playback](../../docs/linux.md#media-playback) dependencies. Run `./moi build examples/sona --target linux --release` and extract the archive under `build/release/org.moi.sona/`. Keep the `lib/` directory beside `Sona`. The app loads its bundled mpv engine when a file opens.
 
@@ -99,7 +101,7 @@ Downloads use the account’s quota. Sona stores downloaded subtitles locally an
 
 Start at [main.moi](main.moi). The [model](sona/model.moi) uses `defstruct` for tracks and `defmodel` for the queue and playback state. Follow `defevent` handlers in [app.moi](sona/app.moi) and `defview` components in [view.moi](sona/view.moi) to see how [the application language](../../docs/language.md) connects input to the screen.
 
-The [application](sona/app.moi) controls [native playback](../../docs/services.md#audio-and-video) and resolves Android document names on a worker. Sona requests SDL_GPU on Windows, Linux and Android, with the [standard renderer fallback](../../docs/renderer.md) if unavailable. Sona pins the [moi-mpv 3.0.0 playback provider](https://github.com/moi-meta/moi-mpv/tree/v3.0.0) for media, including MKV with DTS audio. The first build fetches the provider and its verified libmpv runtime for the selected target. Sona uses the filename and requests the file’s cover or video thumbnail in the background. The library stores small thumbnails. Only the current item needs a large sleeve and a reduced image for the glass backdrop. A music or video symbol identifies files without usable artwork.
+The [application](sona/app.moi) controls [native playback](../../docs/services.md#audio-and-video) and resolves Android document names on a worker. Sona requests SDL_GPU on Windows, Linux and Android, with the [standard renderer fallback](../../docs/renderer.md) if unavailable. Sona pins the [moi-mpv 3.1.0 playback provider](https://github.com/moi-meta/moi-mpv/tree/v3.1.0) for media, including MKV with DTS audio. The first build fetches the provider and its verified libmpv runtime for the selected target. Sona uses the filename and requests the file’s cover or video thumbnail in the background. The library stores small thumbnails. Only the current item needs a large sleeve and a reduced image for the glass backdrop. A music or video symbol identifies files without usable artwork.
 
 The update uses [`extend-effects`](../../docs/runtime.md#composing-updates) to preserve commands from playback and file selection while scheduling dialog and keyboard timers. [`perform-when`](../../docs/async.md#conditional-work) replaces the cover request on a track switch and cancels it when no artwork is needed. Dismissing the playlist dialog cancels any pending import.
 

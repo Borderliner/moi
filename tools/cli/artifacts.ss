@@ -93,7 +93,7 @@
           (lambda (name)
             (unless (file? (path libs (cat name ".moi-package.json")))
               (let ([item (find (lambda (e) (and (equal? (ref e "name") name)
-                                                (equal? (ref e "version") "0.1.0"))) items)])
+                                                (equal? (ref e "version") (if mac? "0.2.0" "0.1.0")))) items)])
                 (ensure item "Missing compatibility package ~a" name)
                 (expand-libraries (or project libs)
                   (obj (cons name (apply obj (map (lambda (k) (cons k (ref item k)))

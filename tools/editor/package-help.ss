@@ -19,14 +19,14 @@
 (let-values ([(metadata playback)
               (partition (lambda (row) (memq (car row) '(display-name directory-entries media-tags cover-art cover-rgba)))
                          media-guides)])
-  (document-package! "moi-playback" '("0.1.0") playback)
-  (document-package! "moi-metadata" '("0.1.0") metadata))
+  (document-package! "moi-playback" '("0.1.0" "0.2.0") playback)
+  (document-package! "moi-metadata" '("0.1.0" "0.2.0") metadata))
 
-(define (document-renamed! file versions new-version rows)
+(define (document-renamed! file versions new-versions rows)
   (document-package! file versions rows)
-  (document-package! (string-append "moi-" file) (list new-version) rows))
+  (document-package! (string-append "moi-" file) new-versions rows))
 
-(document-renamed! "mpv" '("1.0.0" "2.0.0" "2.1.0" "2.2.0") "3.0.0"
+(document-renamed! "mpv" '("1.0.0" "2.0.0" "2.1.0" "2.2.0") '("3.0.0" "3.1.0")
  '((player-keys! "Enable mpv keyboard input during fullscreen playback. Disable it when returning to app shortcuts."
     "No useful value." "(@ #t)")
    (player-action "Poll the next player action that the application should handle."
@@ -74,23 +74,23 @@
    (attach-subtitle! "Load an external subtitle file from an absolute local path."
     "A success flag." "(@ subtitle-path)")))
 
-(document-package! "moi-icons/catalog" '("0.1.0")
+(document-package! "moi-icons/catalog" '("0.1.0" "0.2.0")
  '((names "Inspect the bundled icon catalog."
     "A list of icon symbols." "(memq 'heart @)")
    (path "Resolve a known icon symbol to its packaged SVG asset. Unknown names raise an error."
     "An asset path string." "(@ 'heart)")))
 
-(document-package! "moi-icons" '("0.1.0")
+(document-package! "moi-icons" '("0.1.0" "0.2.0")
  '((draw "Draw an icon centered at x and y with a positive logical size and a tint color."
     "Draws into the current canvas." "(@ 'play 32 32 24 #xffffff)")
    (pulse "Draw a centered icon with a size pulse. Animate progress from 0 to 1."
     "Draws into the current canvas." "(@ 'heart 32 32 24 #xff7766 progress)")))
 
-(document-renamed! "spectrum" '("1.0.0" "1.0.1") "2.0.0"
+(document-renamed! "spectrum" '("1.0.0" "1.0.1") '("2.0.0" "2.1.0")
  '((hsv->rgb (("hue" "saturation" "value")) "Convert integer hue in degrees and integer saturation and value percentages (0–100) to RGB."
     "A packed RGB integer." "(@ 165 80 90)")))
 
-(document-renamed! "swatches" '("1.0.0" "2.0.0") "3.0.0"
+(document-renamed! "swatches" '("1.0.0" "2.0.0") '("3.0.0" "3.1.0")
  '((ramp "Build five swatches from a hue in degrees."
     "A list of RGB integers, light to dark." "(@ 165)")
    (hex-color "Format a packed RGB color using six uppercase hexadecimal digits."
@@ -98,7 +98,7 @@
    (swatch-button "Make a selectable color sample with a stable key, RGB value, selection flag and event."
     "A button element." "(@ :mint #x33cc99 #f '(pick mint))")))
 
-(document-package! "moi-forms" '("0.1.0")
+(document-package! "moi-forms" '("0.1.0" "0.2.0")
  '((trim (("text")) "Remove surrounding whitespace."
     "A string." "(@ \"  Reza  \")")
    (required "Reject empty and whitespace-only strings with a message."
@@ -118,7 +118,7 @@
    (submit "Validate the fields, then call valid with no arguments or invalid with the errors."
     "The chosen callback's result." "(@ fields save show-errors)")))
 
-(document-package! "moi-i18n" '("0.1.0")
+(document-package! "moi-i18n" '("0.1.0" "0.2.0")
  '((language "Extract the lowercase base language of a locale string or symbol."
     "A symbol such as fa." "(@ \"fa-IR\")")
    (direction "Choose reading direction for a locale."
@@ -132,7 +132,7 @@
    (number-text (("locale" "integer")) "Format an exact integer with digit grouping and locale-specific digits."
     "A display string." "(@ 'fa 1234)")))
 
-(document-package! "moi-test" '("0.1.0")
+(document-package! "moi-test" '("0.1.0" "0.2.0")
  '((mount "Create a test tree with the component laid out at a given width and height."
     "The mounted tree." "(@ page 400 800)")
    (render! "Reconcile the component into an existing test tree at the requested size."

@@ -60,7 +60,7 @@
   (unpin (ref e "name"))
   (same (keys (pins)) '())) catalog)
 (same (map coordinate (vector->list (json:parse (moi "search" "color" "--target" platform "--json"))))
-      '("moi-spectrum@2.0.0" "moi-swatches@3.0.0"
+      '("moi-spectrum@2.1.0" "moi-spectrum@2.0.0" "moi-swatches@3.1.0" "moi-swatches@3.0.0"
         "spectrum@1.0.1" "spectrum@1.0.0" "swatches@2.0.0" "swatches@1.0.0"))
 (same (at (json:parse (moi "info" "swatches@1.0.0" "--json")) "requires" "spectrum") "1.0.0")
 (apply moi "add" "swatches@1.0.0" flags)

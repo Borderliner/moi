@@ -29,15 +29,15 @@ Pass a single file to `moi check` or `moi run`. For a distributable build, use a
 
 ## Follow a complete project
 
-| Project | Start with | Package constraints |
+| Project | Start with | Dependencies |
 | --- | --- | --- |
 | [Tasks](tasks/) | Compare two spellings of a task card and verify their event and layout parity | SDK libraries |
 | [Characters](characters/) | Debounce edits and cancel a worker when its input changes | SDK libraries |
 | [Tally](tally/) | Open a file, count words and save the report. Try a second window on desktop. | SDK libraries |
 | [Relay](relay/) | Start and cancel two producers, then check the final prime count | `moi-channels` on all six targets |
-| [Daybreak](daybreak/) | Follow task editing, animated sheets, persistence and sound | Windows, Linux and Android. `moi-forms` and `moi-test` limit the project’s targets. |
-| [Sona](sona/) | Trace one track from indexing to playback and Android controls | Windows, Linux and Android. Supply your own media. |
-| [Palette](palette/) | Follow an accessible swatch down to the native HSV conversion | Windows and Android |
-| [Folio](folio/) | Edit an offline note and switch between English and Persian | Windows and Android |
+| [Daybreak](daybreak/) | Follow task editing, animated sheets, persistence and sound | `moi-forms`, `moi-sound` and the `moi-test` host tests |
+| [Sona](sona/) | Trace one track from indexing to playback and Android controls | `moi-mpv`, `moi-playback`, `moi-metadata` and `moi-icons`. Supply your own media. |
+| [Palette](palette/) | Follow an accessible swatch down to the native HSV conversion | `moi-swatches` and `moi-spectrum` |
+| [Folio](folio/) | Edit an offline note and switch between English and Persian | `moi-i18n` |
 
-The target column describes package availability. Hardware, permissions and native features can differ by OS. Check the [capability matrix](../docs/capabilities.md) and each project’s manifest. [Headless tests](../docs/testing.md) live under `tests/` in projects that provide them.
+All examples support all six release targets. Hardware, permissions and native features can differ by OS. Check the [capability matrix](../docs/capabilities.md) and each project’s manifest. [Headless tests](../docs/testing.md) live under `tests/` in projects that provide them.
