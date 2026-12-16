@@ -19,7 +19,7 @@
            ;; Most controls already have a 20-unit margin. Apply only
            ;; the additional clearance needed for edge gestures or cutouts.
            [gutter (max 0 (- (layout/x safe) 20) (- aw (layout/x safe) (layout/width safe) 20))]
-        [w (min 520 (max 1 (- aw (* 2 gutter))))]
+        [w (layout/clamp (- aw (* 2 gutter)) 1 520)]
         [h (max 1 (- ah top (min 56 bottom)))]
         [hero (max 94 (min 220 (* .275 h) (* w .56)))]
         [items (all-tasks s)] [total (length items)] [done (length (filter Task-done? items))]

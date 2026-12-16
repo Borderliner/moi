@@ -1,5 +1,5 @@
 (library (moi layout)
-  (export bounds bounds? x y width height inset contains?
+  (export bounds bounds? x y width height inset contains? clamp
           item flex row column stack grid bounds-of hit-test interpolate)
   (import (chezscheme) (moi private instrument))
 
@@ -9,6 +9,9 @@
   (define (number-in-range? n)
     (and (real? n) (finite? n)))
   (define (length? n) (and (number-in-range? n) (>= n 0)))
+  (define (clamp value low high)
+    (unless (<= low high) (assertion-violation 'clamp "reversed bounds" low high))
+    (max low (min value high)))
   (define (bounds left top w h)
     (unless (and (number-in-range? left) (number-in-range? top)
                  (length? w) (length? h))

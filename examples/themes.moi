@@ -1,4 +1,5 @@
 (import
+  moi/state
   moi/theme
   moi/view
   moi/layout)
@@ -35,7 +36,7 @@
     (view/column 'preview 'sm 'center
       (view/type-style 'title
         (view/label 'hello (if (string=? name "") "Hello, moi!" (format "Hello, ~a!" name))))
-      (view/field 'name "Your name" name (fn [text] (list 'rename text)))
+      (view/field 'name "Your name" name (state/event-fn :rename))
       (view/checkbox 'shape "Square corners" model.square? '(shape))
       (view/checkbox 'scale "Larger type" model.large? '(scale))))
   (view/themed theme

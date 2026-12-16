@@ -101,7 +101,7 @@
     (do ([i 0 (+ i 1)]) ((= i 3))
       (let* ([v (vector-ref reading i)]
           [y (+ -62 (* 92 i))]
-          [amount (max -125 (min 125 (* 12 v)))]
+          [amount (layout/clamp (* 12 v) -125 125)]
           [color (vector-ref (vector mint amber sky) i)]
           [value (format "~,2f" v)])
         (canvas/rounded-rect (layout/bounds -145 (- y 24) 290 78) 18 panel)
@@ -163,8 +163,8 @@
 (defview mascot [state]
   (def drag state.drag)
   (def bounce (and (not drag) 'bounce))
-  (def x (if drag (max -48 (min 48 (car drag))) 0))
-  (def lift (cond [drag (max -12 (min 32 (- (cdr drag))))]
+  (def x (if drag (layout/clamp (car drag) -48 48) 0))
+  (def lift (cond [drag (layout/clamp (- (cdr drag)) -12 32)]
       [state.raised? 22] [else 0]))
   (view/with ([view/gestures (fn [ev] (and (memq (car ev) '(drag drag-end cancel)) ev))]
       [view/animate 'x x bounce]

@@ -56,7 +56,13 @@ The loop calls `(update model event)` on the SDL thread. Dispatch on the first s
 
 Process death can skip shutdown. In-memory state starts fresh on the next launch. Save important changes when they happen.
 
-### Matching messages
+### Building messages
+
+Use `(state/event-fn :field 2)` for a control that supplies one value. Calling that procedure with `"Tea"` produces `(field 2 "Tea")`. Fixed arguments are captured when the procedure is created. Use `fn` when they must be recalculated each time.
+
+For numeric controls, `(layout/clamp value low high)` limits the value to the inclusive interval. Reversed bounds raise an assertion.
+
+## Matching messages
 
 Use `defevent` to match a literal event tag and the exact payload length. The remaining identifiers bind the payload. Unknown tags, malformed lists and incorrect lengths reach the required final `else` clause. Duplicate tags and duplicate bindings within a pattern are syntax errors. The equivalent Scheme form is `event-case` in `(moi state)`.
 

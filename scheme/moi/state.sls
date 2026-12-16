@@ -1,8 +1,13 @@
 (library (moi state)
-  (export define-model event-case effects with-effects extend-effects dispatch after every cancel)
+  (export define-model event-case event-fn effects with-effects extend-effects dispatch after every cancel)
   (import (chezscheme) (moi model) (only (moi private timers) after every cancel))
 
   ;; This library has no SDL dependency. Tests can call update directly.
+  (define (event-fn tag . prefix)
+    (unless (symbol? tag) (assertion-violation 'event-fn "expected a symbol" tag))
+    (if (null? prefix)
+        (lambda (value) (list tag value))
+        (lambda (value) (cons tag (append prefix (list value))))))
   (define (with-effects model . effects) (values model effects))
   ;; Check the whole payload before running any clause body. Only traverse
   ;; as many pairs as the pattern names, even for malformed messages.

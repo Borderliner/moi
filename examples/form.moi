@@ -1,4 +1,5 @@
 (import
+  moi/state
   moi/view
   moi/ui)
 
@@ -19,7 +20,7 @@
             (if model.excited? "!" "."))
           (key :hello))
         (ui/field "Your name" (key :name) (value model.name)
-          (on-change (fn [text] (list :rename text))))
+          (on-change (state/event-fn :rename)))
         (view/checkbox :excited "Add excitement" model.excited? '(toggle))
         (ui/button "Reset" (key :reset) (disabled (and empty? (not model.excited?)))
           (on-click '(reset)))

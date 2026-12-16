@@ -1,6 +1,7 @@
 (library (sona collection)
   (export shelf prepare-shelf)
   (import
+    moi/state
     moi/canvas
     moi/layout
     moi/view
@@ -167,7 +168,7 @@
                   (cond [queue? "Use + to add tracks or albums."]
                     [need? "Pick your music or video folder."]
                     [else "Try another search or folder."]) 14 regular (soft d))))))
-        (view/offset 0 (min 48 (max 0 (- (* .5 h) 24)))
+        (view/offset 0 (layout/clamp (- (* .5 h) 24) 0 48)
           (view/size (min 192 w) 48
             (cond [queue? (action d 'browse "Browse library" '(library) 'music #t)]
               [d.scanning (action d 'cancel "Cancel scan" '(cancel-scan) 'close #f)]
@@ -181,7 +182,7 @@
           (view/themed (theme/derive (if d.day theme/day theme/night) (list 'font 'family regular)
               '(type control 14) (list 'color 'control (if d.day #xfffcf6 #x243338))
               (list 'color 'outline (if d.day #xc4cec9 #x607579)) (list 'color 'focus (tint d)))
-            (view/field 'query "Search library" d.query (fn [text] (list 'query text)))))
+            (view/field 'query "Search library" d.query (state/event-fn :query))))
         (if (equal? d.query "") (view/spacer 'no-clear)
           (at (- room 41) 0 42 44
             (icon-button 'clear "Clear search" '(query "") 'close .60 (ink d) #f)))

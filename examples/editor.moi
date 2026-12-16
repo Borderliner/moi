@@ -1,4 +1,5 @@
 (import
+  moi/state
   moi/view
   moi/theme)
 
@@ -13,7 +14,7 @@
   [else model])
 
 (defview view [model]
-  (defn change [i] (fn [text] (list 'change i text)))
+  (defn change [i] (state/event-fn :change i))
   (defn entry [i name mode]
     (view/input-mode mode (view/field i name (vector-ref model i) (change i))))
   (def email (vector-ref model 1))

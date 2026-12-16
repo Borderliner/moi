@@ -1,4 +1,5 @@
 (import
+  moi/state
   (open characters/model)
   moi/view
   moi/motion
@@ -16,14 +17,14 @@
   (view/paint paint (view/label 'codes codes)))
 
 (defview view [page area]
-  (let* ([width (layout/width area)] [w (max 1 (min 460 (- width 32)))]
+  (let* ([width (layout/width area)] [w (layout/clamp (- width 32) 1 460)]
       [top (max 8 (* .3 (- (layout/height area) 280)))])
     (view/stack 'root 'center 'start
       (view/offset 0 top
         (view/size w 160
           (view/column 'input 8 'center
             (view/type-style 'title (view/label 'title "Characters"))
-            (view/field 'text "Text to inspect" page.text (fn [s] (list 'edit s)))
+            (view/field 'text "Text to inspect" page.text (state/event-fn :edit))
             (view/button 'clear "Clear" '(edit "")))))
       (view/slide page.ready?
         [0 (+ top 164) (motion/tween .22 'ease-out)]

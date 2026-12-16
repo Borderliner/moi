@@ -18,7 +18,7 @@
     deck-full deck-status deck-position deck-duration deck-auto
     deck-notice deck-history deck-playing-video deck-folder-label deck-scrub
     deck-seek-until display-position)
-  (import)
+  (import moi/layout)
 
   (defstruct Track [source title artist art video? seconds bundled? album])
   (defmodel deck
@@ -53,7 +53,7 @@
   ;;; Return sleeve size, sleeve x, disc center x and disc radius for the animation progress.
   ;;; **Example**  `(sleeve-layout 360 490 0.5)`
   (defn sleeve-layout [w h progress]
-    (let* ([reach (+ .775 (* .070 (min 1 (max 0 progress))))]
+    (let* ([reach (+ .775 (* .070 (layout/clamp progress 0 1)))]
         [size (max 1 (min (/ (- w 12) (+ .845 .467)) (- h 34)))]
         [x (* .5 (- w (* size (+ reach .467))))])
       (values size x (+ x (* size reach)) (* size .467))))
@@ -74,7 +74,7 @@
     (let* ([left? (eq? side 'left)]
         [initial (if left? d.light (if d.muted 0 d.gain))]
         [start (if (eq? kind 'wheel) initial (or d.drag initial))]
-        [value (min 1 (max 0 (+ start change)))]
+        [value (layout/clamp (+ start change) 0 1)]
         [state (deck-update d [tap #f] [drag (and (eq? kind 'drag) start)]
             [hud (format "~a  ~a%" (if left? "Brightness" "Volume") (exact (round (* 100 value))))])])
       (if left? (deck-update state [light value])

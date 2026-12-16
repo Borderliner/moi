@@ -1,6 +1,7 @@
 (library (folio view)
   (export view)
   (import
+    moi/state
     (open folio/model)
     (open folio/messages)
     moi/view
@@ -71,8 +72,8 @@
                         (view/button 'language (if (eq? m.locale 'en) "فا" "EN") '(language)))))
                   (view/size 130 #f (view/selected #t (view/button 'new (message m.locale 'new) '(new))))))))
           (view/size #f 52
-            (if search? (controls/search-field 'query (message m.locale 'query) q (fn [s] (list 'search s)))
-              (choices m.locale 'folders (cons "All" folders) q (fn [s] (list 'filter s)))))
+            (if search? (controls/search-field 'query (message m.locale 'query) q (state/event-fn :search))
+              (choices m.locale 'folders (cons "All" folders) q (state/event-fn :filter))))
           (if (null? items)
             (view/size #f #f (view/label 'empty (if search? (message m.locale 'missing) (message m.locale 'empty))))
             (view/memo 'notes items
@@ -83,7 +84,7 @@
     (def row (navigation/state visit))
     (def heading
       (view/type-style 'title
-        (view/field 'title (message m.locale 'title) (title row) (fn [v] (list 'field 2 v)))))
+        (view/field 'title (message m.locale 'title) (title row) (state/event-fn :field 2))))
     (view/inset 'margin 18
       (view/column 'edit 10 'center
         (view/size #f 50
@@ -96,7 +97,7 @@
         (if (note-id row) (view/shared (note-id row) heading) heading)
         (view/size #f #f (view/type-style 'body
             (view/on-submit '(save)
-              (view/text-area 'body (message m.locale 'body) (body row) (fn [v] (list 'field 3 v)))))))))
+              (view/text-area 'body (message m.locale 'body) (body row) (state/event-fn :field 3))))))))
   ;;; Build the notebook root for the current model, viewport and safe area.
   ;;; **Example**  `(view model screen safe)`
   (defview view [m screen area]
@@ -112,7 +113,7 @@
           (view/column 'folder-list 8 'center
             (view/type-style 'title (view/label 'heading (message m.locale 'move)))
             (view/size #f 50 (choices m.locale 'options folders (folder (draft m))
-                (fn [s] (list 'field 1 s))))
+                (state/event-fn :field 1)))
             (view/button 'close (message m.locale 'close) '(close))))))
     (def question
       (and (eq? m.overlay 'discard)

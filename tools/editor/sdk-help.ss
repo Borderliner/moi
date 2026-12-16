@@ -1,6 +1,8 @@
 ;; Layout and animation helpers often occur alongside UI constructors.
 (document! "layout"
- '((bounds (("left" "top" "width" "height")) "Position a rectangle by its top-left corner. Width and height must be nonnegative."
+ '((clamp (("value" "low" "high")) "Limit a value to an inclusive interval. Reversed bounds raise an assertion."
+    "The nearest value inside the interval." "(@ width 320 720)")
+   (bounds (("left" "top" "width" "height")) "Position a rectangle by its top-left corner. Width and height must be nonnegative."
     "A rectangle in logical units." "(@ 0 0 360 640)")
    (bounds? (("value")) "Test whether a value is a layout rectangle." "A boolean." "(@ area)")
    (x (("bounds")) "Read the rectangle's left edge." "An x coordinate." "(@ area)")
@@ -93,7 +95,9 @@
  '((define-model (("name" "[field default] ...")) "Declare an immutable model in a Scheme library. In a .moi file use `defmodel`."
     "A constructor with defaults, predicate, accessors and updater." "(@ Counter [count 0])")))
 (document! "state"
- '((event-case (("message" "[(tag arg ...) body ...] ..." "[else fallback]"))
+ '((event-fn (("tag" "fixed ...")) "Capture a symbol and any fixed arguments. Pass the result to a control that supplies one value."
+    "A unary procedure that builds a message without dispatching it." "((@ :field 2) \"Tea\")  ; (field 2 \"Tea\")")
+   (event-case (("message" "[(tag arg ...) body ...] ..." "[else fallback]"))
     "Match an event list by tag and exact payload length. The final else clause handles unknown or malformed events."
     "The result of the matching clause." "(@ event [(add n) (+ count n)] [else count])")
    (effects (("model" "[guard effect] ...")) "Evaluate guards in order. Only construct effects whose guard succeeds."

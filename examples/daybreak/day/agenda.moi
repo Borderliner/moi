@@ -180,7 +180,7 @@
     (let* ([tasks (visible-tasks s)] [count (length tasks)]
         [bar (if (< h 570) 48 55)] [foot (if (< h 570) 64 76)]
         [space (max 1 (- h hero bar foot))]
-        [height (max 56 (min 76 (/ space (max 1 (floor (/ space 56))))))]
+        [height (layout/clamp (/ space (max 1 (floor (/ space 56)))) 56 76)]
         [last (and (pair? tasks) (car (last-pair tasks)))]
         [seek (if s.relative view/scroll-by view/scroll-to)])
       (view/stack 'agenda 'start 'start

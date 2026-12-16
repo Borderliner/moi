@@ -1,6 +1,8 @@
 (library (day sheets)
   (export sheets)
   (import
+    moi/layout
+    moi/state
     (open day/model)
     (open day/art)
     moi/canvas
@@ -67,7 +69,7 @@
 
   (defview editor [s w h]
     (let* ([draft s.draft] [edit? (editing? s)]
-        [gap (if (> h 240) 9 3)] [row (max 4 (min 55 (/ (- h (* 4 gap) 20) 4)))]
+        [gap (if (> h 240) 9 3)] [row (layout/clamp (/ (- h (* 4 gap) 20) 4) 4 55)]
         [step (+ row gap)] [cw (/ (- w 40) 4)]
         [date (date-label draft.due)] [err s.error])
       (defview category [i]
@@ -86,7 +88,7 @@
       (apply view/stack 'editor 'start 'start
         (at 17 0 (- w 76) row
           (view/autofocus (view/on-submit '(save)
-              (view/field 'title "Task name" draft.title (fn [v] (list 'title v))))))
+              (view/field 'title "Task name" draft.title (state/event-fn :title)))))
         (at (- w 60) 0 44 row
           (view/animate 'star (if draft.starred? 1 0) pop
             (view/selected draft.starred?
@@ -104,7 +106,7 @@
                 (chevron (- w 16) y 0 3.4 (ink n))))))
         (at (- w 145) step 128 row
           (view/on-submit '(save)
-            (view/field 'time "Time (HH:MM)" s.clock (fn [v] (list 'clock v)))))
+            (view/field 'time "Time (HH:MM)" s.clock (state/event-fn :clock))))
         (at 18 (+ (* step 3) 18) (if edit? 51 0) row
           (if edit?
             (tap 'remove "Delete task" '(delete)

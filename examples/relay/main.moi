@@ -1,4 +1,5 @@
 (import
+  moi/state
   moi
   moi/async
   moi/theme
@@ -15,7 +16,7 @@
       ;; Register cleanup before starting any producers. Closing or replacing
       ;; the subscription releases senders even if the buffer is full.
       ((inbox/listen 'primes results
-          (fn [n] (list 'partial run n))
+          (state/event-fn :partial run)
           (fn [] (channels/shutdown! jobs)))
         send!)
       (channels/spawn jobs (count/count-range results 0))

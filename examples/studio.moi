@@ -37,14 +37,14 @@
 (defview schedule [m width]
   (def day
     (controls/card 'calendar 8
-      (controls/date-picker 'date "Rehearsal" m.day (fn [d] (list 'day d)) 1)))
+      (controls/date-picker 'date "Rehearsal" m.day (event-fn :day) 1)))
   (def slot
     (controls/card 'slot 12
       (view/column 'form 8 'center
-        (controls/time-picker 'clock "Start" m.start (fn [t] (list 'time t)))
+        (controls/time-picker 'clock "Start" m.start (event-fn :time))
         (view/size #f (if m.expanded? 160 52)
           (controls/dropdown 'room "Room" rooms m.room m.expanded?
-            '(toggle) (fn [room] (list 'room room))))
+            '(toggle) (event-fn :room)))
         (controls/tooltip "Check your room and time"
           (view/selected #t (view/button 'review "Review plan" '(panel details)))))))
   (let ([height 420])
@@ -83,7 +83,7 @@
             [m.notice (list (controls/toast 'notice m.notice))]
             [else '()]))
         (controls/navigation-bar 'nav '((schedule . "Schedule") (rooms . "Rooms"))
-          m.page (fn [tab] (list 'tab tab))))))
+          m.page (event-fn :tab)))))
   (def menu
     (and (show? 'menu)
       (view/size (min (+ 232 edge) (layout/width screen)) #f

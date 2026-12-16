@@ -1,4 +1,5 @@
 (import
+  moi/state
   moi/view
   moi/theme
   moi/reactive)
@@ -22,7 +23,7 @@
   (def action (if (eq? mode 'pages) "Add a page" "Add a minute"))
   (view/column 'metrics 10 'center
     (view/type-style 'title (view/label 'summary (format "~a of ~a ~a" n max-n mode)))
-    (view/slider 'read "Read today" n 0 max-n 1 (fn [value] (list 'amount value)))
+    (view/slider 'read "Read today" n 0 max-n 1 (state/event-fn :amount))
     (view/progress-bar 'goal "Daily goal" (/ n max-n))
     (view/disabled (= n max-n)
       (view/selected #t (view/button 'more action '(more))))))

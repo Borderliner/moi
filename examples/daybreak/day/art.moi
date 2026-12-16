@@ -28,7 +28,7 @@
   ;;; Return half the given size or distance. **Example**  `(half width)`
   (defn half [n] (* .5 n))
   ;;; Clamp a number to the range from 0 to 1. **Example**  `(unit 1.2)`
-  (defn unit [n] (min 1 (max 0 n)))
+  (defn unit [n] (layout/clamp n 0 1))
   ;;; Interpolate between two numbers. Progress outside 0 to 1 extrapolates.
   ;;; **Example**  `(lerp 10 30 0.5)`
   (defn lerp [a b p] (+ a (* (- b a) p)))
