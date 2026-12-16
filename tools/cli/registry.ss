@@ -47,7 +47,7 @@
           (let ([b (verify f)]) (rename-file f dest) b))))))
 (define location (option 'registry (env "MOI_REGISTRY")))
 (define (registry)
-  (define loc (or location (path root "packages/registry-v1.json")))
+  (define loc (or location (path root "registry/registry-v1.json")))
   (define remote? (starts? loc "https://"))
   (define (parse file) (json:parse (utf8->string (limited file (* 4 mib)))))
   (define index

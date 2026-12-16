@@ -6,4 +6,4 @@ moi text eol=lf
 *.bat text eol=crlf
 *.jar binary
 *.png binary
-packages/** text eol=lf
+registry/** text eol=lf

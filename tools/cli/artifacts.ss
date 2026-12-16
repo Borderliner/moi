@@ -81,7 +81,7 @@
   (define ns (selected "plugin:"))
   (define (stage!)
     (when (module? "playback")
-      (let ([items (array (read-json (path root "packages/registry-v1.json")) "packages")])
+      (let ([items (array (read-json (path root "registry/registry-v1.json")) "packages")])
         (for-each
           (lambda (name)
             (unless (file? (path libs (cat name ".moi-package.json")))

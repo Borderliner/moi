@@ -42,9 +42,7 @@
            [v (and pin (json:ref pin "version"))]
            [sha (and pin (json:ref pin "sha256"))])
       (and pin (safe-name? v) (safe-name? sha)
-           (if (equal? (json:ref pin "source") (string-append "sdk:" key))
-               (join (list sdk-root "packages" key v "src") "/")
-               (join (list sdk-root "build/editor-packages" (string-downcase sha)) "/"))))))
+           (join (list sdk-root "build/editor-packages" (string-downcase sha)) "/")))))
 (define (module-path root name)
   (and (pair? name) (for-all symbol? name)
        (let* ([names (map symbol->string name)] [ns (car names)])

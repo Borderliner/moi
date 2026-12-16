@@ -1,7 +1,7 @@
 ;; Match only reviewed versions in the SDK's own offline registry. A
 ;; project library named mpv or a different pin keeps its own help.
 (define package-catalog
-  (let ([path (path+ sdk-root "packages/registry-v1.json")])
+  (let ([path (path+ sdk-root "registry/registry-v1.json")])
     (if (file-regular? path)
         (vector->list (json:ref (json:parse (source-text path)) "packages"))
         '())))
@@ -11,11 +11,8 @@
       (let ([key (json:ref entry "name")] [version (json:ref entry "version")])
         (when (and (or (equal? file key) (starts? file (string-append key "/")))
                    (member version versions))
-          (let ([cached (join (list sdk-root "build/editor-packages" (json:ref entry "sha256")) "/")]
-                [bundled (join (list sdk-root "packages" key version "src") "/")])
-            (document-source! (path+ cached (string-append file ".sls")) rows)
-            (when (file-directory? bundled)
-              (document-source! (path+ bundled (string-append file ".sls")) rows))))))
+          (let ([cached (join (list sdk-root "build/editor-packages" (json:ref entry "sha256")) "/")])
+            (document-source! (path+ cached (string-append file ".sls")) rows)))))
     package-catalog))
 
 ;; Share the documented bindings with the combined compatibility library.

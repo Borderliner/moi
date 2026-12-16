@@ -90,6 +90,46 @@
   (save dest data)
   (when public? (save (cat dest ".sha256") (cat sha "  " name "\n")))
   (printf "Built ~a\nSHA256 ~a\n" dest sha))
+;; sdk: pins predate archive hashes. Only the original 0.24.0 entries
+;; can use them. Check the release archive AND its canonical file index.
+(define legacy-pins
+  '(
+    ("mpv" "19696ff2196913bfc7631577a4f8b66a45c33aa0b4d6a9a294d99fbfae9d69e5"
+       "b54729058b8358be1fb03af25a72112f845c9e4af3fe6e0c96d30342b00f617f")
+    ("spectrum" "875febfb7699816b2bbda2d40e14f1a6cf579e953079759b52e1395cf4e57806"
+       "b744d0be9691654116efddeb91057fab632bc23a25a25ca8141a5643164a19f7")
+    ("swatches" "d59f8a9ae49d39f3e6cb275f83074c34a2f8831ae12e8e9dd7e1abc22689b443"
+       "af1cae1528e9e0925fd8466266ee08b7faf32d19c62aa680526cd231ad5037c6")))
+
+(define (archive-entries dir src sha)
+  (define limit (* 9 mib))
+  (define b
+    (if (starts? src "https://")
+        (verified-download src (path sdk "moi-cache/libraries" (cat (string-downcase sha) ".zip")) sha limit)
+        (begin (ensure (not (or (starts? src "/") (starts? src "\\") (find-at src ":")))
+                       "Use a project-relative ZIP or HTTPS source.")
+               (limited (absolute src dir) limit))))
+  (ensure (string-ci=? (digest b) sha) "Library hash mismatch for ~a" src)
+  (let ([remaining (* 8 mib)] [index (zip-index b)])
+    (ensure (<= (length index) 512) "Too many package entries")
+    (map (lambda (p)
+           (let ([data (zip-read b p remaining)])
+             (set! remaining (- remaining (bytevector-length data)))
+             (cons (car p) data))) index)))
+
+(define (legacy-entries dir name version sha)
+  (define pin (assoc name legacy-pins))
+  (ensure (and pin (equal? version "1.0.0")) "Unknown legacy SDK package ~a ~a" name version)
+  (ensure (string-ci=? (cadr pin) sha) "Library hash mismatch for sdk:~a ~a" name version)
+  (let* ([url (cat "https://github.com/moi-meta/moi/releases/download/v0.24.0/" name "-1.0.0.zip")]
+         [entries (archive-entries dir url (caddr pin))]
+         ;; Published ZIPs include a README. The SDK file index excluded it.
+         [files (filter (lambda (p) (not (equal? (car p) "README.md"))) entries)]
+         [manifest (apply cat (map (lambda (p) (cat (car p) " " (digest (cdr p)) "\n"))
+                         (list-sort (lambda (a b) (string<? (car a) (car b))) files)))])
+    (ensure (string-ci=? (digest (string->utf8 manifest)) sha) "Library hash mismatch for sdk:~a ~a" name version)
+    files))
+
 (define (package-entries dir pin)
   (define v (ref pin "version"))
   (define src (ref pin "source"))
@@ -104,24 +144,8 @@
       (bounds! (ref c "sdk") (array c "targets"))
       (ensure (supports? c (platform requested)) "Incompatible moi SDK or target for ~a" src)))
   (if (starts? src "sdk:")
-      (let ([name (drop src 4)])
-        (package-name! name)
-        (let* ([entries (local-entries (path root "packages" name v) #f)]
-               [manifest (apply cat (map (lambda (p) (cat (car p) " " (digest (cdr p)) "\n")) entries))])
-          (ensure (string-ci=? (digest (string->utf8 manifest)) sha) "Library hash mismatch for ~a ~a" src v)
-          entries))
-      (let* ([limit (* 9 mib)]
-             [b (if (starts? src "https://")
-                    (verified-download src (path sdk "moi-cache/libraries" (cat (string-downcase sha) ".zip")) sha limit)
-                    (begin (ensure (not (or (starts? src "/") (starts? src "\\") (find-at src ":")))
-                                   "Use a project-relative ZIP or HTTPS source.")
-                           (limited (absolute src dir) limit)))]
-             [remaining (* 8 mib)])
-        (ensure (string-ci=? (digest b) sha) "Library hash mismatch for ~a" src)
-        (let ([index (zip-index b)])
-          (ensure (<= (length index) 512) "Too many package entries")
-          (map (lambda (p) (let ([data (zip-read b p remaining)])
-            (set! remaining (- remaining (bytevector-length data))) (cons (car p) data))) index)))))
+      (legacy-entries dir (drop src 4) v sha)
+      (archive-entries dir src sha)))
 (define (expand-libraries dir pins dest)
   (for-each (lambda (n)
     (package-name! n)
@@ -141,12 +165,11 @@
         (copy (path root "tools/compat/mpv-1.0.0/playback.h") (path dest ".native/mpv/playback.h")))
       (when (and (equal? src "sdk:swatches") (equal? v "1.0.0"))
         (let ([file (path dest "swatches.sls")]) (save file (replace (text file) "(moi ui)" "(moi view)"))))
-      (unless (starts? src "sdk:")
-        (let ([editor (under root (path "build/editor-packages" (string-downcase (ref pin "sha256"))))])
-          (unless (dir? editor)
-            (scratch (parent editor) (lambda (d)
-              (for-each (lambda (e) (when (starts? (car e) "src/") (save (under d (drop (car e) 4)) (cdr e)))) entries)
-              (guard (e [(dir? editor) (void)]) (rename-file d editor)))))))
+      (let ([editor (under root (path "build/editor-packages" (string-downcase (ref pin "sha256"))))])
+        (unless (dir? editor)
+          (scratch (parent editor) (lambda (d)
+            (for-each (lambda (e) (when (starts? (car e) "src/") (save (under d (drop (car e) 4)) (cdr e)))) entries)
+            (guard (e [(dir? editor) (void)]) (rename-file d editor))))))
       (when (and (ref spec "native") (pair? (array (ref spec "native") "permissions")))
         (printf "~a requests ~a\n" n (join (array (ref spec "native") "permissions") ", ")))
       (printf "Verified ~a ~a\n" n v))) (sorted (keys pins)))

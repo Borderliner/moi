@@ -342,16 +342,14 @@
   (hashtable-delete! opened path)
   (reset-index!))
 ;; Require registration for every pin even offline. Check every sublibrary
-;; in bundled sources and available archives without running package code.
+;; in available verified archives without running package code.
 (for-each
   (lambda (entry)
     (let* ([key (json:ref entry "name")] [version (json:ref entry "version")]
-           [bundled? (equal? (json:ref entry "source") (string-append "sdk:" key))]
-           [root (if bundled? (join (list sdk-root "packages" key version "src") "/")
-                     (join (list sdk-root "build/editor-packages" (json:ref entry "sha256")) "/"))]
+           [root (join (list sdk-root "build/editor-packages" (json:ref entry "sha256")) "/")]
            [path (path+ root (string-append key ".sls"))])
       (unless (hashtable-contains? guides path) (error 'help "undocumented pin" key version))
-      (when (or bundled? (file-regular? path))
+      (when (file-regular? path)
         (for-each (lambda (file) (check-help root file)) (source-files root '("sls"))))))
   package-catalog)
 (let* ([container (exports-for sdk-root (module-path sdk-root '(moi container)))]

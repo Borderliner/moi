@@ -31,8 +31,25 @@
       '("license" . "Test") (cons "sdk" (obj '("min" . "0.24.0") '("before" . "1.0.0")))
       '("targets" . #("android-x86_64" "android-arm64-v8a" "windows-x64")))))
 (define (coordinate e) (cat (ref e "name") "@" (ref e "version")))
-(define catalog (array (read-json "packages/registry-v1.json") "packages"))
+(define catalog (array (read-json "registry/registry-v1.json") "packages"))
 (moi "new" app)
+;; Each approved compatibility archive must reconstruct the original
+;; SDK index, work offline, and refuse a poisoned cache before extraction.
+(for-each
+  (lambda (item)
+    (let* ([name (car item)] [entry (find (lambda (e) (equal? (ref e "source") (cat "sdk:" name))) catalog)]
+           [pin (apply obj (map (lambda (k) (cons k (ref entry k))) '("source" "version" "sha256")))]
+           [file (path sdk "moi-cache/libraries" (cat (caddr item) ".zip"))]
+           [isolated (tmp (cat name ".zip"))] [url "https://example.invalid/offline.zip"])
+      (same (ref (check-package (package-entries app pin) #f) "name") name)
+      (copy file isolated)
+      (same (verified-download url isolated (caddr item) (* 9 mib)) (bytes file))
+      (save isolated "corrupt")
+      (ensure (guard (e [else (and (message-condition? e)
+                                     (find-at (condition-message e) "Archive hash mismatch"))])
+                (verified-download url isolated (caddr item) (* 9 mib)) #f)
+              "Accepted corrupt cached ~a" name)))
+  legacy-pins)
 (for-each (lambda (e)
   (apply moi "add" (coordinate e) flags)
   (when (equal? (ref e "source") "sdk:mpv")

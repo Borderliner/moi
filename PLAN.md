@@ -311,7 +311,7 @@ Build-time measurements continue in [0.39.0](#0390--windows-and-android-performa
 
 ### 0.34.0 · Optional packages and discovery
 
-- [x] Deliver [moi-icons, moi-forms, moi-i18n and moi-test](packages/README.md) through the public package interface. Use them in Sona, Daybreak and Folio. Exercise all six independent packages in the [release fixture](tests/integration/ecosystem.ss).
+- [x] Deliver [moi-icons, moi-forms, moi-i18n and moi-test](https://github.com/moi-meta/moi-registry/blob/main/PACKAGES.md) through the public package interface. Use them in Sona, Daybreak and Folio. Exercise all six independent packages in the [release fixture](tests/integration/ecosystem.ss).
 - [x] Distribute [declared package assets](docs/libraries.md#package-assets) under package namespaces. Exclude unused assets and test-only dependencies from applications. Validate batch updates and offline builds.
 - [x] Publish charts and Markdown as explicit previews. Use existing canvas drawing and UI tree primitives. Keep the existing image decoder, texture cache, mpv playback and glass rendering available through their current interfaces.
 - [x] Publish a searchable [package explorer](https://moi-meta.github.io/moi-registry/) and [independent static registry](https://github.com/moi-meta/moi-registry) on GitHub Pages. Publish versioned, checksummed ZIPs on GitHub Releases. Support contributions from independent authors.

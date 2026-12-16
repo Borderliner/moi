@@ -79,7 +79,7 @@ moi add swatches --project Counter
 
 Import `(swatches)` to use the controls. The CLI pins the UI library and its Spectrum dependency in `moi.json`. Commit this file to keep builds reproducible. Use `moi update swatches` inside the project to request an upgrade, or `moi update` to upgrade stable registry dependencies together. Install test libraries with `moi add moi-test --dev`.
 
-[Browse packages](https://moi-meta.github.io/moi-registry/) · [SDK snapshot](packages/README.md) · [Publish your own](docs/plugins.md) · [Run an independent registry](packages/CONTRIBUTING.md)
+[Browse packages](https://moi-meta.github.io/moi-registry/) · [SDK snapshot](registry/registry-v1.json) · [Publish your own](docs/plugins.md) · [Run an independent registry](https://github.com/moi-meta/moi-registry/blob/main/CONTRIBUTING.md)
 
 ## Build a release
 
@@ -219,7 +219,7 @@ Run `moi test Counter` for your project. From the SDK checkout, use `moi test --
 
 The moi framework, documentation and original example code are available under the [MIT License](LICENSE). Windows and Android builds include the framework license in `NOTICES.txt`.
 
-Third-party code, fonts and other assets retain their own licenses. See the [package directory](packages/README.md#distribution-and-terms) for the notices shipped with separately versioned packages.
+Third-party code, fonts and other assets retain their own licenses. See the [package directory](https://github.com/moi-meta/moi-registry/blob/main/PACKAGES.md#distribution-and-terms) for the notices shipped with separately versioned packages.
 
 ## Versioning
 
