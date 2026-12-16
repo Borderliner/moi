@@ -430,8 +430,8 @@ The [platform matrix](docs/capabilities.md) tracks support by target. The [relea
 
 ### 0.52.0 · Structured concurrency and messaging
 
-- [ ] Publish `moi-channels` as an independent Chez Scheme package. Support bounded and rendezvous channels, closing, timeouts, select, cancellation scopes, supervised tasks, pipelines and publish/subscribe.
-- [ ] Connect subscriptions to the app event loop without blocking UI or filling the four-worker queue with waiting receivers. Exercise cancellation, backpressure, shutdown and real application behavior in release builds.
+- [x] Publish `moi-channels` as an independent Chez Scheme package. Support bounded and rendezvous channels, closing, timeouts, select, cancellation scopes, supervised tasks, pipelines and publish/subscribe.
+- [x] Connect subscriptions to the app event loop without blocking UI or filling the four-worker queue with waiting receivers. Exercise cancellation, backpressure, shutdown and real application behavior in release builds.
 
 ### 0.53.0 · Low-latency sound effects
 

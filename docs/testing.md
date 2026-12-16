@@ -182,14 +182,14 @@ The packaging script stages the mascot as a project and runs the same `--release
 ./moi.cmd tools verify-demo --source build/distribution
 ```
 
-For the older signing key, use `moi tools verify-apks --source dist/v0.51.0 --legacy` with the two downloaded legacy APKs. Packaging and APK verification require no Python.
+For the older signing key, use `moi tools verify-apks --source dist/v0.52.0 --legacy` with the two downloaded legacy APKs. Packaging and APK verification require no Python.
 
 Stage the Windows ZIP and both APKs from `build/distribution/`. Other Windows builds can overwrite the convenience copy in `build/`. Pass `--source build/distribution` to `moi test --suite android` or `moi test --suite stability` to run the exact distribution builds. Android may reject a downgrade or an upgrade signed with another key. Use a fresh test AVD for incompatible installations.
 
-To verify a downloaded release, place `moi-windows-x64.zip`, `moi-arm64-v8a.apk` and `moi-x86_64.apk` together in a directory such as `dist/v0.51.0`. Run this from the matching checkout after preparing the two Android targets.
+To verify a downloaded release, place `moi-windows-x64.zip`, `moi-arm64-v8a.apk` and `moi-x86_64.apk` together in a directory such as `dist/v0.52.0`. Run this from the matching checkout after preparing the two Android targets.
 
 ```powershell
-moi tools verify-demo --source dist/v0.51.0
+moi tools verify-demo --source dist/v0.52.0
 ```
 
 This check compares the packaged boot images with fresh development builds. It decompresses the records without executing the downloaded Scheme code. On Windows, every probe must also match a development build converted to Chez's native VFASL format. The check verifies that the mascot excludes the reload service, REPL compiler, picker, preview controls, frame tracing, native test fixtures, optional SQLite and media backends, and Android camera permission. Use the [release notes](../CHANGELOG.md) to choose between the two Android signing keys for demo upgrades. The demo keys are for testing. Use your own signing configuration for store distribution.

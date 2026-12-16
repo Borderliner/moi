@@ -4,7 +4,7 @@
 
 **moi is a reactive UI framework built with Chez Scheme and SDL3.** Write your model, event handlers and views once in Scheme. Build for Android and Windows, or try the [Linux](docs/linux.md) and [macOS](docs/macos.md) desktop previews.
 
-[Install](#installation) · [Create a project](#create-a-project) · [VS Code and Zed](docs/editors.md) · [Live development](docs/development.md) · [Guides](#guides) · [Downloads](https://github.com/moi-meta/moi/releases/latest) · [Release notes for 0.51.0](CHANGELOG.md)
+[Install](#installation) · [Create a project](#create-a-project) · [VS Code and Zed](docs/editors.md) · [Live development](docs/development.md) · [Guides](#guides) · [Downloads](https://github.com/moi-meta/moi/releases/latest) · [Release notes for 0.52.0](CHANGELOG.md)
 
 <p align="center">
   <img src="docs/daybreak.png" width="240" alt="Daybreak task list at sunrise with a hot air balloon above the mountains">
@@ -196,6 +196,7 @@ SDL GPU is opt-in. Try `moi build Counter -Renderer gpu`. In [release tests](doc
 All examples use the [`.moi` application language](docs/language.md). Start with the [counter](examples/minimal.moi) for a single file or [Daybreak](examples/daybreak) for a full app with separate model, view and storage modules.
 
 - [Tasks](examples/tasks) · Compare a card written with named properties and explicit constructors. Toggle completion, star a task and reverse the list to see keyed motion.
+- [Relay](examples/relay) · Count primes on two Chez threads, report through a bounded inbox and cancel mid-run.
 - [Palette](examples/palette) · Pick a shade and copy its hex value. It pairs a native color package with a reusable set of swatch buttons.
 - [Sona](examples/sona) · Browse a local media folder, build a queue and pin the library beside your music or video. Switch between light and dark glass controls. The [app](examples/sona/sona/app.moi) uses [moi-playback](https://github.com/moi-meta/moi-playback), [moi-metadata](https://github.com/moi-meta/moi-metadata) and [mpv](https://github.com/moi-meta/mpv). See [adding media to a project](docs/libraries.md#migrating-media-projects).
 - [Studio](examples/studio.moi) · Plan a rehearsal with a calendar, room grid and responsive split view.

@@ -1,5 +1,12 @@
 # Release notes
 
+## 0.52.0 · Structured concurrency and messaging
+
+- Fixed a Windows cache race when concurrent builds fetched the same archive. The second download verifies and reuses the first result.
+- [moi-channels](https://github.com/moi-meta/moi-channels) 0.1.0 adds bounded and rendezvous channels, timed selection, supervised Chez tasks, pipelines and topic subscriptions. Install with `moi add moi-channels@0.1.0`.
+- Added `async/watch` for event sources. Idle listeners occupy no worker slots. Producers wake the app, which drains bounded batches and detaches subscriptions on cancellation, replacement and exit.
+- Added the [Relay example](https://github.com/moi-meta/moi/tree/v0.52.0/examples/relay), editor help, and a [release probe](https://github.com/moi-meta/moi/blob/v0.52.0/docs/plugins.md#testing-a-package-before-publication) that builds a disposable app from a package ZIP.
+
 ## 0.51.0 · Platform hosts and independent packages
 
 - Separated Android, Windows, Linux and macOS [build hosts and adapters](platforms/) from the shared native runtime. The CLI still builds from the app manifest. Custom Gradle scripts should open `platforms/android/` and `moi clean` recognizes old and new intermediates.

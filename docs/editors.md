@@ -21,7 +21,7 @@ to see how the button caption is calculated.
 
 ## VS Code
 
-Download [moi-language-0.33.0.vsix](https://github.com/moi-meta/moi/releases/download/v0.51.0/moi-language-0.33.0.vsix). Choose **Extensions → … → Install from VSIX…**, or run the following command.
+Download [moi-language-0.33.0.vsix](https://github.com/moi-meta/moi/releases/download/v0.52.0/moi-language-0.33.0.vsix). Choose **Extensions → … → Install from VSIX…**, or run the following command.
 
 ```sh
 code --install-extension moi-language-0.33.0.vsix
@@ -31,7 +31,7 @@ Open a trusted folder containing a `.moi` file. To inspect generated code, put t
 
 ## Zed
 
-Download and extract [moi-zed-0.33.0.zip](https://github.com/moi-meta/moi/releases/download/v0.51.0/moi-zed-0.33.0.zip) into a directory you can keep. Install [Rust via rustup](https://rustup.rs/). In the command palette, run **zed: install dev extension** and select the inner directory containing `extension.toml`. In a checkout, select [editors/zed](../editors/zed) directly.
+Download and extract [moi-zed-0.33.0.zip](https://github.com/moi-meta/moi/releases/download/v0.52.0/moi-zed-0.33.0.zip) into a directory you can keep. Install [Rust via rustup](https://rustup.rs/). In the command palette, run **zed: install dev extension** and select the inner directory containing `extension.toml`. In a checkout, select [editors/zed](../editors/zed) directly.
 
 Zed builds a WebAssembly adapter and the pinned Tree-sitter Scheme grammar. The first build needs internet access. See [Zed's extension setup](https://zed.dev/docs/extensions/developing-extensions) for the Rust target and WASI SDK. Open a trusted project and choose a `.moi` file. The status bar should show **moi**. The extension also recognizes `.sls` dependencies.
 
