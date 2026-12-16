@@ -447,3 +447,9 @@
     "Returns submitted, denied, prompt, busy, unavailable or failed. The OS decides whether to display it." "(@ 7 \"Export\" \"Your file is ready\")")
    (cancel! "Ask the system to withdraw a notification by its integer ID."
     "Returns true if the system accepted the cancellation." "(@ 7)")))
+
+(document! "share"
+ '((text! "Open the system share sheet with a title and plain text. Android and macOS report selection or cancellation in a share event."
+    "Returns opened, busy or unavailable. Opening a sheet does not confirm delivery." "(@ \"Notes\" \"Meet at six\")")
+   (email! "Open a draft in the default email client with a single-line subject and a body. The user chooses recipients and sends it."
+    "Returns true if the system accepted the draft URL." "(@ \"Schedule\" \"Meet at six\")")))

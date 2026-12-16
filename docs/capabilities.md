@@ -43,6 +43,7 @@ Use symbols exactly as listed. Unknown capabilities and explicit unknown targets
 | `android-permissions` | core | unavailable | supported | unavailable | unavailable |
 | `windows` | core | supported | supported | supported | supported |
 | `notifications` | core | experimental | supported | experimental | experimental |
+| `share-sheet` | core | experimental | supported | unavailable | experimental |
 | `drag-and-drop` | core | supported | unavailable | supported | supported |
 | `multiple-windows` | core | supported | unavailable | supported | supported |
 | `displays` | core | supported | supported | supported | supported |

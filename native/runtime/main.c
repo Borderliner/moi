@@ -347,6 +347,7 @@ static int moi_next(void) {
         return 4;
     }
     if (moi_active() && pop_link()) return 7;
+    if (moi_active() && moi_next_action()) return 8;
     if (smoke) {
         if (simulate_loss && frames == 1) {
             simulate_loss = false;

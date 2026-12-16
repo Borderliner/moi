@@ -1,5 +1,6 @@
 (import (chezscheme) (probe) (prefix (moi window) window/) (prefix (moi display) display/)
         (prefix (moi canvas) canvas/) (prefix (moi layout) layout/) (prefix (moi system) system/)
+        (prefix (moi share) share/)
         (prefix (moi notifications) notifications/)
         (only (moi private native) poll))
 (run-probe
@@ -11,6 +12,9 @@
         (assert (positive? (layout/width box)))
         (canvas/rectangle box #x142753)
         (canvas/label 8 8 14 #xffffff "Second window")))
+    (check-fails (lambda () (share/text! "" "test")))
+    (check-fails (lambda () (share/email! "hello\nbcc:target" "test")))
+    (when (eq? (system/platform) 'linux) (assert (eq? (share/text! "a" "b") 'unavailable)))
     (assert (memq (notifications/status) '(unknown unavailable denied prompt granted)))
     (check-fails (lambda () (notifications/request! 42)))
     (check-fails (lambda () (notifications/show! 123 "test" "bad\x0;text")))

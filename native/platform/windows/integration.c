@@ -34,9 +34,12 @@ static void label(WCHAR *dest, size_t count, const char *text) {
     }
 }
 
+int moi_windows_share(HWND window, const char *title, const char *text);
+
 int moi_system_action(int op, int id, const char *title, const char *body) {
     HWND window = primary();
     if (!window) return 0;
+    if (op == MOI_SHARE) return moi_windows_share(window, title, body);
     if (op == MOI_NOTICE_STATUS) return 5; // No per-app authorization query for shell balloons.
     NOTIFYICONDATAW icon = {sizeof(icon), window, (UINT)id};
     if (op == MOI_CANCEL_NOTICE) return Shell_NotifyIconW(NIM_DELETE, &icon);

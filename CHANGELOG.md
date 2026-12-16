@@ -4,6 +4,7 @@
 
 - [moi/media-session](docs/media-session.md) adds opt-in Android media controls, audio focus and background playback events without bundling a decoder.
 - [Local notifications](docs/integration.md) expose permission checks and cancellation independently of media playback.
+- `moi/share` opens system text sharing on Android, Windows and macOS. Apps can also offer an email draft on all four targets.
 - Desktop windows can receive file and text drops. Sona appends dropped media files to its queue.
 - [Clipboard](docs/services.md#clipboard-and-controllers) operations exchange HTML fragments with a plain-text fallback on all four targets.
 - [Sona 0.7.0](examples/sona) keeps music playing with the screen locked and handles system transport controls using its existing queue. Video still pauses on leaving the app.

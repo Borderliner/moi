@@ -88,8 +88,30 @@ int moi_permission_result(void) {
 #import <UserNotifications/UserNotifications.h>
 #include "runtime/integration.h"
 
+@interface MoiShare : NSObject <NSSharingServicePickerDelegate>
+@property(strong) NSSharingServicePicker *picker;
+@end
+@implementation MoiShare
+- (void)sharingServicePicker:(NSSharingServicePicker *)picker didChooseSharingService:(NSSharingService *)service {
+    moi_post_action(service ? "(share selected)" : "(share cancelled)", 0);
+    self.picker = nil;
+}
+@end
+
 int moi_system_action(int op, int idNumber, const char *title, const char *body) {
     @autoreleasepool {
+        if (op == MOI_SHARE) {
+            static MoiShare *share;
+            NSView *view = NSApp.keyWindow.contentView;
+            if (!view) return 0;
+            if (!share) share = [MoiShare new];
+            if (share.picker) return 4;
+            share.picker = [[NSSharingServicePicker alloc] initWithItems:@[@(body)]];
+            share.picker.delegate = share;
+            [share.picker showRelativeToRect:NSMakeRect(NSMidX(view.bounds), NSMidY(view.bounds), 1, 1)
+                                      ofView:view preferredEdge:NSRectEdgeMinY];
+            return 1;
+        }
         if (!NSBundle.mainBundle.bundleIdentifier.length) return MOI_UNAVAILABLE;
         UNUserNotificationCenter *center = UNUserNotificationCenter.currentNotificationCenter;
         NSString *key = [NSString stringWithFormat:@"moi.%d", idNumber];
