@@ -391,9 +391,11 @@ Daybreak reached 357 ms on Windows and 645 ms on ARM64 with the faster renderer 
 
 ### 0.45.0 · Native architecture and capability contracts
 
-- [ ] Separate the runtime, rendering, input, text, accessibility, platform adapters, plugin host and optional services. Keep existing application imports and ABI 1 headers compatible.
-- [ ] Publish a platform matrix and provide `moi/system` queries for supported, experimental, unavailable and unimplemented capabilities. Distinguish platform support from what an app linked.
-- [ ] Exercise the contract on Windows, Android, Linux and both Mac architectures. Verify optional module isolation in release builds and keep existing examples working.
+- [x] Separate the runtime, rendering, input, text, accessibility, platform adapters, plugin host and optional services. Keep existing application imports and ABI 1 headers compatible.
+- [x] Publish a platform matrix and provide `moi/system` queries for supported, experimental, unavailable and unimplemented capabilities. Distinguish platform support from what an app linked.
+- [x] Exercise the contract on Windows, Android, Linux and both Mac architectures. Verify optional module isolation in release builds and keep existing examples working.
+
+The [platform matrix](docs/capabilities.md) covers 21 capabilities. The [release probe](tests/integration/capabilities.ss) checks the API and executable with and without database and gamepad imports. [Native module boundaries](native/README.md) keep artwork and metadata in optional playback until the package migration.
 
 ### 0.46.0 · Media packages and a general plugin ABI
 
