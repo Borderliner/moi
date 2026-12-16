@@ -1,0 +1,8 @@
+{
+    "tally/software/report": {
+        "launch_ms": 1000,
+        "peak_mib": 96,
+        "p95_ms": 60,
+        "archive_bytes": 5242880
+    }
+}

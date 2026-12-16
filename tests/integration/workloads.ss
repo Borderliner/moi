@@ -6,9 +6,14 @@
                    [else (split (option 'app "daybreak,folio,sona") ",")]))
 (define runs (cond [(option 'battery) 1] [(option 'runs) (bounded 'runs 1 20 #t)] [else 5]))
 (define (renderers name)
-  (if (and (option 'compare-renderers) (equal? name "daybreak")) '("default" "gpu") '("app")))
+  (cond [(and (equal? name "tally") (not phone?)) '("software")]
+        [(and (option 'compare-renderers) (equal? name "daybreak")) '("default" "gpu")]
+        [else '("app")]))
 (define (bench-id name) (cat "org.moi.bench." name))
-(ensure (for-all (lambda (s) (member s '("daybreak" "folio" "sona"))) apps) "Unknown --app")
+(ensure (for-all (lambda (s) (member s '("daybreak" "folio" "sona" "tally"))) apps) "Unknown --app")
+(when (option 'budget)
+  (ensure (and (>= runs 3) (not (option 'sync-probe))) "Budget checks require at least three ordinary runs")
+  (must-exist (absolute (option 'budget))))
 (when (option 'system-trace)
   (ensure (and phone? (not (option 'battery)) (not (option 'sync-probe))) "Use system traces with ordinary Android workloads"))
 (when (option 'sync-probe)
@@ -56,6 +61,8 @@
   (define frames (length (filter (lambda (s) (starts? s "FRAME ")) rows)))
   (when (equal? name "daybreak")
     (ensure (exists (lambda (s) (starts? s "WAKE ")) rows) "Idle SDL probe not presented"))
+  (when (equal? name "tally") (ensure (>= frames 40) "Incomplete Tally report sequence"))
+  (when (equal? renderer "software") (ensure (member "BACKEND software" rows) "Need software renderer"))
   (when (equal? renderer "gpu") (ensure (member "BACKEND gpu" rows) "GPU fallback"))
   (ensure (>= frames 2) "Incomplete trace ~a" dir)
   (same (car (reverse rows)) (format "DONE ~a" frames))
@@ -84,3 +91,6 @@
         (for-each (lambda (r) (trial n r)) (if (odd? n) choices (reverse choices)))))
     (lambda () (when installed? (has (adb! "uninstall" id) "Success")))))
 (for-each run-app apps)
+(when (option 'budget)
+  (display (moi "test" "--suite" "workload-summary" "--source" results
+                "--budget" (absolute (option 'budget)))))

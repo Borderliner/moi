@@ -4,7 +4,7 @@ For an app you created, run `moi test Counter` from the directory containing `Co
 
 For the framework, follow [Building from source](projects.md#building-from-source). Run `./moi test` on Linux or macOS and `.\moi.cmd test` on Windows. Integration suites use the same commands on each supported host. The Windows installer test needs PowerShell 7 to run the installer. Run builds and integration suites one at a time. Several tests replace the generated files for their target.
 
-For [release performance checks](performance.md#release-workloads), use the dedicated Daybreak, Folio and Sona workloads. The regular test suite checks the analysis against synthetic traces.
+For [release performance checks](performance.md#release-workloads), use Tally, Daybreak, Folio and Sona. The Windows CI job checks Tally against [software rendering limits](performance.md#automated-release-checks) and exercises the analysis against synthetic traces. The [conformance probes](capabilities.md#conformance-checks) check the platform matrix, release size and optional module isolation.
 
 Workloads and build-speed tests keep logs, traces and measurements in `build/workloads` and `build/speed`. Their temporary SDKs, projects and compiled files go in a separate `build/scratch` directory for each run. Packaging, native service probes and release isolation checks also discard their temporary files on success or failure. After a process interruption, use [`moi clean --dry-run`](projects.md#clean-build-outputs) to check for leftovers. The Windows installer suite creates a disposable SDK. The Unix bootstrap test needs a separate SDK directory.
 

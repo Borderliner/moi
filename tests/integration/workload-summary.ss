@@ -33,6 +33,10 @@
   (define start (capture (list (car rows)) "START" 4))
   (define startup (and (line-after rows "STARTUP ") (capture rows "STARTUP" 3)))
   (define backend (line-after rows "BACKEND "))
+  ;; Older captures have no archive measurement. Keep them readable and
+  ;; require a real measurement whenever a size limit is requested.
+  (define archive (path directory (cat app "-" kind ".bytes")))
+  (define archive-bytes (and (file? archive) (number (trim (text archive)))))
   (define day? (equal? app "daybreak"))
   (define idle (and day? (capture rows "IDLE" 3)))
   (define wake (and day? (capture rows "WAKE" 2)))
@@ -40,7 +44,8 @@
   (define sync (records rows "SYNC " 4))
   (define (matches key rs) (filter (lambda (r) (equal? (at r 0) key)) rs))
   (define phases
-    (cond [day? '("calendar" "dismiss")] [(equal? app "folio") '("scroll" "tab" "search")]
+    (cond [(equal? app "tally") '("report")]
+          [day? '("calendar" "dismiss")] [(equal? app "folio") '("scroll" "tab" "search")]
           [(exists (lambda (r) (ends? (at r 0) "-scroll")) frames)
            (append '("library" "dismiss" "titles-scroll" "queue-scroll")
                    (if (pair? (matches "swipe" frames)) '("swipe") '()))]
@@ -60,7 +65,7 @@
     (ensure (pair? events) "No response for ~a" key)
     (ensure (and (> duration 0) (for-all positive? work)) "Invalid timing for ~a" key)
     (obj (cons "workload" (cat app "/" backend "/" key)) (cons "hz" (rounded (/ 1000000.0 period) 1))
-         (cons "frames" n) (cons "launch_ms" launch) (cons "native_ms" (/ (at start 2) 1000.0))
+         (cons "archive_bytes" archive-bytes) (cons "frames" n) (cons "launch_ms" launch) (cons "native_ms" (/ (at start 2) 1000.0))
          (cons "chez_ms" (/ (- (at start 1) (at start 0)) 1000.0))
          (cons "sdl_us" (and startup (at startup 0)))
          (cons "window_us" (and startup (- (at startup 1) (at startup 0))))
@@ -77,6 +82,9 @@
          (cons "draw_us" (quantile (column part 8) 95)) (cons "present_us" (quantile (column part 9) 95))
          (cons "kib_frame" (/ allocations 1024.0 n)) (cons "mib_s" (/ (* allocations 1000000.0) 1048576 duration))
          (cons "gc_count" (total (column part 13))) (cons "gc_max_ms" (/ (apply max (column part 14)) 1000.0))))
+  (when archive-bytes
+    (ensure (and (fixnum? archive-bytes) (positive? archive-bytes)) "Invalid archive size in ~a" archive))
+  (when (equal? kind "software") (same backend "software"))
   (ensure (and (> launch 0) (> period 0) (<= (at start 0) (at start 1) (at start 2)) (> (at start 3) 0))
           "Invalid startup in ~a" dir)
   (when startup (ensure (<= (at startup 0) (at startup 1) (at startup 2) (at start 0)) "Invalid startup markers"))
@@ -91,8 +99,8 @@
 (define trials
   (flat-map (lambda (name)
     (let ([parts (split name "-")] [d (path directory name)])
-      (if (and (dir? d) (= (length parts) 3) (member (car parts) '("daybreak" "folio" "sona"))
-               (member (cadr parts) '("default" "gpu" "app")) (chars? (caddr parts) digit?))
+      (if (and (dir? d) (= (length parts) 3) (member (car parts) '("daybreak" "folio" "sona" "tally"))
+               (member (cadr parts) '("default" "gpu" "app" "software")) (chars? (caddr parts) digit?))
           (trial d (car parts) (cadr parts)) '()))) (names directory)))
 (define (workload r) (ref r "workload"))
 (define (summary k)
@@ -108,12 +116,15 @@
 (define report (map summary (sorted (unique (map workload trials)))))
 (table report)
 (when (option 'budget)
-  (for-each (lambda (item)
-    (let* ([k (car item)] [row (find (lambda (r) (equal? (workload r) k)) report)])
-      (ensure (and row (>= (ref row "runs") 3)) "Need at least three matching runs of ~a" k)
-      (for-each (lambda (limit)
-        (let* ([metric (car limit)] [v (ref row metric)])
-          (ensure (and v ((if (equal? metric "hz") = <=) v (cdr limit)))
-                  "~a ~a measured ~a, expected ~a" k metric v (cdr limit))))
-        (json:members (cdr item)))))
-    (json:members (read-json (metric-path 'budget)))))
+  (let ([limits (json:members (read-json (metric-path 'budget)))])
+    (ensure (pair? limits) "Empty workload budget")
+    (for-each (lambda (item)
+      (let* ([k (car item)] [row (find (lambda (r) (equal? (workload r) k)) report)])
+        (ensure (and row (>= (ref row "runs") 3)) "Need at least three matching runs of ~a" k)
+        (ensure (pair? (json:members (cdr item))) "No limits for ~a" k)
+        (for-each (lambda (limit)
+          (let* ([metric (car limit)] [v (ref row metric)])
+            (ensure (and v ((if (equal? metric "hz") = <=) v (cdr limit)))
+                    "~a ~a measured ~a, expected ~a" k metric v (cdr limit))))
+          (json:members (cdr item)))))
+      limits)))

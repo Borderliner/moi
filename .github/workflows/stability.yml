@@ -74,6 +74,8 @@ jobs:
         run: ./moi.cmd test --suite native-services --service peripherals --target windows
       - name: Check Windows release capabilities and native module isolation
         run: ./moi.cmd test --suite capabilities
+      - name: Check Tally startup, memory, frame time and release size on software rendering
+        run: ./moi.cmd test --suite workloads --target windows --app tally --runs 3 --budget tests/workloads/ci.json
       - name: Check Android release module isolation
         run: ./moi.cmd test --suite capabilities --target x86_64
       - name: Test release packaging and native plugin selection

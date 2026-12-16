@@ -2,6 +2,31 @@
 
 ## Release workloads
 
+### Automated release checks
+
+The Windows job runs three fresh Tally processes with SDL software rendering. It uses the real example's view and reducer with 40 synthetic report updates in place of a file picker. This keeps private files, external services and GPU availability out of the test.
+
+```sh
+moi test --suite workloads --target windows --app tally --runs 3 --budget tests/workloads/ci.json
+```
+
+The [CI budget](../tests/workloads/ci.json) checks the median of three launches for each metric. The limits are 1,000 ms to show the first rendered window, 96 MiB of peak working set, 60 ms for the 95th percentile of frame work and 5 MiB for the compressed release ZIP. Each process must finish all 40 updates. These are regression limits for shared runners. Use the [device budgets](#reproduce-the-comparison) to evaluate animation smoothness.
+
+Every workload records its actual release archive size in bytes next to the traces. Older captures remain readable. A missing size fails any budget that requires it. The [core package check](capabilities.md#conformance-checks) separately measures releases without the recorder.
+
+### 0.50.0 stabilization sample
+
+Three launches per app on a Windows machine with a 60 Hz display gave the following medians. A game was using the GPU during both sets of runs, so startup and frame times can vary substantially. Treat these numbers as observations, with no speedup claim. The ZIPs include test instrumentation and Sona's media fixtures.
+
+| Workload | 0.49.0 launch | 0.50.0 launch | Peak working set | Frame p95 | ZIP |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Tally, software report | — | 255 ms | 53.3 MiB | 16.9 ms | 4.03 MiB |
+| Daybreak, calendar | 380 ms | 402 ms | 102.7 MiB | 18.1 ms | 5.77 MiB |
+| Folio, scroll | 348 ms | 423 ms | 85.0 MiB | 18.0 ms | 4.05 MiB |
+| Sona, library | 935 ms | 818 ms | 168.8 MiB | 18.1 ms | 41.64 MiB |
+
+Folio search exceeded its dedicated 24 ms target at 39.7 ms. Presentation alone reached 39.3 ms at p95. Repeat the full hardware comparison without competing GPU workloads before drawing conclusions. The Windows and Android device thresholds are unchanged.
+
 ### Launch and frame times
 
 These are medians of five release runs per configuration, comparing 0.38.0 with the performance changes for 0.39.0. Each launch starts a new process. Filesystem caches can stay warm. On Windows the clock stops when the first rendered window is shown. On Android it stops at the first successful SDL present. Both sets passed the [workload budgets](#reproduce-the-comparison).
