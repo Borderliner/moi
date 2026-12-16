@@ -89,6 +89,7 @@ The [Stability workflow](../.github/workflows/stability.yml) runs the Windows pa
 | `moi test --suite diagnostics` | Crash a release callback with sensitive fixture data. Check local redaction, recovery after relaunch and removal. |
 | `moi test --suite desktop-release` | Inspect the ZIP, executable name, GUI subsystem and symbols and run the extracted release. |
 | `moi test --suite themes` | Check three palettes, nested themes and opaque fallbacks. |
+| `moi test --suite native-services --service documents` | Check Unicode paths, empty and oversized files, truncation, unavailable providers and Android system picker cancellation on an emulator. |
 | `moi test --suite native-services --service windows` | Check monitor metrics, secondary drawing, close isolation, error recovery and Android's single-window behavior. |
 | `moi test --suite native-services --service metadata` | Read a directory, tags and cover art on desktop. Check invalid content URIs on Android. Assert that the player is absent. |
 | `moi test --suite native-services --service playback` | Prepare a silent two-second color test, play, display, pause, seek, change speed and reach the end. Use `--target x86_64 --serial emulator-5584` or `--target arm64-v8a --serial emulator-5584` for Android. |

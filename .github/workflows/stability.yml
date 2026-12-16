@@ -75,6 +75,7 @@ jobs:
       - name: Test release packaging and native plugin selection
         run: |
           ./moi.cmd test --suite native-services --service windows --target windows
+          ./moi.cmd test --suite native-services --service documents --target windows
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           ./moi.cmd test --suite providers --target windows
           if ($LASTEXITCODE) { exit $LASTEXITCODE }

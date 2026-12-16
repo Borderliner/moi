@@ -24,6 +24,11 @@ import org.libsdl.app.SDLActivity;
 public final class MoiActivity extends SDLActivity {
     private volatile boolean initialWindowedStyle;
     private MoiAccessibility accessibility;
+    private final MoiDocuments documents = new MoiDocuments(this);
+
+    public byte[] documentRequest(int operation, byte[] input, byte[] data, int argument) {
+        return documents.request(operation, input, data, argument);
+    }
 
     public void requestOrientation(int mode) {
         runOnUiThread(() -> {
@@ -147,6 +152,7 @@ public final class MoiActivity extends SDLActivity {
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (documents.receive(requestCode, resultCode, data)) return;
         if (requestCode != GRANT_FOLDER && requestCode != PICK_TREE) {
             super.onActivityResult(requestCode, resultCode, data);
             return;

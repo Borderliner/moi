@@ -41,7 +41,9 @@ Use symbols exactly as listed. Unknown capabilities and explicit unknown targets
 | `multiple-windows` | core | supported | unavailable | supported | supported |
 | `displays` | core | supported | supported | supported | supported |
 | `orientation-lock` | core | unavailable | supported | unavailable | unavailable |
-| `file-dialogs` | core | unimplemented | unimplemented | unimplemented | unimplemented |
+| `file-dialogs` | core | supported | supported | supported | supported |
+| `documents` | core | supported | supported | supported | supported |
+| `persisted-grants` | core | unavailable | supported | unavailable | unavailable |
 | `camera` | camera | supported | supported | experimental | experimental |
 | `gamepad` | gamepad | supported | supported | experimental | experimental |
 | `database` | database | supported | supported | supported | supported |
@@ -57,7 +59,7 @@ Use symbols exactly as listed. Unknown capabilities and explicit unknown targets
 
 - Always handle operation results. A linked camera can have no devices or be denied permission. The pinned SDL builds for Linux and macOS have no device sensor backend. Where a backend exists, a sensor can still be absent, a battery unknown and a clipboard empty. Haptics refers to device feedback, separate from controller rumble.
 - [Windows and displays](windows.md) covers the primary window on every target. Extra canvas windows are desktop-only. Window placement and orientation requests depend on system policy.
-- `files` covers application storage. `file-dialogs` tracks a general document API. The media picker in `moi/playback` has a narrower contract.
+- `files` covers application storage. [moi/documents](documents.md) covers native dialogs, device directories and user-selected files. Persisting a grant requires Android provider support.
 - HTTP and WebSocket support depends on the network module. A successful capability query says nothing about connectivity or server responses.
 - `moi-playback` enables playback. `moi-metadata` enables tags and embedded artwork independently. The compatibility import `moi/playback` selects both. Linux playback requires a provider such as mpv. Codec support, track contents and artwork vary by file and provider. The module list does not identify a particular decoder.
 

@@ -69,6 +69,7 @@ jobs:
         run: |
           ./moi test --suite capabilities
           ./moi test --suite native-services --service windows
+          ./moi test --suite native-services --service documents
       - name: Check Cocoa controls and text input
         if: ${{ !cancelled() }}
         run: ./moi test --suite macos-controls

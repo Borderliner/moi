@@ -9,6 +9,7 @@
 #include "platform/platform.h"
 #include "runtime/modules.h"
 #include "runtime/windows.h"
+#include "runtime/documents.h"
 #include "rendering/canvas.h"
 #include "modules/camera/camera.h"
 #include "input/peripherals.h"
@@ -429,6 +430,7 @@ static int moi_replace_file(const char *from, const char *to) {
 
 static void register_api(void) {
     moi_windows_register(window);
+    moi_documents_register();
     moi_modules_register(window);
 #ifdef MOI_RENDER_BENCHMARK
     Sforeign_symbol("moi_profile", (void *)profile_mark);
@@ -591,6 +593,7 @@ int main(int argc, char **argv) {
 #endif
     moi_peripherals_close();
     moi_sensor_close();
+    moi_documents_shutdown();
     moi_windows_shutdown();
     moi_ui_destroy();
     moi_media_clear();

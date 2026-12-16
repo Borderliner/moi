@@ -3,6 +3,7 @@
 ## 0.47.0 · Windows, displays and documents
 
 - Use [moi/window and moi/display](docs/windows.md) to manage the main window, paint secondary desktop windows, inspect monitor geometry and react to display changes. Android supports fullscreen and orientation requests on its activity window.
+- [moi/documents](docs/documents.md) opens system dialogs and reads or writes selected files without a media dependency. Android apps can keep and release provider grants.
 
 ## 0.46.0 · Native providers and media packages
 

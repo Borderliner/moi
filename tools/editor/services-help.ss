@@ -347,3 +347,41 @@
     "The number of rows removed." "(@ db note-entity 1)")
    (query-entities "Run a parameterized query whose columns follow the entity's declared field order."
     "A list of typed records." "(@ db note-entity \"SELECT id, title FROM notes WHERE id > ?\" 5)")))
+
+(document! "documents"
+ '((open! "Request files on the UI thread. Supply extensions without dots and an optional multiple-selection flag. Poll `%selection` for completion."
+    "#t if started or #f if busy or unavailable." "(@ '(\"txt\" \"md\") #t)")
+   (save! "Ask where to save a file. Suggest a name without a path. Poll `%selection` before writing."
+    "#t if the dialog started." "(@ \"Note.txt\")")
+   (folder! "Ask for a directory. Poll `%selection` to get its handle."
+    "#t if the dialog started." "(@)")
+   (selection "Consume the active dialog result once. Poll on a timer while pending."
+    "A list of handles, 'cancelled, 'denied, 'failed or #f while pending or idle." "(@)")
+   (standard-directory "Look up home, desktop, documents, downloads, music, pictures or videos. Android returns app-specific directories."
+    "A folder handle or #f if unavailable." "(@ 'documents)")
+   (from-path "Wrap a trusted absolute path or Android content URI. Set the second argument to #t for folders. This does not grant access."
+    "A document handle." "(@ path #t)")
+   (document? (("value")) "Test for a file or folder handle."
+    "A boolean." "(@ item)")
+   (locator (("doc")) "Get the original path or Android content URI for storage or interoperation."
+    "A string." "(@ item)")
+   (folder? (("doc")) "Check the declared kind without touching the filesystem."
+    "#t for folders, #f for files." "(@ item)")
+   (name "Look up the file or folder display name. Android providers can block."
+    "A string or #f if unavailable." "(@ item)")
+   (children "List a directory or Android document tree one level deep. Use a worker for slow providers."
+    "A list of handles, possibly empty, or #f on failure." "(@ folder)")
+   (read-bytes "Read a complete file within a limit in bytes. Defaults to 16 MiB and accepts up to 64 MiB."
+    "A bytevector or #f for an inaccessible or oversized file." "(@ item 4096)")
+   (read-text "Read a UTF-8 document up to 16 MiB. Use a worker for slow providers."
+    "A string or #f on failure." "(@ item)")
+   (write-bytes! "Replace a file with up to 64 MiB. A failed write may truncate the file."
+    "#t on success, #f otherwise." "(@ item #vu8(1 2 3))")
+   (write-text! "Replace a file with UTF-8 text up to 64 MiB. A failed write may truncate the file."
+    "#t on success, #f otherwise." "(@ item \"Notes\")")
+   (retain! "Persist an Android picker grant. Choose read (default), write or read-write. Only request granted modes."
+    "#t if retained, #f if unsupported or denied." "(@ item 'read)")
+   (persisted? "Check persisted Android URI access for read (default), write or read-write. Files may still become unavailable."
+    "A boolean, always #f for local paths." "(@ item 'read)")
+   (release! "Give up persisted Android access for read (default), write or read-write. The document remains intact."
+    "#t if released, #f if unsupported or denied." "(@ item 'read)")))
