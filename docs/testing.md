@@ -16,6 +16,8 @@ Run `moi test --suite ecosystem` on Windows to install the six independent packa
 
 ## Integration runner
 
+Integration suites can use `(same actual expected)` for structural equality or `(expect = actual expected)` for numerical equality. Both evaluate operands once from left to right and include the expression and values on failure.
+
 Run `moi test` for the framework or `moi test path/to/app` for a project.
 From a checkout, use `./moi` on Unix or `.\moi.cmd` on Windows. Set up the
 target toolchain with `moi setup` first.
