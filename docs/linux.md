@@ -1,5 +1,7 @@
 # Linux desktop preview
 
+The CLI target is `linux`. Package manifests use `linux-x64`. Use [Relay](../examples/relay/) for a small example with a Scheme dependency or [Daybreak](../examples/daybreak/) to exercise a native sound plugin. For development tools and portable archives, see [live development](development.md) and [distribution](distribution.md#linux-x64-preview).
+
 Build native Linux x64 applications from a checkout on Ubuntu 24.04 or inside WSL 2 with WSLg. Run the commands in Linux. Use a Linux filesystem for the checkout and SDK so symlinks, file modes and case-sensitive paths work. A Windows SDK directory cannot double as the Linux toolchain.
 
 ## Build a first app

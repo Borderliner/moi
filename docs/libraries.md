@@ -4,6 +4,18 @@
 
 Use packages to share Chez Scheme libraries, UI components and optional native plugins between projects. A package is a ZIP of source libraries, a manifest and an optional `LICENSE`. The consuming project records the exact versions and hashes. You can keep archives alongside your project or host them at HTTPS URLs.
 
+## Install a published package
+
+From a generated project, run the following for the [short sound effects package](https://github.com/moi-meta/moi-sound).
+
+```sh
+moi info moi-sound
+moi add moi-sound@0.1.0
+moi deps
+```
+
+Import `moi-sound:sound` to call `sound/load`. Commit the updated `moi.json` with the code that uses the package. Run `moi deps` in a fresh checkout. Check each intended target before choosing a dependency. A package can support fewer hosts than the SDK, even when it contains only Scheme. Preview releases need their full version, for example `moi-charts@0.1.0-preview.1`.
+
 ## Create a library
 
 Put this in `Amounts/moi-package.json`.
@@ -124,7 +136,7 @@ Each call starts a separate voice. Keep the handle to stop or fade a loop, and u
 
 ## Migrating media projects
 
-In 0.46.0 you can use either media library on its own. The SDK includes the provider interface and compatibility imports. The native implementations come from signed package releases.
+Since SDK 0.46.0, playback and metadata are independent packages. The SDK includes the provider interface and compatibility imports. The native implementations come from signed package releases.
 
 | To use | Run in the project | Import in a `.moi` file |
 | --- | --- | --- |
@@ -149,7 +161,7 @@ The 0.53.0 catalog uses `moi-mpv`, `moi-swatches` and `moi-spectrum`. Existing l
 
 New releases pin the SHA-256 of the GitHub release ZIP. For the original `sdk:mpv`, `sdk:spectrum` and `sdk:swatches` pins, moi 0.51.0 and later fetch the immutable [1.0.0 archives](https://github.com/moi-meta/moi/releases/tag/v0.24.0) on first use. Run `moi deps` once online before going offline. The SDK checks both the archive and the original source index, which excludes README.md. Existing project pins stay unchanged. The [registry snapshot](../registry/registry-v1.json) still supports offline discovery. The CLI stages a [compatibility header](../tools/compat/mpv-1.0.0/playback.h) only for that pin, mapping its old playback names to the public ABI. New providers include `moi_playback.h` directly. A `sdk:mpv` pin records the exact package version and the SHA-256 of a UTF-8 index containing one `path sha256` line per packaged file in ordinal path order, with lowercase hex and LF endings. Native archives are separate downloads. The first build fetches only the headers and selected ABI. Only one plugin may declare `"role": "playback"`. Its descriptor supplies [command, display and close callbacks](../native/include/moi_playback.h) and its Scheme bindings must import `(moi playback)`.
 
-To return to system playback on Windows or Android, remove calls to the decoder, drop the `(moi-mpv)` import, run `moi remove moi-mpv` followed by `moi add moi-playback` and rebuild. Platform codecs and available features vary by device.
+To return to system playback on Windows or Android, remove calls to the decoder, drop the `moi-mpv:mpv` import, run `moi remove moi-mpv` followed by `moi add moi-playback` and rebuild. Platform codecs and available features vary by device.
 
 ## Authoring
 

@@ -1,5 +1,7 @@
 # System integration
 
+Use [system preferences and permissions](system.md) for OS settings, browser handoff and camera access. For playback controls on the Android lock screen, use a [media session](media-session.md) so play and pause commands reach the app.
+
 ## Local notifications
 
 Import `moi/notifications` for ordinary alerts. On Android this adds `POST_NOTIFICATIONS` to the app manifest. Music players that only need transport controls can use [media sessions](media-session.md) alone.

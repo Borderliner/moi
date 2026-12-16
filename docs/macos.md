@@ -1,11 +1,13 @@
 # macOS desktop
 
+Use `--target macos` on the build Mac. Check packages against `macos-arm64` or `macos-x64` as appropriate. The 0.53.0 registry snapshot includes [moi-channels](https://github.com/moi-meta/moi-channels) and [moi-sound](https://github.com/moi-meta/moi-sound) for both architectures. [Relay](../examples/relay/) exercises the channel bridge. Sona’s playback packages do not declare Mac targets.
+
 Use a native Apple silicon or Intel Mac with Xcode command line tools, CMake and Ninja. The CI matrix uses macOS 15. Run a native shell for your architecture. Each build uses the host Chez compiler and produces a single-architecture binary.
 
 ```bash
 ./moi setup --target macos
 ./moi doctor --target macos
-./moi new Counter -Id org.example.counter
+./moi new Counter --id org.example.counter
 ./moi run Counter --target macos
 ./moi build Counter --target macos --release
 ```
@@ -18,7 +20,7 @@ Cocoa sizes windows in points and renders to the backing display resolution. SDL
 
 Import `moi/http` or `moi/websocket` to link the [network module](async.md#http-and-https). It uses ephemeral [URLSession](https://developer.apple.com/documentation/foundation/urlsessionwebsockettask) instances, the platform trust store and a serial queue for each transport. A worker waits for the response or the operation timeout. Cancelling a worker suppresses late results. In-flight I/O ends on completion or timeout. HTTP redirects return to the caller.
 
-Use `-Renderer gpu` to request SDL GPU with Metal. The built-in filters work with the system Metal runtime. Compiling [project shaders](canvas.md#project-shaders) or running the full tests requires Xcode with the Metal tools installed.
+Use `--renderer gpu` to request SDL GPU with Metal. The built-in filters work with the system Metal runtime. Compiling [project shaders](canvas.md#project-shaders) or running the full tests requires Xcode with the Metal tools installed.
 
 Run `./moi test --suite macos` in a graphical Mac session to build and verify the desktop examples. Run `./moi test --suite macos-controls` after setup and an app build to test a visible Cocoa window, Unicode carets, input composition, Command keys and accessibility actions. The [runner workflow](../.github/workflows/macos-desktop.yml) saves extracted-app screenshots and release archives for inspection.
 

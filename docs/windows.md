@@ -1,5 +1,7 @@
 # Windows and displays
 
+This guide covers application windows across platforms. For Windows x64 setup, see [installing the SDK](../README.md#installation) and [distributing a Windows project](distribution.md#windows). Use the [capability matrix](capabilities.md) when a feature needs a desktop window manager.
+
 Call `(window/watch-drops! #t)` to receive desktop file and text drops in the update function. Each event has the form `(drop window-id kind data)`. Collect items between `begin` and `complete`. The item kinds `file` and `text` carry a path or text string. Other kinds carry an empty string. A cancelled drag can end with no items. Treat the data as untrusted and check paths before opening files. Pass `#f` to stop receiving drops. Android returns `#f` and apps can offer the [document picker](documents.md).
 
 Use `moi/window` for the application window and `moi/display` for monitors. Both are core libraries. Call their operations on the SDL thread. IDs are positive integers valid for the current process. A closed window or disconnected monitor invalidates its ID.

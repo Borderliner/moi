@@ -1,5 +1,7 @@
 # Documents and system dialogs
 
+For example, a player can use the document picker to choose a playlist. Keep the returned reference with the app data and provide a way to select it again if access expires. For app-owned files, see [storage and databases](services.md).
+
 Import `moi/documents` to work with files the user chooses. Use [moi/files](services.md#app-files) for data inside an app-owned root. Neither library requires a playback provider or broad Android storage permissions.
 
 [Tally](../examples/tally/main.moi) counts words or folder entries and saves a report. [Sona](../examples/sona/sona/app.moi) uses multiple selection, persistent folder access and playlist export.

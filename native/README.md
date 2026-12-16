@@ -1,5 +1,7 @@
 # Native host
 
+Use the [runtime walkthrough](../docs/architecture.md) to follow a frame and the [capability matrix](../docs/capabilities.md) to check which hosts implement a feature. Changes specific to one OS belong in [platforms](../platforms/). Standalone dependencies such as [sound effects](https://github.com/moi-meta/moi-sound) use the [plugin interface](../docs/plugins.md).
+
 The entry point is [runtime/main.c](runtime/main.c). [CMakeLists.txt](CMakeLists.txt) selects the Chez kernel, SDL and one platform backend. Application state, navigation and product behavior belong in Scheme.
 
 | Directory | Responsibility |

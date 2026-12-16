@@ -10,9 +10,8 @@ Import each service in the Scheme library or program that uses it. The code belo
 
 ```scheme
 (import
-  (chezscheme)
-  (prefix (moi files) files/))
-(define files (files/open-root "Notes"))
+  moi/files)
+(def files (files/open-root "Notes"))
 (unless (files/exists? files "drafts") (files/create-directory! files "drafts"))
 (files/write-text! files "drafts/first.txt" "Hello, moi!")
 (files/read-text files "drafts/first.txt")
@@ -31,20 +30,19 @@ Run `moi test --suite native-services --service files --target windows` or subst
 
 ## SQLite databases
 
-The [SQLite amalgamation](https://www.sqlite.org/download.html) is pinned in the SDK. Run `./moi.cmd setup` when upgrading a source checkout. Normal builds link the engine only when they import `(moi database)`. Development builds include it for live imports.
+The [SQLite amalgamation](https://www.sqlite.org/download.html) is pinned in the SDK. Run `.\moi.cmd setup` when upgrading a source checkout. Normal builds link the engine only when they import `moi/database`. Development builds include it for live imports.
 
 ```scheme
 (import
-  (chezscheme)
-  (prefix (moi files) files/)
-  (prefix (moi database) database/))
-(define files (files/open-root "Notes"))
-(define migrations
+  moi/files
+  moi/database)
+(def files (files/open-root "Notes"))
+(def migrations
   (list
-    (lambda (d) (database/execute! d "CREATE TABLE notes (id INTEGER PRIMARY KEY, title TEXT NOT NULL)"))
-    (lambda (d) (database/execute! d "ALTER TABLE notes ADD COLUMN done INTEGER NOT NULL DEFAULT 0"))))
+    (fn [d] (database/execute! d "CREATE TABLE notes (id INTEGER PRIMARY KEY, title TEXT NOT NULL)"))
+    (fn [d] (database/execute! d "ALTER TABLE notes ADD COLUMN done INTEGER NOT NULL DEFAULT 0"))))
 (database/with-database files "notes.db" migrations
-  (lambda (d)
+  (fn [d]
     (database/execute! d "INSERT INTO notes(title) VALUES (?)" "First note")
     (database/query d "SELECT id, title FROM notes WHERE done=? ORDER BY id" #f)))
 ```
@@ -63,14 +61,13 @@ Declare an immutable record and its table together. The first field is an intege
 
 ```scheme
 (import
-  (chezscheme)
-  (prefix (moi files) files/)
-  (prefix (moi database) database/))
-(define files (files/open-root "Notes"))
+  moi/files
+  moi/database)
+(def files (files/open-root "Notes"))
 (database/define-entity task "tasks" [id integer primary-key] [title text] [done boolean])
-(define (create-tasks d) (database/create-table! d task-entity))
+(defn create-tasks [d] (database/create-table! d task-entity))
 (database/with-database files "tasks.db" (list create-tasks)
-  (lambda (d)
+  (fn [d]
     (database/save! d task-entity (make-task 1 "Buy lemons" #f))
     (let ([row (database/find-by-id d task-entity 1)])
       (when row (display (task-title row))))
@@ -107,7 +104,7 @@ Use `(playback/brightness! level)` during fullscreen playback. Values between 0 
 
 ### Optional movie codecs
 
-Run `moi add moi-mpv` to install the [moi-mpv package](https://github.com/moi-meta/moi-mpv), then import `moi-mpv:mpv` alongside `moi-playback:playback` in your `.moi` file to decode selected files and packaged assets with libmpv. Windows and Android projects importing only `(moi-playback)` keep the platform player. The 3.0.0 plugin uses mpv 0.41.0 for all four targets. The first build downloads checksum-pinned [headers](https://github.com/mpv-player/mpv/tree/v0.41.0/include/mpv) and the [desktop](https://github.com/jason-yau/mpv-prebuilt/releases/tag/20260906162952) or [Android](https://github.com/yuroyami/libmpv-kotlin-multiplatform/releases/tag/v0.3.0) runtime into the SDK. Only projects importing this library ship the additional codecs. Review the [upstream licenses](https://github.com/mpv-player/mpv/blob/v0.41.0/Copyright) and the specific build and dependency licenses before distributing your application.
+Run `moi add moi-mpv` to install the [moi-mpv package](https://github.com/moi-meta/moi-mpv), then import `moi-mpv:mpv` alongside `moi-playback:playback` in your `.moi` file to decode selected files and packaged assets with libmpv. Windows and Android projects importing only `moi-playback:playback` keep the platform player. The 3.0.0 plugin uses mpv 0.41.0 for all four targets. The first build downloads checksum-pinned [headers](https://github.com/mpv-player/mpv/tree/v0.41.0/include/mpv) and the [desktop](https://github.com/jason-yau/mpv-prebuilt/releases/tag/20260906162952) or [Android](https://github.com/yuroyami/libmpv-kotlin-multiplatform/releases/tag/v0.3.0) runtime into the SDK. Only projects importing this library ship the additional codecs. Review the [upstream licenses](https://github.com/mpv-player/mpv/blob/v0.41.0/Copyright) and the specific build and dependency licenses before distributing your application.
 
 The player reads local selections through SDL streams and requests MediaCodec, Direct3D 11 or automatic Linux hardware decoding with a software fallback. A separate worker uses libmpv's software render API to composite subtitles and frames up to 1920 × 1080. The SDL renderer draws the last completed texture on every repaint, including during paused playback. This path still includes a CPU frame copy.
 
@@ -121,13 +118,13 @@ Run `moi test --suite native-services --service cinema` to test switching both s
 
 ## Camera
 
-Import `(moi camera)` to include capture and preview in an application build.
+Import `moi/camera` to include capture and preview in an application build.
 The canvas library alone leaves out the camera driver. Its low-level
 `camera-preview` returns `#f` when no camera module is linked.
 Live development hosts include the bindings to support reloads. Android
 still requires the camera import for the permission.
 
-From the repository root, run [the camera sample](../examples/camera.moi) with `./moi.cmd run examples/camera.moi --target windows` or `./moi.cmd run examples/camera.moi --serial DEVICE_ID`. On Android this [standalone script](projects.md#single-file-experiments) shares the mascot demo’s package ID. Use a test device if you want to keep the mascot installed.
+From the repository root, run [the camera sample](../examples/camera.moi) with `.\moi.cmd run examples/camera.moi --target windows` or `.\moi.cmd run examples/camera.moi --serial DEVICE_ID`. On Android this [standalone script](projects.md#single-file-experiments) shares the mascot demo’s package ID. Use a test device if you want to keep the mascot installed.
 
 Tap **Open camera** to start a preview. **Save photo** writes the latest frame to the app's private `snapshot.png` and closes the stream.
 
@@ -145,17 +142,16 @@ Run `moi test --suite native-services --service camera` with a Windows target fo
 
 Import `moi/clipboard` to call `(clipboard/write-html! "<b>Ready</b>" "Ready")`. This publishes an HTML fragment and a plain-text fallback together. `(clipboard/read-html)` returns a string or `#f`. Treat pasted markup as untrusted. A plain-text clipboard, missing permissions or an unavailable display can prevent an HTML read. Android may restrict background access.
 
-The clipboard is available to text fields in every build. Import `(moi gamepad)`
+The clipboard is available to text fields in every build. Import `moi/gamepad`
 for controller discovery, polling and rumble. Regular builds omit the
 controller bindings when no imported library uses them. SDL itself is shared.
 
 ```scheme
 (import
-  (chezscheme)
-  (prefix (moi clipboard) clipboard/)
-  (prefix (moi gamepad) gamepad/))
-(define (copy-note title) (clipboard/write-text! title))
-(define (jump? controller)
+  moi/clipboard
+  moi/gamepad)
+(defn copy-note [title] (clipboard/write-text! title))
+(defn jump? [controller]
   (and (gamepad/connected? controller) (gamepad/pressed? controller 'south)))
 ```
 
@@ -171,7 +167,7 @@ The `peripherals` test suite creates and disconnects a virtual SDL controller. I
 
 In `.moi`, import `moi/device`. In Scheme, import `(prefix (moi device) device/)`. `(device/battery)` returns a percentage or `#f`. `(device/accelerometer)` returns a three-axis vector in meters per second squared. `(device/gyroscope)` returns angular velocity in radians per second. Both sensors return `#f` on unavailable hardware and open on first use. Call `(device/close-sensor)` to release both. The event loop also closes them on pause and exit.
 
-`(device/haptic)` requests a short Android tap response subject to system settings. It is a no-op on Windows. Use `(moi:haptic-effect)` from `(moi)` to schedule the same feedback as an effect.
+`(device/haptic)` requests a short Android tap response subject to system settings. It is a no-op on Windows. Use `(moi/haptic-effect)` from `(moi)` to schedule the same feedback as an effect.
 
 ## Verification
 

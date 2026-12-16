@@ -1,5 +1,7 @@
 # Platform hosts
 
+For app development, start with `moi new Counter` and edit `Counter/main.moi`. Run `moi run Counter --target windows` on Windows, `--target linux` on Linux or `--target macos` on a Mac. For an Android APK use `moi build Counter --target arm64-v8a`. The [project settings](../docs/projects.md) control the app name, identifier, icons and version.
+
 An app supplies Scheme modules, assets and a project manifest. Run `moi build` from the app or pass the project directory. The SDK selects one host and builds it with the shared [runtime](../native/), the imported services and any locked packages. App authors do not need a Gradle, Visual Studio, Xcode or CMake project.
 
 | Host | What lives here |

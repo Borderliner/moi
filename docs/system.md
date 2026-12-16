@@ -1,4 +1,4 @@
-# System integration
+# System preferences, browser links and camera access
 
 Import `moi/system` for current OS preferences and browser handoff. Use the [capability matrix](capabilities.md) to check which implementations the app includes. These queries are synchronous. Read preferences on the application thread.
 
@@ -50,19 +50,25 @@ Inbound [deep links](navigation.md#platform-delivery) arrive as `(open-url url)`
 
 Opening a [camera](services.md#camera) already handles access. To show an explanation first or collect a result before opening, import `moi/permissions` together with `moi/camera`. Only the camera import adds the Android permission or macOS usage description. A release with just `moi/permissions` has no camera backend.
 
+This example uses a status symbol as its model. Dispatch `'(ask-camera)` from the UI. A `pending` camera still needs to be polled. Close the device with `(camera/close!)` when leaving the preview.
+
 ```scheme
 (import
   moi
   moi/camera
   moi/permissions)
 
+(defn try-open-camera []
+  (let ([devices (camera/devices)])
+    (if (null? devices) 'unavailable (camera/open! (car devices)))))
+
 (defevent update [model event]
   [(ask-camera)
     (moi/with-effects model (permissions/request 'camera))]
   [(permission kind result)
     (case result
-      [(granted unavailable) (try-open-camera model)]
-      [(denied) (show-alternative model)]
+      [(granted unavailable) (try-open-camera)]
+      [(denied) 'denied]
       [else model])]
   [else model])
 ```

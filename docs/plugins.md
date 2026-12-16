@@ -1,5 +1,7 @@
 # Write and publish a moi package
 
+To use a package in an app, follow [installing a published package](libraries.md#install-a-published-package). To publish one, start from the smallest template that fits. Compare [moi-channels](https://github.com/moi-meta/moi-channels) for Scheme code, [moi-forms](https://github.com/moi-meta/moi-forms) for reusable form state and [moi-sound](https://github.com/moi-meta/moi-sound) for a native plugin. Each has an independent repository, manifest, version and release archive.
+
 Packages are source distributions. Choose a lowercase namespace made of letters, digits and hyphens, beginning with a letter. Keep it independent of the consuming application's name. Start with one of these commands.
 
 ```sh

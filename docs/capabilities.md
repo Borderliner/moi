@@ -1,5 +1,7 @@
 # Native capabilities
 
+A target can support a native service while a particular build omits it or a device denies access. Check the target when choosing dependencies, the built application when presenting controls and the operation result before updating your model. [Package target lists](libraries.md) apply separately.
+
 Import `moi/system` to decide which controls to show or inspect a target from a tool. The queries read a small build description and a Scheme table. They never start a service, scan devices, prompt for a permission or add optional modules.
 
 ```scheme
