@@ -1,5 +1,7 @@
 # Android stability checks · 13 December 2026
 
+This report preserves the original emulator configurations, commands and observations. For a current checkout, follow [Android emulator tests](testing.md#android-emulators) and [release measurements](performance.md). The [platform hosts](../platforms/) have since moved.
+
 The maintainer confirmed the demo, vibration and sensors worked on a physical phone. All numbers below come from dedicated emulators.
 
 ## 0.5.0 and 0.6.0 on Android 11 and 15

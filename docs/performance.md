@@ -1,5 +1,7 @@
 # Release performance
 
+Use the [profiling guide](profile.md) to collect a new trace. The tables below describe individual runs and their configurations. Compare results with the same app, release profile, ABI, renderer and workload. A translated Android run, a desktop software renderer and a physical phone answer different questions.
+
 ## Release workloads
 
 ### Automated release checks

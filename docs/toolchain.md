@@ -1,5 +1,7 @@
 # The moi toolchain
 
+The [architecture guide](architecture.md) follows the app at runtime. Here the entry point is [tools/moi.ss](../tools/moi.ss). The [CLI modules](../tools/cli/) handle project loading, package resolution, build planning, target selection and integration tests. Put new commands there so all hosts run the same implementation.
+
 From a checkout, use `./moi` on Linux and macOS or `.\moi.cmd` on Windows. The installed command is `moi` everywhere. The Windows PowerShell entry point remains available for existing projects.
 
 ## Bootstrap

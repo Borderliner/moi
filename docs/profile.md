@@ -39,7 +39,7 @@ The [changing label test](../tests/profile.ss) updates a number 40 times, keeps 
 
 ```powershell
 foreach ($n in 1..3) {
-    ./moi.ps1 profile tests/profile.ss --target windows --seconds 3 --output "after/text-$n.json"
+    .\moi.cmd profile tests/profile.ss --target windows --seconds 3 --output "after/text-$n.json"
 }
 moi test --suite profile-compare --baseline before --candidate after --pattern 'text-*.json' --metric draw_us
 ```

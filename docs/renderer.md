@@ -1,12 +1,12 @@
 # SDL GPU evaluation
 
-The SDL GPU renderer is opt-in. Set `"renderer": "gpu"` in `moi.json` or use `moi run Counter -Target windows -Renderer gpu`. The usual driver selection remains the default. GPU adds [image filters](canvas.md#image-filters), project shaders, glass and soft shadows, but the measurements below do not show consistent frame-time improvements that justify the startup and memory costs.
+The SDL GPU renderer is opt-in. Set `"renderer": "gpu"` in `moi.json` or use `moi run Counter --target windows --renderer gpu`. The usual driver selection remains the default. GPU adds [image filters](canvas.md#image-filters), project shaders, glass and soft shadows, but the measurements below do not show consistent frame-time improvements that justify the startup and memory costs.
 
 For current release measurements, use the [release workload runner](performance.md#release-workloads). The older script below also exercises the editor and captures stills for visual checks.
 
 ## Reproduce
 
-Run from the repository root with the [build prerequisites](../README.md#installation). Use an unlocked test device. Replace SERIAL with the device ID from `moi doctor`. The test installs and removes only a disposable `org.moi.renderer` test package and refuses to replace an existing copy.
+Run from the repository root with the [build prerequisites](../README.md#installation). Use `.\moi.cmd` for the checkout on Windows. The desktop run uses the Windows host. The Android run requires the Android toolchain. Use an unlocked test device. Replace SERIAL with the device ID from `moi doctor`. The test installs and removes only a disposable `org.moi.renderer` test package and refuses to replace an existing copy.
 
 ```powershell
 moi test --suite renderer-profile --target windows

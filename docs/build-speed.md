@@ -1,5 +1,7 @@
 # SDK and release build measurements
 
+These are historical results from several SDK revisions. For a new run, start with the [build cache and project settings](projects.md), record the SDK and app revisions and distinguish a clean setup, a first build and a cached edit. Keep the final packaging step the same across samples.
+
 These December 2026 measurements use the generated Counter project. Larger applications and cold dependency downloads can take longer. See [running the benchmark](testing.md#measuring-build-speed) and [cache controls](projects.md#incremental-builds).
 
 ## Windows and Android build times

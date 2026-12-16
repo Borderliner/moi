@@ -1,6 +1,6 @@
 # Live development
 
-Start with the [counter project](../README.md#create-a-project). Run the commands from the directory containing `Counter/`. In a source checkout, use `./moi.ps1` in place of `moi` throughout the session.
+Start with the [counter project](../README.md#create-a-project). Run the commands from the directory containing `Counter/`. In a source checkout, use `.\moi.cmd` on Windows or `./moi` on Linux and macOS.
 
 ## Start a session
 
@@ -8,15 +8,19 @@ Choose a target. Leave `dev` running in one terminal and wait for `Ready. Watchi
 
 | Target | Start the watcher | Inspect the live UI | Open the REPL |
 | --- | --- | --- | --- |
-| Windows x64 | `moi dev Counter -Target windows` | `moi inspect -Target windows` | `moi repl -Target windows` |
-| ARM64 Android | `moi dev Counter -Serial DEVICE_ID` | `moi inspect` | `moi repl` |
-| x86-64 Android | `moi dev Counter -Target x86_64 -Serial EMULATOR_ID` | `moi inspect -Target x86_64` | `moi repl -Target x86_64` |
+| Windows x64 | `moi dev Counter --target windows` | `moi inspect --target windows` | `moi repl --target windows` |
+| Linux x64 | `moi dev Counter --target linux` | `moi inspect --target linux` | `moi repl --target linux` |
+| macOS | `moi dev Counter --target macos` | `moi inspect --target macos` | `moi repl --target macos` |
+| ARM64 Android | `moi dev Counter --serial DEVICE_ID` | `moi inspect` | `moi repl` |
+| x86-64 Android | `moi dev Counter --target x86_64 --serial EMULATOR_ID` | `moi inspect --target x86_64` | `moi repl --target x86_64` |
 
-The command launching an Android session needs the device serial. The other commands reach the watcher for that target in the same SDK installation or checkout. Use `moi stop` with the same `-Target` to end the session.
+Run desktop sessions on the matching OS. Restart the watcher after changing package dependencies or native plugins so the host can be rebuilt.
+
+The command launching an Android session needs the device serial. The other commands reach the watcher for that target in the same SDK installation or checkout. Use `moi stop` with the same `--target` to end the session.
 
 ## Measure a session
 
-Use `moi profile -Target windows` in a second terminal to capture a running session. To start a new timed run, supply the project path. See [profiling](profile.md) for the trace columns and interpretation.
+Use `moi profile --target windows` in a second terminal to capture a running session. To start a new timed run, supply the project path. See [profiling](profile.md) for the trace columns and interpretation.
 
 ## Try a live edit
 
@@ -25,14 +29,14 @@ Use `moi profile -Target windows` in a second terminal to capture a running sess
 3. The label changes and the count stays at **2**. Tap **Add ten**. The count becomes **12**.
 4. To keep the edit, change the first assertion in `Counter/tests/model.moi` to `(assert (= 10 (update initial '(increment))))` and run `moi test Counter`.
 
-The watcher recompiles the entry and its imported project libraries when a `.moi`, `.ss`, `.sls`, `.scm` or `.sps` file changes under the entry directory. It ignores build and hidden directories. Stop and rerun `dev` after changing assets, `moi.json`, native code or the framework. On either platform, stop and rerun `dev` after first importing `(moi playback)` or `(moi-mpv)` from the [moi-mpv package](libraries.md#migrating-media-projects). The first import selects platform playback, and the second adds libmpv. The development host caches the Scheme modules, but the project’s imports select the native backends. On Android, adding camera or network imports can also require a new APK to declare permissions.
+The watcher recompiles the entry and its imported project libraries when a `.moi`, `.ss`, `.sls`, `.scm` or `.sps` file changes under the entry directory. It ignores build and hidden directories. Stop and rerun `dev` after changing assets, `moi.json`, native code or the framework. Restart it when you add a native package import. For example, `moi-playback:playback` selects the system player on Windows and Android. Adding `moi-mpv:mpv` selects [libmpv](libraries.md#migrating-media-projects), including on Linux. The development host caches the Scheme modules, but the project’s imports select the native backends. On Android, adding camera or network imports can also require a new APK to declare permissions.
 
 ## What survives a save
 
 - Chez loads compiled project code into the running application. Each edit evaluates library and program initializers again. Keep one-time work in the `start` event. Use the model for persistent UI state.
 - Reload replaces the update, view and error handlers together. It keeps timers, compatible data and the live UI tree. Keep element keys and roles stable to retain focus, editing and motion state. UI descriptions are checked on a temporary tree before switching. Painters, canvas drawing, effects and callbacks run in the actual app. Runtime errors there still follow the [normal error policy](runtime.md).
 - The loader matches the old and new initial models by value kind, vector length, record name, field names and mutability. It reconstructs records with the new descriptors, retaining shared references. Prefer acyclic, plain data. Keep examples of nested record types in the initial model. Cycles, procedures, opaque objects, inherited records, a new entry mode or an unknown record type require a restart.
-- A compile error leaves the previous code running. Fix the file and save again. An incompatible edit also leaves the previous model intact. To use the last successfully compiled program with a fresh model, tree and timers, run `moi restart -Target windows` in another terminal. Restart sends `stop` to the old program and `start` to the new one. It leaves files on disk intact. Use `moi stop -Target windows` to exit. Match the watcher's target for each command.
+- A compile error leaves the previous code running. Fix the file and save again. An incompatible edit also leaves the previous model intact. To use the last successfully compiled program with a fresh model, tree and timers, run `moi restart --target windows` in another terminal. Restart sends `stop` to the old program and `start` to the new one. It leaves files on disk intact. Use `moi stop --target windows` to exit. Match the watcher's target for each command.
 
 ## REPL and inspector
 
@@ -45,14 +49,14 @@ and definitions. Both environments see the same running model and event
 queue and reset on successful reload or restart.
 
 Try `(defn twice [n] (+ n n)) (twice 21)` in an application REPL.
-Use `(import (app model))` to bring an application's exported procedures
+Use `(import (open app/model))` to bring an application's exported procedures
 into scope. A watcher recompiles changes to both `.moi` and Scheme sources.
 
 Start the REPL for your target in the second terminal. The prompt accepts multiple forms, including multiline expressions. Use `,cancel` to discard incomplete input and `,quit` to leave the app running.
 
 ```scheme
 model
-(import (app model))
+(import (open app/model))
 (update model '(increment))
 (dispatch! '(increment))
 model
@@ -64,8 +68,8 @@ The REPL evaluates Scheme in the running process, on the UI thread between frame
 For scripts or a quick look, use one of these commands.
 
 ```powershell
-moi repl -Target windows -Expression '(+ 1 model)'
-moi inspect -Target windows
+moi repl --target windows --expression '(+ 1 model)'
+moi inspect --target windows
 ```
 
 The inspector prints the hierarchy in layout order. Each line shows the node ID, role, key, label, current bounds in logical units (`x y width height`) and flags such as `focused`, `disabled` or `selected`. The REPL's `(ui-tree)` returns a nested association list with the same data. Canvas-only programs return `#f`.
@@ -75,7 +79,7 @@ Below the tree, `moi inspect` lists the root view, mounted memoized components a
 Use `(ui-graph)` in the REPL to get the same information as a list of association lists. For example, inspect the names and evaluation counts before and after an update.
 
 ```scheme
-(map (lambda (entry)
+(map (fn [entry]
        (list (cdr (assq 'name entry)) (cdr (assq 'runs entry))))
      (ui-graph))
 ```

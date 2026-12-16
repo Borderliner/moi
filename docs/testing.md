@@ -1,5 +1,7 @@
 # Testing moi
 
+Use `moi test --suite list` to see the suites in your checkout. For a documentation change, compile complete samples with `moi check path/to/main.moi --target windows` on Windows or substitute the local desktop target. When a sample imports packages, use a project with those pins and run `moi deps` first. The [example directory](../examples/README.md) lists runnable projects and their model tests.
+
 For an app you created, run `moi test Counter` from the directory containing `Counter/`. The [project guide](projects.md#check-test-and-run) explains how the CLI discovers tests.
 
 For the framework, follow [Building from source](projects.md#building-from-source). Run `./moi test` on Linux or macOS and `.\moi.cmd test` on Windows. Integration suites use the same commands on each supported host. The Windows installer test needs PowerShell 7 to run the installer. Run builds and integration suites one at a time. Several tests replace the generated files for their target.
@@ -58,9 +60,9 @@ must exit nonzero. Add the invocation to the relevant platform workflow.
 ## Host tests
 
 ```powershell
-./moi.cmd doctor
-./moi.cmd test
-./moi.cmd test examples/daybreak
+.\moi.cmd doctor
+.\moi.cmd test
+.\moi.cmd test examples/daybreak
 ```
 
 The first suite checks [Sona’s queue and playback behavior](../examples/sona/tests/queue.moi) and exercises Scheme services, the event loop, macros, layout, motion, themes, UI, the mascot model and performance comparison thresholds. The second checks Daybreak’s model and file recovery. Neither needs a window, an Android device or Python.
@@ -119,9 +121,9 @@ Use disposable emulators for these checks. Tests install apps, send input, stop 
 ### Build the mascot demo
 
 ```powershell
-./moi.cmd build --target arm64-v8a
-./moi.cmd build --target x86_64
-./moi.cmd tools verify-apks
+.\moi.cmd build --target arm64-v8a
+.\moi.cmd build --target x86_64
+.\moi.cmd tools verify-apks
 ```
 
 The Chez APK test checks both signatures, package identity, boot images, ABI and 16 KiB ZIP and ELF alignment. Rebuild the demo after tests that package a different app. The two demo APKs share the same application ID, so install one at a time.
@@ -178,8 +180,8 @@ The protocol test checks that opening an unchanged library leaves its importers'
 The packaging script stages the mascot as a project and runs the same `--release` compiler and native packaging path as other apps. It verifies the local Android demo certificate and compares packaged boot files, notices and mascot artwork with the production outputs.
 
 ```powershell
-./moi.cmd tools package-demo
-./moi.cmd tools verify-demo --source build/distribution
+.\moi.cmd tools package-demo
+.\moi.cmd tools verify-demo --source build/distribution
 ```
 
 For the older signing key, use `moi tools verify-apks --source dist/v0.53.0 --legacy` with the two downloaded legacy APKs. Packaging and APK verification require no Python.

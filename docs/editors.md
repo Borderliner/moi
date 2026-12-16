@@ -1,6 +1,6 @@
 # Editing moi applications
 
-Install the [moi SDK](../README.md#installation) 0.38.0 or later for short imports. Open a new terminal and run `moi help` to check that the CLI is available. The [0.43.0 release](https://github.com/moi-meta/moi/releases/tag/v0.43.0) includes version 0.33.0 of both editor clients. Both use the same local language server. An Android device is optional.
+Install the [moi SDK](../README.md#installation) and run `moi help` in a new terminal. Download `moi-language-0.33.0.vsix` for VS Code or `moi-zed-0.33.0.zip` for Zed from the [SDK 0.53.0 release](https://github.com/moi-meta/moi/releases/tag/v0.53.0). Editor clients have their own version. Both use the installed SDK’s local language server. An Android device is optional.
 
 ## Highlighting moi declarations
 
