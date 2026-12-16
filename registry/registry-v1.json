@@ -333,6 +333,29 @@
         "android-x86_64"
       ],
       "requires": {}
+    },
+    {
+      "name": "moi-channels",
+      "version": "0.1.0",
+      "summary": "Supervise Chez tasks, coordinate bounded channels and publish messages to app subscriptions.",
+      "license": "MIT",
+      "repository": "https://github.com/moi-meta/moi-channels",
+      "documentation": "https://github.com/moi-meta/moi-channels/blob/v0.1.0/README.md",
+      "source": "https://github.com/moi-meta/moi-channels/releases/download/v0.1.0/moi-channels-0.1.0.zip",
+      "sha256": "8c785f3c1d961bada1199ba3e285caebde3fc7400243ea26c60de9e35ae41204",
+      "sdk": {
+        "min": "0.52.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "windows-x64",
+        "linux-x64",
+        "macos-arm64",
+        "macos-x64",
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
     }
   ]
 }

@@ -163,3 +163,45 @@
     "A list of (kind text) pairs." "(@ \"# Heading\")")
    (preview "Create a keyed column of styled labels from Markdown text."
     "A column element." "(@ :preview notes)")))
+
+(document-package! "moi-channels" '("0.1.0")
+ '((create "Create a bounded FIFO. With no capacity or zero, a sender and receiver must rendezvous."
+    "A channel." "(@ 16)")
+   (send! (("channel" "value") ("channel" "value" "timeout-ms")) "Send one value, applying backpressure when full. Use a zero timeout on the UI thread."
+    "#t on acceptance, otherwise a closed, timeout or cancellation result." "(@ messages value 0)")
+   (receive! (("channel") ("channel" "timeout-ms")) "Receive the next item. Zero milliseconds makes a nonblocking attempt. Never block the app thread."
+    "A payload, including #f, or a closed, timeout or cancellation result." "(@ messages 0)")
+   (close! "Close the channel and wake waiting tasks. Receivers can still read buffered messages."
+    "No useful value. Repeated calls are safe." "(@ messages)")
+   (select (("[(receive channel value) body ...]" "clauses ...")) "Wait for one distinct receive source, rotating priority. The final timeout clause is optional and uses milliseconds."
+    "The selected body’s result or a cancellation result." "(@ [(receive inbox value) value] [(timeout 0) 'idle])")
+   (closed? "Test whether a channel operation returned its closed result." "A boolean." "(@ result)")
+   (timed-out? "Test whether a channel operation reached its timeout before committing." "A boolean." "(@ result)")
+   (cancelled? "Test a channel result or scope for cancellation. With no arguments check the current task."
+    "A boolean." "(@ jobs)")
+   (make-scope "Create an owner for related tasks. Close the scope with shutdown! when finished."
+    "A fresh task scope." "(@)")
+   (with-scope (("[scope]" "body ...")) "Bind a fresh scope and cancel and join its tasks on exit. Wait for wanted results inside the body."
+    "The body’s values. Task failures propagate on exit." "(@ [jobs] (run-batch jobs))")
+   (spawn (("scope" "body ...")) "Start one supervised Chez thread. Channel operations in its body observe scope cancellation."
+    "A task to pass to join!." "(@ jobs (index-folder folder))")
+   (join! "Wait for one task outside the UI thread and rethrow its failure." "The task result." "(@ job)")
+   (cancel! "Request cooperative cancellation and wake blocked senders and receivers in the scope."
+    "No useful value. This does not wait for cleanup." "(@ jobs)")
+   (shutdown! "Cancel and join all children from their owner and rethrow the first child failure."
+    "No useful value." "(@ jobs)")
+   (pipeline "Transform ordered input with one supervised task per procedure. Set a capacity for each output queue."
+    "The final output channel. It closes as the pipeline drains." "(@ jobs input 8 trim normalize)")
+   (bus "Create a topic broker with independent subscriber buffers." "A message bus." "(@)")
+   (subscribe! "Subscribe to a topic with a positive buffer capacity. Topics compare with equal?."
+    "A new channel." "(@ events 'sync 8)")
+   (unsubscribe! "Detach a channel from the bus, close it and leave buffered messages available."
+    "No useful value." "(@ events inbox)")
+   (publish! "Offer a value to every listener on a topic without blocking. Retry if any buffer is full."
+    "#t on acceptance or #f if nothing was committed due to backpressure." "(@ events 'sync 'done)")
+   (on-ready! "Attach a zero-argument wake procedure that may run on a sender thread. Use listen for app events."
+    "A zero-argument detach procedure." "(@ messages wake!)")))
+
+(document-package! "moi-channels/app" '("0.1.0")
+ '((listen "Turn a channel into app events using a nonblocking app-thread event constructor. An optional cleanup runs on completion, cancellation or replacement."
+    "A keyed effect for moi/with-effects." "(@ 'index messages (fn [value] (list 'status value)))")))
