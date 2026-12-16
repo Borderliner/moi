@@ -1,5 +1,5 @@
 ;; Test APK only. Ask the OS for a result without accessing activity data.
-(import (chezscheme) (moi) (prefix (moi android) android:))
+(import (chezscheme) (moi) (prefix (moi android) android:) (test-plugin))
 (define status 'ready)
 (define (draw time)
   (clear #x111b25)

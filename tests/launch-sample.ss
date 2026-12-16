@@ -1,0 +1,33 @@
+(define (property k) (trim (shell "getprop" k)))
+(define (stamp s marker)
+  (let ([line (find (lambda (line) (find-at line marker)) (reverse (split s "\n")))])
+    (ensure line "Missing ~a" marker)
+    (exact (round (* 1000 (string->number (car (split (trim line) " "))))))))
+(define (value s key)
+  (let ([i (find-at s key)])
+    (ensure i "Missing ~a" key)
+    (let ([v (trim (drop s (+ i (len key))))])
+      (let loop ([i 0])
+        (if (and (< i (len v)) (digit? (string-ref v i))) (loop (+ 1 i))
+            (measurement (string->number (take v i)) key))))))
+(define (trial)
+  (shell "am" "force-stop" package)
+  (same (trim (shell "pidof org.moi.scheme || true")) "")
+  (let* ([launch (shell "log -t MoiBench start; am start -W -n org.moi.scheme/.MoiActivity")]
+         [pid (trim (shell "pidof" package))]
+         [log (eventually 60000 "demo launch" (lambda ()
+           (let ([s (adb! "logcat" "-d" (cat "--pid=" pid) "-v" "epoch" "SDL/APP:V" "*:S")])
+             (lacks s "Unhandled Scheme error" "Chez initialization or execution failed")
+             (same (trim (shell "pidof" package)) pid)
+             (and (or (find-at s "moi: after GC: 42") (find-at s "moi: first frame")) s))))]
+         [start (stamp (adb! "logcat" "-d" "-v" "epoch" "MoiBench:I" "*:S") "MoiBench: start")]
+         [init (stamp log "moi: starting Chez")] [heap (stamp log "moi: heap ready")]
+         [frame (and (find-at log "moi: first frame") (stamp log "moi: first frame"))])
+    (has launch "Status: ok" "LaunchState: COLD")
+    (has log (if (equal? abi "x86_64") "(ta6le)" "(tarm64le)"))
+    (ensure (<= start init heap (or frame heap)) "Invalid startup timestamps")
+    (pause 1000)
+    (let ([row (obj (cons "pid" pid) (cons "android_ms" (value launch "TotalTime:")) (cons "heap_ms" (- heap init))
+                    (cons "to_heap_ms" (- heap start)) (cons "first_frame_ms" (if frame (- frame start) 'null))
+                    (cons "pss_kib" (value (shell "dumpsys" "meminfo" "-s" pid) "TOTAL PSS:")))])
+      (printf "~a\n" (json:stringify row)) row)))

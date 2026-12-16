@@ -477,7 +477,7 @@ Use the [Chez cross-compilation instructions](https://github.com/cisco/ChezSchem
 ## Completed prototype work
 
 1. **Touch and haptics.** The demo counts taps in Scheme. Each tap increments once and requests one [Android haptic effect](https://developer.android.com/develop/ui/views/haptics/haptic-feedback) through a C function, [JNI](https://wiki.libsdl.org/SDL3/SDL_GetAndroidJNIEnv) and a Java method. The counter works even when haptics are disabled or unavailable.
-2. **Device services.** The demo uses [SDL battery information](https://wiki.libsdl.org/SDL3/SDL_GetPowerInfo) and accelerometer readings, with an unavailable state for missing data. The [permission test](tests/permissions.py) covers grant, denial and closing the app mid-request. Scheme receives the result on its event loop.
+2. **Device services.** The demo uses [SDL battery information](https://wiki.libsdl.org/SDL3/SDL_GetPowerInfo) and accelerometer readings, with an unavailable state for missing data. The [permission test](tests/integration/permissions.ss) covers grant, denial and closing the app mid-request. Scheme receives the result on its event loop.
 3. **Reusable libraries.** The same greeting runs on Android and Windows. Each target provides a separate adapter for haptics and permissions.
 
 ## Source layout

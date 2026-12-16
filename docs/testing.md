@@ -106,27 +106,27 @@ The Chez APK test checks both signatures, package identity, boot images, ABI and
 
 ### Launch and lifecycle
 
-Run the group for your active profile in a second terminal. The launch tests save screenshots and logs in `build/checks/<abi>/`. The stability tests run five cold launches, kill the background process, verify recovery and save reports in `build/stability/`. See the [archived stability results](stability.md) for prior measurements.
+Run the group for your active profile in a second terminal. The `android` and `stability` suites install and restart the mascot on a dedicated SDK emulator. They check the ABI and expected page size for the selected profile. Pass `--source path/to/apks` to use archived builds. The launch tests save screenshots and logs in `build/checks/<abi>/`. The stability tests run five cold launches, kill the background process, verify recovery and save reports in `build/stability/`. See the [archived stability results](stability.md) for prior measurements.
 
 ```powershell
 # Android 11, x86-64
-python tests/android.py emulator-5580 x86_64
-python tests/stability.py emulator-5580 x86_64 --pages 4096
-python tests/diagnostics.py emulator-5580
-python tests/permissions.py emulator-5580
+moi test --suite android --serial emulator-5580 --target x86_64
+moi test --suite stability --serial emulator-5580 --target x86_64
+moi test --suite android-diagnostics --serial emulator-5580
+moi test --suite permissions --serial emulator-5580
 ```
 
-The diagnostics fixture raises a Scheme exception and checks for one error in its log. The permission fixture requires the English Android 11 image. It exercises interruption, denial, grant and repeat requests for activity recognition without reading activity data.
+The diagnostics and permission suites use disposable packages and remove them after testing. The diagnostics fixture raises a Scheme exception and checks for one error in its log. The permission fixture requires the English Android 11 image. It exercises interruption, denial, grant and repeat requests for activity recognition without reading activity data.
 
 ```powershell
 # Android 11, translated ARM64
-python tests/android.py emulator-5582 arm64-v8a
+moi test --suite android --serial emulator-5582 --target arm64-v8a
 ```
 
 ```powershell
 # Android 15, 16 KiB pages
-python tests/stability.py emulator-5584 x86_64 --pages 16384
-python tests/stability.py emulator-5584 arm64-v8a --pages 16384
+moi test --suite stability --serial emulator-5584 --target x86_64
+moi test --suite stability --serial emulator-5584 --target arm64-v8a
 ```
 
 ### Interaction and native services
@@ -160,14 +160,14 @@ The packaging script stages the mascot as a project and runs the same `--release
 ./moi.cmd tools verify-demo --source build/distribution
 ```
 
-For the older signing key, use `moi tools verify-apks --source dist/v0.43.0 --legacy` with the two downloaded legacy APKs. Packaging and APK verification require no Python.
+For the older signing key, use `moi tools verify-apks --source dist/v0.44.0 --legacy` with the two downloaded legacy APKs. Packaging and APK verification require no Python.
 
-Stage the Windows ZIP and both APKs from `build/distribution/`. Other Windows builds can overwrite the convenience copy in `build/`. Pass `--apk-dir build/distribution` to `tests/android.py` or `tests/stability.py` to run the exact distribution builds. Android may reject a downgrade or an upgrade signed with another key. Use a fresh test AVD for incompatible installations.
+Stage the Windows ZIP and both APKs from `build/distribution/`. Other Windows builds can overwrite the convenience copy in `build/`. Pass `--source build/distribution` to `moi test --suite android` or `moi test --suite stability` to run the exact distribution builds. Android may reject a downgrade or an upgrade signed with another key. Use a fresh test AVD for incompatible installations.
 
-To verify a downloaded release, place `moi-windows-x64.zip`, `moi-arm64-v8a.apk` and `moi-x86_64.apk` together in a directory such as `dist/v0.43.0`. Run this from the matching checkout after preparing the two Android targets.
+To verify a downloaded release, place `moi-windows-x64.zip`, `moi-arm64-v8a.apk` and `moi-x86_64.apk` together in a directory such as `dist/v0.44.0`. Run this from the matching checkout after preparing the two Android targets.
 
 ```powershell
-moi tools verify-demo --source dist/v0.43.0
+moi tools verify-demo --source dist/v0.44.0
 ```
 
 This check compares the packaged boot images with fresh development builds. It decompresses the records without executing the downloaded Scheme code. On Windows, every probe must also match a development build converted to Chez's native VFASL format. The check verifies that the mascot excludes the reload service, REPL compiler, picker, preview controls, frame tracing, native test fixtures, optional SQLite and media backends, and Android camera permission. Use the [release notes](../CHANGELOG.md) to choose between the two Android signing keys for demo upgrades. The demo keys are for testing. Use your own signing configuration for store distribution.
