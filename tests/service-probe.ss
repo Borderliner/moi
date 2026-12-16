@@ -8,7 +8,7 @@
 (define dir (tmp "app"))
 (define build-only? (option 'build-only))
 (define probe? (or (service? "cinema") (service? "peripherals") (and windows? (not phone?) (service? "camera"))))
-(define release-build? (or build-only? (and (not phone?) (not windows?) (not probe?))))
+(define release-build? (or build-only? (and (not phone?) (or (not windows?) (service? "network")) (not probe?))))
 (define linux-media? (and (equal? platform-name "linux") (service? "playback")))
 (define (asset file) (copy (path "tests/services" file) (path dir "assets" file)))
 (define (fixture)
@@ -110,9 +110,11 @@
           [phone? (run-android)]
           [else
            (when release-build?
-             (if mac? (ok "ditto" "-x" "-k" (built log) dir) (ok "tar" "-xzf" (built log) "-C" dir)))
+             (cond [mac? (ok "ditto" "-x" "-k" (built log) dir)]
+                   [windows? (unzip (built log) dir)]
+                   [else (ok "tar" "-xzf" (built log) "-C" dir)]))
            (let ([binary (cond [(not release-build?) (exe (path root "build" platform-name "native/moi"))]
                                [mac? (path dir (cat service ".app/Contents/MacOS") service)]
-                               [else (path dir service)])])
+                               [else (exe (path dir service))])])
              (parameterize ([limit-ms 40000])
                (has (in-dir dir (lambda () (ok binary "--smoke"))) "PASS native services")))])))

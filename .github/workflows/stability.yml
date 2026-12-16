@@ -68,6 +68,8 @@ jobs:
         run: ./moi.cmd test --suite ecosystem
       - name: Test Windows bundle and Scheme services
         run: ./moi.cmd test --suite windows
+      - name: Exercise WinHTTP with the loopback server
+        run: ./moi.cmd test --suite network
       - name: Check Windows release capabilities and native module isolation
         run: ./moi.cmd test --suite capabilities
       - name: Check Android release module isolation

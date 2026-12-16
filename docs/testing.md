@@ -94,7 +94,7 @@ The [Stability workflow](../.github/workflows/stability.yml) runs the Windows pa
 | `moi test --suite native-services --service metadata` | Read a directory, tags and cover art on desktop. Check invalid content URIs on Android. Assert that the player is absent. |
 | `moi test --suite native-services --service playback` | Prepare a silent two-second color test, play, display, pause, seek, change speed and reach the end. Use `--target x86_64 --serial emulator-5584` or `--target arm64-v8a --serial emulator-5584` for Android. |
 | `moi test --suite native-services --service workers` | Run 128 short jobs while the UI thread keeps executing. Add `--target x86_64 --serial emulator-5582` or `--target arm64-v8a --serial emulator-5582` to exercise Android thread teardown. |
-| `moi test --suite network` | Run the HTTP client against a loopback server, including JSON, binary data, timeouts, redirects, size limits, fragmented WebSocket messages, close frames and untrusted HTTPS and WSS certificates. Add `--target x86_64 --serial emulator-5582` or `--target arm64-v8a --serial emulator-5582` for Android. The test removes its ADB reverse mapping on exit. |
+| `moi test --suite network` | Run the HTTP client against a loopback server, including JSON, binary data, worker cancellation, timeouts, redirects, size limits, fragmented WebSocket messages, close frames and untrusted HTTPS and WSS certificates. Add `--target x86_64 --serial emulator-5582` or `--target arm64-v8a --serial emulator-5582` for Android. The test removes its ADB reverse mapping on exit. |
 | `moi test --suite animation` | Check interrupted slides, keyboard focus, marquee clocks, worker effects and reduced motion. |
 | `moi test --suite access` | Exercise keyboard input, focus, state and activation through the Windows accessibility bridge. When the test window cannot take foreground focus, use `--background` to feed the same keys to SDL from a test-only build. Add `--app scroll` to page through 10,000 rows and activate the last item. Use `--app daybreak` to check scrolling, editing and filtering with a temporary 96-task file. Use `--app studio` to select a room and check the drawer, bottom sheet and dialog. Use `--app reading` to change a slider value through MSAA and check switch, radio and progress states. Use `--app folio` to launch a note by URI and verify a background SQLite save. |
 | `moi test --suite graphics --renderer gpu` | Check blur boundaries, shadow falloff, glass fallback, project shader variants and uniforms. Sample color stops, SVG, animated GIF, masks, blending and image transformations. Also run with `--renderer software` on Windows and `--target x86_64 --serial emulator-5584` or `--target arm64-v8a --serial emulator-5584` on the dedicated 720 × 1280 emulator. |
@@ -180,14 +180,14 @@ The packaging script stages the mascot as a project and runs the same `--release
 ./moi.cmd tools verify-demo --source build/distribution
 ```
 
-For the older signing key, use `moi tools verify-apks --source dist/v0.47.0 --legacy` with the two downloaded legacy APKs. Packaging and APK verification require no Python.
+For the older signing key, use `moi tools verify-apks --source dist/v0.48.0 --legacy` with the two downloaded legacy APKs. Packaging and APK verification require no Python.
 
 Stage the Windows ZIP and both APKs from `build/distribution/`. Other Windows builds can overwrite the convenience copy in `build/`. Pass `--source build/distribution` to `moi test --suite android` or `moi test --suite stability` to run the exact distribution builds. Android may reject a downgrade or an upgrade signed with another key. Use a fresh test AVD for incompatible installations.
 
-To verify a downloaded release, place `moi-windows-x64.zip`, `moi-arm64-v8a.apk` and `moi-x86_64.apk` together in a directory such as `dist/v0.47.0`. Run this from the matching checkout after preparing the two Android targets.
+To verify a downloaded release, place `moi-windows-x64.zip`, `moi-arm64-v8a.apk` and `moi-x86_64.apk` together in a directory such as `dist/v0.48.0`. Run this from the matching checkout after preparing the two Android targets.
 
 ```powershell
-moi tools verify-demo --source dist/v0.47.0
+moi tools verify-demo --source dist/v0.48.0
 ```
 
 This check compares the packaged boot images with fresh development builds. It decompresses the records without executing the downloaded Scheme code. On Windows, every probe must also match a development build converted to Chez's native VFASL format. The check verifies that the mascot excludes the reload service, REPL compiler, picker, preview controls, frame tracing, native test fixtures, optional SQLite and media backends, and Android camera permission. Use the [release notes](../CHANGELOG.md) to choose between the two Android signing keys for demo upgrades. The demo keys are for testing. Use your own signing configuration for store distribution.

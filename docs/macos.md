@@ -14,7 +14,9 @@ The desktop toolchain builds pinned SDL3 and Chez from source on first use witho
 
 The app uses the project name, identifier, version, version code and optional executable name. Supply a square PNG in `macosIcon` in `moi.json`, ideally 1024 × 1024. The fallback is `androidIcon`, then the moi mascot. App resources include private fonts and the application boot images. Release builds apply and verify a local ad-hoc signature. Public distribution requires your own signing and notarization process. See [Apple's distribution guide](https://developer.apple.com/documentation/xcode/distributing-your-app-for-beta-testing-and-releases).
 
-Cocoa sizes windows in points and renders to the backing display resolution. SDL handles composition and text input. Editing uses Command shortcuts, including Command–Shift–Z to redo. Core Text measures, shapes and draws labels with the same fonts used for caret placement. Controls publish an AppKit accessibility tree and respect Reduce Motion. The optional playback and networking backends are unavailable on this target.
+Cocoa sizes windows in points and renders to the backing display resolution. SDL handles composition and text input. Editing uses Command shortcuts, including Command–Shift–Z to redo. Core Text measures, shapes and draws labels with the same fonts used for caret placement. Controls publish an AppKit accessibility tree and respect Reduce Motion. Playback remains unavailable.
+
+Import `moi/http` or `moi/websocket` to link the [network module](async.md#http-and-https). It uses ephemeral [URLSession](https://developer.apple.com/documentation/foundation/urlsessionwebsockettask) instances, the platform trust store and a serial queue for each transport. A worker waits for the response or the operation timeout. Cancelling a worker suppresses late results. In-flight I/O ends on completion or timeout. HTTP redirects return to the caller.
 
 Use `-Renderer gpu` to request SDL GPU with Metal. The built-in filters work with the system Metal runtime. Compiling [project shaders](canvas.md#project-shaders) or running the full tests requires Xcode with the Metal tools installed.
 

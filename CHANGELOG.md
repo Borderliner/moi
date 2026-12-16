@@ -1,5 +1,9 @@
 # Release notes
 
+## 0.48.0 · Networking parity and system integration
+
+- [HTTP and WebSockets](docs/async.md#http-and-https) now use URLSession on macOS. The same loopback tests exercise all four platforms, including cancellation, response limits, redirects and untrusted certificates.
+
 ## 0.47.0 · Windows, displays and documents
 
 - Use [moi/window and moi/display](docs/windows.md) to manage the main window, paint secondary desktop windows, inspect monitor geometry and react to display changes. Android supports fullscreen and orientation requests on its activity window.

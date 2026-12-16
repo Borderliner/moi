@@ -70,6 +70,8 @@ jobs:
           ./moi test --suite capabilities
           ./moi test --suite native-services --service windows
           ./moi test --suite native-services --service documents
+      - name: Exercise URLSession HTTP and WebSockets with the loopback server
+        run: ./moi test --suite network
       - name: Check Cocoa controls and text input
         if: ${{ !cancelled() }}
         run: ./moi test --suite macos-controls

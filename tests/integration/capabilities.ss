@@ -22,7 +22,7 @@
 (assert (eq? (system/supports? 'persisted-grants) (eq? (system/platform) 'android)))
 (assert (not (system/supports? 'http)))
 (assert (not (system/supports? 'cover-art)))
-(assert (eq? (system/capability-status 'http 'macos) 'unimplemented))
+(assert (eq? (system/capability-status 'http 'macos) 'supported))
 (assert (eq? (system/capability-status 'database) 'supported))
 (assert (eq? (system/supports? 'haptics) ~s))
 (assert (eq? (system/supports? 'gamepad) ~s))

@@ -15,7 +15,7 @@ Import `moi/system` to decide which controls to show or inspect a target from a 
 
 - `(system/platform)` returns the running target symbol. It returns `#f` in plain Chez.
 - `(system/capabilities)` lists every known capability, including missing implementations.
-- `(system/capability-status 'http 'macos)` reports the platform contract, here `unimplemented`. Omit the target for the running platform. In plain Chez an omitted target gives `unavailable`.
+- `(system/capability-status 'http 'macos)` reports the platform contract, here `supported`. Omit the target for the running platform. In plain Chez an omitted target gives `unavailable`.
 - `(system/linked-modules)` lists optional native modules compiled into this app. Core services, third-party packages and installed hardware are separate. A development host may include more modules than a release. Plain Chez returns an empty list.
 - `(system/supports? 'http)` returns true for a supported or experimental implementation included in this app. It returns false in plain Chez. For stable implementations only, also require `(eq? (system/capability-status 'http) 'supported)`.
 
@@ -49,8 +49,8 @@ Use symbols exactly as listed. Unknown capabilities and explicit unknown targets
 | `database` | database | supported | supported | supported | supported |
 | `svg` | images | supported | supported | supported | supported |
 | `gif` | images | supported | supported | supported | supported |
-| `http` | network | supported | supported | experimental | unimplemented |
-| `websocket` | network | supported | supported | experimental | unimplemented |
+| `http` | network | supported | supported | supported | supported |
+| `websocket` | network | supported | supported | supported | supported |
 | `playback` | playback | supported | supported | experimental | unimplemented |
 | `media-metadata` | metadata | supported | supported | experimental | unimplemented |
 | `cover-art` | metadata | supported | supported | experimental | unimplemented |
