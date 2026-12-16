@@ -56,7 +56,7 @@ jobs:
         run: |
           ./moi.cmd test
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          foreach ($case in 'runner','language','build-cache','lsp','performance-regression','profile-regression','workload-regression','idle-regression','migrate','package-author') {
+          foreach ($case in 'runner','docs','language','build-cache','lsp','performance-regression','profile-regression','workload-regression','idle-regression','migrate','package-author') {
             ./moi.cmd test --suite $case
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }

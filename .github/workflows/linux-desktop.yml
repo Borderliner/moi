@@ -48,6 +48,7 @@ jobs:
           dbus-run-session -- xvfb-run -a ./moi test --suite native-services --service metadata
           dbus-run-session -- xvfb-run -a ./moi test --suite network
           ./moi test --suite runner
+          ./moi test --suite docs
           ./moi test --suite language
           ./moi test --suite lsp
       - name: Check that the toolchain finished building

@@ -2,6 +2,12 @@
 
 [Install the SDK](../README.md#installation) to use `moi` from any directory. The examples below assume you run commands from the parent of `Counter/`. Use `moi help` to see the command list.
 
+## Read guides offline
+
+Run `moi docs` to see the active SDK version, its local directory and the available topics. Read `moi docs index` for the guided tour, `moi docs language` for application syntax or `moi docs views` for named UI properties. Each topic prints the Markdown from that SDK. Follow relative links from the corresponding file in its `docs/` directory. The same SDK directory contains runnable `examples/` and public libraries under `scheme/`.
+
+Run the command from the project root to respect a [pinned SDK](#pin-a-project-to-an-sdk). Once that SDK is installed, reading a guide needs no network, build or device.
+
 ## Project structure
 
 ```sh

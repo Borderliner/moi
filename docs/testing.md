@@ -23,6 +23,7 @@ target toolchain with `moi setup` first.
 ```text
 moi test --suite list
 moi test --suite runner
+moi test --suite docs
 moi test --suite language
 moi test --suite build-cache
 ```
@@ -31,7 +32,8 @@ Each suite runs in a fresh Chez process. The runner gives each invocation its
 own directory under `build/scratch` and removes it on success or error.
 Child processes have a deadline. An unexpected exit reports the command and
 captured output. The runner self-test checks quoting, merged output, timeout
-and cleanup. The language suite checks source locations and diagnostics.
+and cleanup. The docs suite checks offline guides and SDK selection from
+outside the checkout. The language suite checks source locations and diagnostics.
 The cache suite changes macro dependencies without changing timestamps,
 then exercises corrupt cache recovery.
 

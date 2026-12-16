@@ -1,5 +1,5 @@
 ;; Accept both documented GNU spellings and existing -Target/-HostOnly clients.
-(define commands '(help tools emulator setup doctor prepare clean new migrate fmt lint lsp publish search info check
+(define commands '(help docs tools emulator setup doctor prepare clean new migrate fmt lint lsp publish search info check
                   build package deps add update remove run test dev profile restart stop inspect preview repl))
 (define suite-flags
   '(build build-only signed require-gpu measure-paint fields viewport scroll studio expect-keyboard
@@ -61,6 +61,8 @@
 (define (validate-options)
   (for-each (lambda (item)
     (let ([k (car item)])
+      (when (eq? action 'docs)
+        (ensure (memq k '(action input)) "Use moi docs [topic] without options."))
       (when (or (memq k suite-flags) (memq k suite-values)
                 (and (eq? action 'test) (memq k '(source registry))))
         (ensure (and (eq? action 'test) (option 'suite)) "Use --~a with test --suite NAME." k))

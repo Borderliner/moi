@@ -5,6 +5,7 @@
   (validate-options)
   (let ([src (and input (absolute input))])
     (pin! (case action
+            [(docs) cwd]
             [(add update remove) (absolute (option 'project cwd))]
             [(fmt lint) (or src cwd)]
             [(check test package build run dev profile migrate deps publish) src]
@@ -14,6 +15,7 @@
       [(emulator) (load "tools/cli/emulator.ss")]
       [(tools) (load "tools/cli/tasks.ss")]
       [(help) (display (text "tools/cli/help.txt"))]
+      [(docs) (load "tools/cli/docs.ss")]
       [(setup) (install! profile) (printf "Ready ~a\n" sdk)]
       [(doctor) (doctor)]
       [(clean) (clean)]
