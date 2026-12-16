@@ -1,16 +1,20 @@
-# moi · Chez Scheme and SDL3 on Android
+# moi roadmap
+
+[SDK 0.53.0](https://github.com/moi-meta/moi/releases/tag/v0.53.0) includes the four platform hosts. Windows and Android are the primary targets. [Linux](docs/linux.md) and [macOS](docs/macos.md) are desktop previews. The [next planned milestone](#0540--redefine-a-function-in-a-running-app) covers function redefinition in a running app. See the [changelog](CHANGELOG.md) for shipped behavior and the [guides](docs/) for current commands.
+
+## Original prototype
 
 **First milestone** — An ARM64 Android APK displays `Hello from Chez Scheme!` through SDL3. Change only the greeting in Scheme, rebuild, and verify that the new text appears. That second run proves the packaged Scheme code controls the screen.
 
 ## Implementation status
 
-The first milestone passed on Android 11 emulators on 12 December 2026. The ARM64 APK ran with ARM translation. The x86-64 build ran directly on the emulator. Both survived repeated cold starts and pause/resume tests. [Build instructions and results](README.md) include a Windows version and the starter generator.
+The first milestone passed on Android 11 emulators on 12 December 2026. The ARM64 APK ran with ARM translation. The x86-64 build ran directly on the emulator. Both survived repeated cold starts and pause/resume tests. The [project guide](docs/projects.md) covers the current generator and build commands.
 
 The maintainer confirmed the demo, vibration and sensors on a physical phone. The [stability report](docs/stability.md) covers cold starts, memory, process death, real permission dialogs, hosted builds and 16 KiB emulator tests. Physical 16 KiB hardware remains unverified.
 
 ## 0.2.0 · Core framework
 
-The public [Scheme libraries](scheme/moi.sls) link at build time. [State, events and effects](docs/runtime.md) defines the model lifecycle, queued dispatch, active-time timers and error reporting. The [project generator](README.md#create-a-project) includes a separate model library and its tests. The PowerShell CLI handles setup and builds on Windows.
+The public [Scheme libraries](scheme/moi.sls) link at build time. [State, events and effects](docs/runtime.md) defines the model lifecycle, queued dispatch, active-time timers and error reporting. The [project generator](README.md#create-a-project) includes a separate model library and its tests. This milestone used a Windows PowerShell CLI. The current [toolchain](docs/toolchain.md) runs in Chez Scheme.
 
 ## 0.3.0 · Rendering and layout
 
@@ -87,7 +91,7 @@ The public [Scheme libraries](scheme/moi.sls) link at build time. [State, events
 
 ## Next milestones
 
-Exercise each feature in an application and in focused tests. Keep Scheme in control of the model, preserve the current APIs where possible and keep app projects free of platform glue. Use the Windows host, native Android x86-64 emulator and translated ARM64 tests during development. Track physical hardware validation separately.
+Exercise each feature in an application and in focused tests. Keep Scheme in control of the model, preserve the current APIs where possible and keep app projects free of platform glue. Match [test suites](docs/testing.md) to affected targets. Record release results separately for native hardware, emulators, translated runs and hosted runners.
 
 ### 0.12.0 · Scrolling and virtualized lists
 
@@ -540,5 +544,7 @@ Use the [Chez cross-compilation instructions](https://github.com/cisco/ChezSchem
 | [`platforms/`](platforms/) | Android packaging and the four OS hosts and adapters |
 | `native/` | Shared runtime, SDL rendering, optional services and public plugin headers |
 | `scheme/` | Portable event loop and Scheme interfaces to native functions |
-| `examples/` | Greeting, tap counter and sensor applications |
+| [Examples](examples/) | Runnable applications, including Daybreak, Sona and Relay |
+| [Editors](editors/) | VS Code and Zed clients for the SDK language server |
+| [Guides](docs/) | Application, platform and contributor documentation |
 | `tests/` | Scheme tests, device smoke checks and expected log output |

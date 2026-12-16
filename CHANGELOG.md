@@ -55,7 +55,7 @@
 
 - Native plugins can publish and consume named, versioned function tables through [ABI 2](docs/plugins.md#versioned-providers). ABI 1 descriptors and the existing header names remain supported.
 - [moi-playback](https://github.com/moi-meta/moi-playback) and [moi-metadata](https://github.com/moi-meta/moi-metadata) 0.1.0 ship independently. The [migration guide](docs/libraries.md#migrating-media-projects) covers the original combined import and offline builds.
-- Sona 0.6.1 uses both packages with [mpv 2.2.0](https://github.com/moi-meta/mpv/releases/tag/v2.2.0). Both editors retain hover documentation for the split libraries.
+- Sona 0.6.1 uses both packages with [mpv 2.2.0](https://github.com/moi-meta/moi-mpv/releases/tag/v2.2.0). Both editors retain hover documentation for the split libraries.
 - Public headers live in `native/include/`. Plugin builds no longer inherit the private native source tree. The CLI adapts the original SDK mpv 1.0.0 pin without changing its digest.
 
 ## 0.45.0 · Native architecture and capability contracts
@@ -100,7 +100,7 @@
 - [Reactive declarations](docs/reactive.md) add `defsignal`, `defcomputed`, `defmemo` and tracked `@name` reads. [VS Code and Zed clients 0.32.0](docs/editors.md) highlight the new forms. Follow imports to their source and hover over native services, Scheme procedures and package functions for help.
 - Preview disk usage with [`moi clean --dry-run`](docs/projects.md#clean-build-outputs). Run `moi clean` to remove build intermediates, or add `--cache` to clear compiled objects too. The SDK keeps up to 16 recent linked programs per profile when idle. Workloads and packaging tools clean up their own temporary builds.
 - Sona reuses the Library backdrop and prepares its controls before opening. On a Galaxy A34, [Library opening p95](docs/performance.md#sona-052-on-the-galaxy-a34) fell from 49.26 to 14.91 ms in the Sona 0.5.2 release tests.
-- Sona 0.6.0 adds Linux desktop support. The [mpv 2.1.0 plugin](https://github.com/moi-meta/mpv/releases/tag/v2.1.0) uses mpv 0.41.0 across Windows, Linux and both Android ABIs. [HTTP and WebSockets](docs/async.md) use libsoup 3 on Linux.
+- Sona 0.6.0 adds Linux desktop support. The [mpv 2.1.0 plugin](https://github.com/moi-meta/moi-mpv/releases/tag/v2.1.0) uses mpv 0.41.0 across Windows, Linux and both Android ABIs. [HTTP and WebSockets](docs/async.md) use libsoup 3 on Linux.
 - Both Android ABIs use version name 0.40.0 and version code 44. The standard and legacy demo APKs retain their respective signing certificates for upgrades.
 
 ## 0.39.0 · Windows and Android performance
@@ -122,7 +122,7 @@
 
 ## 0.37.0 · Independent package releases
 
-- [Spectrum 1.0.1](https://github.com/moi-meta/spectrum/releases/tag/v1.0.1), [Swatches 2.0.0](https://github.com/moi-meta/swatches/releases/tag/v2.0.0) and [mpv 2.0.0](https://github.com/moi-meta/mpv/releases/tag/v2.0.0) now ship from their own repositories. The [catalog](packages/README.md) lists the new releases alongside the original 1.0.0 SDK snapshots.
+- [Spectrum 1.0.1](https://github.com/moi-meta/moi-spectrum/releases/tag/v1.0.1), [Swatches 2.0.0](https://github.com/moi-meta/moi-swatches/releases/tag/v2.0.0) and [mpv 2.0.0](https://github.com/moi-meta/moi-mpv/releases/tag/v2.0.0) now ship from their own repositories. The [catalog](https://github.com/moi-meta/moi/blob/v0.50.0/packages/README.md) lists the new releases alongside the original 1.0.0 SDK snapshots.
 - Existing pins keep their original sources and checksums. Run `moi update` to upgrade compatible registry dependencies together, including early SDK pins. Cache packages and the native runtime for each target before rebuilding offline.
 - Palette 0.1.1 uses standalone Spectrum and Swatches. Sona 0.5.1 uses the public playback provider API through mpv 2.0.0. The sample media stays in the test fixtures.
 - The migration tool converts the old pair of UI imports to `(moi ui)` with `ui/` and `(moi container)` with `container/`. It preserves the current pair.
@@ -146,7 +146,7 @@
 ## 0.34.0 · Optional packages and discovery
 
 - Search the [package explorer](https://moi-meta.github.io/moi-registry/) for nine releases. GitHub Pages serves a static index and package authors publish their own ZIPs on GitHub Releases. The SDK includes a snapshot. Choose the [live registry](https://moi-meta.github.io/moi-registry/registry-v1.json) with `--registry` or `MOI_REGISTRY`.
-- Install `moi-icons`, `moi-forms`, `moi-i18n` and `moi-test` at 0.1.0. Sona uses reusable SVG masks, Daybreak validates titles and tests taps, and Folio can switch between English and Persian. The [package guide](packages/README.md) covers the experimental charts and Markdown packages at 0.1.0-preview.1. Request previews by exact version.
+- Install `moi-icons`, `moi-forms`, `moi-i18n` and `moi-test` at 0.1.0. Sona uses reusable SVG masks, Daybreak validates titles and tests taps, and Folio can switch between English and Persian. The [package guide](https://github.com/moi-meta/moi/blob/v0.50.0/packages/README.md) covers the experimental charts and Markdown packages at 0.1.0-preview.1. Request previews by exact version.
 - [Package assets](docs/libraries.md#package-assets) include fonts, images, audio and data. Only imported package namespaces contribute assets to app bundles. Use `moi add moi-test --dev` for test-only dependencies. Run `moi update` to upgrade eligible registry pins together. Cached builds need no running registry.
 - [Publish from a signed tag](docs/plugins.md#signed-github-releases) with the GitHub release helper. It checks the remote tag and the uploaded files before publishing. The registry checks archive digests, identities and compatibility.
 - Android version code advances to 38. Use the standard APK for new installs or the matching legacy APK for upgrades from the older demo certificate. Both are release builds with demo keys. The VS Code and Zed clients remain at 0.31.0.
