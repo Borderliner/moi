@@ -19,4 +19,4 @@
        [(done) (finish!) state]
        [else state])]
     [else (update state event)]))
-(view/run (make-report) drive view)
+(view/run (report-new) drive view)
