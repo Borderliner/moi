@@ -6,7 +6,7 @@
   (package-name! n)
   (when (equal? kind "native")
     (set! spec (with spec "native"
-      (obj '("abi" . 1) (cons "sdk" (obj (cons "min" (sdk-version root)) '("before" . "1.0.0")))
+      (obj '("abi" . 2) (cons "sdk" (obj (cons "min" (sdk-version root)) '("before" . "1.0.0")))
            (cons "targets" (apply obj (map (lambda (k) (cons k empty)) platforms))) '("permissions" . #()))))
     (save (path dir "native/plugin.c") (expand ".c")))
   (save (path dir "src" (cat n ".sls")) (expand ".sls"))

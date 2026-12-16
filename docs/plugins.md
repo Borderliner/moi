@@ -76,7 +76,7 @@ static void start(SDL_Window *window) {
     (void)window;
     moi_plugin_bind("host_info_platform_name", (void *)SDL_GetPlatform);
 }
-const MoiPluginV1 moi_host_info_plugin = { .init = start };
+const MoiPluginV2 moi_host_info_plugin = { .init = start };
 ```
 
 In `src/host-info.sls`, use `(define platform-name (foreign-procedure "host_info_platform_name" () string))`. Match the exact C ABI and prefix foreign names. Bind during initialization. Access these symbols only in a native app, or provide a test double for host-only tests.
