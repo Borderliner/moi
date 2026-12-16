@@ -41,7 +41,7 @@ Build the planner with `./moi build examples/daybreak --target linux --release`.
 
 ## HTTP and WebSockets
 
-Install `libsoup-3.0-dev` and `glib-networking` for projects using `moi/http` or `moi/websocket`. Include the system TLS backend and trusted certificates on the destination. Each connection runs on its owning worker. [Request limits and URL restrictions](async.md) also apply on Linux. Run `dotnet run --project tests/services/NetworkFixture.csproj` to test a release build against a local server.
+Install `libsoup-3.0-dev` and `glib-networking` for projects using `moi/http` or `moi/websocket`. Include the system TLS backend and trusted certificates on the destination. Each connection runs on its owning worker. [Request limits and URL restrictions](async.md) also apply on Linux. Run `./moi test --suite network` with the .NET 8 SDK installed to test a release build against a local server.
 
 ## Media playback
 
@@ -77,7 +77,7 @@ Check for `D3D12` and the adapter name. This selects Mesa's OpenGL path. Check S
 
 ## Integration tests
 
-Install `xvfb xauth xdotool at-spi2-core libatspi2.0-dev dbus-x11 fonts-noto-color-emoji` alongside the build dependencies. Run `SDL_VIDEO_DRIVER=x11 dbus-run-session -- xvfb-run -a bash tests/linux.sh` from the checkout. The test extracts Counter, Tasks and Characters releases, runs them outside the build tree and drives controls through X11 and an independent AT-SPI client. It checks text editing, Unicode grapheme counts and preservation of the counter model across a live edit. A separate test app loads two fonts from Daybreak and checks that their measurements differ and remain stable after drawing.
+Install `xvfb xauth xdotool at-spi2-core libatspi2.0-dev dbus-x11 fonts-noto-color-emoji` alongside the build dependencies. Run `SDL_VIDEO_DRIVER=x11 dbus-run-session -- xvfb-run -a ./moi test --suite linux` from the checkout. The test extracts Counter, Tasks and Characters releases, runs them outside the build tree and drives controls through X11 and an independent AT-SPI client. It checks text editing, Unicode grapheme counts and preservation of the counter model across a live edit. A separate test app loads two fonts from Daybreak and checks that their measurements differ and remain stable after drawing.
 
 Set `MOI_LINUX_OPENGL=1` and `MOI_LINUX_VULKAN=1` to check OpenGL and SDL_GPU with Vulkan. The Ubuntu runner uses Mesa software drivers. The tests check both the requested renderer and the presence of a device name.
 
