@@ -3,6 +3,25 @@
 #include "accessibility/access.h"
 #include "text/text.h"
 #include "input/ui.h"
+#include "runtime/integration.h"
+
+static char command[64];
+void moi_post_action(const char *format, int number) {
+    SDL_snprintf(command, sizeof(command), format, number);
+}
+
+static void check_menu(void) {
+    NSInteger previous = NSApp.mainMenu.numberOfItems;
+    MoiMenuItem options[] = {{3, "Play"}, {8, "Pause"}};
+    assert(moi_native_menu(MOI_BAR, "Playback", options, 2));
+    assert(NSApp.mainMenu.numberOfItems == previous + 1);
+    NSMenu *menu = NSApp.mainMenu.itemArray.lastObject.submenu;
+    assert(menu.numberOfItems == 2);
+    [menu performActionForItemAtIndex:1];
+    assert(SDL_strcmp(command, "(menu bar 8)") == 0);
+    assert(moi_native_menu(MOI_BAR, "Playback", NULL, 0));
+    assert(NSApp.mainMenu.numberOfItems == previous);
+}
 
 void check_input(SDL_Window *, SDL_Renderer *);
 void check_action(int, const char *);
@@ -16,6 +35,7 @@ int main(void) {
         assert(ren);
         SDL_PumpEvents();
         check_input(win, ren);
+        check_menu();
         double rect[2], caret[10];
         assert(moi_measure_text("A🎵B", "", 24, 400, rect));
         assert(moi_text_stops("A🎵B", "", 24, 4, caret));

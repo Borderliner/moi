@@ -8,4 +8,4 @@ target_compile_options(controls PRIVATE -UNDEBUG "$<$<COMPILE_LANGUAGE:OBJC>:-fo
 target_include_directories(controls PRIVATE "${native}" "${HOST}/boot/${MACHINE}")
 target_link_libraries(controls PRIVATE SDL3::SDL3 "${HOST}/boot/${MACHINE}/libkernel.a"
     "${HOST}/zlib/libz.a" "${HOST}/lz4/lib/liblz4.a" iconv
-    "-framework Cocoa" "-framework CoreText" "-framework CoreGraphics")
+    "-framework UserNotifications" "-framework Cocoa" "-framework CoreText" "-framework CoreGraphics")
