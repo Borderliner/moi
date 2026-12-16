@@ -594,6 +594,10 @@ int main(int argc, char **argv) {
         SDL_SetRenderVSync(renderer, 1);
         status = run_chez();
     } else SDL_Log("SDL display failed: %s", SDL_GetError());
+#ifdef MOI_SESSION
+    extern void moi_session_shutdown(void);
+    moi_session_shutdown();
+#endif
     SDL_RemoveEventWatch(lifecycle, NULL);
 #ifdef __ANDROID__
     SDL_LockSpinlock(&link_lock);

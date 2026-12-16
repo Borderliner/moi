@@ -40,7 +40,7 @@
       (let* ([imports (lines (path d "plugins.txt"))]
              [features (filter (lambda (s)
                (and (or (not desktop?) (equal? s "playback") (and (not windows?) (equal? s "network")))
-                    (file? (path d s)))) '("camera" "network" "playback"))])
+                    (file? (path d s)))) '("camera" "network" "playback" "session"))])
         (if stage
             (write-lines (path stage "modules.txt") (append '("database") (opt (equal? target "windows") "network") imports features))
             (begin

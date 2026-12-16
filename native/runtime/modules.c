@@ -11,6 +11,10 @@ void moi_network_register(void);
 void moi_database_register(void);
 #endif
 
+#ifdef MOI_SESSION
+void moi_session_register(void);
+#endif
+
 // Static build information only. No device discovery or module startup.
 static const char *system_info(void) {
     return
@@ -40,12 +44,18 @@ static const char *system_info(void) {
 #ifdef MOI_NETWORK
         " network"
 #endif
+#ifdef MOI_SESSION
+        " session"
+#endif
         ;
 }
 
 void moi_modules_register(SDL_Window *window) {
     Sforeign_symbol("moi_system_info", (void *)system_info);
     (void)window;
+#ifdef MOI_SESSION
+    moi_session_register();
+#endif
 #ifdef MOI_NETWORK
     moi_network_register();
 #endif

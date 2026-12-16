@@ -1,5 +1,10 @@
 # These modules are selected by application imports. Keep each backend, its
 # compile definition and its link dependencies within the same option.
+option(MOI_SESSION "Enable Android media session controls" OFF)
+if(ANDROID AND MOI_SESSION)
+    target_sources(main PRIVATE modules/session/android.c)
+    target_compile_definitions(main PRIVATE MOI_SESSION)
+endif()
 option(MOI_CAMERA "Link capture and preview support" OFF)
 option(MOI_GAMEPAD "Link controller bindings" OFF)
 if(MOI_CAMERA)

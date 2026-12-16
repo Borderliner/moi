@@ -56,6 +56,7 @@ Use symbols exactly as listed. Unknown capabilities and explicit unknown targets
 | `gif` | images | supported | supported | supported | supported |
 | `http` | network | supported | supported | supported | supported |
 | `websocket` | network | supported | supported | supported | supported |
+| `media-session` | session | unavailable | supported | unavailable | unavailable |
 | `playback` | playback | supported | supported | experimental | unimplemented |
 | `media-metadata` | metadata | supported | supported | experimental | unimplemented |
 | `cover-art` | metadata | supported | supported | experimental | unimplemented |

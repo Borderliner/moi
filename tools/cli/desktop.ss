@@ -20,7 +20,7 @@
     (map symbol->string
       (filter (lambda (module)
                 (let ([implemented? (capabilities:module-implemented? module (string->symbol host))])
-                  (when (and (not implemented?) (module? (symbol->string module)))
+                  (when (and (not implemented?) (not (eq? module 'session)) (module? (symbol->string module)))
                     (fail "Native module ~a is not implemented on ~a." module host))
                   (and implemented? (not (memq module '(playback metadata))))))
               capabilities:modules)))

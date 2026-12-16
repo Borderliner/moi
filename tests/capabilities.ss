@@ -1,8 +1,23 @@
 (import (chezscheme) (prefix (moi system) system/)
-        (prefix (moi private capabilities) catalog:))
+        (prefix (moi private capabilities) catalog:)
+        (prefix (moi private media-events) events:)
+        (prefix (moi media-session) player:))
 
 (define (reject thunk)
   (assert (guard (e [else #t]) (thunk) #f)))
+(assert (not (player:available?)))
+(assert (not (player:acquire!)))
+(assert (not (player:publish! "id" "Song" "" "" 100 0 1)))
+(reject (lambda () (player:publish! "id" "Song" "" "" 100 0 -1)))
+(reject (lambda () (player:artwork! 3 #vu8(0))))
+(let ([command '(media pause #f)])
+  (events:listen! (lambda () (let ([v command]) (set! command #f) v)))
+  (assert (equal? (events:media-event 0 #f) '(media pause #f)))
+  (assert (not (events:media-event .1 #f)))
+  (assert (equal? (events:media-event .2 #t) '(media tick #f)))
+  (assert (not (events:media-event .35 #t)))
+  (player:end!)
+  (assert (not (events:media-event 1 #t))))
 (define rows
   ;; Normalize both Git archive (LF) and Windows checkout (CRLF) rows.
   (call-with-port
@@ -19,7 +34,7 @@
 (assert (not (system/platform)))
 (assert (null? (system/linked-modules)))
 (assert (equal? catalog:platforms '(windows android linux macos)))
-(assert (equal? catalog:modules '(camera gamepad database images network playback metadata)))
+(assert (equal? catalog:modules '(camera gamepad database images network session playback metadata)))
 (assert (= (length names) (length rows)))
 (for-each
  (lambda (name line)

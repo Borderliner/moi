@@ -1,5 +1,10 @@
 # Release notes
 
+## 0.49.0 · Notifications, sharing and desktop integration
+
+- [moi/media-session](docs/media-session.md) adds opt-in Android media controls, audio focus and background playback events without bundling a decoder.
+- GPU projects fall back to SDL's default renderer on the Android 11 emulator to avoid a Vulkan initialization crash.
+
 ## 0.48.0 · Networking parity and system integration
 
 - [HTTP and WebSockets](docs/async.md#http-and-https) now use URLSession on macOS. The same loopback tests exercise all four platforms, including cancellation, response limits, redirects and untrusted certificates.

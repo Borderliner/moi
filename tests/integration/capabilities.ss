@@ -12,6 +12,7 @@
   moi/system
   moi/permissions
   moi/container~a)
+(assert (eq? (system/supports? 'media-session) ~s))
 
 (assert (eq? (system/platform) '~a))
 (assert (system/supports? 'files))
@@ -53,9 +54,10 @@
 (assert (= (length (system/linked-modules)) ~a))
 (moi/log-line \"PASS native capabilities ~a ~s\")
 (container/run 0 (fn [model event] model) (fn [model] (container/label :title \"Probe\")))
-" (if optional? (cat "\n  moi/gamepad\n  moi/database" (if mac? "\n  moi/camera" "")) "") os
+" (if optional? (cat "\n  moi/gamepad\n  moi/database" (cond [mac? "\n  moi/camera"] [mobile? "\n  moi/media-session"] [else ""])) "")
+  (and mobile? optional?) os
   (and optional? mac? #t) (and (or mobile? mac?) #t) optional? optional?
-  (if optional? (if mac? 3 2) 0) os optional?))
+  (if optional? (if (or mac? mobile?) 3 2) 0) os optional?))
 
 (define (inspect data optional?)
   (let ([s (utf8->string data)])
@@ -65,6 +67,8 @@
       '("moi_db_open" "moi_pad_count"))
     (for-each (lambda (name) (ensure (not (find-at s name)) "Unexpected linkage of ~a" name))
       '("moi_net_create" "moi_player_call"))
+    (ensure (eq? (and (find-at s "moi_session_call") #t) (and mobile? optional?))
+            "Incorrect Android media session linkage")
     (ensure (eq? (and (find-at s "moi_camera_count") #t) (and mac? optional? #t))
             "Incorrect camera linkage")))
 
@@ -83,6 +87,10 @@
     (must-exist (path dir "frame-2.png"))))
 
 (define (android-probe package optional?)
+  (let ([permissions (aapt "permissions" package)])
+    ((if optional? has lacks) permissions "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+                                         "android.permission.WAKE_LOCK")
+    (lacks permissions "android.permission.POST_NOTIFICATIONS"))
   (inspect (entry-bytes package (cat "lib/" abi "/libmain.so")) optional?)
   (when serial
     (with-apk id package (lambda ()

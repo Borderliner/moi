@@ -1,6 +1,7 @@
 (library (moi private loop)
   (export run run-app run-ui failure? failure-phase failure-event failure-condition)
   (import (chezscheme) (prefix (moi private trace) trace:) (moi private diagnostics) (moi private native) (moi private permissions)
+          (prefix (moi private media-events) media:)
           (only (moi private preferences) preferences-changed?)
           (moi private timers) (only (moi private workers) with-workers poll-workers! workers-pending?)
           (prefix (moi private session) session:) (only (moi private reactive) epoch))
@@ -106,6 +107,7 @@
                          read))]
               [(and input (memv code '(2 6))) (route code)]
               [(= code 2) (handle (list 'tap (pointer-x) (pointer-y)))])
+        (let ([event (media:media-event time #f)]) (when event (handle event)))
         (set! phase 'worker)
         (poll-workers!)
         (tick)
@@ -129,7 +131,7 @@
           [(and (null? front) (null? back))
            ;; SDL wakes on input. Mailboxes and permissions are polled,
            ;; while timers and requested frames have their own deadlines.
-           (let* ([limit (if (or (workers-pending?) (permission-pending?)) 12 500)]
+           (let* ([limit (if (or (workers-pending?) (permission-pending?)) 12 (if (media:listening?) 90 500))]
                   [wait (- (min redraw (next-deadline alarms)) now)]
                   [remaining (- wait (max 0 (- (seconds) time)))])
              (when (positive? remaining)
@@ -165,6 +167,8 @@
                    ;; Retire completed workers and unblock queued operations
                    ;; such as draft writes. Messages wait for the next frame.
                    (poll-workers!)
+                   (when (media:listening?)
+                     (let ([event (media:media-event (seconds) #t)]) (when event (handle event))))
                    (set! previous #f) (delay-ms 50))
                  (frame code))
              (loop)])))))

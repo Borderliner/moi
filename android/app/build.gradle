@@ -35,8 +35,8 @@ android {
         resValue 'string', 'moi_link_scheme', metadata?.linkScheme ?: ''
         minSdk 26
         targetSdk 35
-        versionCode 52
-        versionName '0.48.0'
+        versionCode 53
+        versionName '0.49.0'
         if (metadata?.version) versionName metadata.version
         if (metadata?.versionCode) versionCode metadata.versionCode
         ndk { abiFilters targetAbi }
@@ -46,6 +46,7 @@ android {
                 arguments "-DMOI_PLUGIN_DIR=${pluginDir ? pluginDir.absolutePath.replace('\\', '/') : ''}"
                 arguments "-DMOI_DEVELOPMENT=${live ? 'ON' : 'OFF'}"
                 arguments "-DMOI_SERVICE_PROBE=${serviceProbe ? 'ON' : 'OFF'}"
+                arguments "-DMOI_SESSION=${modules.contains('session') ? 'ON' : 'OFF'}"
                 arguments "-DMOI_CAMERA=${live || modules.contains('camera') ? 'ON' : 'OFF'}"
                 arguments "-DMOI_GAMEPAD=${live || modules.contains('gamepad') ? 'ON' : 'OFF'}"
                 arguments "-DMOI_NETWORK=${modules.contains('network') ? 'ON' : 'OFF'}"
@@ -92,6 +93,10 @@ android {
     }
     if (modules.contains('network') || providers.gradleProperty('moiPermissions').getOrElse('false') == 'true') {
         sourceSets.main.manifest.srcFile new File(outputDir, 'network-manifest.xml')
+    }
+    if (modules.contains('session')) {
+        sourceSets.main.java.srcDir 'src/session/java'
+        sourceSets.main.res.srcDir 'src/session/res'
     }
     if (modules.contains('network')) {
         sourceSets.main.java.srcDir 'src/network/java'

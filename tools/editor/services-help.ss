@@ -71,6 +71,20 @@
    (refresh-rate "Read the current display mode’s nominal refresh rate."
     "Hertz or #f when unknown." "(@ monitor)")))
 
+(document! "media-session"
+ '((available? "Check whether Android media controls are linked in this build."
+    "A boolean. Desktop hosts return #f." "(@)")
+   (acquire! "Request Android audio focus immediately before starting playback. Respect a denied request."
+    "#t if focus was granted." "(@)")
+   (publish! "Publish a key, title, artist, album, duration and position in seconds and a rate. Use 0 for pause. Incoming controls arrive as (media command seconds)."
+    "#t when accepted. A positive rate starts a foreground playback service." "(@ id title artist album duration position 1)")
+   (artwork! "Publish square RGBA8 artwork for the current track. The side must be 1 through 1024 pixels."
+    "#t when accepted." "(@ 160 pixels)")
+   (background! "Move the Android playback task to the background while preserving its session."
+    "#t when the request was submitted." "(@)")
+   (end! "Remove media controls, stop the foreground service and abandon audio focus. Stop your decoder separately."
+    "#t when supported." "(@)")))
+
 (document! "system"
  '((platform "Identify the target running this app." "windows, android, linux or macos, or #f outside a moi host." "(@)")
    (capabilities "List all known capability names, including unimplemented ones." "A fresh list of symbols for capability-status or supports?." "(@)")

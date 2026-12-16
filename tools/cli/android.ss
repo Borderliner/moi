@@ -52,8 +52,17 @@
     (printf "Built ~a\n" dest)))
 (define (android-resources!)
   (define manifest (text "android/app/src/main/AndroidManifest.xml"))
-  (define permissions (append (opt (module? "network") "android.permission.INTERNET")
+  (define permissions (append (if (module? "session")
+                                '("android.permission.FOREGROUND_SERVICE"
+                                  "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+                                  "android.permission.WAKE_LOCK") '())
+                              (opt (module? "network") "android.permission.INTERNET")
                               (if (file? (path plugins "permissions.txt")) (lines (path plugins "permissions.txt")) '())))
+  (when (module? "session")
+    (set! manifest (replace manifest "    </application>"
+      (cat "        <service android:name=\"org.moi.scheme.MoiMediaService\" android:exported=\"false\"\n"
+           "            android:foregroundServiceType=\"mediaPlayback\" android:stopWithTask=\"false\" />\n"
+           "    </application>"))))
   (when project
     (safe! resources)
     (when (cfg "androidIcon")

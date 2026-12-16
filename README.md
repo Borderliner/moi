@@ -4,7 +4,7 @@
 
 **moi is a reactive UI framework built with Chez Scheme and SDL3.** Write your model, event handlers and views once in Scheme. Build for Android and Windows, or try the [Linux](docs/linux.md) and [macOS](docs/macos.md) desktop previews.
 
-[Install](#installation) · [Create a project](#create-a-project) · [VS Code and Zed](docs/editors.md) · [Live development](docs/development.md) · [Guides](#guides) · [Downloads](https://github.com/moi-meta/moi/releases/latest) · [Release notes for 0.48.0](CHANGELOG.md)
+[Install](#installation) · [Create a project](#create-a-project) · [VS Code and Zed](docs/editors.md) · [Live development](docs/development.md) · [Guides](#guides) · [Downloads](https://github.com/moi-meta/moi/releases/latest) · [Release notes for 0.49.0](CHANGELOG.md)
 
 <p align="center">
   <img src="docs/daybreak.png" width="240" alt="Daybreak task list at sunrise with a hot air balloon above the mountains">
@@ -182,6 +182,7 @@ In the event handler, call `(reactive/update! clicks add1)`. The button reads `@
 | [Background work and networking](docs/async.md) | Run cancellable jobs, move SQLite off the UI thread, parse JSON and use HTTP or WebSockets. |
 | [Windows and displays](docs/windows.md) | Manage fullscreen and monitor changes, and draw a preview in a second desktop window. |
 | [Documents and dialogs](docs/documents.md) | Choose files and folders, save documents and manage Android access across restarts. |
+| [Android media controls](docs/media-session.md) | Publish now-playing information and handle lock screen controls while music plays in the background. |
 | [System integration](docs/system.md) | Read appearance, accessibility and locale preferences, respond to changes and open web links. |
 | [Native capabilities](docs/capabilities.md) | Compare Windows, Android, Linux and macOS support and check what your app linked with `moi/system`. |
 | [Native services](docs/services.md) | Play audio and video, store files, migrate SQLite databases, capture photos and read gamepads, clipboard data and sensors. |
