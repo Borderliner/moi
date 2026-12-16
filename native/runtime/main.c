@@ -23,6 +23,7 @@
 #ifndef __ANDROID__
 #include "moi-title.h"
 #else
+#include <sys/system_properties.h>
 #define MOI_TITLE "moi"
 #endif
 
@@ -100,6 +101,16 @@ static bool simulate_loss;
 // device and swapchain, so textures and shaders share the renderer lifetime.
 static SDL_Renderer *create_renderer(const char *choice) {
     SDL_Renderer *ren = NULL;
+#ifdef __ANDROID__
+    // SDL 3.4.22 dereferences a null Vulkan entry point on the API 30
+    // emulator before it can return a failure. Keep physical devices on GPU.
+    char emulator[PROP_VALUE_MAX];
+    if (!SDL_strcmp(choice, "gpu") && SDL_GetAndroidSDKVersion() == 30 &&
+        __system_property_get("ro.kernel.qemu", emulator) > 0 && !SDL_strcmp(emulator, "1")) {
+        SDL_Log("moi: using default renderer on Android 11 emulator");
+        choice = "default";
+    }
+#endif
     if (SDL_strcmp(choice, "gpu") == 0) {
 #ifdef _WIN32
         // Establish the physical size before creating the swapchain. GPU
