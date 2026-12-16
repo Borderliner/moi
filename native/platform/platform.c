@@ -5,6 +5,45 @@ static SDL_Sensor *accelerometer, *gyroscope;
 static bool sensor_init_failed;
 static float axes[3], rotation[3];
 
+double moi_system_preference(int kind) {
+    if (kind == MOI_REDUCE_MOTION) return moi_ui_reduced();
+    double value = moi_platform_preference(kind);
+    if (kind == MOI_APPEARANCE && !value) {
+        switch (SDL_GetSystemTheme()) {
+        case SDL_SYSTEM_THEME_LIGHT: return 1;
+        case SDL_SYSTEM_THEME_DARK: return 2;
+        default: return 0;
+        }
+    }
+    return kind == MOI_TEXT_SCALE && !(value > 0) ? 1 : value;
+}
+
+// SDL owns the strings in one allocation. Copy complete tags in preference
+// order before releasing it. Scheme copies the result on the app thread.
+const char *moi_preferred_locales(void) {
+    static char tags[2048];
+    int count = 0;
+    SDL_Locale **locales = SDL_GetPreferredLocales(&count);
+    size_t used = 0;
+    for (int i = 0; locales && i < count; ++i) {
+        const char *lang = locales[i]->language;
+        const char *country = locales[i]->country;
+        if (!lang || !*lang) continue;
+        size_t length = SDL_strlen(lang) + (country && *country ? SDL_strlen(country) + 1 : 0);
+        if (length + 1 >= sizeof(tags) - used) break;
+        if (used) tags[used++] = ',';
+        used += SDL_snprintf(tags + used, sizeof(tags) - used, "%s%s%s", lang,
+                             country && *country ? "-" : "", country ? country : "");
+    }
+    tags[used] = 0;
+    SDL_free(locales);
+    return tags;
+}
+
+int moi_open_url(const char *url) {
+    return SDL_OpenURL(url);
+}
+
 int moi_power(void) {
     int percent = -1;
     SDL_GetPowerInfo(NULL, &percent);

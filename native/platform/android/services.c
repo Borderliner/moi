@@ -4,6 +4,21 @@
 
 static SDL_AtomicInt permission;
 
+double moi_platform_preference(int kind) {
+    JNIEnv *env = SDL_GetAndroidJNIEnv();
+    if (!env || (*env)->PushLocalFrame(env, 4) < 0) return 0;
+    jobject activity = SDL_GetAndroidActivity();
+    jclass cls = activity ? (*env)->GetObjectClass(env, activity) : NULL;
+    jmethodID query = cls ? (*env)->GetMethodID(env, cls, "systemPreference", "(I)D") : NULL;
+    double value = query ? (*env)->CallDoubleMethod(env, activity, query, kind) : 0;
+    if ((*env)->ExceptionCheck(env)) {
+        (*env)->ExceptionClear(env);
+        value = 0;
+    }
+    (*env)->PopLocalFrame(env, NULL);
+    return value;
+}
+
 int moi_ui_reduced(void) {
     JNIEnv *env = (JNIEnv *)SDL_GetAndroidJNIEnv();
     if (!env) return 0;

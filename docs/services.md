@@ -2,7 +2,7 @@
 
 See the [platform matrix](capabilities.md) for backend coverage. Use `(system/supports? 'camera)` after importing `moi/system` to check if the app includes the camera adapter. Device discovery and permission checks still happen through the camera API.
 
-[Files](#app-files) · [Documents and dialogs](documents.md) · [Windows and displays](windows.md) · [SQLite](#sqlite-databases) · [Typed records](#typed-records) · [Camera](#camera) · [Playback](#audio-and-video) · [Clipboard and controllers](#clipboard-and-controllers) · [Sensors and haptics](#sensors-power-and-haptics)
+[System preferences and links](system.md) · [Files](#app-files) · [Documents and dialogs](documents.md) · [Windows and displays](windows.md) · [SQLite](#sqlite-databases) · [Typed records](#typed-records) · [Camera](#camera) · [Playback](#audio-and-video) · [Clipboard and controllers](#clipboard-and-controllers) · [Sensors and haptics](#sensors-power-and-haptics)
 
 Import each service in the Scheme library or program that uses it. The code below runs inside a moi app. The [build system](projects.md#how-builds-work) uses imports to decide when to link SQLite and declare Android camera access.
 

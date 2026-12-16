@@ -67,9 +67,11 @@ The edge gesture starts within 18 logical units. It previews the previous screen
 
 ### Platform delivery
 
+To send a web link to another application, use [system/open-url!](system.md#open-a-web-link).
+
 Set `"linkScheme": "moi-notes"` in `moi.json` to register a custom URI scheme for an Android project. Use a lowercase name specific to your application. Build and install it again after changing the manifest setting. Projects without this setting do not register a URI filter.
 
-Android starts the app or forwards an intent to the existing top activity. Windows accepts `moi.exe --open moi-notes://note/42` on launch. Protocol registration on Windows is up to your installer. Both deliver `(open-url "moi-notes://note/42")` on the application thread after `start`. The host queues up to eight links while starting or paused. Keep URLs to 2,048 printable ASCII characters without spaces.
+Android starts the app or forwards an intent to the existing top activity. On Windows, Linux and macOS, launch the executable with `--open moi-notes://note/42`. Desktop protocol registration is up to your installer. All targets deliver `(open-url "moi-notes://note/42")` on the application thread after `start`. The host queues up to eight links while starting or paused. Keep URLs to 2,048 printable ASCII characters without spaces.
 
 ```scheme
 [(open-url)

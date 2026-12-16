@@ -22,6 +22,27 @@ import android.util.LruCache;
 import org.libsdl.app.SDLActivity;
 
 public final class MoiActivity extends SDLActivity {
+    // Keep the numeric keys in sync with MoiPreference in platform.h.
+    public double systemPreference(int kind) {
+        android.content.res.Configuration config = getResources().getConfiguration();
+        switch (kind) {
+            case 0:
+                switch (config.uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) {
+                    case android.content.res.Configuration.UI_MODE_NIGHT_YES: return 2;
+                    case android.content.res.Configuration.UI_MODE_NIGHT_NO: return 1;
+                    default: return 0;
+                }
+            case 2:
+                if (Build.VERSION.SDK_INT >= 34) {
+                    android.app.UiModeManager manager = getSystemService(android.app.UiModeManager.class);
+                    return manager != null && manager.getContrast() > 0 ? 1 : 0;
+                }
+                return 0;
+            case 4: return config.fontScale;
+            default: return 0;
+        }
+    }
+
     private volatile boolean initialWindowedStyle;
     private MoiAccessibility accessibility;
     private final MoiDocuments documents = new MoiDocuments(this);

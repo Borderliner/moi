@@ -1,6 +1,7 @@
 (library (moi private loop)
   (export run run-app run-ui failure? failure-phase failure-event failure-condition)
   (import (chezscheme) (prefix (moi private trace) trace:) (moi private diagnostics) (moi private native) (moi private permissions)
+          (only (moi private preferences) preferences-changed?)
           (moi private timers) (only (moi private workers) with-workers poll-workers! workers-pending?)
           (prefix (moi private session) session:) (only (moi private reactive) epoch))
 
@@ -94,6 +95,9 @@
         (set! previous time)
         (set! phase 'permission)
         (when (and (deliver-permission) legacy?) (set! dirty? #t))
+        (when (preferences-changed? time (= code 4))
+          (set! dirty? #t)
+          (handle '(system-changed)))
         (cond [(= code 7) (handle (list 'open-url (link-url)))]
               [(= code 8)
                (set! dirty? #t)

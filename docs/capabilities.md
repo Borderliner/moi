@@ -30,6 +30,10 @@ Use symbols exactly as listed. Unknown capabilities and explicit unknown targets
 | `rendering` | core | supported | supported | supported | supported |
 | `text` | core | supported | supported | supported | supported |
 | `accessibility` | core | supported | supported | experimental | experimental |
+| `appearance` | core | supported | supported | supported | supported |
+| `accessibility-preferences` | core | supported | supported | supported | supported |
+| `locale` | core | supported | supported | supported | supported |
+| `open-url` | core | supported | supported | supported | supported |
 | `files` | core | supported | supported | supported | supported |
 | `clipboard` | core | supported | supported | supported | supported |
 | `battery` | core | supported | supported | supported | supported |

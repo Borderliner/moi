@@ -78,6 +78,28 @@
    (linked-modules "Inspect optional native modules compiled into this app, excluding core services and package names." "A fresh list of module symbols, empty outside a moi host." "(@)")
    (supports? "Check whether the app includes a supported or experimental implementation. This does not check hardware or grant permissions." "#t if implemented and linked, otherwise #f. Unknown names raise an error." "(@ 'haptics)")))
 
+(document! "system"
+ '((appearance "Read the preferred application color scheme on the app thread."
+    "The symbol light, dark or unknown if no preference is available." "(@)")
+   (reduced-motion? "Check whether the system asks apps to limit motion. The default view runtime also honors this setting."
+    "A boolean. Defaults to #f when unavailable." "(@)")
+   (high-contrast? "Check whether the user requests stronger contrast. Prefer solid surfaces and clear outlines."
+    "A boolean. Defaults to #f when unavailable." "(@)")
+   (reduced-transparency? "Check whether the OS requests opaque surfaces. Standard glass surfaces also honor high contrast."
+    "A boolean. Defaults to #f when unavailable." "(@)")
+   (text-scale "Get the preferred text size multiplier. Apply it when choosing font sizes, separately from display density."
+    "A positive number, defaulting to 1.0." "(* 16 (@))")
+   (locales "Read system language preferences in order, with regions when available."
+    "A list of strings like en-GB, empty when unknown." "(@)")
+   (locale "Read the first preferred language tag."
+    "A string such as fa-IR or und when unknown." "(@)")
+   (watch! "Enable or stop (system-changed) events for appearance, accessibility and locale changes. Read fresh values in the handler."
+    "Unspecified. Watching starts disabled." "(@ #t)")
+   (web-url? "Check the browser handoff syntax. Accept absolute percent-encoded HTTP or HTTPS web addresses with a DNS name or IPv4 address."
+    "A boolean. The host may still be unreachable." "(@ \"https://example.org/help\")")
+   (open-url! "Ask the OS to open an HTTP or HTTPS link after a user action. Invalid links and unsupported schemes are rejected."
+    "#t if the system accepted the handoff, otherwise #f." "(@ \"https://example.org/help\")")))
+
 (document! "private/permissions"
  '((request-permission "Request a manifest permission by its Android string name. The callback receives `granted`, `denied`, `busy` or `unavailable` and may run immediately."
     "The result arrives through the callback." "(@ \"android.permission.CAMERA\" handle-permission)")))

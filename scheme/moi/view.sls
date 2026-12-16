@@ -17,7 +17,7 @@
           make-tree reconcile! nodes semantics focused hovered pressed composition cursor input!
           node-id node-key node-role node-name node-value node-bounds
           node-enabled? node-selected? node-painter)
-  (import (chezscheme) (moi view tree) (only (moi private instrument) with-paint-node) (only (moi private loop) run-ui)
+  (import (chezscheme) (moi view tree) (only (moi private preferences) glass-allowed?) (only (moi private instrument) with-paint-node) (only (moi private loop) run-ui)
           (prefix (moi private session) session:) (prefix (moi private trace) trace:)
           (prefix (moi private reactive) r:)
           (prefix (moi private field) f:) (prefix (moi clipboard) clip:)
@@ -135,7 +135,7 @@
 
   (define (glass-alpha n)
     (if (eq? (node-finish n) 'glass)
-        (t:glass-opacity (node-theme n) (c:accelerated?) (transparency?)) 1))
+        (t:glass-opacity (node-theme n) (c:accelerated?) (and (transparency?) (glass-allowed?))) 1))
 
   (define (paint-surface n)
     (let* ([theme (node-theme n)] [b (node-bounds n)] [r (node-radius n)]

@@ -70,4 +70,22 @@
 (reject (lambda () (system/capability-status 'http #f)))
 (reject (lambda () (system/capability-status 'http 'unknown)))
 (reject (lambda () (system/supports? 'unknown)))
+;; The app host is optional. Do not invent a language or start an OS handler.
+(assert (eq? (system/appearance) 'unknown))
+(assert (equal? (system/locales) '()))
+(assert (equal? (system/locale) "und"))
+(assert (= (system/text-scale) 1))
+(assert (not (or (system/high-contrast?) (system/reduced-motion?) (system/reduced-transparency?))))
+(reject (lambda () (system/watch! 1)))
+(for-each (lambda (url)
+            (assert (system/web-url? url))
+            (assert (not (system/open-url! url))))
+          '("https://moi.example" "http://localhost:8080/a%20b#more" "HTTPS://example.org?q=1&n=2"))
+(for-each (lambda (url)
+            (assert (not (system/web-url? url)))
+            (assert (not (system/open-url! url))))
+          '(#f "" "file:///tmp/test" "javascript:alert(1)" "https://a@b/" "https:///empty"
+            "https://x:0" "https://x:65536" "http://bad..host" "https://host/name with spaces"
+            "https://x\\path" "https://x/#\x0;body" "http://a/%G1" "https://-bad.com"
+            "http://user:pass@host" "https://a/\n"))
 (display "PASS platform matrix, capability states and module selection\n")

@@ -3,6 +3,7 @@
 ## 0.48.0 · Networking parity and system integration
 
 - [HTTP and WebSockets](docs/async.md#http-and-https) now use URLSession on macOS. The same loopback tests exercise all four platforms, including cancellation, response limits, redirects and untrusted certificates.
+- [moi/system](docs/system.md) exposes appearance, accessibility and locale preferences, opt-in change events and browser handoff. Standard glass surfaces turn opaque when the user requests stronger contrast or less transparency.
 
 ## 0.47.0 · Windows, displays and documents
 
