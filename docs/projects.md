@@ -16,6 +16,7 @@ moi new Counter --name "Tap Counter" --id com.example.counter
 
 ```text
 Counter/
+├── AGENTS.md        App conventions and guidance for coding assistants
 ├── main.moi         Entry point, theme and view
 ├── app/
 │   └── model.moi    Initial state and update function
@@ -30,6 +31,14 @@ Counter/
 Read the [application language guide](language.md) for field access, imports and migration. Start with the [view](../tools/starter/main.moi) and [model](../tools/starter/app/model.moi). The view imports `app/model` from `app/model.moi` and calls `model/update`. For another library, declare `(library (app settings) ...)` in `app/settings.moi` and import `app/settings`. The SDK supplies the Android activity, desktop entry points and SDL3 integration.
 
 Set `appearance` in `main.moi` to `theme/night`, `theme/day`, `theme/high-contrast` or a [custom theme](themes.md). Put images and fonts in `assets/`. All targets package these files under `content/`. For example, load `assets/art/robot.png` as `"art/robot.png"` with the [canvas API](canvas.md#project-assets). Use [app-private storage](services.md#app-files) for data that changes at runtime.
+
+### Coding assistants
+
+`moi new Counter` copies an editable [`AGENTS.md`](../tools/starter/AGENTS.md) into the project root. It describes the application language, model and event loop, includes a small tested feature change and points to local guides by task. Open the project directory in an assistant that reads `AGENTS.md`. For other tools, attach the file or ask the assistant to read it first.
+
+Add your own architecture decisions, test commands and target constraints as the app grows. Keep the file in version control. The SDK only creates it when generating a new directory. Builds and updates leave your edits alone, and the guide stays outside packaged assets.
+
+For an existing app, run `moi docs agents` to print the starter guidance. Copy the relevant sections into your own file. For a [package](plugins.md) use `moi docs package-agents` instead. Both commands print to standard output and leave the project untouched. A single-file command like `moi new Sketch.moi` creates only the requested file.
 
 ## Project settings
 

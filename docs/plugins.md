@@ -12,6 +12,8 @@ moi new host-info --kind native
 
 Each directory has `moi-package.json`, `src/<name>.sls`, `README.md` and a placeholder `LICENSE`. The native template also provides `native/plugin.c`. The Scheme template exports `(greeting name)`, the UI template exports `(greeting key name)` and the native example exports `(platform-name)`. The UI caller owns state and passes stable keys. Pass event data to controls so each application can choose how to handle actions.
 
+All three templates include a [package-specific `AGENTS.md`](../tools/templates/package-agents.md) for coding assistants. It covers Scheme library conventions, public exports, target support and testing a consumer. Run `moi docs package-agents` to view the same guidance for an existing package. Customize the file in your repository. It stays outside the published ZIP.
+
 ## Native interface
 
 Read [moi_plugin.h](../native/include/moi_plugin.h) and the [manifest reference](libraries.md). Use ABI 2 for new providers, set your minimum and exclusive upper SDK bounds, then list each tested target. Put portable C11 sources in `native/`, Mac files in `native/macos/`, Linux files in `native/linux/`, Windows files in `native/windows/` and Android files in `native/android/`. Use different file names across the selected set. Declare any headers or shared libraries in [archive maps](libraries.md#pinned-native-archives).

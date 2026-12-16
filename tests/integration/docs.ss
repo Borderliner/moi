@@ -14,3 +14,33 @@
     (bad "without options" "docs" "ui" "--target" "windows")
     (put ".moi-version" "invalid")
     (bad "stable SDK version" "docs" "language")))
+
+;; A loose file has no authority over its parent's project instructions.
+(moi "new" (tmp "Sketch.moi"))
+(same (file? (tmp "AGENTS.md")) #f)
+(put "AGENTS.md" "Existing instructions")
+(unchanged (tmp "AGENTS.md") (lambda () (moi "new" (tmp "Sketch.ss"))))
+
+(with-project (app "Starter café" "--name" "Taps & Time")
+  (define guide (path app "AGENTS.md"))
+  (define instructions (replace (text guide) "\r" ""))
+  (define (insert-before file marker snippet)
+    (let* ([file (path app file)] [original (text file)])
+      (has instructions snippet)
+      (has original marker)
+      (save file (replace original marker (cat snippet "\n" marker)))))
+  (same instructions (moi "docs" "agents"))
+  (has instructions "main.moi" "app/model.moi" "tests/model.moi" "moi docs language" "moi test .")
+  (in-dir app
+    (lambda ()
+      (moi "fmt" "." "--check")
+      (moi "lint" "." "--check")
+      ;; Exercise the guide's entire button -> event -> model test example.
+      (insert-before "main.moi" "(ui/button \"Reset\"" "(ui/button \"Add ten\" (key :add-ten) (on-click '(add 10)))")
+      (insert-before "app/model.moi" "[else count]" "[(add amount) (+ count amount)]")
+      (insert-before "tests/model.moi" "(display " "(assert (= 12 (update 2 '(add 10))))")
+      (save guide "Local conventions")
+      (unchanged guide (lambda () (bad "Already exists" "new" app)))
+      (moi "check" ".")
+      (has (moi "test" ".") "PASS counter model")
+      (same (text guide) "Local conventions"))))

@@ -58,6 +58,8 @@ moi test Counter
 
 Open `Counter/main.moi` and `Counter/app/model.moi` in [VS Code or Zed](docs/editors.md). The [starter](tools/starter/) includes a view, an update function and a headless test. The SDK supplies the native host and packaging project.
 
+Each new project includes [`AGENTS.md`](tools/starter/AGENTS.md) so coding assistants can follow an interaction from the view to the model and its tests. Customize it with your own conventions. Run `moi docs` for the installed SDK’s guides, `moi docs language` for syntax or `moi docs views` for UI examples. [Existing projects](docs/projects.md#coding-assistants) can use the same guidance.
+
 | Run on | Command |
 | --- | --- |
 | Windows | `moi run Counter --target windows` |

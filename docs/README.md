@@ -2,6 +2,8 @@
 
 Build a [first project](../README.md#create-a-project), then follow the path that matches the change you want to make. The [examples](../examples/README.md) run from a source checkout. The [release notes](../CHANGELOG.md) track changes between SDK versions.
 
+The SDK includes these guides. Run `moi docs` for a topic list or `moi docs index` to read this page offline. For project-specific instructions, see [coding assistants](projects.md#coding-assistants).
+
 ## From a counter to an application
 
 1. **Run the starter.** [Install moi](../README.md#installation), generate a [project](projects.md), and connect [VS Code or Zed](editors.md). Run its headless tests before opening a window.

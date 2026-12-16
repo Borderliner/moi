@@ -33,7 +33,8 @@ own directory under `build/scratch` and removes it on success or error.
 Child processes have a deadline. An unexpected exit reports the command and
 captured output. The runner self-test checks quoting, merged output, timeout
 and cleanup. The docs suite checks offline guides and SDK selection from
-outside the checkout. The language suite checks source locations and diagnostics.
+outside the checkout. It applies the example from the generated `AGENTS.md`
+to a fresh app and runs its checks. The language suite checks source locations and diagnostics.
 The cache suite changes macro dependencies without changing timestamps,
 then exercises corrupt cache recovery.
 

@@ -1,10 +1,13 @@
 ;; Resolve only named SDK guides. The caller's directory can contain its own docs.
 (define guides
-  (map (lambda (name)
-         (cons (if (equal? name "README.md") "index" (stem name))
-               (under root (path "docs" name))))
-       (filter (lambda (name) (and (ends? name ".md") (file? (path "docs" name))))
-               (names "docs"))))
+  (append
+    '(("agents" . "tools/starter/AGENTS.md")
+      ("package-agents" . "tools/templates/package-agents.md"))
+    (map (lambda (name)
+           (cons (if (equal? name "README.md") "index" (stem name))
+                 (under root (path "docs" name))))
+         (filter (lambda (name) (and (ends? name ".md") (file? (path "docs" name))))
+                 (names "docs")))))
 
 (define (guide-title file)
   (call-with-input-file file
