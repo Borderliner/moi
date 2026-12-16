@@ -61,14 +61,14 @@ The [Stability workflow](../.github/workflows/stability.yml) runs the Windows pa
 | Command | Coverage |
 | --- | --- |
 | `moi test --suite migrate` | Preview a legacy app, create and check a new copy, retain comments and assets, and flag ambiguous conversions. |
-| `pwsh -File tests/live.ps1 -Application` | Verify picking and source locations, preview isolation, slow motion, model and signal changes and HTML export. Check reload, REPL isolation, keyed focus, selection and motion through list edits. Add `-Target x86_64 -Serial emulator-5584` for Android. |
+| `moi test --suite live --application` | Verify picking and source locations, preview isolation, slow motion, model and signal changes and HTML export. Check reload, REPL isolation, keyed focus, selection and motion through list edits. Add `--target x86_64 --serial emulator-5584` for Android. |
 | `./tests/access.ps1 -Sona -Background` | Playback, volume, favorites, filtering and media transitions in Sona. |
 | `moi test --suite projects` | Generate a project in a path with spaces. Verify overwrite protection, app metadata and assets on Windows and Android. |
 | `moi test --suite canvas` | Check clipping, paths, gradients, PNGs, multilingual labels and a local Arial font. |
 | `moi test --suite android-release` | Build a new project with and without a temporary key. Check APK and bundle signatures, versions and native symbols. Add `--serial emulator-5584` for a launch test on moi16k. |
 | `moi test --suite profile-compare --baseline before --candidate after` | Compare matching [frame traces](profile.md#comparing-builds). The host suite checks this comparison with synthetic regressions. |
 | `moi test --suite profile` | Record a timer-driven view, a cached component, a forced collection and phase timings. Also run with `--target x86_64 --serial emulator-5584` or `--target arm64-v8a --serial emulator-5584`. |
-| `moi test --suite libraries` | Build and import two pinned source packages, check notices, reject missing requirements, malformed paths and incorrect hashes. Add `--target arm64-v8a` to cross-compile. Run `tests/live.ps1 -Library` for reload coverage. |
+| `moi test --suite libraries` | Build and import two pinned source packages, check notices, reject missing requirements, malformed paths and incorrect hashes. Add `--target arm64-v8a` to cross-compile. Run `moi test --suite live --library` for reload coverage. |
 | `moi test --suite diagnostics` | Crash a release callback with sensitive fixture data. Check local redaction, recovery after relaunch and removal. |
 | `moi test --suite desktop-release` | Inspect the ZIP, executable name, GUI subsystem and symbols and run the extracted release. |
 | `moi test --suite themes` | Check three palettes, nested themes and opaque fallbacks. |
@@ -79,7 +79,7 @@ The [Stability workflow](../.github/workflows/stability.yml) runs the Windows pa
 | `pwsh -File tests/access.ps1` | Exercise keyboard input, focus, state and activation through the Windows accessibility bridge. When the test window cannot take foreground focus, use `-Background` to feed the same keys to SDL from a test-only build. Add `-Scroll` to page through 10,000 rows and activate the last item. Use `-Daybreak` to check scrolling, editing and filtering with a temporary 96-task file. Use `-Studio` to select a room and check the drawer, bottom sheet and dialog. Use `-Reading` to change a slider value through MSAA and check switch, radio and progress states. Use `-Folio` to launch a note by URI and verify a background SQLite save. |
 | `moi test --suite graphics --renderer gpu` | Check blur boundaries, shadow falloff, glass fallback, project shader variants and uniforms. Sample color stops, SVG, animated GIF, masks, blending and image transformations. Also run with `--renderer software` on Windows and `--target x86_64 --serial emulator-5584` or `--target arm64-v8a --serial emulator-5584` on the dedicated 720 × 1280 emulator. |
 | `moi test --suite renderers --require-gpu` | Check GPU image filters, simulated device loss and fallback. Omit `--require-gpu` when testing on a host without a supported driver. |
-| `pwsh -File tests/live.ps1 -Target windows` | Test hot reload, REPL evaluation, inspection, error recovery, file locks and restart. |
+| `moi test --suite live --target windows` | Test hot reload, REPL evaluation, inspection, error recovery, file locks and restart. |
 | `moi test --suite windows` | Unpack the Windows ZIP, capture three software-rendered frames and check starter generation, mocked services and startup failures. |
 
 The `python` commands in this guide use Python 3.11 or later. The [portable CLI](toolchain.md), application builds and Scheme tests run in Chez. Only the Windows integration harnesses below use PowerShell 7.
@@ -140,7 +140,7 @@ python tests/stability.py emulator-5584 arm64-v8a --pages 16384
 - **Editor.** Run `moi test --suite ui-android --serial emulator-5584 --fields` to inspect multiline, email, numeric and password keyboards, validation and password masking on Android 15.
 - **Scrolling.** Run `moi test --suite ui-android --serial emulator-5584 --scroll` to swipe a [virtual list](ui.md#scrolling-and-virtualized-lists), check accessible rows, jump to the end and activate the final item.
 - **Motion.** Run `moi test --suite animation --serial emulator-5582` for x86-64 or append `--target arm64-v8a` on an ARM64-capable emulator. The compiled test interrupts a slide, checks keyboard activation and dismissal, verifies reduced motion and runs a timer alongside a background worker.
-- **Live development.** Run `pwsh -File tests/live.ps1 -Target x86_64 -Serial emulator-5580` to test the [watcher, REPL and inspector](development.md). Add `-Network` to exercise live HTTP and WebSocket imports and check the permission on the installed app. Add `-Cinema` to check the optional libmpv bridge in the live REPL.
+- **Live development.** Run `moi test --suite live --target x86_64 --serial emulator-5580` to test the [watcher, REPL and inspector](development.md). Add `--network` to exercise live HTTP and WebSocket imports and check the permission on the installed app. Add `--cinema` to check the optional libmpv bridge in the live REPL.
 - **Native services.** Follow the [service test matrix](services.md#verification) for files, SQLite, cameras and peripherals. The emulator helper disables cameras by default. The camera suite requires a separate configuration with emulated front and rear cameras.
 
 ## Editor packages

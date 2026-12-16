@@ -141,6 +141,6 @@ Run `moi inspect --target windows --speed 0.25` for quarter speed. Choose a fact
 
 Use one session per SDK checkout and target. The CLI uses a local, current-user pipe to reach the watcher. Keep the application in the foreground. Windows loads code from a session directory. Android installs a debug variant with `.moi_dev` appended to the app ID, then uses ADB `run-as` to transfer code into its private files. No device network connection is needed. Use a trusted project and device. Closing the watcher leaves the development package installed for the next session.
 
-Run `pwsh -File tests/live.ps1 -Target windows` or `pwsh -File tests/live.ps1 -Target x86_64 -Serial EMULATOR_ID`. The test uses an isolated counter, edits a view and reducer, checks keyed focus and process identity, introduces a syntax error and incompatible schema, and restarts the running app. The Android test removes only its disposable package.
+Run `moi test --suite live --target windows` or `moi test --suite live --target x86_64 --serial EMULATOR_ID`. The test uses an isolated counter, edits a view and reducer, checks keyed focus and process identity, introduces a syntax error and incompatible schema, and restarts the running app. The Android test removes only its disposable package.
 
 On Windows the test also holds the command file open to block reading or deletion. The app waits for the file to become available and consumes it before evaluating the command. A sequence of 25 state changes checks that each command runs once and in order.

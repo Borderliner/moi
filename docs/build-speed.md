@@ -31,7 +31,7 @@ The Android first build took longer in this sample. The cache occupied 4.52 MiB 
 
 ## Installation and live updates
 
-Run `pwsh -NoProfile -File tests/live.ps1 -Application -MeasurePaint` to time five saves through the running painter. For a headless Windows run, set `SDL_VIDEO_DRIVER=dummy` in the test process. The watcher coalesces writes for 40 ms, compiles a local LZ4 update, then checks the source revision again before asking the app to reload. A save during compilation triggers another pass.
+Run `moi test --suite live --application --measure-paint` to time five saves through the running painter. For a headless Windows run, set `SDL_VIDEO_DRIVER=dummy` in the test process. The watcher coalesces writes for 40 ms, compiles a local LZ4 update, then checks the source revision again before asking the app to reload. A save during compilation triggers another pass.
 
 With downloads already local, the previous installer spent 479 seconds preparing both Android targets from source. Those tools occupied 3.09 GiB excluding the download cache. A fresh Windows installation from the prebuilt release fixture took 5.31 seconds and occupied 78.5 MiB for Chez and the framework before any app builds. The installs perform different work. Platform dependencies move to the first build, and the prebuilt archive includes a host compiler, both cross-compilers and 22 common release libraries per target. The first installed Windows counter reused 21 of its 33 libraries. These figures exclude GitHub download time and PowerShell installation.
 
