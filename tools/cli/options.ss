@@ -1,9 +1,18 @@
 ;; Accept both documented GNU spellings and existing -Target/-HostOnly clients.
 (define commands '(help tools emulator setup doctor prepare clean new migrate fmt lint lsp publish search info check
                   build package deps add update remove run test dev profile restart stop inspect preview repl))
-(define flags '(background build-only physical compare-renderers battery sync-probe system-trace application library cinema network measure-paint signed studio expect-keyboard scroll viewport fields require-gpu workloads build check dry-run cache dev json release host-only pick reset disabled selected restore scheme checkout publish warm-framework legacy prepare-only headless))
-(define values-needed '(service runs app baseline candidate metric percentile max-ratio pattern hertz budget suite registry kind project sha256 format target renderer seconds output serial name site
-                        editor expression speed width height theme radius font-size id source repository version))
+(define suite-flags
+  '(build build-only signed require-gpu measure-paint fields viewport scroll studio expect-keyboard
+    background application library cinema network workloads compare-renderers battery sync-probe
+    system-trace physical))
+(define suite-values
+  '(service runs app baseline candidate metric percentile max-ratio pattern hertz budget))
+(define flags
+  (append suite-flags '(check dry-run cache dev json release host-only pick reset disabled selected
+                        restore scheme checkout publish warm-framework legacy prepare-only headless)))
+(define values-needed
+  (append suite-values '(suite registry kind project sha256 format target renderer seconds output serial name site
+                         editor expression speed width height theme radius font-size id source repository version)))
 (define (key-name name)
   (define k (string->symbol (string-downcase name)))
   (case k [(prepareonly) 'prepare-only] [(hostonly) 'host-only] [(dryrun) 'dry-run] [(fontsize) 'font-size]
@@ -52,22 +61,16 @@
 (define (validate-options)
   (for-each (lambda (item)
     (let ([k (car item)])
+      (when (or (memq k suite-flags) (memq k suite-values)
+                (and (eq? action 'test) (memq k '(source registry))))
+        (ensure (and (eq? action 'test) (option 'suite)) "Use --~a with test --suite NAME." k))
       (ensure (or (and (not (eq? action 'clean)) (not (memq k '(cache dry-run))))
                   (and (memq k '(action target cache dry-run input)) (not input)))
               "Unexpected ~a argument ~a. Run moi help." action k))) opts)
   (for-each (lambda (rule)
     (when (option (car rule))
       (ensure (memq action (cdr rule)) "Use --~a with ~a." (car rule) (cdr rule))))
-    '((suite test) (background test)
-      (build-only test) (service test)
-      (physical test)
-      (compare-renderers test) (battery test) (sync-probe test) (system-trace test) (runs test) (app test)
-      (application test) (library test) (cinema test) (network test) (measure-paint test)
-      (signed test)
-      (studio test) (expect-keyboard test) (scroll test) (viewport test) (fields test)
-      (require-gpu test) (workloads test)
-      (baseline test) (candidate test) (metric test) (percentile test) (max-ratio test) (pattern test) (hertz test) (budget test)
-      (build test) (headless emulator) (prepare-only emulator) (check fmt lint) (scheme repl) (dev add) (kind new) (name new) (id new)
+    '((suite test) (headless emulator) (prepare-only emulator) (check fmt lint) (scheme repl) (dev add) (kind new) (name new) (id new)
       (json inspect search info) (registry search info add update test) (sha256 add update)
       (project add remove update tools) (source tools test) (repository tools) (version tools) (publish tools) (checkout tools) (legacy tools) (warm-framework tools) (format package) (host-only setup doctor prepare) (release build prepare package)))
   (ensure (not (and requested (option 'host-only))) "Choose either --target or --host-only.")
