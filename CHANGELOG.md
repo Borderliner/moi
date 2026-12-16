@@ -1,5 +1,9 @@
 # Release notes
 
+## 0.45.0 · Native architecture and capability contracts
+
+- Separate shared runtime and rendering code, platform adapters, optional native services and the plugin host. Existing Scheme imports and ABI 1 plugin headers keep their public paths.
+
 ## 0.44.0 · Integration tests in Chez Scheme
 
 - Run individual integration checks with [`moi test --suite NAME`](docs/testing.md#integration-runner). Use `--suite list` to discover the suites in your checkout.
