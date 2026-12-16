@@ -1,6 +1,7 @@
 (import
   moi
   moi/view
+  moi-sound:sound
   (open moi/storage)
   (open day/model)
   (open day/store)
@@ -20,12 +21,22 @@
 (defn persist [s next]
   (if (or (not (eq? s.tasks next.tasks))
       (not (eq? s.night next.night))
+      (not (eq? s.chime next.chime))
       (not (eq? s.sort next.sort)))
     (guard (e [else (reduce next '(warning "Could not save · session only"))])
       (unless path (error 'daybreak "Missing data folder"))
       (store-tasks! path next)
       next)
     next))
+
+;; Preload on opt-in. The event that completes a task only starts a voice.
+(def clip #f)
+(defn configure-sound! [enabled?]
+  (cond
+    [(and enabled? (not clip)) (set! clip (sound/load "sounds/complete.wav"))]
+    [(and clip (not enabled?))
+      (sound/unload! clip)
+      (set! clip #f)]))
 
 ;; Let the sky come to rest when the planner is idle. Only user actions
 ;; renew the animation, never a clock tick or a change in window size.
@@ -36,7 +47,11 @@
     (moi/after 'rest cycle)))
 
 (defevent update [s event]
-  [(start) (moi/with-effects (load-day) (moi/after 'intro .02) (moi/every 'date 45))]
+  [(start)
+    (let ([initial (load-day)])
+      (moi/with-effects initial
+        (fn [_] (configure-sound! initial.chime))
+        (moi/after 'intro .02) (moi/every 'date 45)))]
   [(resume) (reduce s (list 'tick (today)))]
   [(timer key dt)
     (case key
@@ -45,13 +60,16 @@
       [(date) (reduce s (list 'tick (today)))]
       [else (reduce s (list key))])]
   [(pause) s]
-  [(stop) s]
+  [(stop) (configure-sound! #f) s]
   [else
     (let* ([next (persist s (reduce s event))]
         [awake? s.awake]
         [result (if awake? (plan-update next [active #t])
             (plan-update next [wind (+ s.wind cycle)] [awake #t]))])
       (moi/effects result
+        [(not (eq? s.chime next.chime)) (fn [_] (configure-sound! next.chime))]
+        [(and clip (completion-sound? s next event))
+          (fn [_] (sound/play! clip :volume 0.55))]
         [(not awake?) (moi/after 'rest cycle)]
         [next.undo (moi/after 'timeout 5.0)]
         [(or next.highlight next.burst) (moi/after 'settled .85)]

@@ -196,6 +196,7 @@ SDL GPU is opt-in. Try `moi build Counter -Renderer gpu`. In [release tests](doc
 All examples use the [`.moi` application language](docs/language.md). Start with the [counter](examples/minimal.moi) for a single file or [Daybreak](examples/daybreak) for a full app with separate model, view and storage modules.
 
 - [Tasks](examples/tasks) · Compare a card written with named properties and explicit constructors. Toggle completion, star a task and reverse the list to see keyed motion.
+- [Daybreak](examples/daybreak#completion-sound) · Organize tasks and opt into a two-note completion chime with [moi-sound](https://github.com/moi-meta/moi-sound).
 - [Relay](examples/relay) · Count primes on two Chez threads, report through a bounded inbox and cancel mid-run.
 - [Palette](examples/palette) · Pick a shade and copy its hex value. It pairs a native color package with a reusable set of swatch buttons.
 - [Sona](examples/sona) · Browse a local media folder, build a queue and pin the library beside your music or video. Switch between light and dark glass controls. The [app](examples/sona/sona/app.moi) uses [moi-playback](https://github.com/moi-meta/moi-playback), [moi-metadata](https://github.com/moi-meta/moi-metadata) and [moi-mpv](https://github.com/moi-meta/moi-mpv). See [adding media to a project](docs/libraries.md#migrating-media-projects).

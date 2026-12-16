@@ -2,7 +2,13 @@
 
 A local daily planner written in Chez Scheme with moi and SDL3. Tap the date to browse the calendar, or the moon to watch the landscape change. The first launch adds five examples to the current day. Open the sliders and choose **Remove examples** for an empty planner. Editing and saving an example keeps it as your own task.
 
-The task editor validates titles with [moi-forms](https://github.com/moi-meta/moi-forms). Its host suite sends a button tap through [moi-test](https://github.com/moi-meta/moi-test), which is only installed for tests. The first build downloads the pinned form library.
+The task editor validates titles with [moi-forms](https://github.com/moi-meta/moi-forms). Its host suite sends a button tap through [moi-test](https://github.com/moi-meta/moi-test), which is only installed for tests. The first build downloads the pinned form and sound libraries.
+
+## Completion sound
+
+Open **Organize** and turn on **Completion sound**. Daybreak remembers the setting locally. Existing task lists load with sound off. Checking a task plays a short two-note chime. Reopening, starring or deleting a task stays quiet. Turning the option off releases the clip.
+
+The [moi-sound](https://github.com/moi-meta/moi-sound) plugin preloads the [WAV](assets/sounds/complete.wav) when enabled. Each check starts an independent voice, so rapid checks can overlap. Task editing and haptics still work without an audio device. The [Chez generator](https://github.com/moi-meta/moi-sound/blob/v0.1.0/tests/tone.ss) reproduces the chime.
 
 ## Inspect a task
 

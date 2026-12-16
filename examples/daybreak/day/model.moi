@@ -10,7 +10,8 @@
     plan-error plan-notice plan-undo plan-loaded plan-wind
     plan-awake plan-active plan-highlight plan-burst plan-update
     make-state reduce visible-tasks listed-tasks all-tasks
-    empty-task update-task editing? encode decode)
+    empty-task update-task editing? encode decode
+    plan-chime completion-sound?)
   (import moi-forms:forms)
 
   ;; Calendar dates are local year/month/day converted to UTC day numbers.
@@ -95,7 +96,7 @@
     [filter 'all] [sort 'plan] [stars #f] [offset 0] [relative #f] [scroll-id 0] [sheet #f] [draft #f]
     [month 0] [clock ""] [error #f] [notice #f] [undo #f]
     [loaded #f] [wind 0] [awake #f] [active #f]
-    [highlight #f] [burst #f])
+    [highlight #f] [burst #f] [chime #f])
   ;;; Return a fresh plan seeded with sample tasks for the supplied day.
   ;;; **Example**  `(make-state (today))`
   (defn make-state [day]
@@ -172,6 +173,12 @@
             [tasks (map (fn [old] (if (eq? old t) new old)) s.tasks)]
             [notice #f] [undo #f] [burst (and check? new.done? key)])))))
 
+  ;;; Return true only when this event completes a task with sound enabled.
+  ;;; **Example**  `(completion-sound? before after '(toggle 1))`
+  (defn completion-sound? [before after event]
+    (and after.chime (not (eq? before.tasks after.tasks))
+      after.burst (equal? event (list 'toggle after.burst))))
+
   ;;; Apply an agenda event and return the next plan. **Example**  `(reduce state '(intro))`
   (defevent reduce [s event]
     [(intro) (plan-update s [loaded #t])]
@@ -182,6 +189,7 @@
     [(filter mode) (redraw (plan-update s [filter mode]))]
     [(sort mode) (redraw (dismiss (plan-update s [sort mode])))]
     [(stars) (redraw (dismiss (plan-update s [stars (not s.stars)])))]
+    [(chime) (plan-update s [chime (not s.chime)])]
     [(organize) (open-sheet s 'organize)]
     [(calendar)
       (plan-update (open-sheet s 'calendar) [month (month-start (if s.draft s.draft.due s.day))])]
@@ -218,9 +226,9 @@
   ;;; Return the versioned data saved to disk, omitting transient UI state.
   ;;; **Example**  `(encode state)`
   (defn encode [s]
-    (list 'daybreak-v1 s.next s.night s.sort
+    (list 'daybreak-v2 s.next s.night s.sort
       (map (fn [t] (list t.id t.title t.due t.minutes t.tag
-            t.starred? t.done? t.example?)) s.tasks)))
+            t.starred? t.done? t.example?)) s.tasks) s.chime))
   ;;; Validate saved data and restore a plan for today. Invalid records raise an error.
   ;;; **Example**  `(decode (today) saved)`
   (defn decode [now data]
@@ -235,10 +243,13 @@
               (or (not m) (and (fixnum? m) (<= 0 m 1439)))
               (fixnum? group) (<= 0 group 3) (boolean? star) (boolean? done) (boolean? sample)))
           item)))
-    (unless (and (list? data) (= 5 (length data)) (eq? 'daybreak-v1 (car data))
+    (unless (and (list? data)
+        (or (and (= 5 (length data)) (eq? 'daybreak-v1 (car data)))
+          (and (= 6 (length data)) (eq? 'daybreak-v2 (car data)) (boolean? (list-ref data 5))))
         (fixnum? (cadr data)) (> (cadr data) 0) (boolean? (caddr data))
         (memq (cadddr data) '(plan time star)) (list? (list-ref data 4))
         (for-all valid? (list-ref data 4)))
       (error 'daybreak "Invalid task data"))
     (plan-update (make-state now) [next (cadr data)] [night (caddr data)]
+      [chime (and (eq? 'daybreak-v2 (car data)) (list-ref data 5))]
       [sort (cadddr data)] [tasks (map (fn [v] (apply Task v)) (list-ref data 4))])))

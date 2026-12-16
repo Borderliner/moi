@@ -127,7 +127,7 @@
   (defview organize [s w h]
     (let* ([sort s.sort] [star? s.stars]
         [examples? (exists Task-example? s.tasks)]
-        [rh (min 51 (/ h (if examples? 6 5)))])
+        [rh (min 51 (/ h (if examples? 7 6)))])
       (defview choice [i str event checked? danger?]
         (at 14 (* i rh) (- w 28) rh
           (view/selected checked?
@@ -145,9 +145,10 @@
         (choice 1 "By time" '(sort time) (eq? sort 'time) #f)
         (choice 2 "Starred first" '(sort star) (eq? sort 'star) #f)
         (choice 3 "Only show starred" '(stars) star? #f)
+        (choice 4 "Completion sound" '(chime) s.chime #f)
         (view/disabled (not (exists Task-done? (all-tasks s)))
-          (choice 4 "Clear completed for this day" '(clear) #f #t))
-        (if examples? (choice 5 "Remove examples" '(clean) #f #t) (view/spacer 'none)))))
+          (choice 5 "Clear completed for this day" '(clear) #f #t))
+        (if examples? (choice 6 "Remove examples" '(clean) #f #t) (view/spacer 'none)))))
 
   (defevent dismiss-drag [_ event]
     [(drag-end x y dx dy) (and (> dy 48) '(back))]
@@ -162,7 +163,7 @@
         [bottom (if (< h 390) 4 18)]
         [body (max 1 (min (- h top bottom)
               (case kind [(editor) 276] [(calendar) 374]
-                [else (if (exists Task-example? s.tasks) 306 255)])))]
+                [else (if (exists Task-example? s.tasks) 357 306)])))]
         [height (+ top body bottom (min 56 safe-bottom))]
         [y (- (+ safe-top h) top body bottom)]
         [width (min aw (+ w 40))]
