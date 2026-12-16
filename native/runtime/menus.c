@@ -1,4 +1,5 @@
 #include "runtime/integration.h"
+#include "runtime/windows.h"
 #include "rendering/media.h"
 #include <scheme.h>
 
@@ -73,7 +74,7 @@ void moi_menus_shutdown(void) {
 #ifndef __ANDROID__
     if (tray) SDL_DestroyTray(tray);
     tray = NULL;
-    moi_native_menu(MOI_BAR, "", NULL, 0);
+    if (moi_primary_window()) moi_native_menu(MOI_BAR, "", NULL, 0);
 #endif
     clear_items();
 }

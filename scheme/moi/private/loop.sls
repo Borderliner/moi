@@ -86,6 +86,17 @@
         (when changed? (set! dirty? #t))
         (when event (handle event))))
 
+    (define (host-message code)
+      (if (= code 7)
+          (list 'open-url (link-url))
+          (let ([fields (call-with-port
+                          (open-string-input-port ((foreign-procedure "moi_window_event" () string)))
+                          read)])
+            ;; File paths and arbitrary text never enter the Scheme reader.
+            (if (= code 9)
+                (append fields (list ((foreign-procedure "moi_drop_data" () string))))
+                fields))))
+
     (define (frame code)
       (session:poll! model send!
         (lambda (replacement) (set! model replacement) (set! dirty? #t))
@@ -99,16 +110,9 @@
         (when (preferences-changed? time (= code 4))
           (set! dirty? #t)
           (handle '(system-changed)))
-        (cond [(= code 7) (handle (list 'open-url (link-url)))]
-              [(memv code '(8 9))
-               (set! dirty? #t)
-               (let ([fields (call-with-port
-                               (open-string-input-port ((foreign-procedure "moi_window_event" () string)))
-                               read)])
-                 ;; File paths and arbitrary text never enter the Scheme reader.
-                 (handle (if (= code 9)
-                             (append fields (list ((foreign-procedure "moi_drop_data" () string))))
-                             fields)))]
+        (cond [(memv code '(7 8 9))
+               (unless (= code 7) (set! dirty? #t))
+               (handle (host-message code))]
               [(and input (memv code '(2 6))) (route code)]
               [(= code 2) (handle (list 'tap (pointer-x) (pointer-y)))])
         (let ([event (media:media-event time #f)]) (when event (handle event)))
@@ -168,6 +172,9 @@
                (handle '(resume)) (log-line "resumed"))
              (if (or paused? (zero? (active)))
                  (begin
+                   ;; A pause can race the native poll. Copy a delivered
+                   ;; payload before the next poll reuses its buffer.
+                   (when (memv code '(7 8 9)) (send! (host-message code)))
                    ;; Retire completed workers and unblock queued operations
                    ;; such as draft writes. Messages wait for the next frame.
                    (poll-workers!)

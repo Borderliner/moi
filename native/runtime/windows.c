@@ -1,5 +1,6 @@
 #include "runtime/windows.h"
 #include "runtime/integration.h"
+#include "runtime/events.h"
 #include "rendering/canvas.h"
 #include "rendering/media.h"
 #include "rendering/effects.h"
@@ -20,41 +21,8 @@ static SDL_Window *primary;
 static Viewport *others, *drawing;
 static bool watch, drops;
 static char *drop_data;
-static char message[128];
-
-// System callbacks may run on another thread or while a chooser hides
-// the app. Queue them until the main loop resumes, just like URL intents.
-static SDL_SpinLock action_lock;
-static char actions[32][sizeof(message)];
-static unsigned head, pending;
-void moi_post_action(const char *format, int id) {
-    SDL_LockSpinlock(&action_lock);
-    if (pending < SDL_arraysize(actions)) {
-        SDL_snprintf(actions[(head + pending) % SDL_arraysize(actions)], sizeof(message), format, id);
-        ++pending;
-    }
-    SDL_UnlockSpinlock(&action_lock);
-    SDL_Event wake = {0};
-    wake.type = SDL_EVENT_USER;
-    SDL_PushEvent(&wake);
-}
-bool moi_next_action(void) {
-    SDL_LockSpinlock(&action_lock);
-    bool ready = pending != 0;
-    if (ready) {
-        SDL_strlcpy(message, actions[head], sizeof(message));
-        --pending;
-        head = (head + 1) % SDL_arraysize(actions);
-    }
-    SDL_UnlockSpinlock(&action_lock);
-    return ready;
-}
-#ifdef __ANDROID__
-JNIEXPORT void JNICALL Java_org_moi_scheme_MoiActivity_shareResult(JNIEnv *env, jclass cls, jint result) {
-    moi_post_action(result == 1 ? "(share selected)" :
-                    result == 2 ? "(share cancelled)" : "(share failed)", 0);
-}
-#endif
+static char message[MOI_ACTION_SIZE];
+int moi_windows_pending(void) { return moi_events_next(message); }
 
 SDL_Window *moi_primary_window(void) { return primary; }
 static Uint32 moi_window_primary(void) { return SDL_GetWindowID(primary); }
@@ -151,9 +119,6 @@ void moi_windows_shutdown(void) {
     SDL_free(drop_data);
     drop_data = NULL;
     drops = false;
-    SDL_LockSpinlock(&action_lock);
-    head = pending = 0;
-    SDL_UnlockSpinlock(&action_lock);
     primary = NULL;
     watch = false;
 }

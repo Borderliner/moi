@@ -53,7 +53,7 @@
     (patch (path java-dir "MoiActivity.java") "super.onCreate(state);"
            "super.onCreate(state); new IdleSampler(this);")
     (patch main "static void moi_wait(int ms) {"
-           "static SDL_AtomicInt cap, waits;\nJNIEXPORT jint JNICALL Java_org_moi_scheme_IdleSampler_waitLimit(JNIEnv *env, jclass cls, jint limit) {\n    (void)env; (void)cls;\n    if (limit) {\n        SDL_SetAtomicInt(&cap, limit);\n        SDL_SetAtomicInt(&waits, 0);\n    }\n    return SDL_GetAtomicInt(&waits);\n}\nstatic void moi_wait(int ms) {\n    int limit = SDL_GetAtomicInt(&cap);\n    if (limit) ms = SDL_min(ms, limit);\n    SDL_AddAtomicInt(&waits, 1);")))
+           "#include <jni.h>\nstatic SDL_AtomicInt cap, waits;\nJNIEXPORT jint JNICALL Java_org_moi_scheme_IdleSampler_waitLimit(JNIEnv *env, jclass cls, jint limit) {\n    (void)env; (void)cls;\n    if (limit) {\n        SDL_SetAtomicInt(&cap, limit);\n        SDL_SetAtomicInt(&waits, 0);\n    }\n    return SDL_GetAtomicInt(&waits);\n}\nstatic void moi_wait(int ms) {\n    int limit = SDL_GetAtomicInt(&cap);\n    if (limit) ms = SDL_min(ms, limit);\n    SDL_AddAtomicInt(&waits, 1);")))
 (define (prepare-app name)
   (define proj (tmp name))
   (define example (path root "examples" name))

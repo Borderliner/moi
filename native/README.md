@@ -13,6 +13,8 @@ The entry point is [runtime/main.c](runtime/main.c). [CMakeLists.txt](CMakeLists
 | `modules/` | Import-selected services. Each directory owns its native implementation, including its OS backends. |
 | [`plugins/`](plugins/) | Build the selected packages and dispatch callbacks through the internal [plugin manager](plugins/plugin_manager.c). |
 
+[runtime/events.c](runtime/events.c) holds bounded queues for cold links and desktop or share callbacks. Links have priority. A sleeping host wakes on the first action and consumes the payload on its app thread after resume. Keep waits interruptible and remove the lifecycle watch before stopping the queues.
+
 [modules/build.cmake](modules/build.cmake) groups each optional service with its dependencies. The CLI writes module selections from the program's imports. [runtime/modules.c](runtime/modules.c) owns registration, renderer changes, device removal, suspension and shutdown. Pause and live replacement close input devices and discard clipboard snapshots. Shutdown also releases the Android media session. Keep each cleanup safe to repeat. Keep decoders and other optional dependencies out of the default link. The development host may include extra modules for live edits.
 
 [Native capabilities](../docs/capabilities.md) describes the platform matrix and import checks. When adding an adapter, update the [catalog](../scheme/moi/private/capabilities.sls), the build flags, the host identifiers and the release probes together.

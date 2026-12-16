@@ -8,6 +8,7 @@
 #include <string.h>
 #include "platform/platform.h"
 #include "runtime/modules.h"
+#include "runtime/events.h"
 #include "runtime/windows.h"
 #include "runtime/integration.h"
 #include "runtime/documents.h"
@@ -24,58 +25,6 @@
 #else
 #include <sys/system_properties.h>
 #define MOI_TITLE "moi"
-#endif
-
-// The Activity runs on a different thread from Chez. Keep a small FIFO
-// through surface creation and pause, and deliver links on the SDL thread.
-#define LINK_CAPACITY 8
-#define LINK_LENGTH 2048
-static SDL_SpinLock link_lock;
-static char links[LINK_CAPACITY][LINK_LENGTH + 1], current_link[LINK_LENGTH + 1];
-static int link_head, link_count;
-#ifdef __ANDROID__
-static SDL_Semaphore *input_ready;
-static SDL_AtomicInt waiting;
-#endif
-static void queue_link(const char *uri) {
-    if (!uri || !*uri || strlen(uri) > LINK_LENGTH) return;
-    for (const unsigned char *p = (const unsigned char *)uri; *p; ++p)
-        if (*p < 33 || *p > 126) return;
-    SDL_LockSpinlock(&link_lock);
-    if (link_count < LINK_CAPACITY) {
-        SDL_strlcpy(links[(link_head + link_count) % LINK_CAPACITY], uri, LINK_LENGTH + 1);
-        ++link_count;
-#ifdef __ANDROID__
-        // A new intent can arrive without a corresponding SDL event.
-        if (SDL_CompareAndSwapAtomicInt(&waiting, 1, 0)) SDL_SignalSemaphore(input_ready);
-#endif
-    }
-    SDL_UnlockSpinlock(&link_lock);
-}
-static bool pop_link(void) {
-    SDL_LockSpinlock(&link_lock);
-    bool ready = link_count != 0;
-    if (ready) {
-        SDL_strlcpy(current_link, links[link_head], LINK_LENGTH + 1);
-        link_head = (link_head + 1) % LINK_CAPACITY;
-        --link_count;
-    }
-    SDL_UnlockSpinlock(&link_lock);
-    return ready;
-}
-static const char *moi_link(void) { return current_link; }
-#ifdef __ANDROID__
-#include <jni.h>
-JNIEXPORT void JNICALL Java_org_moi_scheme_MoiActivity_queueLink(
-        JNIEnv *env, jclass cls, jstring value) {
-    (void)cls;
-    if (!value || (*env)->GetStringLength(env, value) > LINK_LENGTH) return;
-    const char *uri = (*env)->GetStringUTFChars(env, value, NULL);
-    if (uri) {
-        queue_link(uri);
-        (*env)->ReleaseStringUTFChars(env, value, uri);
-    }
-}
 #endif
 
 static SDL_Window *window;
@@ -240,18 +189,15 @@ static void moi_wait(int ms) {
 #ifdef __ANDROID__
     // Android delivers input on a separate thread. Sleep on a notification
     // instead of spinning in SDL's generic event-pump timeout loop.
-    if (input_ready) {
-        SDL_LockSpinlock(&link_lock);
-        bool pending = link_count != 0;
-        SDL_SetAtomicInt(&waiting, 1);
-        SDL_UnlockSpinlock(&link_lock);
-        if (!pending && !SDL_HasEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST) &&
-            handled == SDL_GetAtomicInt(&transitions) && !SDL_GetAtomicInt(&stopping))
-            SDL_WaitSemaphoreTimeout(input_ready, ms);
-        SDL_SetAtomicInt(&waiting, 0);
+    if (moi_arm_wait()) {
+        bool ready = (!SDL_GetAtomicInt(&suspended) && moi_events_pending()) ||
+            SDL_HasEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST) ||
+            handled != SDL_GetAtomicInt(&transitions) || SDL_GetAtomicInt(&stopping);
+        moi_finish_wait(ready ? 0 : ms);
         return;
     }
 #endif
+    if (!SDL_GetAtomicInt(&suspended) && moi_events_pending()) return;
     SDL_WaitEventTimeout(NULL, ms);
 }
 
@@ -267,7 +213,7 @@ static bool SDLCALL lifecycle(void *data, SDL_Event *e) {
         SDL_AddAtomicInt(&transitions, 1);
     if (e->type == SDL_EVENT_TERMINATING) SDL_SetAtomicInt(&stopping, 1);
 #ifdef __ANDROID__
-    if (SDL_CompareAndSwapAtomicInt(&waiting, 1, 0)) SDL_SignalSemaphore(input_ready);
+    moi_notify_input();
 #endif
     return true;
 }
@@ -318,6 +264,13 @@ static void moi_present(void) {
     }
 }
 
+// SDL can report a resume during SDL_PollEvent. Keep callbacks queued
+// until Scheme has handled that edge and will route the payload.
+static int pending_callback(void) {
+    if ((handled & 1) || handled != SDL_GetAtomicInt(&transitions) || !moi_active()) return 0;
+    return moi_windows_pending();
+}
+
 // Return normalized events to Scheme. Convert touch coordinates through the
 // same logical viewport as mouse clicks and ignore SDL's synthetic clicks.
 static int moi_next(void) {
@@ -337,11 +290,11 @@ static int moi_next(void) {
         }
         return 4;
     }
-    if (moi_active() && pop_link()) return 7;
 #ifdef MOI_LINUX
     moi_menu_pump();
 #endif
-    if (moi_active() && moi_next_action()) return 8;
+    int pending = pending_callback();
+    if (pending) return pending;
     if (smoke) {
         if (simulate_loss && frames == 1) {
             simulate_loss = false;
@@ -356,6 +309,7 @@ static int moi_next(void) {
     }
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
+        if (moi_events_wake(&e)) continue;
         int route = moi_windows_event(&e);
         if (route > 0) return route;
         if (!route) continue;
@@ -410,7 +364,8 @@ static int moi_next(void) {
 #ifdef MOI_PLUGINS
     if (moi_plugins_redraw()) return 5;
 #endif
-    return 0;
+    // Native menus may have fired synchronously during SDL_PollEvent.
+    return pending_callback();
 }
 
 // Copy into Scheme-owned memory and release SDL's UTF-8 allocation.
@@ -449,6 +404,9 @@ static void register_api(void) {
 #define BIND(name) Sforeign_symbol(#name, (void *)name)
     BIND(moi_preferences); BIND(moi_replace_file);
     BIND(moi_log); BIND(moi_clear); BIND(moi_rect); BIND(moi_text); BIND(moi_present);
+#ifdef MOI_SERVICE_PROBE
+    BIND(moi_test_events);
+#endif
     BIND(moi_link); BIND(moi_x); BIND(moi_y); BIND(moi_next); BIND(moi_seconds); BIND(moi_delay);
     BIND(moi_wait); BIND(moi_active); BIND(moi_haptic); BIND(moi_power); BIND(moi_sensor_open);
     BIND(moi_sensor_axis); BIND(moi_sensor_close);
@@ -541,7 +499,7 @@ int main(int argc, char **argv) {
     SDL_SetAtomicInt(&transitions, 0);
     handled = 0;
 #ifndef __ANDROID__
-    if (argc == 3 && !SDL_strcmp(argv[1], "--open")) queue_link(argv[2]);
+    if (argc == 3 && !SDL_strcmp(argv[1], "--open")) moi_queue_link(argv[2]);
 #endif
 #ifdef _WIN32
     SDL_SetHint(SDL_HINT_WINDOWS_INTRESOURCE_ICON, "1");
@@ -555,9 +513,7 @@ int main(int argc, char **argv) {
         SDL_Log("SDL initialization failed: %s", SDL_GetError());
         return 1;
     }
-#ifdef __ANDROID__
-    input_ready = SDL_CreateSemaphore(0);
-#endif
+    moi_events_start();
     SDL_AddEventWatch(lifecycle, NULL);
 #ifdef MOI_MACOS
     if (smoke) SDL_Log("moi: video driver %s", SDL_GetCurrentVideoDriver());
@@ -585,12 +541,7 @@ int main(int argc, char **argv) {
     } else SDL_Log("SDL display failed: %s", SDL_GetError());
     moi_modules_shutdown();
     SDL_RemoveEventWatch(lifecycle, NULL);
-#ifdef __ANDROID__
-    SDL_LockSpinlock(&link_lock);
-    SDL_DestroySemaphore(input_ready);
-    input_ready = NULL;
-    SDL_UnlockSpinlock(&link_lock);
-#endif
+    moi_events_stop();
     moi_documents_shutdown();
     moi_menus_shutdown();
     moi_windows_shutdown();
@@ -598,9 +549,6 @@ int main(int argc, char **argv) {
     moi_media_clear();
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
-    SDL_LockSpinlock(&link_lock);
-    link_count = link_head = 0;
-    SDL_UnlockSpinlock(&link_lock);
     SDL_Quit();
     return status;
 }

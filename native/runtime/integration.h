@@ -7,7 +7,6 @@ extern "C" {
 enum MoiAction { MOI_PUT_HTML, MOI_NOTICE_STATUS, MOI_NOTICE_REQUEST, MOI_NOTIFY, MOI_CANCEL_NOTICE, MOI_SHARE };
 // Only internal constant formats and integer IDs enter the event reader.
 void moi_post_action(const char *format, int id);
-bool moi_next_action(void);
 
 enum MoiMenuKind { MOI_BAR, MOI_CONTEXT, MOI_TRAY };
 typedef struct { int id; char *name; } MoiMenuItem;
