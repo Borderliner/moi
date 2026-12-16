@@ -236,7 +236,7 @@ static void moi_delay(int ms) { SDL_Delay(ms); }
 // can arrive outside SDL, so keep their existing polling bound.
 static void moi_wait(int ms) {
 #ifdef MOI_LINUX
-    if (moi_access_pump()) ms = SDL_min(ms, 40);
+    if (moi_menu_pump() || moi_access_pump()) ms = SDL_min(ms, 40);
 #endif
 #if defined(MOI_DEVELOPMENT) || defined(MOI_PLUGINS)
     ms = SDL_min(ms, 12);
@@ -347,6 +347,9 @@ static int moi_next(void) {
         return 4;
     }
     if (moi_active() && pop_link()) return 7;
+#ifdef MOI_LINUX
+    moi_menu_pump();
+#endif
     if (moi_active() && moi_next_action()) return 8;
     if (smoke) {
         if (simulate_loss && frames == 1) {
@@ -443,6 +446,7 @@ static int moi_replace_file(const char *from, const char *to) {
 
 static void register_api(void) {
     moi_windows_register(window);
+    moi_menus_register();
     moi_documents_register();
     moi_modules_register(window);
 #ifdef MOI_RENDER_BENCHMARK
@@ -614,6 +618,7 @@ int main(int argc, char **argv) {
     moi_peripherals_close();
     moi_sensor_close();
     moi_documents_shutdown();
+    moi_menus_shutdown();
     moi_windows_shutdown();
     moi_ui_destroy();
     moi_media_clear();

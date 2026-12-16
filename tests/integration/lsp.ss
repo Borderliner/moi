@@ -174,6 +174,8 @@
 (change "(import moi/permissions)\n(permissions/status 'camera)\n(permissions/request 'camera)")
 (hover "permissions/status" "prompt" "Example")
 (hover "permissions/request" "permission camera" "Example")
+(change "(import moi/menus)\n(menus/install! title items)")
+(hover "menus/install!" "title" "menu" "Example")
 (change "(import moi/share)\n(share/text! title body)")
 (hover "share/text!" "text" "cancellation" "Example")
 (change "(import moi/notifications)\n(notifications/show! 1 title body)")

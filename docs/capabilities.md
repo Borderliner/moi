@@ -44,6 +44,9 @@ Use symbols exactly as listed. Unknown capabilities and explicit unknown targets
 | `windows` | core | supported | supported | supported | supported |
 | `notifications` | core | experimental | supported | experimental | experimental |
 | `share-sheet` | core | experimental | supported | unavailable | experimental |
+| `menu-bar` | core | supported | unavailable | unavailable | supported |
+| `context-menu` | core | supported | unavailable | experimental | supported |
+| `tray` | core | experimental | unavailable | experimental | experimental |
 | `drag-and-drop` | core | supported | unavailable | supported | supported |
 | `multiple-windows` | core | supported | unavailable | supported | supported |
 | `displays` | core | supported | supported | supported | supported |

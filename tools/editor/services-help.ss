@@ -453,3 +453,11 @@
     "Returns opened, busy or unavailable. Opening a sheet does not confirm delivery." "(@ \"Notes\" \"Meet at six\")")
    (email! "Open a draft in the default email client with a single-line subject and a body. The user chooses recipients and sends it."
     "Returns true if the system accepted the draft URL." "(@ \"Schedule\" \"Meet at six\")")))
+
+(document! "menus"
+ '((install! "Install a named menu on the primary window with up to 64 (id label) pairs. Use distinct integer IDs from 1 to 65535. Pass an empty list to remove the group."
+    "Returns a boolean. Selections produce (menu bar id)." "(@ \"File\" '((1 \"Open\") (2 \"Save\")))")
+   (popup! "Show a context menu at the pointer using nonempty (id label) pairs."
+    "Returns a boolean. Expect (menu context id) or (menu context cancelled) after opening." "(@ '((1 \"Copy\") (2 \"Paste\")))")
+   (tray! "Show a tray icon from a packaged PNG asset with a tooltip and (id label) pairs. Empty items remove it."
+    "Returns a boolean. Selections produce (menu tray id)." "(@ \"icon.png\" \"Notes\" '((1 \"Show\")))")))

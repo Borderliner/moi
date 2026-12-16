@@ -415,8 +415,8 @@ The [platform matrix](docs/capabilities.md) tracks support by target. The [relea
 
 ### 0.49.0 · Notifications, sharing and desktop integration
 
-- [ ] Provide notifications, sharing, richer clipboard formats and drag and drop. Cover cancellation and permission denial.
-- [ ] Add desktop menus, context menus and tray integration where available. Define the mobile equivalents and unsupported states.
+- [x] Add [notifications and sharing](docs/integration.md), [Android media controls](docs/media-session.md), clipboard HTML and desktop drops. Exercise cancellation and permission denial.
+- [x] Provide [desktop menus, context menus and tray actions](docs/integration.md#desktop-menus). Document mobile alternatives and unsupported states.
 
 ### 0.50.0 · Cross-platform conformance and SDK stabilization
 

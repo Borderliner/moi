@@ -182,7 +182,7 @@ In the event handler, call `(reactive/update! clicks add1)`. The button reads `@
 | [Background work and networking](docs/async.md) | Run cancellable jobs, move SQLite off the UI thread, parse JSON and use HTTP or WebSockets. |
 | [Windows and displays](docs/windows.md) | Manage fullscreen and monitor changes, and draw a preview in a second desktop window. |
 | [Documents and dialogs](docs/documents.md) | Choose files and folders, save documents and manage Android access across restarts. |
-| [System integration](docs/integration.md) | Request permission for local notifications, replace and cancel them. |
+| [System integration](docs/integration.md) | Send local notifications, share text and add desktop menus and tray actions. |
 | [Android media controls](docs/media-session.md) | Publish now-playing information and handle lock screen controls while music plays in the background. |
 | [System integration](docs/system.md) | Read appearance, accessibility and locale preferences, respond to changes and open web links. |
 | [Native capabilities](docs/capabilities.md) | Compare Windows, Android, Linux and macOS support and check what your app linked with `moi/system`. |
