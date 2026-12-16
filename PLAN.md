@@ -1,6 +1,6 @@
 # moi roadmap
 
-[SDK 0.53.0](https://github.com/moi-meta/moi/releases/tag/v0.53.0) includes the four platform hosts. Windows and Android are the primary targets. [Linux](docs/linux.md) and [macOS](docs/macos.md) are desktop previews. The [next planned milestone](#0540--redefine-a-function-in-a-running-app) covers function redefinition in a running app. See the [changelog](CHANGELOG.md) for shipped behavior and the [guides](docs/) for current commands.
+[SDK 0.53.0](https://github.com/moi-meta/moi/releases/tag/v0.53.0) includes the four platform hosts. Windows and Android are the primary targets. [Linux](docs/linux.md) and [macOS](docs/macos.md) are desktop previews. The [next planned milestone](#0540--downloadable-examples) covers downloadable apps on every supported CPU. See the [changelog](CHANGELOG.md) for shipped behavior and the [guides](docs/) for current commands.
 
 ## Original prototype
 
@@ -443,31 +443,37 @@ The [platform matrix](docs/capabilities.md) tracks support by target. The [relea
 - [x] Demonstrate optional completion sounds in Daybreak. Verify mixing, foreground changes, cleanup, package isolation and release behavior across platforms. Leave spatial audio and more advanced mixing open to another backend.
 - [x] Align the package and repository names for moi-mpv, moi-spectrum and moi-swatches. Upgrade Sona, Palette and editor support while keeping old versions installable.
 
-### 0.54.0 · Redefine a function in a running app
+### 0.54.0 · Downloadable examples
+
+- [x] Generate project-specific instructions for coding assistants and provide offline guides through `moi docs`.
+- [ ] Port the remaining dependencies of Sona, Palette, Daybreak and Folio. Check Linux x64 and both Mac architectures.
+- [ ] Include every example in each of six release archives. Document each download at the top of the release and cover all archives with signed checksums.
+
+### 0.55.0 · Redefine a function in a running app
 
 - [ ] Extend [hot reload and the REPL](docs/development.md) so an editor selection or REPL definition can replace a function used by the running app. Recompile affected callers when necessary and explain when a restart is required.
 - [ ] Apply compatible changes between frames. Preserve the model, focus, scroll position and timers. Keep the last working definition on failure and let the developer undo a change or save it to source.
 - [ ] Change a reducer, a view and a helper imported from another library on Windows and Android. Verify the next event uses the new behavior in the same process without repeating startup effects.
 
-### 0.55.0 · Inspect and rewind application state
+### 0.56.0 · Inspect and rewind application state
 
 - [ ] Record a bounded, opt-in history of events and model snapshots. Show what changed after each event and let developers exclude sensitive fields.
 - [ ] Pause event delivery, inspect an earlier model and render its view. Resume from the latest state or branch from a selected snapshot. Define how timers, pending work and late results behave on each path.
 - [ ] Keep replay from repeating external effects. Use recorded or simulated results and make clear that rewinding a model cannot undo file writes, database commits or network requests. Test a [Folio](examples/folio) edit and an asynchronous save without writing twice.
 
-### 0.56.0 · Experiment with animations through the REPL
+### 0.57.0 · Experiment with animations through the REPL
 
 - [ ] Select a live animation by component and key. Inspect its value, target, velocity and curve, then change spring parameters, easing or duration from the [REPL](docs/development.md#repl-and-inspector).
 - [ ] Pause, step, scrub, replay and retarget motion without restarting the app. Let developers reset temporary overrides or copy the resulting [motion settings](docs/motion.md) into application source.
 - [ ] Tune Daybreak's calendar while it opens, reverse it midway and check continuity. Verify reduced motion and compare the saved result with the live preview.
 
-### 0.57.0 · Author declarative language extensions
+### 0.58.0 · Author declarative language extensions
 
 - [ ] Document how to build and share a small declarative language using hygienic Chez macros, ordinary libraries and the moi frontend. Keep extensions opt-in and preserve the application's vocabulary and reader rules.
 - [ ] Let extension authors describe their forms for completion, formatting and diagnostics. Preserve the user's source location through expansion so the inspector can navigate to the original form.
 - [ ] Publish an example extension as a [package](docs/plugins.md) and use it in two apps without changing the SDK. Test malformed forms, hygiene, single evaluation and equivalent behavior with ordinary Scheme.
 
-### 0.58.0 · From a live session to a standalone native app
+### 0.59.0 · From a live session to a standalone native app
 
 - [ ] Build on the existing [native release process](docs/distribution.md). Show which live function and animation edits are temporary. Let developers review and save the changes they want to ship.
 - [ ] Compile the saved moi program and its Scheme dependencies from a clean checkout using pinned versions. Package the runtime, assets, native libraries and notices needed on each target. Exclude the development compiler, REPL, inspector, session data and recorded history.
