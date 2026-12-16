@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main, codex/macos-desktop]
-    paths: ['moi', 'native/**', 'tools/**', 'tests/desktop-probes.ss', 'scheme/**', 'tests/macos*', 'tests/macos/**', 'tests/shaders/**', '.github/workflows/macos-desktop.yml']
+    paths: ['moi', 'native/**', 'tools/**', 'tests/desktop-probes.ss', 'tests/desktop-release.ss', 'tests/integration.ss', 'tests/integration/macos*.ss', 'scheme/**', 'tests/macos*', 'tests/macos/**', 'tests/shaders/**', '.github/workflows/macos-desktop.yml']
   pull_request:
-    paths: ['moi', 'native/**', 'tools/**', 'tests/desktop-probes.ss', 'scheme/**', 'tests/macos*', 'tests/macos/**', 'tests/shaders/**', '.github/workflows/macos-desktop.yml']
+    paths: ['moi', 'native/**', 'tools/**', 'tests/desktop-probes.ss', 'tests/desktop-release.ss', 'tests/integration.ss', 'tests/integration/macos*.ss', 'scheme/**', 'tests/macos*', 'tests/macos/**', 'tests/shaders/**', '.github/workflows/macos-desktop.yml']
 
 permissions:
   contents: read
@@ -64,10 +64,10 @@ jobs:
           done
           system_profiler SPDisplaysDataType
       - name: Verify native app bundles
-        run: bash tests/macos.sh
+        run: ./moi test --suite macos
       - name: Check Cocoa controls and text input
         if: ${{ !cancelled() }}
-        run: bash tests/macos/controls.sh
+        run: ./moi test --suite macos-controls
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
