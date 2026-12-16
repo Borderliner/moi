@@ -3,6 +3,7 @@
 ## 0.45.0 · Native architecture and capability contracts
 
 - Separate shared runtime and rendering code, platform adapters, optional native services and the plugin host. Existing Scheme imports and ABI 1 plugin headers keep their public paths.
+- Query the [platform matrix](docs/capabilities.md) with `moi/system`. Check for a linked implementation before showing a feature and inspect another target without importing its native services. The same catalog guides native module selection on desktop.
 
 ## 0.44.0 · Integration tests in Chez Scheme
 

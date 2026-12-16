@@ -1,4 +1,11 @@
 ;; Device and service APIs, keyed by their defining library.
+(document! "system"
+ '((platform "Identify the target running this app." "windows, android, linux or macos, or #f outside a moi host." "(@)")
+   (capabilities "List all known capability names, including unimplemented ones." "A fresh list of symbols for capability-status or supports?." "(@)")
+   (capability-status "Look up a capability on the current or named target, independent of imports and connected hardware." "supported, experimental, unavailable or unimplemented. Unknown names raise an error." "(@ 'http 'macos)")
+   (linked-modules "Inspect optional native modules compiled into this app, excluding core services and package names." "A fresh list of module symbols, empty outside a moi host." "(@)")
+   (supports? "Check whether the app includes a supported or experimental implementation. This does not check hardware or grant permissions." "#t if implemented and linked, otherwise #f. Unknown names raise an error." "(@ 'haptics)")))
+
 (document! "private/permissions"
  '((request-permission "Request a manifest permission by its Android string name. The callback receives `granted`, `denied`, `busy` or `unavailable` and may run immediately."
     "The result arrives through the callback." "(@ \"android.permission.CAMERA\" handle-permission)")))

@@ -1,4 +1,5 @@
-(import (chezscheme) (prefix (moi json) json:))
+(import (chezscheme) (prefix (moi json) json:)
+        (prefix (moi private capabilities) capabilities:))
 (include "tools/cli/modules.ss")
 (define (main)
   (validate-options)

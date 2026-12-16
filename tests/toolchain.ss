@@ -1,5 +1,6 @@
 ;; Host-only conformance checks, run by moi test with the bootstrapped Chez.
-(import (chezscheme) (prefix (moi json) json:))
+(import (chezscheme) (prefix (moi json) json:)
+        (prefix (moi private capabilities) capabilities:))
 (define caller (current-directory))
 (include "tools/cli/modules.ss")
 (define (reject! thunk)

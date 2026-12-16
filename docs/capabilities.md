@@ -1,0 +1,59 @@
+# Native capabilities
+
+Import `moi/system` to decide which controls to show or inspect a target from a tool. The queries read a small build description and a Scheme table. They never start a service, scan devices, prompt for a permission or add optional modules.
+
+```scheme
+(import
+  moi
+  moi/system)
+
+(defn completion-effects []
+  (if (system/supports? 'haptics)
+      (list (moi/haptic-effect))
+      '()))
+```
+
+- `(system/platform)` returns the running target symbol. It returns `#f` in plain Chez.
+- `(system/capabilities)` lists every known capability, including missing implementations.
+- `(system/capability-status 'http 'macos)` reports the platform contract, here `unimplemented`. Omit the target for the running platform. In plain Chez an omitted target gives `unavailable`.
+- `(system/linked-modules)` lists optional native modules compiled into this app. Core services, third-party packages and installed hardware are separate. A development host may include more modules than a release. Plain Chez returns an empty list.
+- `(system/supports? 'http)` returns true for a supported or experimental implementation included in this app. It returns false in plain Chez. For stable implementations only, also require `(eq? (system/capability-status 'http) 'supported)`.
+
+Use symbols exactly as listed. Unknown capabilities and explicit unknown targets raise errors so misspellings surface immediately. The two list queries return fresh lists.
+
+## Platform matrix
+
+**Supported** means moi provides the backend. **Experimental** means an adapter exists with limited validation or behavior. **Unavailable** means the operation does not apply to the target. **Unimplemented** marks a missing backend, including placeholder functions. These states describe the SDK's implementations. An optional module must also be selected by the app's imports or assets. An unsupported import can fail the build even inside an unreachable branch.
+
+| Capability | Module | windows | android | linux | macos |
+| --- | --- | --- | --- | --- | --- |
+| `rendering` | core | supported | supported | supported | supported |
+| `text` | core | supported | supported | supported | supported |
+| `accessibility` | core | supported | supported | experimental | experimental |
+| `files` | core | supported | supported | supported | supported |
+| `clipboard` | core | supported | supported | supported | supported |
+| `battery` | core | supported | supported | supported | supported |
+| `accelerometer` | core | experimental | supported | experimental | experimental |
+| `gyroscope` | core | experimental | supported | experimental | experimental |
+| `haptics` | core | unimplemented | supported | unimplemented | experimental |
+| `android-permissions` | core | unavailable | supported | unavailable | unavailable |
+| `file-dialogs` | core | unimplemented | unimplemented | unimplemented | unimplemented |
+| `camera` | camera | supported | supported | experimental | experimental |
+| `gamepad` | gamepad | supported | supported | experimental | experimental |
+| `database` | database | supported | supported | supported | supported |
+| `svg` | images | supported | supported | supported | supported |
+| `gif` | images | supported | supported | supported | supported |
+| `http` | network | supported | supported | experimental | unimplemented |
+| `websocket` | network | supported | supported | experimental | unimplemented |
+| `playback` | playback | supported | supported | experimental | unimplemented |
+| `media-metadata` | playback | supported | supported | experimental | unimplemented |
+| `cover-art` | playback | supported | supported | experimental | unimplemented |
+
+## Operational limits
+
+- Always handle operation results. A linked camera can have no devices or be denied permission. A sensor can be absent, a battery unknown and a clipboard empty. Haptics refers to device feedback, separate from controller rumble.
+- `files` covers application storage. `file-dialogs` tracks a general document API. The media picker in `moi/playback` has a narrower contract.
+- HTTP and WebSocket support depends on the network module. A successful capability query says nothing about connectivity or server responses.
+- Playback, metadata and embedded artwork still share a module. Linux playback requires a provider such as mpv. Codec support, track contents and artwork vary by file and provider. The module list does not identify a particular decoder.
+
+See [service APIs](services.md) and the [native layout](../native/README.md). The [catalog](../scheme/moi/private/capabilities.sls) drives the public queries and the desktop build. The host tests compare every matrix row with that catalog.

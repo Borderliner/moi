@@ -180,6 +180,7 @@ In the event handler, call `(reactive/update! clicks add1)`. The button reads `@
 | [Libraries](docs/libraries.md) and [distribution](docs/distribution.md) | Share Scheme and native plugins, pin dependencies, sign Android releases and diagnose callback failures. |
 | [Canvas](docs/canvas.md) and [renderers](docs/renderer.md) | Draw gradients, SVG, animated GIFs, paths and Unicode text. Try glass, shadows and custom shaders. Compare the default renderer with SDL GPU. |
 | [Background work and networking](docs/async.md) | Run cancellable jobs, move SQLite off the UI thread, parse JSON and use HTTP or WebSockets. |
+| [Native capabilities](docs/capabilities.md) | Compare Windows, Android, Linux and macOS support and check what your app linked with `moi/system`. |
 | [Native services](docs/services.md) | Play audio and video, store files, migrate SQLite databases, capture photos and read gamepads, clipboard data and sensors. |
 
 SDL GPU is opt-in. Try `moi build Counter -Renderer gpu`. In [release tests](docs/performance.md#launch-and-frame-times), Daybreak started 173 ms sooner with OpenGL ES on a Galaxy A34 and used 78 MiB less peak memory than with SDL GPU. Direct3D 11 started sooner on the Windows test machine. The report also covers Folio search and Sona’s library over paused video.

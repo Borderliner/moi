@@ -154,6 +154,7 @@ Use `moi/ui` for controls with named properties and `moi/view` for the applicati
 | `(moi layout)`, `(moi canvas)` | [Geometry](layout.md), assets, text, paths and [scoped drawing](canvas.md#scoped-drawing) with `canvas/with` | [Daybreak sky](../examples/daybreak/day/sky.moi) |
 | `(moi theme)`, `(moi motion)` | [Theme inheritance](themes.md), [tweens and springs](motion.md) | [Theme studio](../examples/themes.moi) |
 | `(moi files)`, `(moi storage)`, `(moi database)` | [Persistence](services.md) in the app’s writable directory | [SQLite tests](../tests/services/database.ss) |
+| `(moi system)` | [Platform and native module queries](capabilities.md) | [Capability tests](../tests/capabilities.ss) |
 | `(moi device)`, `(moi android)` | [Sensors, battery and haptics](services.md#sensors-power-and-haptics), Android permissions | [Permission fixture](../tests/permission.ss) |
 | `(moi camera)`, `(moi clipboard)`, `(moi gamepad)` | [Camera preview](services.md#camera), [clipboard and controller input](services.md#clipboard-and-controllers) | [Capture a photo](../examples/camera.moi) |
 

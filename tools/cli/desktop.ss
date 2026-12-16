@@ -16,6 +16,14 @@
 (define (desktop-compile)
   (define cmake (if windows? (path cmake-bin "cmake.exe") "cmake"))
   (define plugins? (file? (path plugins "packages.txt")))
+  (define available
+    (map symbol->string
+      (filter (lambda (module)
+                (let ([implemented? (capabilities:module-implemented? module (string->symbol host))])
+                  (when (and (not implemented?) (module? (symbol->string module)))
+                    (fail "Native module ~a is not implemented on ~a." module host))
+                  implemented?))
+              capabilities:modules)))
   (define options (append
     (list (cmake-def "CHEZ_ROOT" chez) (cmake-def "SDL3_DIR" (desktop-sdl))
           (cmake-def "MOI_PLUGIN_DIR" (if plugins? plugins ""))
@@ -28,11 +36,10 @@
     (map (lambda (k)
            (cmake-def (cat "MOI_" (string-upcase k))
              (on-off? (or (module? k) (and development? (member k '("camera" "gamepad")))))))
-         (append '("camera" "gamepad" "images" "database") (opt (not mac?) "network" "playback")))))
+         available)))
   (define stamp (path native "moi-config.txt"))
   (define signature (join (append (list root cmake (env "CL" "") (env "_CL_" "") (env "LINK" "")) options) "\n"))
   (safe! native) (safe! resources)
-  (when (and mac? (or (module? "network") (module? "playback"))) (fail "Network and playback are unavailable on macOS."))
   (when (and (equal? host "linux") (module? "playback") (not (file? (path plugins "playback.txt"))))
     (fail "Linux playback requires a playback provider. Add mpv and import it in your app."))
   (when windows? (save-changed (path resources "moi.ico") (bytes (project-icon "windowsIcon" "assets/moi.ico"))))

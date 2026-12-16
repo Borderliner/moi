@@ -166,6 +166,8 @@
 (ask "definition" "list" absent)
 (ask "references" "list" absent)
 (for-each (lambda (w) (hover w (cat "(" w " import-set") "Effect" "Example")) '("import" "prefix" "only"))
+(change "(import moi/system)\n(system/supports? 'haptics)")
+(hover "system/supports?" "hardware" "Returns" "Example")
 (change "(import (prefix (moi ui) ui/")
 (ask "signatureHelp" "prefix " (lambda (r) (same (signature r) "(prefix import-set prefix)")))
 (change "(import (pref")

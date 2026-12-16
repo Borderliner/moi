@@ -9,7 +9,7 @@
   (for-each (lambda (name)
     (run scheme "--libdirs" (cat (if (memq name '(changes picker)) "tools/live" "tests/mocks") sep "scheme")
          "--script" (format "tests/~a.ss" name)))
-    '(services runtime syntax bindings layout motion theme ui views scroll unicode editor editor-tools
+    '(services capabilities runtime syntax bindings layout motion theme ui views scroll unicode editor editor-tools
       navigation async json reactive components controls changes picker))
   (run scheme "--libdirs" "scheme" "--script" "tests/toolchain.ss")
   (run-suite "tests/demo.ss" '("tests/mocks" "scheme" "examples"))
