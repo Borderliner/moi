@@ -33,6 +33,14 @@
 (define (limited file n)
   (ensure (and (file? file) (<= (size file) n)) "Missing or oversized file ~a" file)
   (bytes file))
+;; Another builder can finish the same digest while we download. Windows
+;; refuses the second rename. Only reuse the winner after checking its bytes.
+(define (cache-archive! file dest verify)
+  (let ([b (verify file)])
+    (if (file? dest) (verify dest)
+        (guard (e [(file? dest) (verify dest)])
+          (rename-file file dest)
+          b))))
 (define (verified-download url dest sha limit)
   (define (verify file)
     (let ([b (limited file limit)])
@@ -44,7 +52,7 @@
         (let ([f (path d "archive")] [cached (path sdk "moi-cache" (leaf url))])
           (if (and (token? (leaf url) "._-") (file? cached) (<= (size cached) limit) (string-ci=? (hash-file cached) sha))
               (copy cached f) (download url f limit))
-          (let ([b (verify f)]) (rename-file f dest) b))))))
+          (cache-archive! f dest verify))))))
 (define location (option 'registry (env "MOI_REGISTRY")))
 (define (registry)
   (define loc (or location (path root "registry/registry-v1.json")))

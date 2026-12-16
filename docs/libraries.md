@@ -42,7 +42,7 @@ To make the same change by hand, add the following field to `Counter/moi.json`, 
 
 Run `moi deps Counter` to check all pins without compiling. Add `amounts` to the import list in `main.moi`. `(amounts/add-tax 100 17)` now evaluates to `117`.
 
-Only use trusted packages. The hash verifies the archive against the pin you supply. Scheme macros can execute during compilation. HTTPS archives are cached by digest under `moi-cache/libraries` in the SDK. Local files are resolved relative to `moi.json`. A changed archive, incorrect version, namespace collision or missing requirement fails before compilation. When editing by hand, update the version, source and digest together.
+Only use trusted packages. The hash verifies the archive against the pin you supply. Scheme macros can execute during compilation. Concurrent downloads of the same archive verify the winning cache entry before reuse. HTTPS archives are cached by digest under `moi-cache/libraries` in the SDK. Local files are resolved relative to `moi.json`. A changed archive, incorrect version, namespace collision or missing requirement fails before compilation. When editing by hand, update the version, source and digest together.
 
 ## Rules
 
