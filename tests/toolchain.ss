@@ -189,3 +189,24 @@
       (save (path slot "0") "corrupt")
       (assert (not (restore slot (list object))))
       (assert (equal? "initial" (text object))))))))
+
+(load "tools/cli/distribute.ss")
+(load "tools/cli/examples.ss")
+(test "every example has a unique launch path and a listed download for each target" (lambda ()
+  (scratch (under root "build/scratch") (lambda (d)
+    (let* ([sources (example-sources)] [version (sdk-version root)]
+           [configs (map (lambda (s) (read-config (example-project d s))) sources)]
+           [ids (map (lambda (c) (ref c "id")) configs)]
+           [files (listed-files (guide version (length configs)) version)])
+      (assert (and (>= (length sources) 18) (member "hello.moi" sources) (member "sona" sources)))
+      (assert (= (length ids) (length (unique ids))))
+      (assert (member "org.moi.scheme" ids))
+      (complete! files (reverse files))
+      (reject! (lambda () (complete! files (cdr files))))
+      (reject! (lambda () (complete! files (cons "unlisted.zip" files))))
+      (for-each (lambda (key)
+        (assert (member (collection key) files))
+        (let ([paths (map (lambda (c) (app-path key c)) configs)])
+          (check-inventory key configs paths)
+          (reject! (lambda () (check-inventory key configs (cdr paths))))
+          (reject! (lambda () (check-inventory key configs (cons (car paths) paths)))))) platforms))))))

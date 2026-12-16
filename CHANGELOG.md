@@ -1,5 +1,12 @@
 # Release notes
 
+## 0.54.0 · Downloadable examples
+
+- Download all 18 examples together for Windows x64, Linux x64, Apple silicon, Intel Macs, Android ARM64 or Android x86-64. The release page opens with a download guide. Each collection includes launch instructions and the apps run without installing the SDK.
+- Try Sona on macOS with a bundled libmpv 0.41.0, Core Audio and local media metadata. Daybreak, Folio and Palette now build on all six targets. The registry adds nine package versions and retains existing pins.
+- Mac plugins can request AVFoundation, CoreMedia and ImageIO and bundle architecture-checked dynamic libraries. Mac builds use local ad-hoc signing. Linux and macOS remain preview targets.
+- New applications and packages include project-specific `AGENTS.md` guidance. Use `moi docs` for offline help.
+
 ## 0.53.0 · Low-latency sound effects
 
 - Install [moi-sound 0.1.0](https://github.com/moi-meta/moi-sound/releases/tag/v0.1.0) with `moi add moi-sound`. Preload WAV clips, mix overlapping voices, change pitch, pan, loop, fade or mute a group. The optional SDL3 plugin releases idle audio devices. No media player is required.

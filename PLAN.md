@@ -446,8 +446,8 @@ The [platform matrix](docs/capabilities.md) tracks support by target. The [relea
 ### 0.54.0 · Downloadable examples
 
 - [x] Generate project-specific instructions for coding assistants and provide offline guides through `moi docs`.
-- [ ] Port the remaining dependencies of Sona, Palette, Daybreak and Folio. Check Linux x64 and both Mac architectures.
-- [ ] Include every example in each of six release archives. Document each download at the top of the release and cover all archives with signed checksums.
+- [x] Port the remaining dependencies of Sona, Palette, Daybreak and Folio. Check Linux x64 and both Mac architectures.
+- [x] Include every example in each of six release archives. Document each download at the top of the release and cover all archives with signed checksums.
 
 ### 0.55.0 · Redefine a function in a running app
 

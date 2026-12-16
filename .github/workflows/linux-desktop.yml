@@ -2,6 +2,11 @@ name: Linux desktop
 
 on:
   workflow_dispatch:
+    inputs:
+      examples:
+        description: Build, launch and archive all examples for the release
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: ['moi', 'native/**', 'platforms/**', 'registry/**', 'docs/capabilities.md', 'tests/services/**', 'tools/**', 'tests/desktop-probes.ss', 'tests/desktop-release.ss', 'tests/integration.ss', 'tests/integration/linux.ss', 'tests/integration/capabilities.ss', 'tests/probe-release.ss', 'tests/device.ss', 'tests/integration/network.ss', 'tests/service-probe.ss', 'scheme/**', 'tests/linux*', 'examples/tasks/**', 'examples/characters/**', 'examples/daybreak/assets/fonts/**', '.github/workflows/linux-desktop.yml']
@@ -14,7 +19,7 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 40
     env:
       CMAKE_BUILD_PARALLEL_LEVEL: 4
       SDL_VIDEO_DRIVER: x11
@@ -64,12 +69,23 @@ jobs:
         with:
           path: ~/.moi/sdk
           key: ${{ steps.sdk.outputs.cache-primary-key }}
+      - name: Verify the full example collection
+        if: inputs.examples
+        run: dbus-run-session -- xvfb-run -a ./moi tools package-examples --target linux
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: inputs.examples
+        with:
+          name: linux-x64-examples
+          path: build/distribution/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: linux-x64
           path: |
-            build/release/org.moi.*/*-linux-x64.tar.gz
+            build/release/org.moi.scheme/*-linux-x64.tar.gz
             build/*.png
             build/*.log
           if-no-files-found: ignore

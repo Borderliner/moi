@@ -6,7 +6,7 @@
 
 **Build native apps with Chez Scheme and SDL3.** Describe a screen, send events to an update function and let moi draw the result. Edit a running app, jump from a control to its source, then package the saved program with the same CLI.
 
-[Install](#installation) · [First project](#create-a-project) · [Documentation](docs/README.md) · [Packages](https://moi-meta.github.io/moi-registry/) · [Downloads](https://github.com/moi-meta/moi/releases/latest) · [Release notes for 0.53.0](CHANGELOG.md)
+[Install](#installation) · [First project](#create-a-project) · [Documentation](docs/README.md) · [Packages](https://moi-meta.github.io/moi-registry/) · [Downloads](https://github.com/moi-meta/moi/releases/latest) · [Release notes for 0.54.0](CHANGELOG.md)
 
 <p align="center">
   <img src="docs/daybreak.png" width="240" alt="Daybreak task list at sunrise with a hot air balloon above the mountains">
@@ -146,7 +146,7 @@ Choose **one** command for the desired artifact. Set the app’s `version` and `
 
 The CLI prints the path under `build/release/<id>/`. Configure [Android signing](docs/distribution.md#signing) for an installable release. Mac apps use local ad-hoc signing. See [distribution](docs/distribution.md) for platform requirements. Preview cleanup with `moi clean --dry-run`. [`moi clean`](docs/projects.md#clean-build-outputs) preserves release packages.
 
-The [release downloads](https://github.com/moi-meta/moi/releases/latest) include the mascot demo. Choose `moi-arm64-v8a.apk` for a fresh phone installation. The `moi-legacy-*.apk` variants retain the signing key used by releases 0.1.1 through 0.7.0.
+The [release downloads](https://github.com/moi-meta/moi/releases/latest) start with a table for Windows x64, Linux x64, Apple silicon, Intel Macs and both Android ABIs. Choose **All apps** for the [example collection](examples/) or **Robot only** for a smaller download. Extract the full archive before launching a desktop app. Choose `moi-arm64-v8a.apk` for a fresh phone installation. The `moi-legacy-*.apk` variants retain the signing key used by releases 0.1.1 through 0.7.0.
 
 ## Examples
 
@@ -179,7 +179,7 @@ Third-party code, fonts and other assets retain their own licenses. See the [pac
 
 ## Versioning
 
-moi follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html), starting with `0.1.0`. Git tags use a `v` prefix, as in `v0.53.0`.
+moi follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html), starting with `0.1.0`. Git tags use a `v` prefix, as in `v0.54.0`.
 
 - **Before 1.0.0**, compatible fixes increment the patch number. Features, deprecations and breaking changes increment the minor number and reset the patch to zero. The [release notes](CHANGELOG.md) identify breaking changes.
 - **From 1.0.0**, incompatible changes require a major release, compatible features and deprecations require a minor release, and compatible fixes require a patch release.

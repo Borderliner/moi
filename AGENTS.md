@@ -55,4 +55,5 @@ Use [the testing guide](docs/testing.md) to choose additional checks. Prefer rel
 - For a release, match Android `versionName` to the SemVer string, increment the independent Android `versionCode`, and verify both APKs and any legacy signing variants. Use a signed annotated Git tag named `v<version>` on the release commit.
 - Never move a published release tag or replace artifacts for a released version. Issue a new version for changes.
 - Verify the signed tag points to the tested commit. Check the release manifest and signature, archive contents, Android certificate continuity and all uploaded digests. See [release packaging](docs/testing.md#release-packages).
+- Ship every runnable example on all six targets. Use `moi tools package-examples` and [release packaging](docs/testing.md#release-packages). Fix missing ports before publishing. Start the release with the generated download guide and sign the complete checksum list.
 - Publish a requested release after verification. Documentation-only work stays on the branch without a new tag or replacement assets.
