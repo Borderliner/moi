@@ -25,6 +25,17 @@
 (has (text (tmp "records-new.moi")) "(defstruct Point x y)" "(defstruct Page [count 2])"
      "(defn make-Page [] (Page-new))" "[{Point x}]" "'(fields Point x)")
 (moi "check" (tmp "records-new.moi"))
+(put "arms.moi" "(import)\n(defstruct Item id [active? #t])\n(defevent reduce [s e]\n  [(pick {Item id}) ; => :when\n    :when (positive? id) (when #f (display \"x\")) id]\n  [else s])\n(defn read-id [item] (match item [{Item id} :when (positive? id) id] [else 0]))\n(def data '(match t [a b] [else c]))\n(def n (let match ([i 0]) (if (zero? i) (match 1) i)))")
+(unchanged (tmp "arms.moi") (lambda ()
+  (has (moi "migrate" (tmp "arms.moi") "--from-055") "Preview only" "separate pattern")
+  (moi "migrate" (tmp "arms.moi") "--from-055" "--output" (tmp "arms-new.moi"))))
+(has (text (tmp "arms-new.moi")) "(on (pick {Item id}) ; => :when" "when (positive? id) => (when"
+     "(else => s)" "[{Item id} when (positive? id) => id]" "[else => 0]"
+     "'(match t [a b] [else c])" "(match 1)" "(defstruct Item id [active? #t])")
+(moi "check" (tmp "arms-new.moi"))
+(moi "migrate" (tmp "arms-new.moi") "--from-055" "--output" (tmp "twice.moi"))
+(same (text (tmp "twice.moi")) (text (tmp "arms-new.moi")))
+(bad "Choose either" "migrate" (tmp "arms.moi") "--from-055" "--from-054")
 (put "current-record.moi" "(import) (def y 1) (defstruct T [x y])")
 (moi "migrate" (tmp "current-record.moi") "--output" (tmp "unchanged.moi"))
 (same (text (tmp "unchanged.moi")) (text (tmp "current-record.moi")))

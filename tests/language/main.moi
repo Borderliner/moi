@@ -45,8 +45,8 @@
           store/sample.missing #f))
 (defstruct State [items '()])
 (defevent update [s msg]
-  [(add p) (State-update s [items (cons p s.items)])]
-  [else s])
+  (on (add p) => (State-update s [items (cons p s.items)]))
+  (else => s))
 (def initial (State-new))
 (def changed (-> initial (update (list 'add store/sample))))
 (assert (null? initial.items))
@@ -69,20 +69,20 @@
 (defn amount [{store/Product price}] price)
 (assert (= (amount revised) 13))
 (assert (equal? (match (note 7 revised)
-                  [{store/Owner name} name]
-                  [{store/Product [owner as {store/Owner name}] price} :when (> price 12) name]
-                  [else #f]) "Mona"))
+                  [{store/Owner name} => name]
+                  [{store/Product [owner as {store/Owner name}] price} when (> price 12) => name]
+                  [else => #f]) "Mona"))
 (assert (equal? seen '(7 6 5 4 3 2 1)))
 (assert (equal? (match '(ok #(1 2 3) 4 5)
-                  [(list :ok (vector 1 _ & tail) & rest) (cons tail rest)]
-                  [else #f]) '(#(3) 4 5)))
+                  [(list :ok (vector 1 _ & tail) & rest) => (cons tail rest)]
+                  [else => #f]) '(#(3) 4 5)))
 (defevent route [page event]
-  [(timer :hide _) :hidden]
-  [(timer :refresh dt) :when (> dt 1) :refresh]
-  [(timer key _) key]
-  [(worker :query :done (list text result)) :when (equal? page text) result]
-  [(select {store/Product price}) price]
-  [else page])
+  (on (timer :hide _) => :hidden)
+  (on (timer :refresh dt) when (> dt 1) => :refresh)
+  (on (timer key _) => key)
+  (on (worker :query :done (list text result)) when (equal? page text) => result)
+  (on (select {store/Product price}) => price)
+  (else => page))
 (assert (eq? :hidden (route #f '(timer hide 0))))
 (assert (eq? :other (route #f '(timer other 0))))
 (assert (= 13 (route #f (list :select revised))))
@@ -90,7 +90,27 @@
 (for-each (fn [e] (assert (equal? (route "new" e) "new")))
   '(#f () (timer) (timer hide 1 extra) (timer hide . 1) (select 1)
     (worker query done ("old" 42)) (worker query done ("new" . 42))))
-(assert (eq? :outer (let ([x :outer]) (match '(bad 1) [(list x 2) x] [else x]))))
+(assert (eq? :outer (let ([x :outer]) (match '(bad 1) [(list x 2) => x] [else => x]))))
 (assert (equal? '({literal}) (list (string->symbol "{") 'literal (string->symbol "}"))))
 (assert (string=? "{text}" #| {ignored} |# "{text}"))
+;; Markers remain local to the clause. Evaluate each subject and guard
+;; once, fall through on false guards and keep all handler body values.
+(def checks 0)
+(defevent choose [state message]
+  (on (pick (:ok x))
+    when (begin (set! checks (+ checks 1)) (positive? x))
+    => (when (> x 1) (set! checks (+ checks 1)))
+       (values x :yes))
+  (on (pick _) => (values state :no))
+  (else => (values state :other)))
+(assert (equal? (call-with-values (fn [] (choose 0 '(pick (ok 2)))) list) '(2 yes)))
+(assert (equal? (call-with-values (fn [] (choose 9 '(pick (ok -1)))) list) '(9 no)))
+(assert (= checks 3))
+(assert (= 5 (let ([on 1] [when 2] [=> 3])
+               (match (begin (set! checks (+ checks 1)) '(ok 3))
+                 [(:ok n) when (> n on) => (+ n when)]
+                 [else => =>]))))
+(assert (= checks 4))
+(assert (eq? :when (match :ok [:ok => :when] [else => #f])))
+(assert (eq? :fallthrough (match '(ok 1 . 2) [(:ok n) => n] [else => :fallthrough])))
 (display "PASS moi vocabulary, field access, imports, aliases, data and events\n")

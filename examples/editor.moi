@@ -6,12 +6,13 @@
 ;; A local draft. No messages or credentials leave this example.
 (def initial '#("سلام دنیا\nمرحبا بالعالم" "" "" ""))
 (defevent update [model event]
-  [(change index value)
-    (let ([next (vector-copy model)])
-      (vector-set! next index value)
-      next)]
-  [(reset) initial]
-  [else model])
+  (on (change index value)
+    => (let ([next (vector-copy model)])
+         (vector-set! next index value)
+         next))
+  (on (reset)
+    => initial)
+  (else => model))
 
 (defview view [model]
   (defn change [i] (state/event-fn :change i))

@@ -92,9 +92,9 @@
   (printf "Created ~a\n" d))
 (define (migrate src)
   (let ([single (file? src)] [review? #f] [jobs '()])
-    (define old? (option 'from-054))
+    (define old? (cond [(option 'from-054) "--from-054"] [(option 'from-055) "--from-055"] [else #f]))
     (define (convert proc file . dest)
-      (apply proc scheme "--script" "tools/migrate.ss" (append (opt old? "--from-054") (list file) dest)))
+      (apply proc scheme "--script" "tools/migrate.ss" (append (opt old? old?) (list file) dest)))
     (ensure (if single (member (ext src) '("moi" "ss" "sls" "scm" "sps"))
                 (and src (file? (path src "moi.json")))) "Pass a .moi or Scheme file or project directory to migrate.")
     (when output

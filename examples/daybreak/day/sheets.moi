@@ -153,8 +153,9 @@
         (if examples? (choice 6 "Remove examples" '(clean) #f #t) (view/spacer 'none)))))
 
   (defevent dismiss-drag [_ event]
-    [(drag-end x y dx dy) (and (> dy 48) '(back))]
-    [else #f])
+    (on (drag-end x y dx dy)
+      => (and (> dy 48) '(back)))
+    (else => #f))
 
   ;;; Build the active modal layer within the screen insets and content width.
   ;;; **Example**  `(sheets state width height top bottom content-width)`

@@ -3,8 +3,9 @@
 (def items (list->vector (iota 10000)))
 
 (defevent update [selection event]
-  [(pick item) item]
-  [else selection])
+  (on (pick item)
+    => item)
+  (else => selection))
 
 (defview view [selection]
   (view/column 'page 8 'center

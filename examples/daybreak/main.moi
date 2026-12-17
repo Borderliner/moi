@@ -47,20 +47,28 @@
     (moi/after 'rest cycle)))
 
 (defevent update [s event]
-  [(start)
-    (let ([initial (load-day)])
-      (moi/with-effects initial
-        (fn [_] (configure-sound! initial.chime))
-        (moi/after 'intro .02) (moi/every 'date 45)))]
-  [(resume) (reduce s (list 'tick (today)))]
-  [(timer :intro _) (breeze (reduce s '(intro)))]
-  [(timer :rest _) (if s.active (breeze s) (plan-update s [awake #f]))]
-  [(timer :date _) (reduce s (list :tick (today)))]
-  [(timer key _) (reduce s (list key))]
-  [(pause) s]
-  [(stop) (configure-sound! #f) s]
-  [else
-    (let* ([next (persist s (reduce s event))]
+  (on (start)
+    => (let ([initial (load-day)])
+         (moi/with-effects initial
+           (fn [_] (configure-sound! initial.chime))
+           (moi/after 'intro .02) (moi/every 'date 45))))
+  (on (resume)
+    => (reduce s (list 'tick (today))))
+  (on (timer :intro _)
+    => (breeze (reduce s '(intro))))
+  (on (timer :rest _)
+    => (if s.active (breeze s) (plan-update s [awake #f])))
+  (on (timer :date _)
+    => (reduce s (list :tick (today))))
+  (on (timer key _)
+    => (reduce s (list key)))
+  (on (pause)
+    => s)
+  (on (stop)
+    => (configure-sound! #f)
+       s)
+  (else
+    => (let* ([next (persist s (reduce s event))]
         [awake? s.awake]
         [result (if awake? (plan-update next [active #t])
             (plan-update next [wind (+ s.wind cycle)] [awake #t]))])
@@ -72,7 +80,7 @@
         [next.undo (moi/after 'timeout 5.0)]
         [(or next.highlight next.burst) (moi/after 'settled .85)]
         [(and (memq (car event) '(save toggle)) (not next.error))
-          (moi/haptic-effect)]))])
+          (moi/haptic-effect)]))))
 
 ;; A windowed Windows launch has no console for the Chez banner.
 (suppress-greeting #t)

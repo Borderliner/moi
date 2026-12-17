@@ -14,6 +14,9 @@
     [else 'ignored]))
 (assert (equal? (handle '(rename 7 "tea")) '("tea" 7)))
 (assert (= calls 1))
+(assert (= 4 (moi:event-case '(add 4)
+               [(add n) :when (positive? n) n]
+               [else 0])))
 (assert (eq? (handle '(start)) 'ready))
 (let-values ([(key dt) (handle '(timer rest .5))])
   (assert (and (eq? key 'rest) (= dt .5))))

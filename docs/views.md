@@ -18,8 +18,9 @@ available to existing apps and pinned packages. In Scheme libraries use
   moi/view)
 
 (defevent update [count event]
-  [(add) (+ count 1)]
-  [else count])
+  (on (add)
+    => (+ count 1))
+  (else => count))
 
 (defview view [count]
   (view/inset :page 16

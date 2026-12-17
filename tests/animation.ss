@@ -11,10 +11,10 @@
     [else s]))
 (defstruct Counter [count 0])
 (defevent advance [s msg]
-  [(add n)
-   (bind ([(fields Counter count) s])
-     (Counter-update s [count (+ count n)]))]
-  [else s])
+  (on (add n)
+    => (bind ([(fields Counter count) s])
+         (Counter-update s [count (+ count n)])))
+  (else => s))
 (defn replay "Apply a stream of events." case
   [(s) s]
   [(s msg & more) (apply replay (advance s msg) more)])

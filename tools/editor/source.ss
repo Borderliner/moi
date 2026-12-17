@@ -69,6 +69,26 @@
           [(eq? (head (imports b)) 'import) (cdr (buffer-forms b))]
           [else (buffer-forms b)])))
 
+;; Markers belong only to the direct clauses of defevent and match.
+;; In particular a named let can also be called match.
+(define (clause-kind form item)
+  (let ([xs (children form)])
+    (case (head form)
+      [(defevent) (and (>= (length xs) 4) (memq item (cdddr xs))
+                       (case (head item) [(on) 'on] [(else) 'fallback] [else #f]))]
+      [(match) (and (>= (length xs) 3) (memq item (cddr xs))
+                    (eq? (head (car (last-pair xs))) 'else)
+                    (if (eq? (head item) 'else) 'fallback 'pattern))]
+      [else #f])))
+(define (guard-marker kind xs)
+  (and kind (not (eq? kind 'fallback))
+       (let ([token (nth xs (if (eq? kind 'on) 2 1))])
+         (and (eq? (raw token) 'when) token))))
+(define (result-marker kind xs guard)
+  (and kind
+       (let ([token (nth xs (+ (if (eq? kind 'on) 2 1) (if guard 2 0)))])
+         (and (eq? (raw token) '=>) token))))
+
 ;; Format whitespace between annotated datums. Use the actual header nodes
 ;; so nested import sets, quoted data and application calls stay intact.
 (define exports-per-line 5)
@@ -125,8 +145,12 @@
         [(char=? (string-ref text k) #\newline) (loop (+ k 1) (+ k 1))]
         [(char-whitespace? (string-ref text k)) (loop (+ k 1) line)]
         [else (copy i j)])))
-  (define (emit a indent)
+  (define (emit a indent kind)
     (let* ([xs (children a)] [i (start a)] [j (end a)]
+           [guard (guard-marker kind xs)]
+           [arrow (result-marker kind xs guard)]
+           [split? (and arrow (or guard (eq? kind 'on)))]
+           [body (and split? (cdr (memq arrow xs)))]
            [grouped? (or (and split-export? (eq? a exports)) (memq a export-renames))]
            [multiline? (and grouped? (or (> (length xs) (+ exports-per-line 1))
                                          (and (eq? a exports) (pair? export-renames))))])
@@ -139,6 +163,9 @@
               (if (null? rest)
                   (begin (gap k (- j 1) #f indent) (copy (- j 1) j))
                   (let* ([item (car rest)]
+                         [child-kind (clause-kind a item)]
+                         [result? (and body (memq item body))]
+                         [offset (cond [result? 5] [(and guard (eq? previous guard)) 7] [else 2])]
                          [entry? (and grouped? previous)]
                          [wrap? (and entry?
                                      (or (and multiline? (zero? count))
@@ -146,7 +173,12 @@
                                          (memq item export-renames) (memq previous export-renames)
                                          (not (joinable? k (start item)))))])
                     (cond
-                      [wrap? (line-gap k (start item) (+ indent 2))]
+                      [(or wrap? child-kind (and split? (or (eq? item guard) (eq? item arrow))))
+                       (line-gap k (start item) (+ indent 2))]
+                      [(and result? (not (eq? previous arrow)))
+                       (line-gap k (start item) (+ indent offset))]
+                      [(and split? (eq? previous arrow) (joinable? k (start item)))
+                       (write-char #\space out)]
                       [entry? (write-char #\space out)]
                       [(and previous
                             (or (and split-import? (eq? a header))
@@ -154,7 +186,7 @@
                                      (or (eq? item exports) (eq? item header) (eq? previous header)))))
                        (line-gap k (start item) (+ indent 2))]
                       [else (gap k (start item) previous (+ indent 2))])
-                    (emit item (+ indent 2))
+                    (emit item (+ indent offset) child-kind)
                     (loop (end item) (cdr rest) item
                           (cond [wrap? 1] [entry? (+ count 1)] [else 0])))))))))
   (let loop ([i 0] [rest (buffer-forms b)])
@@ -163,7 +195,7 @@
        (if (and (not lib) split-import? (= i (end header)))
            (line-gap i (start (car rest)) 0)
            (gap i (start (car rest)) (> i 0) 0))
-       (emit (car rest) 0)
+       (emit (car rest) 0 #f)
        (loop (end (car rest)) (cdr rest))]
       [else
        (copy i (string-length text))

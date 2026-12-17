@@ -18,8 +18,10 @@ Run [signals.moi](../examples/signals.moi) with `moi run examples/signals.moi --
 (defcomputed caption (format "Clicks  ~a" @clicks))
 
 (defevent update [heading event]
-  [(increment) (reactive/update! clicks add1) heading]
-  [else heading])
+  (on (increment)
+    => (reactive/update! clicks add1)
+       heading)
+  (else => heading))
 
 (defmemo counter []
   (ui/button @caption (on-click '(increment))))

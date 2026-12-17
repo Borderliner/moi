@@ -8,12 +8,17 @@
 (def initial (settings-new))
 
 (defevent update [model event]
-  [(palette choice) (settings-update model [palette choice])]
-  [(rename text) (settings-update model [name text])]
-  [(shape) (settings-update model [square? (not model.square?)])]
-  [(scale) (settings-update model [large? (not model.large?)])]
-  [(reset) initial]
-  [else model])
+  (on (palette choice)
+    => (settings-update model [palette choice]))
+  (on (rename text)
+    => (settings-update model [name text]))
+  (on (shape)
+    => (settings-update model [square? (not model.square?)]))
+  (on (scale)
+    => (settings-update model [large? (not model.large?)]))
+  (on (reset)
+    => initial)
+  (else => model))
 
 (defn appearance [model]
   (let* ([base (case model.palette

@@ -9,9 +9,24 @@
         (lambda (value) (list tag value))
         (lambda (value) (cons tag (append prefix (list value))))))
   (define (with-effects model . effects) (values model effects))
+  ;; Keep the low-level Scheme API source compatible. Only the clause
+  ;; notation differs from defevent. Both dispatch through match-message.
   (define-syntax event-case
-    (syntax-rules ()
-      [(_ expr clause ...) (match-message expr clause ...)]))
+    (lambda (form)
+      (define (arm clause)
+        (syntax-case clause ()
+          [(pat marker guard body more ...)
+           (member (syntax->datum #'marker) '(:when (quote when)))
+           #'(on pat when guard => body more ...)]
+          [(pat body more ...)
+           (not (member (syntax->datum #'body) '(:when (quote when))))
+           #'(on pat => body more ...)]
+          [_ (syntax-violation 'event-case "expected [(tag pattern ...) body ...]" form clause)]))
+      (syntax-case form (else)
+        [(_ expr clause ... [else first other ...])
+         (with-syntax ([(handler ...) (map arm (syntax->list #'(clause ...)))])
+           #'(match-message expr handler ... (else => first other ...)))]
+        [_ (syntax-violation 'event-case "expected a final [else ...]" form)])))
 
   ;; Bind before recursing so guards and enabled constructors run in
   ;; source order, independent of Scheme's argument evaluation order.

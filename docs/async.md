@@ -7,25 +7,24 @@
   moi
   moi/async)
 
-(defn update [model event]
-  (case (car event)
-    [(start)
-     (moi/with-effects model
-       (async/perform 'count
-         (fn [progress! cancelled?]
-           (let loop ([i 0])
-             (cond [(cancelled?) #f]
-                   [(= i 10000) i]
-                   [else
-                    (when (zero? (mod i 1000)) (progress! i))
-                    (loop (+ i 1))])))
-         5))]
-    [(stop-count) (moi/with-effects model (async/cancel 'count))]
-    [(worker)
-     (case (caddr event)
-       [(progress done) (cadddr event)]
-       [else model])]
-    [else model]))
+(defevent update [model event]
+  (on (start)
+    => (moi/with-effects model
+         (async/perform :count
+           (fn [progress! cancelled?]
+             (let loop ([i 0])
+               (cond [(cancelled?) #f]
+                 [(= i 10000) i]
+                 [else
+                   (when (zero? (mod i 1000)) (progress! i))
+                   (loop (+ i 1))])))
+           5)))
+  (on (stop-count)
+    => (moi/with-effects model (async/cancel :count)))
+  (on (worker :count status value)
+    when (memq status '(progress done))
+    => value)
+  (else => model))
 ```
 
 `(async/perform key work [timeout [lane]])` accepts a timeout in seconds or `#f`. Use an immutable key. Starting another job with an equal key cancels the previous one. `async/cancel` suppresses future delivery and signals the worker. Events already in the application queue can still arrive.
@@ -105,21 +104,16 @@ Return a `request` effect from your update procedure. Each request runs on a wor
   moi/http
   moi/json)
 
-(defn update [model event]
-  (case (car event)
-    [(start)
-     (moi/with-effects model
-       (http/request 'note "GET" "http://127.0.0.1:8080/note"
-         '(("Accept" . "application/json")) #f 5 65536))]
-    [(worker)
-     (if (and (eq? (cadr event) 'note) (eq? (caddr event) 'done))
-         (let ([r (cadddr event)])
-           (if (= (http/status r) 200)
-               (guard (e [else model])
-                 (json/ref (json/parse (http/text r)) "title" model))
-               model))
-         model)]
-    [else model]))
+(defevent update [model event]
+  (on (start)
+    => (moi/with-effects model
+         (http/request :note "GET" "http://127.0.0.1:8080/note"
+           '(("Accept" . "application/json")) #f 5 65536)))
+  (on (worker :note :done response)
+    when (= (http/status response) 200)
+    => (guard (e [else model])
+         (json/ref (json/parse (http/text response)) "title" model)))
+  (else => model))
 ```
 
 `(http/request key method url [headers [body [seconds [limit]]]])` accepts `"GET"`, `"HEAD"`, `"POST"`, `"PUT"`, `"PATCH"` or `"DELETE"`. Pass an association list of ASCII header pairs and a string, bytevector or `#f` for the body. GET and HEAD take no body. The default timeout is 15 seconds and the default response limit is 4 MiB. Choose a timeout from 0.001 to 300 seconds and a positive byte limit up to 64 MiB. Uploads are limited to 64 MiB.

@@ -8,12 +8,14 @@
 (defstruct palette [hue 165] [shade 2] [message #f])
 (defn color [m] (list-ref (ramp m.hue) m.shade))
 (defevent update [m event]
-  [(pick index) (palette-update m [shade index] [message #f])]
-  [(rotate delta) (palette-update m [hue (modulo (+ m.hue delta) 360)] [message #f])]
-  [(copy)
-    (palette-update m [message (if (clipboard/write-text! (hex-color (color m)))
-          "Copied" "Clipboard unavailable")])]
-  [else m])
+  (on (pick index)
+    => (palette-update m [shade index] [message #f]))
+  (on (rotate delta)
+    => (palette-update m [hue (modulo (+ m.hue delta) 360)] [message #f]))
+  (on (copy)
+    => (palette-update m [message (if (clipboard/write-text! (hex-color (color m)))
+             "Copied" "Clipboard unavailable")]))
+  (else => m))
 
 (def ink
   (theme/derive theme/night '(color background #x14181e) '(color surface #x1e252c)

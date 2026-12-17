@@ -11,11 +11,18 @@
 (defn goal [mode] (if (eq? mode 'pages) 30 60))
 
 (defevent update [mode event]
-  [(theme) (reactive/update! dark? not) mode]
-  [(unit next) next]
-  [(amount n) (reactive/set-value! (amount mode) n) mode]
-  [(more) (reactive/update! (amount mode) (fn [n] (min (goal mode) (+ 1 n)))) mode]
-  [else mode])
+  (on (theme)
+    => (reactive/update! dark? not)
+       mode)
+  (on (unit next)
+    => next)
+  (on (amount n)
+    => (reactive/set-value! (amount mode) n)
+       mode)
+  (on (more)
+    => (reactive/update! (amount mode) (fn [n] (min (goal mode) (+ 1 n))))
+       mode)
+  (else => mode))
 
 (defmemo reader [mode]
   (def n (reactive/get (amount mode)))

@@ -1,8 +1,8 @@
 (library (moi syntax)
   (export def defn fn doc bind if-let when-let -> ->> as->
           defstruct defview defevent match defsignal defcomputed defmemo)
-  (import (chezscheme) (only (moi private instrument) function-source) (only (moi state) event-case)
-          (moi private records) (only (moi private patterns) match-value)
+  (import (chezscheme) (only (moi private instrument) function-source)
+          (moi private records) (only (moi private patterns) match-value match-message)
           (only (moi view tree) define-component memo)
           (only (moi reactive) signal computed))
 
@@ -100,7 +100,7 @@
   (define-syntax defevent
     (syntax-rules ()
       [(_ name (state message) clause ...)
-       (define (name state message) (event-case message clause ...))]))
+       (define (name state message) (match-message message clause ...))]))
 
   (define (check-shape kind value n rest?)
     (let ([size (case kind

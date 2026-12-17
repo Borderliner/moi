@@ -26,10 +26,10 @@ These two snippets can live in the same file. Each takes a previous state and a 
 ```scheme
 (defstruct Counter [count 0])
 (defevent advance [s msg]
-  [(add n)
-   (bind ([(fields Counter count) s])
-     (Counter-update s [count (+ count n)]))]
-  [else s])
+  (on (add n)
+    => (bind ([(fields Counter count) s])
+         (Counter-update s [count (+ count n)])))
+  (else => s))
 
 (assert (= (counter-count (step (make-counter) '(add 3)))
            (Counter-count (advance (Counter-new) '(add 3)))))
@@ -37,7 +37,7 @@ These two snippets can live in the same file. Each takes a previous state and a 
 
 Use the same `defstruct` for state and data. `Counter-new` supplies omitted defaults, `Counter` takes every field positionally and `Counter-update` copies an existing value. Ordinary Scheme can still use [define-model](runtime.md#immutable-models). In Scheme files keep `(fields Counter count)` and quote literal symbols in patterns. The equivalent application spelling is `{Counter count}`. See [records and matching](language.md#immutable-records).
 
-`defevent` defines a two-argument procedure around [event-case](runtime.md#matching-messages). The second parameter is the message. Keep the final `else` for unknown or malformed messages. An event body may return a state or the usual state and effects.
+`defevent` defines a two-argument procedure with the same dispatch rules as [event-case](runtime.md#matching-messages). The second parameter is the message. Use `(on (tag args ...) when test => result)` with an optional guard. Keep the final `(else => result)` for unknown or malformed messages. An event body may return a state or the usual state and effects.
 
 ## Functions and documentation
 

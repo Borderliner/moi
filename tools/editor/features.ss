@@ -38,13 +38,49 @@
     (let loop ([i pos])
       (if (or (= i (cdr p)) (char=? (string-ref s i) #\.))
           (substring s (car p) i) (loop (+ i 1))))))
+;; Only classify the markers in their grammatical positions. In a guard
+;; or result, the same words can be ordinary user bindings or Scheme forms.
+(define (clause-marker forms)
+  (let* ([token (nth forms 0)] [arm (nth forms 1)] [outer (nth forms 2)]
+         [kind (clause-kind outer arm)] [xs (children arm)]
+         [guard (guard-marker kind xs)])
+    (and kind token
+         (cond [(and (memq kind '(on fallback)) (eq? token (car xs))) (raw token)]
+               [(eq? token guard) 'when]
+               [(eq? token (result-marker kind xs guard)) '=>]
+               [else #f]))))
+(define (marker-help marker)
+  (case marker
+    [(on) (list "(on (tag payload ...) when test => result)"
+            "Match an event by its literal tag. Payload names are available in the optional guard and the result.\n\n**Example**  `(on (add n) => (+ count n))`")]
+    [(when) (list "when test => result"
+              "Evaluate the guard once after the pattern matches. A false result tries the next clause.\n\n**Example**  `[(:ok n) when (positive? n) => n]`")]
+    [(=>) (list "=> expression ..."
+            "Start the result of a matching clause. Expressions run in order. The last expression supplies the return values, including effects.\n\n**Example**  `(on (reset) => 0)`")]
+    [(else) (list "else => fallback"
+              "Required final clause. Runs when all earlier patterns or guards fail.\n\n**Example**  `(else => model)`")]))
+
+(define (marker-options forms)
+  (let* ([token (nth forms 0)] [arm (nth forms 1)] [outer (nth forms 2)]
+         [kind (clause-kind outer arm)] [xs (children arm)]
+         [index (if (eq? kind 'on) 2 1)])
+    (cond
+      [(not (id token)) '()]
+      [(and (eq? (head outer) 'defevent) (eq? token (nth xs 0))
+            (>= (length (children outer)) 4) (memq arm (cdddr (children outer))))
+       '(on else)]
+      [(not kind) '()]
+      [(eq? token (nth xs index)) (if (eq? kind 'fallback) '(=>) '(when =>))]
+      [(and (guard-marker kind xs) (eq? token (nth xs (+ index 2)))) '(=>)]
+      [else '()])))
+
 (define (target b pos)
-  (let* ([xs (at-bindings b pos)] [name (word b pos)] [read? (cell-read? b name)])
-    (or (field-entry (field-context xs (ancestors b pos)) name)
-        (resolve xs (read-name name read?) read?)
-        (let ([path (ancestors b pos)])
-          (find (lambda (d) (memq (decl-token d) path))
-                (map cdr xs))))))
+  (let* ([path (ancestors b pos)] [xs (at-bindings b pos)]
+         [name (word b pos)] [read? (cell-read? b name)])
+    (and (not (clause-marker path))
+         (or (field-entry (field-context xs path) name)
+             (resolve xs (read-name name read?) read?)
+             (find (lambda (d) (memq (decl-token d) path)) (map cdr xs))))))
 (include "tools/editor/help.ss")
 (define (source-target b pos)
   (let* ([forms (ancestors b pos)]
@@ -246,6 +282,9 @@
   (cond
     [(or (not (id (nth forms 0)))
          (exists literal? (if operator? (cddr forms) forms))) 'null]
+    [(clause-marker forms)
+     => (lambda (marker)
+          (apply show (marker-help marker)))]
     [(imported-library b forms)
      => (lambda (lib)
           (let* ([header (children (library-form lib))]
@@ -289,6 +328,12 @@
                 "textEdit" (obj "range" range "newText" name)))))
   (cond
     [(exists literal? forms) '#()]
+    [(pair? (marker-options forms))
+     (list->vector
+       (filter-map (lambda (marker)
+                     (let ([info (marker-help marker)])
+                       (item (symbol->string marker) 14 (car info) (markdown (cadr info)))))
+                   (marker-options forms)))]
     [type
      (list->vector
        (filter-map (lambda (f) (and (id f) (item (id f) 5 (id (decl-token type)) ""))) (decl-fields type)))]

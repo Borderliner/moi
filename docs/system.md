@@ -13,10 +13,13 @@ Import `moi/system` for current OS preferences and browser handoff. Use the [cap
   (if (eq? (system/appearance) 'dark) theme/night theme/day))
 
 (defevent update [model event]
-  [(start) (system/watch! #t) (palette)]
-  [(system-changed) (palette)]
-  [(stop) (system/watch! #f) model]
-  [else model])
+  (on (start)
+    => (system/watch! #t) (palette))
+  (on (system-changed)
+    => (palette))
+  (on (stop)
+    => (system/watch! #f) model)
+  (else => model))
 ```
 
 You can also call these queries once at startup. Watching is off by default. When enabled, the active event loop compares appearance, motion, contrast, transparency, text scale and preferred languages about twice a second and again on resume. A change sends one `(system-changed)` message. Read the values you need. Preserve an explicit user choice when the system changes.
@@ -63,14 +66,14 @@ This example uses a status symbol as its model. Dispatch `'(ask-camera)` from th
     (if (null? devices) 'unavailable (camera/open! (car devices)))))
 
 (defevent update [model event]
-  [(ask-camera)
-    (moi/with-effects model (permissions/request 'camera))]
-  [(permission kind result)
-    (case result
-      [(granted unavailable) (try-open-camera)]
-      [(denied) 'denied]
-      [else model])]
-  [else model])
+  (on (ask-camera)
+    => (moi/with-effects model (permissions/request 'camera)))
+  (on (permission :camera result)
+    when (memq result '(granted unavailable))
+    => (try-open-camera))
+  (on (permission :camera :denied)
+    => :denied)
+  (else => model))
 ```
 
 Here `try-open-camera` and `show-alternative` are app functions. Check for an empty device list and handle the result of `camera/open!` even after a grant. For example, offer a file picker when capture is unavailable.

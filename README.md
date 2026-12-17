@@ -80,8 +80,9 @@ This [complete single-file app](examples/minimal.moi) keeps the model as one num
   moi/view)
 
 (defevent update [count event]
-  [(increment) (+ count 1)]
-  [else count])
+  (on (increment)
+    => (+ count 1))
+  (else => count))
 
 (defview view [count]
   (view/inset :page 20
@@ -98,22 +99,23 @@ Save the snippet as `Count.moi` and run `moi check Count.moi`. In a `.moi` impor
 
 ### Work with records and messages
 
-[Tasks](examples/tasks/) uses one declaration for data and state. A bare field is required and a pair supplies a default. Match a payload by type and unpack only the fields you need.
+[Tasks](examples/tasks/) uses one declaration for data and state. A bare field is required and a pair supplies a default. Read each handler from top to bottom. `on` names the event, `when` checks an optional condition and `=>` starts the result.
 
 ```scheme
 (defstruct Task id title [done? #f])
 (def first-task (Task-new [id 1] [title "Read a book"]))
 
 (defevent update-task [task event]
-  [(toggle id) :when (= id task.id)
-    (Task-update task [done? (not task.done?)])]
-  [else task])
+  (on (toggle id)
+    when (= id task.id)
+    => (Task-update task [done? (not task.done?)]))
+  (else => task))
 
 (defn caption [{Task title done?}]
   (if done? (string-append "✓ " title) title))
 ```
 
-See [records and matching](docs/language.md#immutable-records) and [upgrading from 0.54](docs/language.md#upgrading-from-054) before migrating existing declarations.
+See [records and matching](docs/language.md#immutable-records) and the [0.55 migration guide](docs/language.md#upgrading-from-055) before migrating existing declarations.
 
 ### Update one part of a view
 

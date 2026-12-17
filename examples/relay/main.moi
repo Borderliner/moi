@@ -23,21 +23,21 @@
       (channels/spawn jobs (count/count-range results 1)))))
 
 (defevent update [p event]
-  [(count)
-    (let ([run (+ p.run 1)])
-      (moi/with-effects
-        (progress-new [run run] [state 'working])
-        (start-count run)))]
-  [(cancel)
-    (moi/with-effects (progress-update p [state 'cancelled]) (async/cancel 'primes))]
-  [(partial run n)
-    (if (and (eq? p.state 'working) (= p.run run))
-      (let ([next (progress-update p [received (+ 1 p.received)] [primes (+ n p.primes)])])
-        (if (= next.received count/batches)
-          (moi/with-effects (progress-update next [state 'done]) (async/cancel 'primes))
-          next))
-      p)]
-  [else p])
+  (on (count)
+    => (let ([run (+ p.run 1)])
+         (moi/with-effects
+           (progress-new [run run] [state 'working])
+           (start-count run))))
+  (on (cancel)
+    => (moi/with-effects (progress-update p [state 'cancelled]) (async/cancel 'primes)))
+  (on (partial run n)
+    => (if (and (eq? p.state 'working) (= p.run run))
+         (let ([next (progress-update p [received (+ 1 p.received)] [primes (+ n p.primes)])])
+           (if (= next.received count/batches)
+             (moi/with-effects (progress-update next [state 'done]) (async/cancel 'primes))
+             next))
+         p))
+  (else => p))
 
 (defview view [p]
   (view/system-bars! #t #t)

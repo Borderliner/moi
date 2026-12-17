@@ -85,11 +85,15 @@
         (or state.drag (> (abs dy) (abs dx)))
         (list 'adjust (side (- x dx)) (/ (- dy) (* .72 height)) kind)))
     (defevent gesture [state ev]
-      [(tap x y) (list 'video-tap (side x))]
-      [(cancel) '(cancel-drag)]
-      [(drag x y dx dy) (adjust state 'drag x dx dy)]
-      [(drag-end x y dx dy) (adjust state 'drag-end x dx dy)]
-      [else #f])
+      (on (tap x y)
+        => (list 'video-tap (side x)))
+      (on (cancel)
+        => '(cancel-drag))
+      (on (drag x y dx dy)
+        => (adjust state 'drag x dx dy))
+      (on (drag-end x y dx dy)
+        => (adjust state 'drag-end x dx dy))
+      (else => #f))
     (view/gestures
       (fn [ev] (gesture d ev))
       (view/paint

@@ -78,13 +78,13 @@
   ;;; **Example**  `(update-task task 'title "Evening run")`
   (defn update-task [t property value]
     (match property
-      [:title (Task-update t [title value] [example? #f])]
-      [:date (Task-update t [due value] [example? #f])]
-      [:minutes (Task-update t [minutes value] [example? #f])]
-      [:tag (Task-update t [tag value] [example? #f])]
-      [:star (Task-update t [starred? value])]
-      [:done (Task-update t [done? value])]
-      [else (Task-update t [example? #f])]))
+      [:title => (Task-update t [title value] [example? #f])]
+      [:date => (Task-update t [due value] [example? #f])]
+      [:minutes => (Task-update t [minutes value] [example? #f])]
+      [:tag => (Task-update t [tag value] [example? #f])]
+      [:star => (Task-update t [starred? value])]
+      [:done => (Task-update t [done? value])]
+      [else => (Task-update t [example? #f])]))
   (defn samples [day]
     (list
       (Task-new [id 1] [title "Plan the weekend trip"] [due day] [minutes 570]
@@ -188,47 +188,71 @@
 
   ;;; Apply an agenda event and return the next plan. **Example**  `(reduce state '(intro))`
   (defevent reduce [s event]
-    [(intro) (plan-update s [loaded #t])]
-    [(tick now)
-      (if (= now s.today) s
-        (plan-update s [today now] [day (if (= s.day s.today) now s.day)]))]
-    [(night) (plan-update s [night (not s.night)])]
-    [(filter mode) (redraw (plan-update s [filter mode]))]
-    [(sort mode) (redraw (dismiss (plan-update s [sort mode])))]
-    [(stars) (redraw (dismiss (plan-update s [stars (not s.stars)])))]
-    [(chime) (plan-update s [chime (not s.chime)])]
-    [(organize) (open-sheet s 'organize)]
-    [(calendar)
-      (plan-update (open-sheet s 'calendar) [month (month-start (if s.draft s.draft.due s.day))])]
-    [(month delta) (plan-update s [month (move-month s.month delta)])]
-    [(date date)
-      (if s.draft (plan-update (put s 'date date) [sheet 'editor])
-        (redraw (plan-update (dismiss s) [day date] [filter 'all] [stars #f])))]
-    [(scroll step) (seek s step #t)]
-    [(add) (edit s (empty-task s.next s.day))]
-    [(edit key) (cond [(item s key) => (fn [t] (edit s t))] [else s])]
-    [(title text)
-      (if-let [issue (title-limit text)] (plan-update s [error issue])
-        (put s 'title text))]
-    [(tag category) (put s 'tag category)]
-    [(clock text)
-      (if (> (string-length text) 8) (plan-update s [error "Use 24-hour time, e.g. 16:30"])
-        (plan-update s [clock text] [error #f]))]
-    [(priority) (put s 'star (not s.draft.starred?))]
-    [(save) (if s.draft (save s) s)]
-    [(back) (if (and (eq? 'calendar s.sheet) s.draft)
-        (plan-update s [sheet 'editor] [error #f])
-        (dismiss s))]
-    [(star key) (toggle s key #f)]
-    [(toggle key) (toggle s key #t)]
-    [(delete) (if s.draft (remove-tasks s (fn [t] (= t.id s.draft.id)) "Task deleted") s)]
-    [(clear) (remove-tasks s (fn [t] (and (= s.day t.due) t.done?)) "Completed tasks cleared")]
-    [(clean) (remove-tasks s Task-example? "Examples removed")]
-    [(undo) (if s.undo (plan-update s [tasks s.undo] [undo #f] [notice #f]) s)]
-    [(timeout) (plan-update s [notice #f] [undo #f])]
-    [(settled) (plan-update s [burst #f] [highlight #f])]
-    [(warning message) (plan-update s [notice message] [undo #f])]
-    [else s])
+    (on (intro)
+      => (plan-update s [loaded #t]))
+    (on (tick now)
+      => (if (= now s.today) s
+           (plan-update s [today now] [day (if (= s.day s.today) now s.day)])))
+    (on (night)
+      => (plan-update s [night (not s.night)]))
+    (on (filter mode)
+      => (redraw (plan-update s [filter mode])))
+    (on (sort mode)
+      => (redraw (dismiss (plan-update s [sort mode]))))
+    (on (stars)
+      => (redraw (dismiss (plan-update s [stars (not s.stars)]))))
+    (on (chime)
+      => (plan-update s [chime (not s.chime)]))
+    (on (organize)
+      => (open-sheet s 'organize))
+    (on (calendar)
+      => (plan-update (open-sheet s 'calendar) [month (month-start (if s.draft s.draft.due s.day))]))
+    (on (month delta)
+      => (plan-update s [month (move-month s.month delta)]))
+    (on (date date)
+      => (if s.draft (plan-update (put s 'date date) [sheet 'editor])
+           (redraw (plan-update (dismiss s) [day date] [filter 'all] [stars #f]))))
+    (on (scroll step)
+      => (seek s step #t))
+    (on (add)
+      => (edit s (empty-task s.next s.day)))
+    (on (edit key)
+      => (cond [(item s key) => (fn [t] (edit s t))] [else s]))
+    (on (title text)
+      => (if-let [issue (title-limit text)] (plan-update s [error issue])
+           (put s 'title text)))
+    (on (tag category)
+      => (put s 'tag category))
+    (on (clock text)
+      => (if (> (string-length text) 8) (plan-update s [error "Use 24-hour time, e.g. 16:30"])
+           (plan-update s [clock text] [error #f])))
+    (on (priority)
+      => (put s 'star (not s.draft.starred?)))
+    (on (save)
+      => (if s.draft (save s) s))
+    (on (back)
+      => (if (and (eq? 'calendar s.sheet) s.draft)
+           (plan-update s [sheet 'editor] [error #f])
+           (dismiss s)))
+    (on (star key)
+      => (toggle s key #f))
+    (on (toggle key)
+      => (toggle s key #t))
+    (on (delete)
+      => (if s.draft (remove-tasks s (fn [t] (= t.id s.draft.id)) "Task deleted") s))
+    (on (clear)
+      => (remove-tasks s (fn [t] (and (= s.day t.due) t.done?)) "Completed tasks cleared"))
+    (on (clean)
+      => (remove-tasks s Task-example? "Examples removed"))
+    (on (undo)
+      => (if s.undo (plan-update s [tasks s.undo] [undo #f] [notice #f]) s))
+    (on (timeout)
+      => (plan-update s [notice #f] [undo #f]))
+    (on (settled)
+      => (plan-update s [burst #f] [highlight #f]))
+    (on (warning message)
+      => (plan-update s [notice message] [undo #f]))
+    (else => s))
 
   ;;; Return the versioned data saved to disk, omitting transient UI state.
   ;;; **Example**  `(encode state)`

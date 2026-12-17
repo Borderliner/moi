@@ -21,37 +21,43 @@
   ;;; Process a demo event and return the next model with any requested effects.
   ;;; **Example**  `(update initial '(theme))`
   (defevent update [state event]
-    [(theme)
-      (model-update state
-        [theme (case state.theme [(night) 'day] [(day) 'contrast] [else 'night])])]
-    [(start) (moi/with-effects state read-charge (moi/every 'battery 15))]
-    [(resume) (moi/effects state [state.motion? read-motion])]
-    [(charge value)
-      (if (eqv? state.charge value) state (model-update state [charge value]))]
-    [(sample value)
-      (if (and state.motion? (not (equal? state.reading value)))
-        (model-update state [reading value]) state)]
-    [(timer :battery _) (moi/with-effects state read-charge)]
-    [(timer :settle _) (model-update state [raised? #f])]
-    [(timer :sample _)
-      (moi/with-effects state read-motion
-        (moi/after :sample (if state.reading 0.08 1.0)))]
-    [(motion)
-      (moi/with-effects (model-update state [motion? #t] [raised? #f] [reading #f] [drag #f])
-        (fn [_] (moi/log-line "motion"))
-        read-motion (moi/after 'sample 0.08))]
-    [(hello)
-      (moi/with-effects (model-update state [motion? #f] [raised? #f] [reading #f] [drag #f])
-        (moi/cancel 'sample)
-        (fn [_] (moi/close-sensor) (moi/log-line "hello")))]
-    [(drag x y dx dy)
-      (if state.motion? state (model-update state [raised? #f] [drag (cons dx dy)]))]
-    [(cancel) (release state)]
-    [(drag-end x y dx dy) (release state)]
-    [(tap)
-      (if state.motion? state
-        (moi/with-effects (model-update state [taps (+ 1 state.taps)] [raised? #t] [drag #f])
-          (moi/after 'settle 0.22)
-          (moi/haptic-effect)
-          (fn [_] (moi/log-line (format "taps: ~a" (+ 1 state.taps))))))]
-    [else state]))
+    (on (theme)
+      => (model-update state
+           [theme (case state.theme [(night) 'day] [(day) 'contrast] [else 'night])]))
+    (on (start)
+      => (moi/with-effects state read-charge (moi/every 'battery 15)))
+    (on (resume)
+      => (moi/effects state [state.motion? read-motion]))
+    (on (charge value)
+      => (if (eqv? state.charge value) state (model-update state [charge value])))
+    (on (sample value)
+      => (if (and state.motion? (not (equal? state.reading value)))
+           (model-update state [reading value]) state))
+    (on (timer :battery _)
+      => (moi/with-effects state read-charge))
+    (on (timer :settle _)
+      => (model-update state [raised? #f]))
+    (on (timer :sample _)
+      => (moi/with-effects state read-motion
+           (moi/after :sample (if state.reading 0.08 1.0))))
+    (on (motion)
+      => (moi/with-effects (model-update state [motion? #t] [raised? #f] [reading #f] [drag #f])
+           (fn [_] (moi/log-line "motion"))
+           read-motion (moi/after 'sample 0.08)))
+    (on (hello)
+      => (moi/with-effects (model-update state [motion? #f] [raised? #f] [reading #f] [drag #f])
+           (moi/cancel 'sample)
+           (fn [_] (moi/close-sensor) (moi/log-line "hello"))))
+    (on (drag x y dx dy)
+      => (if state.motion? state (model-update state [raised? #f] [drag (cons dx dy)])))
+    (on (cancel)
+      => (release state))
+    (on (drag-end x y dx dy)
+      => (release state))
+    (on (tap)
+      => (if state.motion? state
+           (moi/with-effects (model-update state [taps (+ 1 state.taps)] [raised? #t] [drag #f])
+             (moi/after 'settle 0.22)
+             (moi/haptic-effect)
+             (fn [_] (moi/log-line (format "taps: ~a" (+ 1 state.taps)))))))
+    (else => state)))

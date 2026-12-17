@@ -6,10 +6,13 @@
 (defstruct Form [name ""] [excited? #f])
 
 (defevent update [model event]
-  [(rename text) (Form-update model [name text])]
-  [(toggle) (Form-update model [excited? (not model.excited?)])]
-  [(reset) (Form-new)]
-  [else model])
+  (on (rename text)
+    => (Form-update model [name text]))
+  (on (toggle)
+    => (Form-update model [excited? (not model.excited?)]))
+  (on (reset)
+    => (Form-new))
+  (else => model))
 
 (defview view [model]
   (let ([empty? (string=? model.name "")])

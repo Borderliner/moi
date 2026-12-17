@@ -6,8 +6,9 @@ This complete `.moi` program uses the drawing loop directly. For interactive con
 (import moi)
 
 (defevent update [count event]
-  [(tap x y) (+ count 1)]
-  [else count])
+  (on (tap x y)
+    => (+ count 1))
+  (else => count))
 
 (defn draw [count]
   (moi/clear #x111b25)
@@ -64,15 +65,22 @@ For numeric controls, `(layout/clamp value low high)` limits the value to the in
 
 ## Matching messages
 
-Each `defevent` clause starts with a literal event tag. Within a tag the first matching payload and true guard wins. Match symbols with `:name`, bind names directly and discard values with `_`. Unknown or malformed events fall through to the required final `else`. Duplicate bindings and patterns hidden by broader unguarded clauses are errors. Scheme libraries use `event-case` in `(moi state)`. See [matching values](language.md#match-a-value).
+Each `on` matches an event tag and its payload. The first matching pattern with a true guard wins. Write `when` only when a condition is needed. After `=>`, expressions run in order and the last one returns the next state or the state and effects. Unknown or malformed events reach `(else => fallback)`.
+
+Match symbols with `:name`, bind names directly and discard values with `_`. Duplicate bindings and patterns hidden by broader unguarded clauses are errors. Scheme libraries can use [the lower-level `event-case`](syntax.md#one-reducer-two-spellings). See [matching values](language.md#match-a-value).
 
 ```scheme
 (defevent update [count event]
-  [(increment) (+ count 1)]
-  [(add amount) (+ count amount)]
-  [(timer :reset _) 0]
-  [(worker :count :done (list id n)) :when (positive? id) n]
-  [else count])
+  (on (increment)
+    => (+ count 1))
+  (on (add amount)
+    => (+ count amount))
+  (on (timer :reset _)
+    => 0)
+  (on (worker :count :done (list id n))
+    when (positive? id)
+    => n)
+  (else => count))
 ```
 
 ## Effects and timers
@@ -89,12 +97,16 @@ Return either one model or `(moi/with-effects next-model effect ...)`. The latte
 
 ```scheme
 (defevent update [distance event]
-  [(start) (moi/with-effects distance (moi/every 'move 1/60))]
-  [(timer key dt) (if (eq? key 'move) (+ distance (* 50 dt)) distance)]
-  [(tap x y) (moi/with-effects distance (moi/cancel 'move)
-               (moi/haptic-effect) (moi/dispatch '(reset)))]
-  [(reset) 0]
-  [else distance])
+  (on (start)
+    => (moi/with-effects distance (moi/every 'move 1/60)))
+  (on (timer :move dt)
+    => (+ distance (* 50 dt)))
+  (on (tap _ _)
+    => (moi/with-effects distance (moi/cancel 'move)
+         (moi/haptic-effect) (moi/dispatch '(reset))))
+  (on (reset)
+    => 0)
+  (else => distance))
 ```
 
 - `(moi/dispatch '(reset))` enqueues a custom event. Use a nonempty proper list starting with a symbol outside the six reserved tags above. Queued events run in FIFO order without reentering the current update. The loop processes at most 64 queued messages per poll so SDL input can still get through.

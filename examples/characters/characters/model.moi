@@ -28,16 +28,19 @@
       (if (string=? text "") (state/cancel 'settle) (state/after 'settle .18))))
 
   (defevent step [page event]
-    [(start) (edit page page.text)]
-    [(edit text) (edit page text)]
-    [(worker :describe-text :done (list text summary codes))
-      :when (equal? text page.text)
-      (page-update page [summary summary] [codes codes] [ready? #t])]
-    [else page])
+    (on (start)
+      => (edit page page.text))
+    (on (edit text)
+      => (edit page text))
+    (on (worker :describe-text :done (list text summary codes))
+      when (equal? text page.text)
+      => (page-update page [summary summary] [codes codes] [ready? #t]))
+    (else => page))
 
   (defevent settled? [_ event]
-    [(timer :settle _) #t]
-    [else #f])
+    (on (timer :settle _)
+      => #t)
+    (else => #f))
 
   ;;; Return the next page and effects. Editing cancels stale work until the text settles.
   ;;; **Example**  `(update initial '(edit "Hello"))`

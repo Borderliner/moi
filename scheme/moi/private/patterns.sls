@@ -10,15 +10,16 @@
       (define groups '())
       (define (collect clause)
         (syntax-case clause ()
-          [((tag item ...) body more ...)
-           (identifier? #'tag)
+          [(on (tag item ...) body more ...)
+           (and (eq? (syntax->datum #'on) 'on) (identifier? #'tag))
            (let* ([name (syntax->datum #'tag)] [group (assq name groups)]
                   [entry #'[(list item ...) body more ...]])
              (if group (set-cdr! group (cons entry (cdr group)))
                  (set! groups (cons (list name entry) groups))))]
-          [_ (syntax-violation 'event-case "expected [(tag pattern ...) body ...]" form clause)]))
-      (syntax-case form (else)
-        [(_ expr clause ... [else first other ...])
+          [_ (syntax-violation 'defevent "expected (on (tag pattern ...) => body ...) or (on (tag pattern ...) when test => body ...)" form clause)]))
+      (syntax-case form ()
+        [(_ expr clause ... (fallback-name arrow first other ...))
+         (and (eq? (syntax->datum #'fallback-name) 'else) (eq? (syntax->datum #'arrow) '=>))
          (begin
            (for-each collect (syntax->list #'(clause ...)))
            (with-syntax ([((tag arm ...) ...)
@@ -28,10 +29,10 @@
                  (define (fallback) first other ...)
                  (if (pair? message)
                      (case (car message)
-                       [(tag) (match-value (cdr message) arm ... [else (fallback)])] ...
+                       [(tag) (match-value (cdr message) arm ... [else => (fallback)])] ...
                        [else (fallback)])
                      (fallback)))))]
-        [_ (syntax-violation 'event-case "expected event clauses and a final [else ...]" form)])))
+        [_ (syntax-violation 'defevent "expected a final (else => body ...)" form)])))
 
   (define-syntax match-value
     (lambda (form)
@@ -110,6 +111,9 @@
                      (bad pat "duplicate binding"))
                    (set! bindings (cons (list pat src) bindings)))
                  'any)]
+              ;; (:ok value) is the tagged-list shorthand for (list :ok value).
+              [((quote tag) item ...) (identifier? #'tag)
+               (sequence 'list (syntax->list pat) src)]
               [(kind item ...) (memq (syntax->datum #'kind) '(list vector))
                (sequence (syntax->datum #'kind) (syntax->list #'(item ...)) src)]
               [(tag type spec ...) (eq? 'fields (syntax->datum #'tag))
@@ -118,34 +122,44 @@
                        (or (number? x) (boolean? x) (string? x) (char? x) (null? x)))
                (literal pat src)]
               [_ (bad pat "expected a name, literal, list, vector or record pattern")]))
+          (define (result pattern guard body)
+            (let ([shape (walk pattern input)])
+              (when (exists (lambda (p) (covers? p shape)) previous)
+                (bad pattern "unreachable pattern after an earlier unguarded clause"))
+              (unless guard (set! previous (cons shape previous)))
+              (with-syntax ([(binding ...) bindings]
+                            [answer (if guard #`(if #,guard #,body (miss)) body)])
+                (fold-left
+                  (lambda (yes step)
+                    (if (car step)
+                        #`(let ([#,(car step) #,(cdr step)]) #,yes)
+                        #`(if #,(cdr step) #,yes (miss))))
+                  #'(let (binding ...) answer) steps))))
+          ;; These markers are contextual. A binding called when or on
+          ;; elsewhere in the program has no effect on a clause.
           (syntax-case clause ()
-            [(pattern first body ...)
-             (let* ([guard? (member (syntax->datum #'first) '(:when (quote when)))]
-                    [shape (walk #'pattern input)])
-               (when (exists (lambda (p) (covers? p shape)) previous)
-                 (bad #'pattern "unreachable pattern after an earlier unguarded clause"))
-               (unless guard? (set! previous (cons shape previous)))
-               (with-syntax ([(binding ...) bindings]
-                             [answer
-                              (if guard?
-                                  (syntax-case #'(body ...) ()
-                                    [(test expr rest ...) #'(if test (let () expr rest ...) (miss))]
-                                    [_ (bad clause "expected :when condition and a body")])
-                                  #'(let () first body ...))])
-                 (fold-left
-                   (lambda (yes step)
-                     (if (car step)
-                         #`(let ([#,(car step) #,(cdr step)]) #,yes)
-                         #`(if #,(cdr step) #,yes (miss))))
-                   #'(let (binding ...) answer) steps)))]
-            [_ (bad clause "expected [pattern body ...]")]))
+            [(pat marker test arrow first more ...)
+             (and (eq? (syntax->datum #'marker) 'when) (eq? (syntax->datum #'arrow) '=>))
+             (result #'pat #'test #'(let () first more ...))]
+            [(pat arrow first more ...)
+             (eq? (syntax->datum #'arrow) '=>)
+             (result #'pat #f #'(let () first more ...))]
+            [(_ marker more ...)
+             (memq (syntax->datum #'marker) '(when =>))
+             (bad #'marker "expected when test => body or => body")]
+            [_ (bad clause "expected pattern => body or pattern when test => body")]))
         (define (chain clauses)
-          (syntax-case clauses (else)
-            [([else first other ...]) #'(let () first other ...)]
+          (syntax-case clauses ()
+            [([fallback arrow first other ...])
+             (and (eq? (syntax->datum #'fallback) 'else) (eq? (syntax->datum #'arrow) '=>))
+             #'(let () first other ...)]
+            [([fallback . tail] more ...)
+             (eq? (syntax->datum #'fallback) 'else)
+             (bad #'fallback "expected a final [else => body ...]")]
             [(clause more ...)
              (let* ([body (compile #'clause #'value)] [rest (chain #'(more ...))])
                #`(let ([miss (lambda () #,rest)]) #,body))]
-            [_ (bad form "expected a final [else ...]")]))
+            [_ (bad form "expected a final [else => body ...]")]))
         (syntax-case form ()
           [(_ expr clause ...)
            #`(let ([value expr]) #,(chain #'(clause ...)))])))))

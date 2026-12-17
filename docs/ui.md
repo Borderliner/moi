@@ -164,8 +164,9 @@ Use [`defevent`](runtime.md#matching-messages) to name the coordinates. For exam
 
 ```scheme
 (defevent dismiss-drag [_ event]
-  [(drag-end x y dx dy) (and (> dy 48) '(back))]
-  [else #f])
+  (on (drag-end x y dx dy)
+    => (and (> dy 48) '(back)))
+  (else => #f))
 
 (view/gestures (fn [event] (dismiss-drag #f event)) surface)
 ```

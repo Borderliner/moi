@@ -14,24 +14,31 @@
   [expanded? #f] [panel #f] [undo #f] [notice #f])
 
 (defevent update [m event]
-  [(day v) (plan-update m [day v])]
-  [(time v) (plan-update m [start v])]
-  [(toggle) (plan-update m [expanded? (not m.expanded?)])]
-  [(room v)
-    (with-effects
-      (plan-update m [room v] [expanded? #f] [page 'schedule]
-        [undo (and (not (eq? v m.room)) m.room)]
-        [notice (string-append "Room · " (cdr (assq v rooms)))])
-      (after 'dismiss 8))]
-  [(undo)
-    (with-effects
-      (plan-update m [room (or m.undo m.room)] [undo #f] [notice "Restored"])
-      (after 'dismiss 2))]
-  [(timer :dismiss _) (plan-update m [undo #f] [notice #f])]
-  [(tab v) (plan-update m [page v] [expanded? #f])]
-  [(panel v) (plan-update m [panel v] [expanded? #f])]
-  [(reset) (plan-new)]
-  [else m])
+  (on (day v)
+    => (plan-update m [day v]))
+  (on (time v)
+    => (plan-update m [start v]))
+  (on (toggle)
+    => (plan-update m [expanded? (not m.expanded?)]))
+  (on (room v)
+    => (with-effects
+         (plan-update m [room v] [expanded? #f] [page 'schedule]
+           [undo (and (not (eq? v m.room)) m.room)]
+           [notice (string-append "Room · " (cdr (assq v rooms)))])
+         (after 'dismiss 8)))
+  (on (undo)
+    => (with-effects
+         (plan-update m [room (or m.undo m.room)] [undo #f] [notice "Restored"])
+         (after 'dismiss 2)))
+  (on (timer :dismiss _)
+    => (plan-update m [undo #f] [notice #f]))
+  (on (tab v)
+    => (plan-update m [page v] [expanded? #f]))
+  (on (panel v)
+    => (plan-update m [panel v] [expanded? #f]))
+  (on (reset)
+    => (plan-new))
+  (else => m))
 
 (defview schedule [m width]
   (def day

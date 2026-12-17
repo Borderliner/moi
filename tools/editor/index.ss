@@ -231,14 +231,16 @@
       (cond
         [(and (id a) (not (memq (raw a) '(_ & else))) (not (starts? (id a) ":")))
          (list (local a #f))]
-        [(memq (head a) '(list vector)) (params (cdr xs))]
+        [(or (memq (head a) '(list vector))
+             (and (pair? xs) (id (car xs)) (starts? (id (car xs)) ":")))
+         (params (cdr xs))]
         [(and (eq? (head a) 'fields) (pair? (cdr xs)))
          (params (map (lambda (key) (if (id key) key (nth (children key) 2))) (cddr xs)))]
         [else '()])))
   (define (params xs) (apply append (map pattern xs)))
   (define (arm xs event?)
     (let* ([clause (find (lambda (a) (inside? a pos)) xs)]
-           [pat (nth (children clause) 0)] [parts (children pat)])
+           [pat (nth (children clause) (if event? 1 0))] [parts (children pat)])
       (if event? (if (pair? parts) (params (cdr parts)) '()) (pattern pat))))
   ;; Internal definitions are mutually visible throughout their own body,
   ;; including at the declaration itself. Never scan a parameter list,

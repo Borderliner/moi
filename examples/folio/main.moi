@@ -49,31 +49,38 @@
     (moi/with-effects m (job :checkpoint (fn [db] (remember! db m))))))
 
 (defevent update [m event]
-  [(start)
-    (guard (e [else (fail m (message m.locale 'storage))])
-      (set! root (files/open-root (or (getenv "FOLIO_STORE") "Folio")))
-      (moi/with-effects (busy m :loading) (job :load load-notes)))]
-  [(worker :load :done notes) (finish-load m notes)]
-  [(worker :save :done saved) saved]
-  [(worker key status _) :when (memq status '(failed timeout))
-    (case key
-      [(load) (set! root #f) (fail m (message m.locale :open-error))]
-      [(save) (fail m (message m.locale :failed))]
-      [else (if m.pending m (fail m (message m.locale :draft-error)))])]
-  [(worker _ _ _) m]
-  [(pause) (checkpoint m)]
-  [(timer :draft _) (checkpoint m)]
-  [(timer _ _) m]
-  [(save)
-    (cond [(not root) (fail m (message m.locale 'storage))]
-      [(or m.pending (not (can-save? m))) m]
-      [else (moi/with-effects (busy m :saving) (moi/cancel :draft)
-          (job :save (fn [db] (save db m))))])]
-  [else
-    (let ([next (change m event)])
+  (on (start)
+    => (guard (e [else (fail m (message m.locale 'storage))])
+         (set! root (files/open-root (or (getenv "FOLIO_STORE") "Folio")))
+         (moi/with-effects (busy m :loading) (job :load load-notes))))
+  (on (worker :load :done notes)
+    => (finish-load m notes))
+  (on (worker :save :done saved)
+    => saved)
+  (on (worker key status _)
+    when (memq status '(failed timeout))
+    => (case key
+         [(load) (set! root #f) (fail m (message m.locale :open-error))]
+         [(save) (fail m (message m.locale :failed))]
+         [else (if m.pending m (fail m (message m.locale :draft-error)))]))
+  (on (worker _ _ _)
+    => m)
+  (on (pause)
+    => (checkpoint m))
+  (on (timer :draft _)
+    => (checkpoint m))
+  (on (timer _ _)
+    => m)
+  (on (save)
+    => (cond [(not root) (fail m (message m.locale 'storage))]
+         [(or m.pending (not (can-save? m))) m]
+         [else (moi/with-effects (busy m :saving) (moi/cancel :draft)
+             (job :save (fn [db] (save db m))))]))
+  (else
+    => (let ([next (change m event)])
       (cond [(eq? next.path m.path) next]
         [(eq? (navigation/transition next.path) :drag) next]
-        [else (moi/with-effects next (moi/after :draft .35))]))])
+        [else (moi/with-effects next (moi/after :draft .35))]))))
 
 (view/system-bars! #t #t)
 (view/run-viewport initial update view)

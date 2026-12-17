@@ -3,8 +3,9 @@
   moi/view)
 
 (defevent update [count event]
-  [(increment) (+ count 1)]
-  [else count])
+  (on (increment)
+    => (+ count 1))
+  (else => count))
 
 (defview view [count]
   (view/inset :page 20

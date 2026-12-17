@@ -1,9 +1,12 @@
 ;; Plan edits in Chez character offsets. Only replace tokens or known
 ;; punctuation, so comments, strings and formatting survive migration.
 (import (chezscheme))
+(library-directories (cons "scheme" (library-directories)))
+(import (only (moi private braces) group-patterns))
 (include "scheme/moi/private/vocabulary.ss")
 (define old? (equal? (car (command-line-arguments)) "--from-054"))
-(define args (if old? (cdr (command-line-arguments)) (command-line-arguments)))
+(define clauses? (or old? (equal? (car (command-line-arguments)) "--from-055")))
+(define args (if clauses? (cdr (command-line-arguments)) (command-line-arguments)))
 (define file (car args))
 (define application? (string-ci=? (path-extension file) "moi"))
 (define output (and (pair? (cdr args)) (cadr args)))
@@ -123,6 +126,33 @@
       [(memq id '(define define-record-type lambda case-lambda define-model define-component event-case))
        (review a "reserved application spelling used as a binding or value")]
       [new (replace (start a) (end a) new)])))
+;; Work with the top-level parts of a clause. Nested calls, quoted data
+;; and comments can all contain the same words as our markers.
+(define (convert-clauses arms event?)
+  (define (arm a)
+    (let* ([xs (parts a)] [pat (car xs)] [first (cadr xs)]
+           [fallback? (eq? (raw pat) 'else)]
+           [guard? (and (not fallback?) (member (raw first) '(:when (quote when))))])
+      (unless (or (and event? (eq? (raw pat) 'on))
+                  (and (not event?) (or (eq? (raw first) '=>)
+                                         (and (eq? (raw first) 'when) (>= (length xs) 4)
+                                              (eq? (raw (cadddr xs)) '=>))))
+                  (and fallback? (eq? (raw first) '=>)))
+        (cond
+          [(or (and guard? (< (length xs) 4))
+               (and event? (not fallback?) (not (pair? (raw pat)))))
+           (review a "check the event pattern and guard before migrating")]
+          [else
+           (report a "separate pattern and result with =>")
+           (when event?
+             (replace (start a) (+ 1 (start a)) (if fallback? "(" "(on "))
+             (replace (- (end a) 1) (end a) ")"))
+           (when guard? (edit first "when"))
+           (let ([i (start (if guard? (cadddr xs) first))])
+             (replace i i (if (char-whitespace? (string-ref text (- i 1))) "=> " " => ")))]))))
+  (when (and (pair? arms)
+             (for-all (lambda (a) (and (list? (raw a)) (>= (length (raw a)) 2))) arms)
+             (eq? 'else (car (raw (car (last-pair arms)))))) (for-each arm arms)))
 (define (named head signature body)
   (let* ([params (parts signature)] [id (car params)]
          [event (and (= (length body) 1) (list? (raw (car body)))
@@ -147,6 +177,7 @@
                   (remove-token (cadr event)))
                 (replace (start (car body)) first "")))
           (replace (- (end (car body)) 1) (end (car body)) "")
+          (convert-clauses (cddr event) #t)
           (for-each walk (cddr event)))
         (for-each walk body))))
 (define (pattern specs)
@@ -189,6 +220,10 @@
               [(and (= (length x) 3) (eq? tag 'define) (symbol? (cadr x)))
                (edit h "def") (for-each walk (cdr xs))]
               [else (review a "convert this definition manually")])]
+           [(and (eq? tag 'defevent) (>= (length xs) 4))
+            (convert-clauses (cdddr xs) #t) (for-each walk xs)]
+           [(and (eq? tag 'match) (>= (length xs) 3))
+            (convert-clauses (cddr xs) #f) (for-each walk xs)]
            [(eq? tag 'event-case) (review h "lift this match into a two-argument defevent")]
            [(eq? tag 'define-model)
             (model a h xs)
@@ -209,7 +244,7 @@
       (let-values ([(x next) (get-datum/annotations p sfd fp)])
         (if (eof-object? x)
             (begin (close-port p) (reverse items))
-            (loop next (cons x items)))))))
+            (loop next (cons (if application? (group-patterns x) x) items)))))))
 (unless (and (pair? forms) (pair? (raw (car forms))) (memq (car (raw (car forms))) '(library import)))
   (printf "~a:1:1  REVIEW  add an explicit import header~%" file) (exit 2))
 ;; [x y] can be either an old field list or one defaulted field. Only
@@ -240,7 +275,11 @@
          [(and (= depth 0) (memq (car x) '(quote syntax))) (void)]
          [(not (list? x)) (review a "check references in dotted data")]
          [else
-          (when (and old? (zero? depth)) (legacy-record a))
+          (when (and clauses? (zero? depth))
+            (when old? (legacy-record a))
+            (case (car x)
+              [(defevent) (when (>= (length x) 4) (convert-clauses (cdddr (parts a)) #t))]
+              [(match) (when (>= (length x) 3) (convert-clauses (cddr (parts a)) #f))]))
           (let ([next (case (car x)
                         [(quasiquote) (+ depth 1)]
                         [(unquote unquote-splicing) (max 0 (- depth 1))]
@@ -252,7 +291,7 @@
     (unless (and (pair? program) (pair? (raw (car program))) (eq? (car (raw (car program))) 'import))
       (review first "expected an import header") (exit 2))
     (imports (car program))
-    (when (or old? (pair? prefixes))
+    (when (or clauses? (pair? prefixes))
       (when library? (references (caddr (parts first)) 0))
       (for-each (lambda (item) (references item 0)) (cdr program)))))
 (if application? (migrate-application) (for-each walk forms))

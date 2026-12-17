@@ -12,27 +12,30 @@
   (camera/close!)
   (moi/with-effects (screen-new [mode mode]) (moi/cancel 'preview)))
 (defevent update [s event]
-  [(open)
-    (let* ([devices (camera/devices)]
-        [back (find (fn [item] (eq? (camera/device-position item) 'back)) devices)]
-        [state (if (null? devices) 'unavailable (camera/open! (or back (car devices))))])
-      (if (memq state '(ready pending))
-        (moi/with-effects (screen-update s [mode 'pending]) (moi/every 'preview 1/30))
-        (finish state)))]
-  [(timer :preview _)
-    (case (camera/status)
-      [(pending) s]
-      [(ready) (if (camera/update!)
-          (screen-update s [mode 'preview] [frame (+ 1 s.frame)]) s)]
-      [else (finish (camera/status))])]
-  [(save)
-    (guard (e [else (finish 'error)])
-      (camera/save! photos "snapshot.png")
-      (finish 'saved))]
-  [(pause) (finish 'idle)]
-  [(close) (finish 'idle)]
-  [(stop) (finish 'idle)]
-  [else s])
+  (on (open)
+    => (let* ([devices (camera/devices)]
+           [back (find (fn [item] (eq? (camera/device-position item) 'back)) devices)]
+           [state (if (null? devices) 'unavailable (camera/open! (or back (car devices))))])
+         (if (memq state '(ready pending))
+           (moi/with-effects (screen-update s [mode 'pending]) (moi/every 'preview 1/30))
+           (finish state))))
+  (on (timer :preview _)
+    => (case (camera/status)
+         [(pending) s]
+         [(ready) (if (camera/update!)
+             (screen-update s [mode 'preview] [frame (+ 1 s.frame)]) s)]
+         [else (finish (camera/status))]))
+  (on (save)
+    => (guard (e [else (finish 'error)])
+         (camera/save! photos "snapshot.png")
+         (finish 'saved)))
+  (on (pause)
+    => (finish 'idle))
+  (on (close)
+    => (finish 'idle))
+  (on (stop)
+    => (finish 'idle))
+  (else => s))
 
 (defn preview [tree node]
   (when (positive? (camera/width))

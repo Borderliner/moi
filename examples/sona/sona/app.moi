@@ -154,62 +154,86 @@
                 (deck-update state [query ""] [group #f] [filter 'all] [favorites #f]) state))))]
       [else (deck-update d [scanning #f] [summary "Can’t read folder · Choose again"])]))
   (defevent act [d event]
-    [(select item)
-      (if (equal? item.source d.id)
-        (toggle (deck-update d [sheet d.pinned]))
-        (open-item (play-now d item)))]
-    [(append tracks) (enqueue d tracks)]
-    [(inspect item) (deck-update d [target item] [panel 'item] [message #f])]
-    [(move direction) (queue-move (deck-update d [panel #f]) d.target direction)]
-    [(remove-item)
-      (let ([next (queue-remove (deck-update d [panel #f]) d.target)])
-        (cond [(not next.id) (playback/close!) next]
-          [(equal? next.id d.id) next] [else (open-item next)]))]
-    [(sort mode)
-      (deck-update d [panel #f] [items (order-by mode d.items)] [history '()] [shuffle #f])]
-    [(keep-current) (deck-update d [panel #f] [items (list (current d))] [history '()])]
-    [(group name) (browse (deck-update d [group name]))]
-    [(reveal mode)
-      (browse (deck-update d [filter mode] [group (group-name mode
-              (or (find (fn [item] (equal? item.source (Track-source d.target))) d.catalog) d.target))]
-          [favorites #f] [query ""] [panel #f] [browser 'library]))]
-    [(query text) (browse (deck-update d [query text]))]
-    [(reset) (browse (deck-update d [favorites #f] [filter 'all] [group #f] [query ""]))]
-    [(favorites) (browse (deck-update d [favorites (not d.favorites)] [group #f]))]
-    [(theme) (remember (deck-update d [day (not d.day)]))]
-    [(pin) (remember (deck-update d [pinned (not d.pinned)]))]
-    [(queue) (deck-update d [sheet #t] [browser 'queue])]
-    [(play) (toggle d)]
-    [(previous)
-      (if (and (> d.position 3) (eq? d.status 'playing))
-        (act d '(seek 0))
-        (-> d (sequence-step -1) open-item))]
-    [(next) (-> d (sequence-step 1) open-item)]
-    [(filter tab) (browse (deck-update d [filter tab] [group #f]))]
-    [(menu panel) (deck-update d [panel panel] [message #f])]
-    [(dismiss) (deck-update d [panel #f] [message #f])]
-    [(library) (deck-update d [sheet #t] [browser 'library])]
-    [(back) (if d.full (full d #f) (remember (deck-update d [sheet #f] [pinned #f])))]
-    [(expand) (full d (not d.full))]
-    [(like) (remember (browse (toggle-like d)))]
-    [(shuffle) (deck-update d [shuffle (not d.shuffle)] [history '()])]
-    [(repeat) (deck-update d [loop (cycle-loop d.loop)])]
-    [(speed)
-      (let ([rate (next-speed d.rate)])
-        (playback/speed! rate)
-        (deck-update d [rate rate]))]
-    [(mute)
-      (volume (if (zero? d.gain)
-          (deck-update d [muted #f] [gain .72])
-          (deck-update d [muted (not d.muted)])))]
-    [(gain value) (-> d (deck-update [gain value] [muted #f]) volume)]
-    [(preview-seek target) (deck-update d [scrub target])]
-    [(seek target)
-      (let ([n (min (max target 0) d.duration)])
-        (playback/seek! n)
-        (deck-update d [position n] [scrub #f] [seek-until (+ (moi/seconds) .2)]
-          [status (if (eq? 'ended d.status) 'paused d.status)]))]
-    [else d])
+    (on (select item)
+      => (if (equal? item.source d.id)
+           (toggle (deck-update d [sheet d.pinned]))
+           (open-item (play-now d item))))
+    (on (append tracks)
+      => (enqueue d tracks))
+    (on (inspect item)
+      => (deck-update d [target item] [panel 'item] [message #f]))
+    (on (move direction)
+      => (queue-move (deck-update d [panel #f]) d.target direction))
+    (on (remove-item)
+      => (let ([next (queue-remove (deck-update d [panel #f]) d.target)])
+           (cond [(not next.id) (playback/close!) next]
+             [(equal? next.id d.id) next] [else (open-item next)])))
+    (on (sort mode)
+      => (deck-update d [panel #f] [items (order-by mode d.items)] [history '()] [shuffle #f]))
+    (on (keep-current)
+      => (deck-update d [panel #f] [items (list (current d))] [history '()]))
+    (on (group name)
+      => (browse (deck-update d [group name])))
+    (on (reveal mode)
+      => (browse (deck-update d [filter mode] [group (group-name mode
+                 (or (find (fn [item] (equal? item.source (Track-source d.target))) d.catalog) d.target))]
+             [favorites #f] [query ""] [panel #f] [browser 'library])))
+    (on (query text)
+      => (browse (deck-update d [query text])))
+    (on (reset)
+      => (browse (deck-update d [favorites #f] [filter 'all] [group #f] [query ""])))
+    (on (favorites)
+      => (browse (deck-update d [favorites (not d.favorites)] [group #f])))
+    (on (theme)
+      => (remember (deck-update d [day (not d.day)])))
+    (on (pin)
+      => (remember (deck-update d [pinned (not d.pinned)])))
+    (on (queue)
+      => (deck-update d [sheet #t] [browser 'queue]))
+    (on (play)
+      => (toggle d))
+    (on (previous)
+      => (if (and (> d.position 3) (eq? d.status 'playing))
+           (act d '(seek 0))
+           (-> d (sequence-step -1) open-item)))
+    (on (next)
+      => (-> d (sequence-step 1) open-item))
+    (on (filter tab)
+      => (browse (deck-update d [filter tab] [group #f])))
+    (on (menu panel)
+      => (deck-update d [panel panel] [message #f]))
+    (on (dismiss)
+      => (deck-update d [panel #f] [message #f]))
+    (on (library)
+      => (deck-update d [sheet #t] [browser 'library]))
+    (on (back)
+      => (if d.full (full d #f) (remember (deck-update d [sheet #f] [pinned #f]))))
+    (on (expand)
+      => (full d (not d.full)))
+    (on (like)
+      => (remember (browse (toggle-like d))))
+    (on (shuffle)
+      => (deck-update d [shuffle (not d.shuffle)] [history '()]))
+    (on (repeat)
+      => (deck-update d [loop (cycle-loop d.loop)]))
+    (on (speed)
+      => (let ([rate (next-speed d.rate)])
+           (playback/speed! rate)
+           (deck-update d [rate rate])))
+    (on (mute)
+      => (volume (if (zero? d.gain)
+             (deck-update d [muted #f] [gain .72])
+             (deck-update d [muted (not d.muted)]))))
+    (on (gain value)
+      => (-> d (deck-update [gain value] [muted #f]) volume))
+    (on (preview-seek target)
+      => (deck-update d [scrub target]))
+    (on (seek target)
+      => (let ([n (min (max target 0) d.duration)])
+           (playback/seek! n)
+           (deck-update d [position n] [scrub #f] [seek-until (+ (moi/seconds) .2)]
+             [status (if (eq? 'ended d.status) 'paused d.status)])))
+    (else => d))
 
   ;; Poll the decoder only while preparing or playing. A paused seek gets a
   ;; final redraw once the frame server has had time to deliver the new frame.
@@ -341,127 +365,158 @@
       [else d]))
 
   (defevent step [d event]
-    [(start)
-      (window/watch-drops! #t)
-      (canvas/window-size! 1040 762)
-      (let* ([s (browse (restore d))]
-          [reply (and (playback/document-provider?) (documents/selection))]
-          [pending (and (pair? reply) (documents/folder? (car reply))
-              (documents/retain! (car reply))
-              (guard (e [else #f]) (equal? "directory" (files/read-text root "picker")))
-              (documents/locator (car reply)))])
-        (moi/extend-effects
-          [next (if-let [item (current s)]
-              (as-> s state (show-item state item #f) (open-item state) (watch d state))
-              s)]
+    (on (start)
+      => (window/watch-drops! #t)
+         (canvas/window-size! 1040 762)
+         (let* ([s (browse (restore d))]
+             [reply (and (playback/document-provider?) (documents/selection))]
+             [pending (and (pair? reply) (documents/folder? (car reply))
+                 (documents/retain! (car reply))
+                 (guard (e [else #f]) (equal? "directory" (files/read-text root "picker")))
+                 (documents/locator (car reply)))])
+           (moi/extend-effects
+             [next (if-let [item (current s)]
+                 (as-> s state (show-item state item #f) (open-item state) (watch d state))
+                 s)]
           ;; Android can recreate the app while its picker is foreground.
           (cond [pending (begin-scan next pending)]
-            [next.folder
-              (moi/with-effects (deck-update next [scanning #t] [summary "Loading library…"])
-                (library-job root next.folder #t))]
-            [else next])))]
-    [(drop window-id kind data)
-      (case kind
-        [(begin) (set! dropped '()) d]
-        [(file)
-          (when (and (not (and (>= (string-length data) 2)
-                  (member (substring data 0 2) '("//" "\\\\"))))
-              (member (extension data) '("mp3" "m4a" "aac" "wav" "flac" "ogg" "opus"
+               [next.folder
+                 (moi/with-effects (deck-update next [scanning #t] [summary "Loading library…"])
+                   (library-job root next.folder #t))]
+               [else next]))))
+    (on (drop window-id kind data)
+      => (case kind
+           [(begin) (set! dropped '()) d]
+           [(file)
+             (when (and (not (and (>= (string-length data) 2)
+                     (member (substring data 0 2) '("//" "\\\\"))))
+                 (member (extension data) '("mp3" "m4a" "aac" "wav" "flac" "ogg" "opus"
                          "wma" "aiff" "ape" "alac" "ac3" "dts" "mp4" "mov" "webm"
                          "mkv" "avi" "m4v" "wmv"))
-              (guard (e [else #f]) (file-regular? data)))
-            (set! dropped (cons data dropped)))
-          d]
-        [(complete)
-          (let ([paths (reverse dropped)])
-            (set! dropped '())
-            (if (or d.picker (null? paths)) d
-              (import-files (deck-update d [picker 'append]) paths #f)))]
-        [else d])]
-    [(scan) (choose d 'directory)]
-    [(refresh) (if (and d.folder (not d.scanning)) (begin-scan d d.folder) d)]
-    [(forget-folder)
-      (moi/with-effects
-        (remember (browse (deck-update d [folder #f] [folder-label #f] [catalog '()] [summary #f]
-              [scanning #f] [group #f] [favorites #f] [filter 'all] [query ""] [panel #f])))
-        (async/cancel 'catalog) (forget-index root))]
-    [(cancel-scan)
-      (moi/with-effects (deck-update d [scanning #f] [summary #f] [panel #f]) (async/cancel 'catalog))]
-    [(video-tap side)
-      (let ([now (moi/seconds)])
-        (if (double-tap? d.tap side now)
-          (let* ([next (act d (list 'seek (seek-offset d side)))]
-              [hint (if (eq? side 'left) "−10 s" "+10 s")])
-            (moi/with-effects (deck-update next [tap #f] [hud hint])
-              (moi/cancel 'tap) (moi/after 'hud .7) (moi/after 'settle .22)))
-          (moi/with-effects (deck-update d [tap (cons side now)]) (moi/after 'tap .33))))]
-    [(cancel-drag) (deck-update d [drag #f] [tap #f])]
-    [(adjust side delta kind)
-      (let ([next (adjust-video d side delta kind)])
-        (if (eq? side 'left) (playback/brightness! next.light) (volume next))
-        (moi/with-effects next (moi/cancel 'tap) (moi/after 'hud .75)))]
-    [(add-files)
-      (choose d 'append)]
-    [(open) (choose d 'media)]
-    [(pick kind) (choose d kind)]
-    [(folder) (choose d 'grant)]
-    [(timer :player-keys _) (if (using-keys? d) (handle-player-key d) d)]
-    [(timer :refresh-tracks _) (if d.playing-video (refresh-tracks d) d)]
-    [(timer :tap _)
-      (if (and d.tap d.full)
-        (moi/with-effects (deck-update d [tap #f] [chrome (not d.chrome)])
-          (moi/after :hide 3.2))
-        (deck-update d [tap #f]))]
-    [(timer :hud _) (deck-update d [hud #f])]
-    [(timer :hide _)
-      (if (and d.full (playing? d) (not d.panel) (not d.scrub))
-        (deck-update d [chrome #f]) d)]
-    [(timer :picker _) (picked d (selection))]
-    [(timer :settle _)
-      (if (eq? d.status :paused)
-        (watch d (clock (deck-update d [position (min d.duration (playback/position))])))
-        d)]
-    [(timer _ _) (watch d (clock d))]
-    [(worker :catalog status value) (scan-result d status value)]
-    [(worker :captions status value) (track-result d status value)]
-    [(worker :load-music _ _) :when (not (eq? d.panel :playlists)) d]
-    [(worker :load-music :done files) :when (pair? files) (import-files d files #t)]
-    [(worker :load-music _ _) (deck-update d [message "No accessible audio files found"])]
-    [(worker :save-music :done saved?) :when saved? (deck-update d [message "Playlist saved"])]
-    [(worker :save-music _ _) (deck-update d [message "Couldn’t save playlist"])]
-    [(worker :sleeve :done value) :when (pair? value)
-      (apply-sleeve d (car value) (cdr value))]
-    [(worker (list :covers & _) status value) :when (memq status '(progress done))
-      (let ([state (apply-covers d value)])
-        (if d.folder state (browse state)))]
-    [(worker (list :tags & _) :done value)
-      (if d.folder (merge-tags (merge-tags d value) d.catalog)
-        (browse (merge-tags d value)))]
-    [(worker _ _ _) d]
-    [(background) (media-session/background!) d]
-    [(media command seconds)
-      (if (or (not d.id) d.playing-video) d
-        (case command
-          [(tick) (if (active? d) (watch d (clock d)) d)]
-          [(play) (if (playing? d) d (watch d (toggle d)))]
-          [(pause stop) (if (playing? d) (watch d (toggle d)) d)]
-          [(previous next) (watch d (act d (list command)))]
-          [(seek) (if (positive? d.duration) (act d (list 'seek seconds)) d)]
-          [else d]))]
-    [(resume) (set! background? #f) d]
-    [(pause)
-      (set! background? #t)
-      (save d)
-      (if (and announced? (not d.playing-video)) d
-        (begin
-          (when (playing? d) (playback/pause!))
-          (watch d (deck-update d [auto #f] [status (if (eq? 'playing d.status) 'paused d.status)]))))]
-    [(stop) (save d) (playback/close!) d]
-    [else
-      (let ([next (act d event)])
+                 (guard (e [else #f]) (file-regular? data)))
+               (set! dropped (cons data dropped)))
+             d]
+           [(complete)
+             (let ([paths (reverse dropped)])
+               (set! dropped '())
+               (if (or d.picker (null? paths)) d
+                 (import-files (deck-update d [picker 'append]) paths #f)))]
+           [else d]))
+    (on (scan)
+      => (choose d 'directory))
+    (on (refresh)
+      => (if (and d.folder (not d.scanning)) (begin-scan d d.folder) d))
+    (on (forget-folder)
+      => (moi/with-effects
+           (remember (browse (deck-update d [folder #f] [folder-label #f] [catalog '()] [summary #f]
+                 [scanning #f] [group #f] [favorites #f] [filter 'all] [query ""] [panel #f])))
+           (async/cancel 'catalog) (forget-index root)))
+    (on (cancel-scan)
+      => (moi/with-effects (deck-update d [scanning #f] [summary #f] [panel #f]) (async/cancel 'catalog)))
+    (on (video-tap side)
+      => (let ([now (moi/seconds)])
+           (if (double-tap? d.tap side now)
+             (let* ([next (act d (list 'seek (seek-offset d side)))]
+                 [hint (if (eq? side 'left) "−10 s" "+10 s")])
+               (moi/with-effects (deck-update next [tap #f] [hud hint])
+                 (moi/cancel 'tap) (moi/after 'hud .7) (moi/after 'settle .22)))
+             (moi/with-effects (deck-update d [tap (cons side now)]) (moi/after 'tap .33)))))
+    (on (cancel-drag)
+      => (deck-update d [drag #f] [tap #f]))
+    (on (adjust side delta kind)
+      => (let ([next (adjust-video d side delta kind)])
+           (if (eq? side 'left) (playback/brightness! next.light) (volume next))
+           (moi/with-effects next (moi/cancel 'tap) (moi/after 'hud .75))))
+    (on (add-files)
+      => (choose d 'append))
+    (on (open)
+      => (choose d 'media))
+    (on (pick kind)
+      => (choose d kind))
+    (on (folder)
+      => (choose d 'grant))
+    (on (timer :player-keys _)
+      => (if (using-keys? d) (handle-player-key d) d))
+    (on (timer :refresh-tracks _)
+      => (if d.playing-video (refresh-tracks d) d))
+    (on (timer :tap _)
+      => (if (and d.tap d.full)
+           (moi/with-effects (deck-update d [tap #f] [chrome (not d.chrome)])
+             (moi/after :hide 3.2))
+           (deck-update d [tap #f])))
+    (on (timer :hud _)
+      => (deck-update d [hud #f]))
+    (on (timer :hide _)
+      => (if (and d.full (playing? d) (not d.panel) (not d.scrub))
+           (deck-update d [chrome #f]) d))
+    (on (timer :picker _)
+      => (picked d (selection)))
+    (on (timer :settle _)
+      => (if (eq? d.status :paused)
+           (watch d (clock (deck-update d [position (min d.duration (playback/position))])))
+           d))
+    (on (timer _ _)
+      => (watch d (clock d)))
+    (on (worker :catalog status value)
+      => (scan-result d status value))
+    (on (worker :captions status value)
+      => (track-result d status value))
+    (on (worker :load-music _ _)
+      when (not (eq? d.panel :playlists))
+      => d)
+    (on (worker :load-music :done files)
+      when (pair? files)
+      => (import-files d files #t))
+    (on (worker :load-music _ _)
+      => (deck-update d [message "No accessible audio files found"]))
+    (on (worker :save-music :done saved?)
+      when saved?
+      => (deck-update d [message "Playlist saved"]))
+    (on (worker :save-music _ _)
+      => (deck-update d [message "Couldn’t save playlist"]))
+    (on (worker :sleeve :done value)
+      when (pair? value)
+      => (apply-sleeve d (car value) (cdr value)))
+    (on (worker (list :covers & _) status value)
+      when (memq status '(progress done))
+      => (let ([state (apply-covers d value)])
+           (if d.folder state (browse state))))
+    (on (worker (list :tags & _) :done value)
+      => (if d.folder (merge-tags (merge-tags d value) d.catalog)
+           (browse (merge-tags d value))))
+    (on (worker _ _ _)
+      => d)
+    (on (background)
+      => (media-session/background!)
+         d)
+    (on (media command seconds)
+      => (if (or (not d.id) d.playing-video) d
+           (case command
+             [(tick) (if (active? d) (watch d (clock d)) d)]
+             [(play) (if (playing? d) d (watch d (toggle d)))]
+             [(pause stop) (if (playing? d) (watch d (toggle d)) d)]
+             [(previous next) (watch d (act d (list command)))]
+             [(seek) (if (positive? d.duration) (act d (list 'seek seconds)) d)]
+             [else d])))
+    (on (resume)
+      => (set! background? #f)
+         d)
+    (on (pause)
+      => (set! background? #t)
+         (save d)
+         (if (and announced? (not d.playing-video)) d
+           (begin
+             (when (playing? d) (playback/pause!))
+             (watch d (deck-update d [auto #f] [status (if (eq? 'playing d.status) 'paused d.status)])))))
+    (on (stop)
+      => (save d)
+         (playback/close!)
+         d)
+    (else
+      => (let ([next (act d event)])
         (if (and (eq? (car event) 'seek) (eq? next.status 'paused))
           (moi/with-effects next (moi/after 'settle .22))
-          (watch d next)))])
+          (watch d next)))))
 
   (defn update "Keep decoder, panel and keyboard effects in sync with the next deck." [d event]
     (moi/extend-effects

@@ -40,11 +40,12 @@ Import `moi/navigation/ui:navigation-ui` to compose a screen host, tab row or ov
   moi/navigation
   moi/navigation/ui:navigation-ui)
 
-(defn update [model event]
-  (case (car event)
-    [(navigation) (navigation/handle model event)]
-    [(open) (navigation/push model (navigation/screen 'detail))]
-    [else model]))
+(defevent update [model event]
+  (on (navigation & _)
+    => (navigation/handle model event))
+  (on (open)
+    => (navigation/push model (navigation/screen :detail)))
+  (else => model))
 
 (defn render [visit]
   (case (navigation/name visit)

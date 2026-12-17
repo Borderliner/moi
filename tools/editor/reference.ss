@@ -54,10 +54,10 @@
     "Define an immutable record. Bare fields are required for Name-new. A pair supplies a default. Use {Name field} in a pattern."
     "A positional constructor, Name-new, Name-update, a predicate and immutable accessors."
     "(@ Task id title [done? #f])\n(def task (Task-new [title \"Read\"] [id 1]))\n(Task-update task [done? #t])")
-   (match (("value" "[pattern body ...] ..." "[else fallback]"))
-    "Test one value against ordered patterns. Use :when for guards, _ to ignore a value and {Type field} to extract a record."
-    "The result of the first matching clause, or the final else."
-    "(@ reply\n  [(list :ok {Task title}) title]\n  [else \"Unavailable\"])")
+   (match (("value" "[pattern => result] ..." "[else => fallback]"))
+    "Test one value against ordered patterns. Write `pattern when test => result` for a guard. Use _ to discard and {Type field} to extract a field. (:ok value) matches a tagged list."
+    "The last expression of the first matching clause with a true guard, or the final else."
+    "(@ reply\n  [(:ok n) when (positive? n) => n]\n  [else => 0])")
    (defview (("name" "[parameters ...]" "body ..."))
     "Define a component. Put required arguments before optional `[name default]` arguments. Return one element from the body."
     "A procedure that produces a UI element." "(@ title [task]\n  (ui/text task.title))")
@@ -70,9 +70,9 @@
    (defmemo (("name" "[parameters ...]" "body ...") ("name" "docstring" "[parameters ...]" "body ..."))
     "Define a memoized view. Use `[name default]` for trailing optional parameters. Arguments and reactive reads determine when the body runs. The default key is the name. Use `view/keyed` for repeated siblings."
     "A procedure that returns a deferred UI element." "(@ counter []\n  (ui/text (number->string (reactive/get clicks))))")
-   (defevent (("name" "[model message]" "[(tag args ...) body ...]" "..." "[else fallback]"))
-    "Handle an event by tag and payload. :name matches a literal, _ ignores a value and :when checks a guard. Finish with `else` for malformed or unknown messages."
-    "A procedure returning the next model, optionally with effects." "(@ update [count event]\n  [(add n) :when (positive? n) (+ count n)]\n  [else count])")
+   (defevent (("name" "[model message]" "(on (tag payload ...) => result)" "..." "(else => fallback)"))
+    "Handle an event by tag and payload. The optional `when` guard runs after matching. Write `=>` before the body, :name for a literal and _ to ignore a value. Finish with `else` for unhandled events."
+    "A procedure returning the next model, optionally with effects." "(@ update [count event]\n  (on (add n)\n    when (positive? n)\n    => (+ count n))\n  (else => count))")
    (bind (("[[pattern value] ...]" "body ..."))
     "Bind names by matching list, vector or named field patterns. Each input is evaluated once."
     "The result of the body." "(@ [[(list x y) '(3 4)]] (+ x y))")

@@ -47,9 +47,10 @@
   ;;; Return a new task list after processing a completion or favorite event.
   ;;; **Example**  `(update tasks '(toggle 1))`
   (defevent update [tasks event]
-    [(toggle id)
-      (change tasks id (fn [t] (Task-update t [completed? (not t.completed?)])))]
-    [(favorite id)
-      (change tasks id (fn [t] (Task-update t [favorite? (not t.favorite?)])))]
-    [(reverse-order) (reverse tasks)]
-    [else tasks]))
+    (on (toggle id)
+      => (change tasks id (fn [t] (Task-update t [completed? (not t.completed?)]))))
+    (on (favorite id)
+      => (change tasks id (fn [t] (Task-update t [favorite? (not t.favorite?)]))))
+    (on (reverse-order)
+      => (reverse tasks))
+    (else => tasks)))
