@@ -226,7 +226,8 @@ public final class MoiActivity extends SDLActivity {
     // SDL can keep a full-size surface when Android overlays its keyboard.
     // Send the bottom edge in surface coordinates without resizing the view.
     private void updateWindowInsets(View surface) {
-        int[] edges = new int[18];
+        int[] edges = new int[19];
+        edges[18] = surface.getResources().getDisplayMetrics().densityDpi;
         Rect frame = new Rect();
         surface.getWindowVisibleDisplayFrame(frame);
         int[] location = new int[2];

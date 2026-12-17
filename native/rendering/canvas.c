@@ -59,6 +59,10 @@ void moi_canvas_resize(void) {
     int w, h;
     if (!SDL_GetRenderOutputSize(renderer, &w, &h) || w <= 0 || h <= 0) return;
     float dpi = SDL_GetWindowDisplayScale(window);
+#ifdef __ANDROID__
+    // A density configuration change can leave SDL's startup scale cached.
+    if (moi_ui_density_dpi() > 0) dpi = moi_ui_density_dpi() / 160.0f;
+#endif
     scale = dpi > 0 ? dpi : 1;
     width = w / scale;
     height = h / scale;

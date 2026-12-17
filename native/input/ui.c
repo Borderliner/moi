@@ -1,4 +1,5 @@
 #include "input/ui.h"
+#include "rendering/canvas.h"
 #include "runtime/platform.h"
 #include "accessibility/access.h"
 #include <scheme.h>
@@ -22,11 +23,12 @@ static double moi_ui_wheel_y(void) { return wheel_y; }
 static Uint32 action_event;
 static int visible_bottom;
 static int bars;
-// One visible bottom, a support mask, and four sets of L/T/R/B edges.
-enum { INSET_COUNT = 18 };
+// Visible bottom, support mask, four sets of L/T/R/B edges and density.
+enum { DENSITY_DPI = 18, INSET_COUNT = 19 };
 static int insets[INSET_COUNT];
 static Uint32 inset_revision;
 const int *moi_ui_insets(void) { return insets + 1; }
+int moi_ui_density_dpi(void) { return insets[DENSITY_DPI]; }
 static Uint32 moi_inset_revision(void) { return inset_revision; }
 int moi_ui_visible_bottom(void) { return visible_bottom; }
 
@@ -321,10 +323,12 @@ int moi_ui_event(SDL_Event *event) {
     if (action_event && event->type == action_event + 1) {
 #ifdef __ANDROID__
         SDL_LockSpinlock(&inset_lock);
+        bool rescale = insets[DENSITY_DPI] != pending[DENSITY_DPI];
         bool changed = SDL_memcmp(insets, pending, sizeof(insets)) != 0;
         if (changed) SDL_memcpy(insets, pending, sizeof(insets));
         SDL_UnlockSpinlock(&inset_lock);
         if (!changed) return 0;
+        if (rescale) moi_canvas_resize();
         visible_bottom = insets[0];
         ++inset_revision;
 #endif

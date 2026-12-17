@@ -10,6 +10,8 @@ Use `(canvas/viewport)` for backgrounds and `(canvas/safe-area)` for interactive
 
 SDL selects its rendering backend at startup. `(canvas/backend)` returns its name. `(canvas/accelerated?)` distinguishes SDL's accelerated backends from its software renderer. A driver or emulator may implement a graphics API in software. `(canvas/texture-limit)` returns the reported maximum texture dimension, or zero when unknown.
 
+Android views report density together with system insets. To test a live change, switch a disposable emulator from 320 to 360 dpi while a responsive view is visible. A 220-unit element should grow from 440 to 495 pixels. Verify taps on both edges and restore the original density.
+
 ## Inspect a drawing
 
 Use `canvas/region` inside a view painter to give a part of the drawing its own [picker destination](development.md#pick-a-control). For example, inside `view/paint-local` you can mark a badge in local coordinates.
