@@ -109,30 +109,31 @@
         (if (and (eq? m.pending 'loading) (eq? (car event) 'open-url))
           (book-update m [link event]) m)]
       [else
-        (case (car event)
-          [(navigation)
+        (match event
+          [(:navigation & _) =>
             (let ([next (navigation/handle path event)])
               (if (and (not (eq? (current m) (navigation/current next))) (dirty? m))
                 (book-update m [overlay 'discard]
                   [path (navigation/gesture path (list 'navigation (navigation/id (current m)) 'cancel 0))])
                 (route next)))]
-          [(back) (if (dirty? m) (modal 'discard) (route (navigation/back path)))]
-          [(discard) (route (navigation/back path))]
-          [(language) (book-update m [locale (if (eq? m.locale 'en) 'fa 'en)])]
-          [(new) (open (vector #f (if (member v folders) v (car folders)) "" ""))]
-          [(open) (open (lookup m.items (cadr event)))]
-          [(open-url)
-            (let ([parts (navigation/link-parts "moi-folio" (cadr event))])
+          [(:back) => (if (dirty? m) (modal 'discard) (route (navigation/back path)))]
+          [(:discard) => (route (navigation/back path))]
+          [(:language) => (book-update m [locale (if (eq? m.locale 'en) 'fa 'en)])]
+          [(:new) => (open (vector #f (if (member v folders) v (car folders)) "" ""))]
+          [(:open id) => (open (lookup m.items id))]
+          [(:open-url url) =>
+            (let ([parts (navigation/link-parts "moi-folio" url)])
               (if (and parts (= 2 (length parts)) (equal? (car parts) "note")
                   (not (eq? (navigation/name (current m)) 'note))
                   (for-all char-numeric? (string->list (cadr parts))))
                 (open (lookup m.items (string->number (cadr parts)))) m))]
-          [(pick) (modal 'folders)]
-          [(close) (modal #f)]
-          [(acknowledge) (book-update m [warning #f])]
-          [(filter search) (edit (cadr event))]
-          [(field)
+          [(:pick) => (modal 'folders)]
+          [(:close) => (modal #f)]
+          [(:acknowledge) => (book-update m [warning #f])]
+          [(:filter folder) => (edit folder)]
+          [(:search text) => (edit text)]
+          [(:field index value) =>
             (let ([copy (vector-copy v)])
-              (vector-set! copy (cadr event) (caddr event))
+              (vector-set! copy index value)
               (edit copy))]
-          [else m])])))
+          [else => m])])))

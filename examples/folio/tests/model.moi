@@ -5,6 +5,10 @@
 
 (def rows '(#(1 "Studio" "Folding paper" "First draft") #(2 "Travel" "Yazd" "بادگیر")))
 (def home (loaded rows #f))
+;; An incomplete or unrelated event must leave the notebook untouched.
+(assert (eq? home (change home '(open))))
+(assert (eq? home (change home '(field 1))))
+(assert (eq? home (change home '(new extra))))
 (def persian (change home '(language)))
 (assert (equal? (message persian.locale 'save) "ذخیره"))
 (assert (equal? (folder-label persian.locale "Home") "خانه"))

@@ -26,26 +26,26 @@
     (defn configure [text]
       (deck-update d [panel 'online] [message text]
         [language (preferred-language root)] [configured (and (read-key root) #t)]))
-    (case (car event)
-      [(tracks) (refresh-tracks (deck-update d [panel 'tracks] [message #f]))]
-      [(select-track)
-        (let* ([audio? (eq? 'audio (cadr event))] [id (caddr event)]
+    (match event
+      [(:tracks) => (refresh-tracks (deck-update d [panel 'tracks] [message #f]))]
+      [(:select-track kind id) =>
+        (let* ([audio? (eq? :audio kind)]
             [ok ((if audio? mpv/select-audio! mpv/select-subtitle!) id)])
           (values
             (deck-update d [message (if ok "Track selected" "Track unavailable")]
               [audio (if (and ok audio?) id d.audio)]
               [sub (if (or (not ok) audio?) d.sub id)])
             (cons (moi/after 'refresh-tracks .45) (if audio? '() (list (async/cancel 'captions))))))]
-      [(online) (configure #f)]
-      [(paste-key) (configure (if (store-key! root (clipboard/read-text)) "API key saved" "Copy your API key first"))]
-      [(forget-key) (forget-key! root) (moi/with-effects (configure #f) (async/cancel 'captions))]
-      [(language)
+      [(:online) => (configure #f)]
+      [(:paste-key) => (configure (if (store-key! root (clipboard/read-text)) "API key saved" "Copy your API key first"))]
+      [(:forget-key) => (forget-key! root) (moi/with-effects (configure #f) (async/cancel 'captions))]
+      [(:language) =>
         (let* ([lang d.language]
             [next (cond [(equal? lang "en") "fa"] [(equal? lang "fa") "off"] [else "en"])])
           (set-language! root next)
           (moi/with-effects (configure "Auto-download uses exact matches") (async/cancel 'captions)))]
-      [(search)
-        (let ([path d.id] [lang (cadr event)] [query (movie-title (Track-title (current d)))])
+      [(:search lang) =>
+        (let ([path d.id] [query (movie-title (Track-title (current d)))])
           (moi/with-effects (deck-update d [request lang] [message "Searching…"])
             (async/perform 'captions
               (fn [report cancelled?]
@@ -53,12 +53,13 @@
                     [items (find-online root lang hash query)])
                   (cond [(string? items) items] [(null? items) "No matching subtitles"]
                     [else (list 'results items)]))) 25)))]
-      [(download)
+      [(:download id) =>
        ;; Keep manual alternatives separate from the automatic fingerprint cache.
-       (let ([lang d.request] [id (cadr event)])
+       (let ([lang d.request])
           (moi/with-effects (deck-update d [message "Downloading…"])
             (async/perform 'captions
-              (fn [report cancelled?] (get-online root #f lang id cancelled?)) 35)))]))
+              (fn [report cancelled?] (get-online root #f lang id cancelled?)) 35)))]
+      [else => d]))
   ;;; Handle a completed subtitle job and return the resulting player state.
   ;;; **Example**  `(track-result player 'done result)`
   (defn track-result [d status result]
