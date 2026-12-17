@@ -37,6 +37,7 @@
   (define layer (and flavor (distribution config flavor requested)))
   (define shared (if layer (ref config "dependencies" empty) empty))
   (define pins (merge-pins shared (ref (or layer config) "dependencies" empty)))
+  (define original-pins pins)
   (define selected empty)
   (define graph empty)
   (define runtime '())
@@ -92,7 +93,7 @@
                     (or (ref old "constraints") (string=? (ref old "source") (ref prior "source") (cat "sdk:" n))))
            (ensure (string-ci=? (ref prior "sha256") (ref old "sha256")) "Immutable release hash changed for ~a" n)
            (let ([pin (cdr (pick n))]) (when (newer? pin old) (install n pin)))))) (keys pins))
-     (when (eq? pins (ref config "dependencies" pins)) (printf "No eligible package updates\n") (exit 0))]
+     (when (eq? pins original-pins) (printf "No eligible package updates\n") (exit 0))]
     [else
      (let* ([entry (if named? (pick input) (archive-pin dir input))] [n (car entry)] [pin (cdr entry)])
        (ensure (or (not (option 'sha256)) (string-ci=? (ref pin "sha256") (option 'sha256))) "Library hash mismatch for ~a" n)

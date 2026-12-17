@@ -107,6 +107,6 @@
       (let ([pins (cfg "dependencies" empty)])
         (with-libraries
           (if (memq action '(test deps)) pins
-              (apply obj (filter (lambda (p) (not (or (ref (cdr p) "dev") (ref (cdr p) "testOnly")))) (json:members pins))))
+              (apply obj (filter (lambda (p) (not (ref (cdr p) "testOnly"))) (json:members pins))))
           execute))))
   (when written? (prune! output-name)))
