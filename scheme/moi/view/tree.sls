@@ -872,6 +872,12 @@
   (define (sample! tree step)
     (define moved? #f)
     (define retired? #f)
+    ;; Approaching a half-pixel from below can flip rounding on the final
+    ;; frame. Settle the shared origin at spring precision without rounding
+    ;; individual children or discarding track velocity during reversal.
+    (define (origin-value track)
+      (let ([x (m:value track)] [end (m:target track)])
+        (if (< (abs (- x end)) .0001) end x)))
     (define (sample-node! n)
       (when (node-geometry n)
         (set! moved? #t)
@@ -882,7 +888,7 @@
             (set! retired? #t))
           (node-raw-set! n
             (if moving
-                (l:bounds (m:value (car next)) (m:value (cadr next))
+                (l:bounds (origin-value (car next)) (origin-value (cadr next))
                           (max 0 (m:value (caddr next))) (max 0 (m:value (cadddr next))))
                 (node-destination n)))))
       (node-channels-set! n
