@@ -125,8 +125,6 @@
     "The element with rounded corners." "(@ :pill (%button :go \"Go\" '(go)))")
    (disabled "Pass `#t` to dim an element and block interaction."
     "The element with its disabled state set." "(@ saving? save-button)")
-   (clip-children "Restrict descendant painting and pointer hits to this element's current bounds, including during transitions. This adds no scrolling or layout constraints."
-    "An element with clipped children." "(@ (%stack :pages :start :start page))")
    (inert "Pass `#t` to exclude a subtree from input, focus and accessibility while keeping it mounted."
     "The element with interaction suspended or restored." "(@ dialog-open? page)")
    (selected "Show a selected appearance according to a boolean in your model."
@@ -288,7 +286,7 @@
     "A loading or content element." "(@ :results (and busy? \"Loading\") (fn [] (results items)))")))
 
 (document! "navigation/ui"
- '((dialog "Overlay a centered panel on a mounted page. Pass `#f` for content when closed. Tapping outside sends the dismissal message by default. Pass `#f` as the fifth argument to disable outside dismissal while keeping Back and Escape."
+ '((dialog "Overlay a centered panel on a mounted page. Pass `#f` for content when closed. Back or a tap outside sends the dismissal message."
     "A modal root element." "(@ :confirm page (and open? prompt) '(dismiss))")
    (bottom-sheet "Anchor content to the bottom above a dimmed page. Pass `#f` to close. Back or a tap outside sends the dismissal message."
     "A modal root element that keeps the page mounted." "(@ :editor page (and editing? form) '(close))")

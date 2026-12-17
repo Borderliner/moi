@@ -12,24 +12,16 @@
           themed type-style surface node-theme node-type node-finish
           keyed typography corner-radius checkmark icon-button
           node-font-size node-font-weight node-text-color node-radius node-icon
-          disabled inert selected paint gestures focus-visible? at interaction root-animation clip-children
+          disabled inert selected paint gestures focus-visible? at interaction root-animation
           presence slide-in slide-out
           make-tree reconcile! nodes semantics focused hovered pressed composition cursor
           node-id node-key node-role node-name node-value node-bounds
           node-enabled? node-selected? node-painter node-children
           transition enter-from slide shared offset animate animated animation-time marquee make-frame-painter advance! animating? reduced-motion? set-reduced-motion!
           autofocus on-submit on-back on-wheel back-message input!)
-  (import (chezscheme) (moi private instrument) (prefix (moi private trace) trace:) (prefix (moi private reactive) r:) (prefix (moi private editor) e:) (prefix (moi text) txt:)
+  (import (chezscheme) (except (moi private element) clip-children) (moi private instrument) (prefix (moi private trace) trace:) (prefix (moi private reactive) r:) (prefix (moi private editor) e:) (prefix (moi text) txt:)
           (prefix (moi layout) l:) (prefix (moi motion) m:)
           (prefix (moi theme) t:) (prefix (moi private scroll) s:))
-
-  ;; Elements are values. Modifiers return a new description so a shared
-  ;; subtree can be used in several places without sharing interaction state.
-  (define-record-type (element new-element element?)
-    (fields key kind options children dynamic?))
-  (define (make-element key kind options children)
-    (new-element key kind options children
-      (or (eq? kind 'memo) (exists element-dynamic? children))))
 
   ;; A deferred component occupies the same slot as the element it returns.
   ;; The cache belongs to one mounted tree and follows keyed sibling moves.
@@ -114,9 +106,6 @@
 
   (define (option el key default)
     (let ([entry (assq key (element-options el))]) (if entry (cdr entry) default)))
-  (define (with el key value)
-    (make-element (element-key el) (element-kind el)
-      (cons (cons key value) (element-options el)) (element-children el)))
   (define (size w h el) (with (with el 'width w) 'height h))
   (define (keyed key el)
     (unless (or (string? key) (symbol? key) (and (integer? key) (exact? key)))
@@ -124,7 +113,6 @@
     (make-element key (element-kind el) (element-options el) (element-children el)))
   (define (disabled flag el) (with el 'disabled flag))
   (define (inert flag el) (with el 'inert (and flag #t)))
-  (define (clip-children el) (with el 'clip-children #t))
   (define (selected flag el) (with el 'selected flag))
   (define-painter (paint painter el) painter #f (with el 'paint painter))
   (define (gestures handler el) (with el 'gestures handler))

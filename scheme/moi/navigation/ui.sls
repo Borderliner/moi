@@ -1,6 +1,7 @@
 (library (moi navigation ui)
   (export host tabs dialog bottom-sheet drawer)
-  (import (chezscheme) (prefix (moi view tree) tree:) (prefix (moi navigation) n:))
+  (import (chezscheme) (only (moi private element) clip-children)
+          (prefix (moi view tree) tree:) (prefix (moi navigation) n:))
 
   (define (event nav action data)
     (list 'navigation (n:id (n:current nav)) action data))
@@ -51,19 +52,19 @@
              (if below
                  (list (tree:size (min width 18) #f
                          (tree:gestures swipe (tree:spacer 'back-edge)))) '())))
-         (let ([root (tree:clip-children
+         (let ([root (clip-children
                        (tree:direction direction (apply tree:stack key 'start 'start layers)))])
            (if (n:can-go-back? nav) (tree:on-back (event nav 'back #f) root) root)))]))
 
   ;; Keep the base mounted. Exclude it from pointer, keyboard and
   ;; accessibility routing until the overlay is dismissed.
-  (define (overlay key base content dismiss style dismiss-on-outside?)
+  (define (overlay key base content dismiss style)
     (define sheet? (eq? style 'sheet))
     (define side? (memq style '(left right)))
     (define page (tree:inert (and content #t) (tree:stack 'page 'start 'start base)))
     (if (not content)
         (tree:inherit-actions base (tree:stack key 'center 'center page))
-        (let ([scrim (tree:gestures (lambda (event) (and dismiss-on-outside? (eq? 'tap (car event)) dismiss))
+        (let ([scrim (tree:gestures (lambda (event) (and (eq? 'tap (car event)) dismiss))
                        (tree:backdrop 'scrim #t))]
               [panel (tree:enter-from (case style [(left) -96] [(right) 96] [else 0])
                        (cond [side? 0] [sheet? 96] [else 24]) 'move
@@ -73,16 +74,11 @@
             (tree:stack key (if side? style 'center)
               (if sheet? 'end 'center)
               page scrim panel)))))
-  (define dialog
-    (case-lambda
-      [(key base content dismiss) (dialog key base content dismiss #t)]
-      [(key base content dismiss dismiss-on-outside?)
-       (unless (boolean? dismiss-on-outside?)
-         (error 'dialog "expected a boolean for dismiss-on-outside?" dismiss-on-outside?))
-       (overlay key base content dismiss 'dialog dismiss-on-outside?)]))
+  (define (dialog key base content dismiss)
+    (overlay key base content dismiss 'dialog))
   (define (bottom-sheet key base content dismiss)
-    (overlay key base content dismiss 'sheet #t))
+    (overlay key base content dismiss 'sheet))
   (define (drawer key base content dismiss side)
     (unless (memq side '(left right)) (error 'drawer "expected left or right" side))
     ;; Physical edge, independent of the language of the base screen.
-    (overlay key base content dismiss side #t)))
+    (overlay key base content dismiss side)))
