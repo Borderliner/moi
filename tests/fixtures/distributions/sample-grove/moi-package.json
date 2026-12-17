@@ -22,6 +22,7 @@
       }
     },
     "android": {
+      "views": {"tile": "demo.grove.Tile"},
       "maven": [
         "com.google.code.gson:gson:2.10.1"
       ],

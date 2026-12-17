@@ -1,0 +1,49 @@
+{
+  "name": "Native tiles",
+  "id": "org.moi.example.tiles",
+  "version": "0.1.0",
+  "versionCode": 1,
+  "executable": "Tiles",
+  "flavors": {
+    "ocean": {
+      "targets": [
+        "arm64-v8a",
+        "x86_64"
+      ],
+      "plugins": [
+        "sample-ocean"
+      ],
+      "assets": "ocean",
+      "values": {
+        "client": "public-ocean"
+      },
+      "debug": {
+        "idSuffix": "qa",
+        "assets": "preview",
+        "values": {
+          "client": "simulation"
+        }
+      }
+    },
+    "grove": {
+      "targets": [
+        "arm64-v8a",
+        "x86_64"
+      ],
+      "plugins": [
+        "sample-grove"
+      ],
+      "assets": "grove",
+      "values": {
+        "client": "public-grove"
+      },
+      "debug": {
+        "idSuffix": "qa",
+        "assets": "preview",
+        "values": {
+          "client": "simulation"
+        }
+      }
+    }
+  }
+}

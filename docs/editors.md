@@ -1,5 +1,7 @@
 # Editing moi applications
 
+With the unreleased SDK, both clients use the same hover entries for `moi/build` settings and [native view elements](native-views.md). For a [distribution](distribution.md#distribution-flavors), run `moi deps . --flavor ocean`, set `MOI_EDITOR_FLAVOR=ocean` in the editor environment and restart the language server. Set `MOI_EDITOR_MODE=release` for release pins. The default is debug. Omit the flavor for shared pins only.
+
 Install the [moi SDK](../README.md#installation) and run `moi help` in a new terminal. Download `moi-language-0.35.0.vsix` for VS Code or `moi-zed-0.35.0.zip` for Zed from the [SDK 0.59.1 release](https://github.com/moi-meta/moi/releases/tag/v0.59.1). Editor clients have their own version. Both use the installed SDK’s local language server. An Android device is optional.
 
 ## Highlighting moi declarations

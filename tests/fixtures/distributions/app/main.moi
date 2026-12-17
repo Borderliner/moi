@@ -1,0 +1,53 @@
+(import
+  moi/build
+  moi/view
+  moi/theme)
+
+(defstruct Page
+  [visible #t]
+  [rtl #f]
+  [night #f]
+  [caption "Tap a tile"]
+  [text ""])
+
+(defevent update [page event]
+  (on (start)
+    => (begin (view/system-bars! #t #f) page))
+  (on (toggle)
+    => (Page-update page [visible (not page.visible)]))
+  (on (language)
+    => (Page-update page [rtl (not page.rtl)]))
+  (on (theme)
+    => (begin
+         (view/system-bars! page.night #f)
+         (Page-update page [night (not page.night)])))
+  (on (edit text)
+    => (Page-update page [text text]))
+  (on (native-view key kind data width height)
+    => (Page-update page
+         [caption (if (equal? kind "size")
+             (format "~a · ~ax~a dp" key width height)
+             (format "~a · ~a ~a" key kind data))]))
+  (else => page))
+
+(defview screen [page]
+  (let ([settings (if page.night "night" "day")])
+    (view/themed (if page.night theme/night theme/day)
+      (view/direction (if page.rtl 'rtl 'ltr)
+        (view/stack :screen :center :start
+          (view/inset :page 12
+            (view/column :controls 8 :center
+              (view/label :heading (or (build/flavor) "Base app"))
+              (view/label :message page.caption)
+              (if (view/native-views?)
+                (view/size 220 50 (view/native-view :inline "tile" settings))
+                (view/label :fallback "No Android provider"))
+              (view/button :toggle "Toggle dock" '(toggle))
+              (view/button :language "Direction" '(language))
+              (view/button :theme "Theme" '(theme))
+              (view/field :input "Keyboard" page.text (fn [text] (list 'edit text)))))
+          (if (and page.visible (view/native-views?))
+            (view/native-dock :footer "tile" settings)
+            (view/spacer :empty)))))))
+
+(view/run (Page-new) update screen)

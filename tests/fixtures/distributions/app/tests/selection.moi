@@ -1,0 +1,7 @@
+(import
+  moi/build)
+
+(if (build/flavor)
+  (assert (equal? (build/setting "client") "simulation"))
+  (assert (not (build/setting "client"))))
+(display "PASS selection\n")

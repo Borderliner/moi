@@ -22,6 +22,7 @@
       }
     },
     "android": {
+      "views": {"tile": "demo.ocean.Tile"},
       "maven": [
         "androidx.startup:startup-runtime:1.2.0"
       ],

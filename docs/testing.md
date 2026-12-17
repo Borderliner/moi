@@ -64,6 +64,21 @@ helpers in [integration.ss](../tests/integration.ss). Keep fixtures under
 `tmp` and exercise commands through `moi` or `bad`. A failing assertion
 must exit nonzero. Add the invocation to the relevant platform workflow.
 
+## Distribution and native view checks
+
+Run these commands from the SDK checkout. The first packages local plugins and tests the project and target errors without an Android build. Each Android run resolves dependencies for both providers, checks missing and altered locks, then builds offline. Supply `--offline` to the suite to require a warm cache from the start.
+
+```sh
+moi test --suite distributions
+moi test --suite distributions --build --target windows
+moi test --suite distributions --build --target x86_64
+moi test --suite distributions --build --target arm64-v8a
+```
+
+The Windows test checks the base ZIP and starts the executable. Android checks public metadata, permissions, queries, DEX classes, resources, assets and library markers in release APKs and bundles. Packaging validates native ELF load alignment on both formats and APK zip alignment. The [manual checks](../tests/fixtures/distributions/README.md#exercise-the-host) cover readiness, geometry, keyboard, navigation modes, disposal and stale callbacks. Host tests in `tests/ui.ss` exercise keyed updates and event rejection without Android.
+
+The initial runtime checks used Android 15 on the x86-64 16 KiB emulator with a locally signed release build. ARM64 was inspected at package level. The checks do not establish device performance, GPU renderer behavior, API 26–29 keyboard compatibility, TalkBack order or leak freedom for a third-party SDK.
+
 ## Host tests
 
 ```powershell

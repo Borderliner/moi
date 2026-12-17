@@ -42,6 +42,8 @@ For an existing app, run `moi docs agents` to print the starter guidance. Copy t
 
 ## Project settings
 
+For alternate stores or editions, declare [distribution flavors](distribution.md#distribution-flavors) in `moi.json`. Use the same `--flavor` for package edits, checks and builds. Set `androidRepositories` to approve exact custom Maven groups and `androidTargetSdk` to select 35 or 36. See the [two-provider app](../tests/fixtures/distributions/README.md) for a desktop base with Android editions.
+
 The generator writes `moi.json`. This example adds the optional `renderer` setting.
 
 ```json
