@@ -1,5 +1,15 @@
 # Release notes
 
+## 0.59.0 · Scrolling, adaptive lists and controls
+
+This release combines the 0.57.0, 0.58.0 and 0.59.0 roadmap milestones. There are no separate 0.57.0 or 0.58.0 releases.
+
+- [Scroll indicators](https://github.com/moi-meta/moi/blob/v0.59.0/docs/ui.md) overlay the content. Move the pointer near the edge or scroll to reveal them. They fade away without moving the content. Use `view/content-padding` to keep the last control clear of system UI and `canvas/insets` to distinguish the keyboard, system bars, cutouts and gesture regions.
+- [Folio](https://github.com/moi-meta/moi/tree/v0.59.0/examples/folio) wraps note previews using `view/estimated-height`. Lazy columns can now measure rows as they appear and preserve the visible item during reflow. The renderer reuses more shaped labels within the same pixel budget.
+- Put icons and actions inside a field with `leading` and `trailing` in `ui/field` or `view/field-content`. The built-in search control keeps the editor focused when you tap Clear. If you inspect its tree, the field now uses the search control’s own key.
+- [Dialogs, drawers and sheets](https://github.com/moi-meta/moi/blob/v0.59.0/docs/navigation.md) fade the backdrop in place, reverse without jumping and restore focus after exit. All three support opting out of outside dismissal. Page motion settles consistently at fractional display scales.
+- **Display behavior change.** Apps now allow normal screen sleep by default. Use [`system/keep-awake!`](https://github.com/moi-meta/moi/blob/v0.59.0/docs/system.md) for a foreground activity such as reading. Call `moi/request-quit!` to exit through the normal stop handler.
+
 ## 0.56.1 · Dialogs, emoji and Android redraws
 
 - In Sona, tap or click outside a menu to close it. Taps on its heading or padding keep it open. Sona’s `dialog-layer` accepts `#f` as its third argument to disable outside dismissal.

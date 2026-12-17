@@ -190,9 +190,9 @@ The protocol test checks that opening an unchanged library leaves its importers'
 Use a clean checkout at the release commit. Keep credentials and the distribution directory outside tracked files. Use the same Android demo keystore across releases. On Windows set `ANDROID_USER_HOME` to the directory containing the established demo `debug.keystore`. The builds use the release profile with a test certificate. Check the certificate against the last release before uploading.
 
 ```powershell
-.\moi.cmd tools package-examples --target windows --output dist/v0.56.1
-.\moi.cmd tools package-examples --target arm64-v8a --output dist/v0.56.1
-.\moi.cmd tools package-examples --target x86_64 --output dist/v0.56.1
+.\moi.cmd tools package-examples --target windows --output dist/v0.59.0
+.\moi.cmd tools package-examples --target arm64-v8a --output dist/v0.59.0
+.\moi.cmd tools package-examples --target x86_64 --output dist/v0.59.0
 ```
 
 Dispatch **Linux desktop** and **macOS desktop** at the same commit with the `examples` input enabled. Download the three artifacts whose names end in `-examples` after confirming the run commit and result. Put their contents directly into the same distribution directory. To reproduce locally use `./moi tools package-examples --target linux` under a desktop session, or `./moi tools package-examples --target macos` on each Mac architecture. The default destination is `build/distribution`.
@@ -204,9 +204,9 @@ The tool builds each top-level `.moi` file and each project containing `moi.json
 Stage the two legacy demo upgrades, editor packages, SDK ZIPs, `registry/registry-v1.json` and `CHANGELOG.md` alongside the collections and standalone demos. Run the following before publishing the signed tag and release.
 
 ```powershell
-.\moi.cmd tools release-guide --source dist/v0.56.1 --output build/release-notes.md
-gpg --armor --detach-sign dist/v0.56.1/SHA256SUMS.txt
-gpg --verify dist/v0.56.1/SHA256SUMS.txt.asc dist/v0.56.1/SHA256SUMS.txt
+.\moi.cmd tools release-guide --source dist/v0.59.0 --output build/release-notes.md
+gpg --armor --detach-sign dist/v0.59.0/SHA256SUMS.txt
+gpg --verify dist/v0.59.0/SHA256SUMS.txt.asc dist/v0.59.0/SHA256SUMS.txt
 ```
 
 The [download table](../tools/cli/release-guide.md) lists the expected files. The command checks all six inventories, archived READMEs and versioned notes before writing `SHA256SUMS.txt` and the guide. Keep the notes outside the upload directory. Use the generated Markdown as the draft body, compare every uploaded file and SHA-256 digest with the local directory, then publish. Never reuse a released version.
@@ -220,14 +220,14 @@ The packaging script stages the mascot as a project and runs the same `--release
 .\moi.cmd tools verify-demo --source build/distribution
 ```
 
-For the older signing key, use `moi tools verify-apks --source dist/v0.56.1 --legacy` with the two downloaded legacy APKs. Packaging and APK verification require no Python.
+For the older signing key, use `moi tools verify-apks --source dist/v0.59.0 --legacy` with the two downloaded legacy APKs. Packaging and APK verification require no Python.
 
 Stage the Windows ZIP and both APKs from `build/distribution/`. Other Windows builds can overwrite the convenience copy in `build/`. Pass `--source build/distribution` to `moi test --suite android` or `moi test --suite stability` to run the exact distribution builds. Android may reject a downgrade or an upgrade signed with another key. Use a fresh test AVD for incompatible installations.
 
-To verify a downloaded release, place `moi-windows-x64.zip`, `moi-arm64-v8a.apk` and `moi-x86_64.apk` together in a directory such as `dist/v0.56.1`. Run this from the matching checkout after preparing the two Android targets.
+To verify a downloaded release, place `moi-windows-x64.zip`, `moi-arm64-v8a.apk` and `moi-x86_64.apk` together in a directory such as `dist/v0.59.0`. Run this from the matching checkout after preparing the two Android targets.
 
 ```powershell
-moi tools verify-demo --source dist/v0.56.1
+moi tools verify-demo --source dist/v0.59.0
 ```
 
 This check compares the packaged boot images with fresh development builds. It decompresses the records without executing the downloaded Scheme code. On Windows, every probe must also match a development build converted to Chez's native VFASL format. The check verifies that the mascot excludes the reload service, REPL compiler, picker, preview controls, frame tracing, native test fixtures, optional SQLite and media backends, and Android camera permission. Use the [release notes](../CHANGELOG.md) to choose between the two Android signing keys for demo upgrades. The demo keys are for testing. Use your own signing configuration for store distribution.

@@ -1,6 +1,6 @@
 # Editing moi applications
 
-Install the [moi SDK](../README.md#installation) and run `moi help` in a new terminal. Download `moi-language-0.35.0.vsix` for VS Code or `moi-zed-0.35.0.zip` for Zed from the [SDK 0.56.1 release](https://github.com/moi-meta/moi/releases/tag/v0.56.1). Editor clients have their own version. Both use the installed SDK’s local language server. An Android device is optional.
+Install the [moi SDK](../README.md#installation) and run `moi help` in a new terminal. Download `moi-language-0.35.0.vsix` for VS Code or `moi-zed-0.35.0.zip` for Zed from the [SDK 0.59.0 release](https://github.com/moi-meta/moi/releases/tag/v0.59.0). Editor clients have their own version. Both use the installed SDK’s local language server. An Android device is optional.
 
 ## Highlighting moi declarations
 
@@ -13,7 +13,7 @@ Open [the counter](../examples/minimal.moi) and check the language mode is
 chooses the colors. The same rules apply to `defn` and `defview`, even when
 the name and parameter list are on different lines.
 
-With SDK 0.56.1 and clients 0.35.0, try this reducer in either editor.
+With SDK 0.59.0 and clients 0.35.0, try this reducer in either editor.
 
 ```scheme
 (import)
@@ -34,7 +34,7 @@ to see how the button caption is calculated.
 
 ## VS Code
 
-Download [moi-language-0.35.0.vsix](https://github.com/moi-meta/moi/releases/download/v0.56.1/moi-language-0.35.0.vsix). Choose **Extensions → … → Install from VSIX…**, or run the following command.
+Download [moi-language-0.35.0.vsix](https://github.com/moi-meta/moi/releases/download/v0.59.0/moi-language-0.35.0.vsix). Choose **Extensions → … → Install from VSIX…**, or run the following command.
 
 ```sh
 code --install-extension moi-language-0.35.0.vsix
@@ -44,7 +44,7 @@ Open a trusted folder containing a `.moi` file. To inspect generated code, put t
 
 ## Zed
 
-Download and extract [moi-zed-0.35.0.zip](https://github.com/moi-meta/moi/releases/download/v0.56.1/moi-zed-0.35.0.zip) into a directory you can keep. Install [Rust via rustup](https://rustup.rs/). In the command palette, run **zed: install dev extension** and select the inner directory containing `extension.toml`. In a checkout, select [editors/zed](../editors/zed) directly.
+Download and extract [moi-zed-0.35.0.zip](https://github.com/moi-meta/moi/releases/download/v0.59.0/moi-zed-0.35.0.zip) into a directory you can keep. Install [Rust via rustup](https://rustup.rs/). In the command palette, run **zed: install dev extension** and select the inner directory containing `extension.toml`. In a checkout, select [editors/zed](../editors/zed) directly.
 
 Zed builds a WebAssembly adapter and the pinned Tree-sitter Scheme grammar. The first build needs internet access. See [Zed's extension setup](https://zed.dev/docs/extensions/developing-extensions) for the Rust target and WASI SDK. Open a trusted project and choose a `.moi` file. The status bar should show **moi**. The extension also recognizes `.sls` dependencies.
 

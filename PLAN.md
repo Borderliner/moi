@@ -1,6 +1,6 @@
 # moi roadmap
 
-[SDK 0.56.1](https://github.com/moi-meta/moi/releases/tag/v0.56.1) includes the four platform hosts. Windows and Android are the primary targets. [Linux](docs/linux.md) and [macOS](docs/macos.md) are desktop previews. The [next three milestones](#0570--scrolling-viewport-insets-and-responsive-content) focus on everyday UI development. See the [changelog](CHANGELOG.md) for shipped behavior and the [guides](docs/) for current commands.
+[SDK 0.59.0](https://github.com/moi-meta/moi/releases/tag/v0.59.0) includes the four platform hosts. Windows and Android are the primary targets. [Linux](docs/linux.md) and [macOS](docs/macos.md) are desktop previews. The [0.57.0 through 0.59.0 milestones](#0570--scrolling-viewport-insets-and-responsive-content) ship together in 0.59.0. [Next up](#0600--redefine-a-function-in-a-running-app) is live function replacement. See the [changelog](CHANGELOG.md) for shipped behavior and the [guides](docs/) for current commands.
 
 ## Original prototype
 
