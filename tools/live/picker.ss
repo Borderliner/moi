@@ -34,7 +34,7 @@
       (pick-pointer! event)))
 (define (pick-pointer! event)
   (case (car event)
-    [(down move hover up)
+    [(down touch-down move hover up)
      (let ([hit (find
                   (lambda (n)
                     (and (hashtable-contains? painted (tree:node-id n))

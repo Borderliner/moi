@@ -56,6 +56,8 @@ Use `scroll-view` for a small group of controls. It measures the content along o
         (view/size 180 48 (view/button 'night "Night" '(theme night))))))))
 ```
 
+The default, `(view/scroll-indicators 'auto viewport)`, reveals a thumb on edge hover or scrolling. Drag the thumb or click the track with a mouse. Touch drags scroll content, including at the edge. Automatic indicators fade when idle. Reduced motion skips the fade and shows feedback during drag or hover. Use `'always` for a persistent thumb or `'never` to hide it. Showing or hiding an indicator never changes the layout or available content width. Short content needs no thumb. The overlay uses the theme's `outline` color and `indicator` spacing for thickness. Vertical tracks follow the trailing edge in RTL. See [List](../examples/list.moi).
+
 Use `(view/content-padding start top end bottom viewport)` or `(view/content-padding all viewport)` to scroll padding along with the content. Start and end follow layout direction. For example, `(view/content-padding 0 0 0 32 list-view)` reserves 32 logical units below the last item without adding another row.
 
 Give horizontal items an explicit width and constrain nested viewports with `view/size` when the parent cannot infer the desired height. Controls keep their natural height in a vertical column. A flex spacer fills spare space.

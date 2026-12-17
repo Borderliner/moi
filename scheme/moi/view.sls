@@ -1,6 +1,6 @@
 (library (moi view)
   (export run run-sized run-viewport system-bars! autofocus on-submit on-back on-wheel
-          scroll-view lazy-column content-padding scroll-to scroll-by scroll-position scroll-limit
+          scroll-view lazy-column content-padding scroll-indicators scroll-to scroll-by scroll-position scroll-limit
           scroll-to! scroll-by! node-visible-bounds
           with for define-component memo
           switch radio slider slider-preview progress-bar choice node-range slider-track accessible-name node-accessible-name
@@ -102,7 +102,7 @@
         [(up-arrow down-arrow left right home end)
          (let ([key (case tag [(up-arrow) 'up] [(down-arrow) 'down] [else tag])])
            (if (positive? (shifted)) (list 'key key 'shift) (list 'key key)))]
-        [(down move up)
+        [(down touch-down move up)
          ;; Dispatch may trail the finger by several presented frames.
          (when (and tracking? (eq? tag 'move)) (latest-drag!))
          (list tag (px) (py) (input-seconds))]
@@ -295,7 +295,15 @@
   (define (draw tree screen)
     (define items (nodes tree))
     (define background (t:color (node-theme (car items)) 'background))
+    (define indicators
+      (make-indicator-painter tree
+        (lambda (n box alpha)
+          (c:opacity alpha
+            (lambda ()
+              (c:rounded-rect box (/ (min (l:width box) (l:height box)) 2)
+                              (t:color (node-theme n) 'outline)))))))
     (define (paint n)
+      (indicators n)
       (let ([box (node-visible-bounds n)])
         (when (and (positive? (l:width box)) (positive? (l:height box))
                    (< (l:x box) (l:width screen)) (< (l:y box) (l:height screen))
@@ -323,6 +331,7 @@
                 (unless (eq? xs front) (paint (car xs)) (loop (cdr xs))))))
           (for-each paint front))
         (begin (clear background) (for-each paint items)))
+    (indicators #f)
     (cond [(active-tooltip tree) => draw-tooltip]))
 
   (define (mount initial update view on-error mode)
@@ -423,7 +432,7 @@
         (and menu-owner (eqv? menu-owner (field-id))
              (f:action tree (cadr event) (caddr event))))
       (case (car event)
-        [(down)
+        [(down touch-down)
          (cond [(hit-action) => (lambda (item) (set! menu-press item) #f)]
                [else
                 (close-menu!)

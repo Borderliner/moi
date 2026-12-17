@@ -464,8 +464,8 @@ The [platform matrix](docs/capabilities.md) tracks support by target. The [relea
 
 ### 0.57.0 · Scrolling, viewport insets and responsive content
 
-- [ ] Give scroll views and lazy columns themeable overlay indicators with automatic, always visible and hidden modes. Support both axes, nested panes, RTL, wheel routing, thumb dragging, cancellation, touch fading and reduced motion. Stop requesting frames when idle.
-- [ ] Add scrollable content padding so the final control can clear system UI without spacer rows. Keep clipping, hit testing, keyboard reveal and accessible bounds consistent.
+- [x] Give scroll views and lazy columns themeable overlay indicators with automatic, always visible and hidden modes. Support both axes, nested panes, RTL, wheel routing, thumb dragging, cancellation, touch fading and reduced motion. Stop requesting frames when idle.
+- [x] Add scrollable content padding so the final control can clear system UI without spacer rows. Keep clipping, hit testing, keyboard reveal and accessible bounds consistent.
 - [ ] Expose system bars, display cutouts, gesture regions and keyboard insets separately in logical units. Rebuild on changes, including changes that leave the safe rectangle unchanged. Document platform fallbacks and exercise edge-to-edge layouts.
 - [ ] Establish a reproducible synthetic dense table and sidebar workload for text performance. Update examples, editor help and guides alongside each milestone.
 

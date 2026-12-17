@@ -10,12 +10,14 @@
 (defview view [selection]
   (view/column 'page 8 'center
     (view/label 'selection (if selection (format "Selected ~d" selection) "Choose a row"))
-    (view/lazy-column 'list items values
-      (fn [item]
-        (view/inset 'row 4
-          (view/selected (eqv? item selection)
-            (view/button 'pick (format "Row ~d" item) (list 'pick item)))))
-      56)
+    (view/with ([view/scroll-indicators 'auto]
+        [view/content-padding 0 0 0 12])
+      (view/lazy-column 'list items values
+        (fn [item]
+          (view/inset 'row 4
+            (view/selected (eqv? item selection)
+              (view/button 'pick (format "Row ~d" item) (list 'pick item)))))
+        56))
     (view/label 'total "10,000 rows")))
 
 (view/run #f update view)

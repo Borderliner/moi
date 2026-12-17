@@ -40,8 +40,9 @@
   (def p? (eq? mode 'pages))
   (view/system-bars! (not night?) (not night?))
   (view/themed (if night? theme/night theme/day)
-    (view/scroll-view 'scroll 'vertical
-      (view/inset 'margin 18
+    (view/with ([view/scroll-indicators 'auto]
+        [view/content-padding 18])
+      (view/scroll-view 'scroll 'vertical
         (view/column 'main 12 'center
           (view/type-style 'display (view/label 'title "Reading log"))
           (view/switch 'theme "Dark theme" night? '(theme))

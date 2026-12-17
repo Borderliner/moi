@@ -250,7 +250,7 @@ static void request_keyboard(void) {
 
 static int press(void) {
     request_keyboard();
-    return emit("down");
+    return emit(capture == FINGER ? "touch-down" : "down");
 }
 
 static int key(const SDL_KeyboardEvent *e) {

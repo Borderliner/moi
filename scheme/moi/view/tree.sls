@@ -1,12 +1,12 @@
 (library (moi view tree)
   (export (rename (with-modifiers with)) for define-component memo
-          forget-components! component-cells
+          forget-components! component-cells make-indicator-painter
           text-area input-mode validation-error direction selection selected-text
           node-input-mode node-error node-multiline? node-direction
           field-hit field-move tree-editor hidden-source? backdrop inherit-actions constrain-like
           switch radio slider slider-preview progress-bar choice matrix tooltip active-tooltip placeholder node-range slider-track accessible-name node-accessible-name
           row column stack inset size label button text-button node-text-button? checkbox field canvas spacer
-          scroll-view lazy-column content-padding scroll-to scroll-by scroll-position scroll-limit
+          scroll-view lazy-column content-padding scroll-indicators scroll-to scroll-by scroll-position scroll-limit
           scroll-to! scroll-by! node-visible-bounds
           tree-revision tree-dragging tracking-position?
           themed type-style surface node-theme node-type node-finish
@@ -364,7 +364,7 @@
   (define-record-type node
     (fields id el destination enabled? inert? (mutable children) curve theme
             (mutable raw) (mutable geometry) (mutable channels)
-            parents lane window direction frame clip))
+            parents lane window direction frame clip indicator))
   (define (horizontal? n) (eq? 'horizontal (option (node-el n) 'axis #f)))
   (define (scroll-position n) (s:position (node-lane n)))
   (define (scroll-limit n) (s:limit (node-lane n)))
@@ -457,8 +457,8 @@
             editor (mutable pointer)
             (mutable moving) (mutable reduced?) (mutable keyboard?)
             (mutable area) (mutable scrolls) (mutable revision) (mutable dragging)
-            (mutable components) (mutable epoch)))
-  (define (make-tree) (new-tree #f '() 0 #f #f #f (e:make-editor) #f '() #f #f #f '() 0 #f #f -1))
+            (mutable components) (mutable epoch) (mutable edge) (mutable thumb)))
+  (define (make-tree) (new-tree #f '() 0 #f #f #f (e:make-editor) #f '() #f #f #f '() 0 #f #f -1 #f #f))
   (define (forget-components! tree)
     (tree-components-set! tree #f)
     (tree-epoch-set! tree -1))
@@ -558,6 +558,11 @@
                     (for-all length-value? (list start top end bottom)))
          (error 'content-padding "expected nonnegative edges and a viewport"))
        (with el 'padding (list start top end bottom))]))
+  (define (scroll-indicators mode el)
+    (unless (and (memq mode '(auto always never))
+                 (memq (element-kind el) '(scroll lazy-column)))
+      (error 'scroll-indicators "expected auto, always or never and a viewport"))
+    (with el 'indicators mode))
   (define (padding el) (option el 'padding '(0 0 0 0)))
   (define (source-length src) (vector-length (source-items src)))
   (define (source-window el lane height)
@@ -876,7 +881,9 @@
                         (cond [(not tracks) box]
                               [slide (l:bounds (l:x from) (l:y from) (l:width box) (l:height box))]
                               [else from]) tracks
-                        (channels same el (reduced-motion? tree) theme) parents lane window dir frame clip)]
+                        (channels same el (reduced-motion? tree) theme) parents lane window dir frame clip
+                        (and lane (not (eq? (option el 'indicators 'auto) 'never))
+                             (or (and same (node-indicator same)) (make-indicator (s:position lane) #f #f))))]
                    [child-clip (if (option el 'clip-children #f) n clip)]
                    [chain (if lane (cons n parents) parents)]
                    [previous (make-hashtable equal-hash equal?)])
@@ -934,6 +941,9 @@
       (when (and p (not (available? (find-id tree (car p)))))
         (tree-capture-set! tree #f)
         (tree-dragging-set! tree #f))
+      (when (tree-thumb tree)
+        (let ([owner (find-id tree (car (tree-thumb tree)))])
+          (unless (and owner (rail owner)) (tree-thumb-set! tree #f))))
       (refresh-hover! tree))
     tree)
 
@@ -951,11 +961,82 @@
             hit))
       #f (nodes tree)))
 
+  ;; Resolve indicators through the hit's ancestors. An overlaid panel
+  ;; therefore wins over a rail behind it, including in a nested pane.
+  (define-record-type indicator (fields (mutable position) (mutable hot?) (mutable fade)))
+  (define (rail n)
+    (and (node-indicator n) (available? n) (scrollable? n)
+      (let* ([b (node-visible-bounds n)] [x? (horizontal? n)]
+             [size (span b x?)] [cross (span b (not x?))]
+             [length (- size 8)] [limit (scroll-limit n)]
+             [thumb (max (min 32 (/ length 2)) (* length (/ size (+ size limit))))]
+             [travel (- length thumb)] [start (+ 4 (origin b x?))]
+             [offset (* travel (max 0 (min 1 (/ (scroll-position n) limit))))]
+             [width (min (t:space (node-theme n) 'indicator) (/ cross 3))]
+             [edge (+ (origin b (not x?))
+                      (if (and (not x?) (eq? (node-direction n) 'rtl)) 3 (- cross width 3)))])
+        (and (> length 8) (> cross 12) (> width 0)
+             (list (if x? (l:bounds (+ start offset) edge thumb width)
+                          (l:bounds edge (+ start offset) width thumb))
+                   start travel)))))
+  (define (edge-at hit x y)
+    (find (lambda (n)
+            (let ([r (rail n)])
+              (and r
+                   (let* ([x? (horizontal? n)] [b (car r)]
+                          [d (- (if x? y x) (origin b (not x?)))])
+                     (<= -4 d (+ 4 (span b (not x?))))))))
+          (chain hit)))
   (define (refresh-hover! tree)
-    (let ([point (tree-pointer tree)])
-      (when point
-        (let ([hit (apply target tree point)])
-          (tree-hover-set! tree (and hit (node-id hit)))))))
+    (let* ([point (tree-pointer tree)] [hit (and point (apply target tree point))]
+           [edge (and hit (apply edge-at hit point))]
+           [id (and edge (node-id edge))])
+      (unless (eqv? id (tree-edge tree))
+        (tree-edge-set! tree id)
+        (tree-revision-set! tree (+ 1 (tree-revision tree))))
+      (tree-hover-set! tree (and hit (node-id (or edge hit))))))
+  (define (move-thumb! tree n x y)
+    (let ([r (rail n)] [grab (tree-thumb tree)])
+      (when r
+        (let ([offset (- (if (horizontal? n) x y) (cadr r) (cdr grab))])
+          (scroll-to! tree n (* (scroll-limit n) (/ offset (caddr r))))))))
+  (define (grab-thumb! tree n x y)
+    (let* ([b (car (rail n))] [x? (horizontal? n)] [len (span b x?)]
+           [d (- (if x? x y) (origin b x?))])
+      (tree-thumb-set! tree (cons (node-id n) (if (<= 0 d len) d (/ len 2))))
+      (move-thumb! tree n x y)))
+  (define (indicator-opacity tree n)
+    (let* ([s (node-indicator n)] [pos (scroll-position n)] [id (node-id n)]
+           [hot? (or (eq? 'always (option (node-el n) 'indicators #f))
+                     (eqv? id (tree-edge tree))
+                     (and (tree-thumb tree) (eqv? id (car (tree-thumb tree)))))]
+           [moved? (not (= pos (indicator-position s)))])
+      (when (or moved? (and (not hot?) (indicator-hot? s)))
+        (indicator-fade-set! s (list 'indicator id pos (indicator-hot? s))))
+      (indicator-hot?-set! s hot?)
+      (indicator-position-set! s pos)
+      (cond [hot? 1]
+            [(reduced-motion? tree) (indicator-fade-set! s #f) (if (eqv? id (tree-dragging tree)) 1 0)]
+            [(indicator-fade s)
+             (let ([dt (animation-time (indicator-fade s))])
+               (cond [(or (not dt) (>= dt .85)) (indicator-fade-set! s #f) 0]
+                     [else (min 1 (/ (- .85 dt) .2))]))]
+            [else 0])))
+  ;; Flush immediately after the viewport's descendants, before the next
+  ;; sibling. Indicators add neither layout children nor accessibility nodes.
+  (define (make-indicator-painter tree draw)
+    (let ([pending '()])
+      (lambda (next)
+        (let loop ()
+          (when (and (pair? pending) (not (and next (memq (car pending) (node-parents next)))))
+            (let* ([n (car pending)] [r (rail n)])
+              (when r
+                (let ([alpha (indicator-opacity tree n)])
+                  (when (positive? alpha) (draw n (car r) alpha)))))
+            (set! pending (cdr pending))
+            (loop)))
+        (when (and next (node-indicator next))
+          (set! pending (cons next pending))))))
 
   (define (chain n)
     (cond [(not n) '()]
@@ -1151,7 +1232,19 @@
   (define (pointer! tree kind x y time)
     (define hit (target tree x y))
     (define p (tree-capture tree))
-    (case kind
+    (define thumb (tree-thumb tree))
+    (define edge (and (eq? kind 'down) (not p) (not thumb) (tree-pointer tree) (edge-at hit x y)))
+    (cond
+      [edge (grab-thumb! tree edge x y) #f]
+      [thumb
+       (when (memq kind '(move up))
+         (move-thumb! tree (find-id tree (car thumb)) x y)
+         (when (eq? kind 'up)
+           (tree-thumb-set! tree #f)
+           (tree-pointer-set! tree (list x y))
+           (refresh-hover! tree)))
+       #f]
+      [else (case kind
       [(down)
        (unless p
          (let* ([previous (focused tree)]
@@ -1207,7 +1300,7 @@
                     [(and held? (option (node-el n) 'gestures #f))
                      (gesture n (list 'long-press x y))]
                     [else (or (activate n) (gesture n (list 'tap x y)))])])))]
-      [else #f]))
+      [else #f])]))
 
   ;; Consume normalized input. Return a single application message or #f.
   ;; The host compares interaction state to decide whether to repaint.
@@ -1216,9 +1309,14 @@
     (define n (focused tree))
     (define p (tree-capture tree))
     (case kind
+      [(touch-down)
+       (tree-pointer-set! tree #f)
+       (refresh-hover! tree)
+       (tree-keyboard?-set! tree #f)]
       [(down blur) (tree-keyboard?-set! tree #f)]
       [(key focus) (tree-keyboard?-set! tree #t)])
     (case kind
+      [(touch-down) (apply pointer! tree 'down (cdr event))]
       [(down move up) (apply pointer! tree kind (cdr event))]
       [(hover)
        (tree-pointer-set! tree (cdr event))
@@ -1228,10 +1326,12 @@
          (wheel! tree (cadr event) (if (null? args) 0 (car args))
                  (if (and (pair? args) (pair? (cdr args))) (cdr args) (tree-pointer tree))))]
       [(cancel blur)
+       (tree-thumb-set! tree #f)
+       (tree-edge-set! tree #f)
+       (tree-pointer-set! tree #f)
        (for-each (lambda (n) (s:settle! (node-lane n))) (tree-scrolls tree))
        (tree-dragging-set! tree #f)
        (when (pair? (tree-scrolls tree)) (refresh-scroll! tree))
-       (tree-pointer-set! tree #f)
        (tree-capture-set! tree #f)
        (tree-hover-set! tree #f)
        (e:command! (tree-editor tree) 'compose "" #f)

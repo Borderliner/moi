@@ -65,7 +65,7 @@
                 (info #x86cdf6) (danger #xff98a0))
         '(type (caption 14) (body 18) (control 17) (title 26) (display 34))
         '(font (family #f))
-        '(space (xs 4) (sm 8) (md 12) (lg 16) (xl 20) (control 52) (field 56) (ring 3))
+        '(space (indicator 5) (xs 4) (sm 8) (md 12) (lg 16) (xl 20) (control 52) (field 56) (ring 3))
         '(radius (mark 6) (control 13) (panel 20) (pill 32))
         (list 'motion (list 'quick (m:tween .14)) (list 'move (m:tween .24))
               (list 'bounce (m:spring 3.4 .52)))

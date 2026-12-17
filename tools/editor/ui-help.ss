@@ -165,6 +165,10 @@
     "A scrollable element." "(@ :feed (%column :items 8 :start first second))")
    (lazy-column "Render visible rows from a list or vector. `key-of` and `render` take one item each. The fixed row height defaults to 56."
     "A virtualized vertical list element." "(@ :tasks tasks (fn [t] t.id) task-card 72)")
+   (make-indicator-painter "Return a traversal callback. Before each node and once with #f at the end, flush completed viewport overlays through draw(node, bounds, opacity)."
+    "A procedure accepting a node or #f." "(define overlays (@ tree draw-thumb))")
+   (scroll-indicators "Add overlay thumbs to a viewport. Use :auto (default) for edge hover and scroll feedback, :always for persistent indicators or :never to hide them. No space is reserved."
+    "A viewport with an indicator policy." "(@ :auto (%scroll-view :settings content))")
    (content-padding (("pad" "viewport") ("start" "top" "end" "bottom" "viewport"))
     "Add nonnegative logical padding inside a scroll view or lazy column. Start and end follow layout direction. No spacer items are mounted."
     "A padded viewport element." "(@ 8 0 8 24 (%scroll-view :settings content))")
