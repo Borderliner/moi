@@ -466,6 +466,9 @@ static void register_api(void) {
     BIND(moi_gyro_open); BIND(moi_gyro_axis);
     BIND(moi_request_quit); BIND(moi_keep_awake);
     BIND(moi_system_action);
+#ifdef MOI_EMBEDDED_VIEWS
+    BIND(moi_view_scene); BIND(moi_view_event);
+#endif
     BIND(moi_request_permission); BIND(moi_permission_result);
     BIND(moi_camera_permission_status); BIND(moi_request_camera_permission);
     BIND(moi_system_preference); BIND(moi_preferred_locales); BIND(moi_open_url);
@@ -598,6 +601,9 @@ int main(int argc, char **argv) {
         status = run_chez();
     } else SDL_Log("SDL display failed: %s", SDL_GetError());
     update_awake(false);
+#ifdef MOI_EMBEDDED_VIEWS
+    moi_view_scene((const unsigned char *)"[]", 2);
+#endif
     moi_modules_shutdown();
     SDL_RemoveEventWatch(lifecycle, NULL);
     moi_events_stop();

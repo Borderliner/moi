@@ -1,5 +1,11 @@
 (document! "view/tree"
- '((forget-components! "Invalidate a mounted tree's memoized components so they rebuild on reconciliation."
+ '((native-view (("key" "provider" "settings")) "Mount a keyed Android child above its SDL rectangle. Supply a registered string name and public settings string. Size it with view/size or view/at."
+    "An element. Events are (native-view key name data width height)." "(@ :preview \"tile\" \"day\")")
+   (native-dock (("key" "provider" "settings")) "Request the single bottom slot from an Android provider. Place it in a stack. The host reserves space only when ready, visible and fitting."
+    "A zero-size marker. Check view/native-views? for a desktop fallback." "(@ :footer \"tile\" \"night\")")
+   (native-visible? (("tree" "node")) "Check whether a mounted native node is enabled and outside inert or retiring modal content."
+    "A boolean before Android applies keyboard and fit checks." "(@ tree node)")
+   (forget-components! "Invalidate a mounted tree's memoized components so they rebuild on reconciliation."
     "No useful value." "(@ tree)")
    (component-cells "Collect the reactive cells for mounted component branches."
     "A list of cells for inspection." "(map reactive/describe (@ tree))")
@@ -45,7 +51,9 @@
 ;; Public UI constructors, modifiers and mounted state. Keep examples in
 ;; application syntax, even for procedures implemented in Scheme.
 (document! "view"
- '((run "Start the UI with an initial model, an update function taking model and event, and a view taking the model. The optional error handler receives a failure."
+ '((native-views? (()) "Check whether this build has a native view host. Android enables it when a selected plugin registers views."
+    "A boolean. Use a Scheme fallback when false." "(@)")
+   (run "Start the UI with an initial model, an update function taking model and event, and a view taking the model. The optional error handler receives a failure."
     "Registers the application entry point. The host owns the event loop." "(@ initial update view)")
    (run-sized "Like `run`, but the view takes the model and the safe layout rectangle. Rebuilds when the available area changes."
     "Registers a size-aware UI application." "(@ initial update (fn [model safe] (page model safe)))")

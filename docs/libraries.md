@@ -121,6 +121,7 @@ Add an `android` object under `native` in an ABI 2 manifest. Continue declaring 
   "minSdk": 26,
   "compileSdk": 35,
   "initializer": "demo.tiles.Startup",
+  "views": {"tile": "demo.tiles.Tile"},
   "metadata": {"demo.tiles.CLIENT": "$client"},
   "placeholders": {"widgetClient": "$client"},
   "permissions": ["demo.tiles.BIND"],
@@ -132,6 +133,8 @@ Add an `android` object under `native` in an ABI 2 manifest. Continue declaring 
 Coordinates here are illustrative. See [a real AAR dependency](../tests/fixtures/distributions/sample-ocean/moi-package.json). Every field is optional. The highest required minimum API wins, with a floor of 26. The installed compile SDK is 35. Applications can set `androidTargetSdk` to 35 or 36. Metadata and placeholder strings are literal or refer to a public distribution setting with `$`. Metadata values enter the manifest via generated placeholders. Invalid names, conflicting definitions and missing settings fail. AAR manifests still go through Android’s merger. Inspect them for additional permissions and exported components.
 
 The [lock procedure](distribution.md#android-dependency-locks) covers explicit version selections for conflicting transitive modules and custom repository approval.
+
+Each `views` key names one [Android view provider](native-views.md) with a public no-argument Java constructor. Two packages cannot own the same key in one build. For an Android Java-only target with an initializer or view and no C API, omit the C descriptor. The SDK generates an empty ABI 2 descriptor. The [Grove package](../tests/fixtures/distributions/sample-grove) demonstrates this path. Application initialization and provider mounts are separate callbacks.
 
 ### Pinned native archives
 

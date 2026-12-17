@@ -15,6 +15,10 @@ static char links[8][MOI_LINK_LENGTH + 1], current_link[MOI_LINK_LENGTH + 1];
 static char actions[32][MOI_ACTION_SIZE];
 #define QUEUE(storage) {0, 0, SDL_arraysize(storage), sizeof(storage[0]), (char *)storage}
 static Queue intents = QUEUE(links), commands = QUEUE(actions);
+#ifdef MOI_EMBEDDED_VIEWS
+static char messages[32][MOI_VIEW_MESSAGE], current_view[MOI_VIEW_MESSAGE];
+static Queue views = QUEUE(messages);
+#endif
 static SDL_SpinLock lock;
 static bool running;
 static Uint32 wake_type;
@@ -57,6 +61,9 @@ void moi_events_stop(void) {
     SDL_LockSpinlock(&lock);
     running = false;
     intents.head = intents.count = commands.head = commands.count = 0;
+#ifdef MOI_EMBEDDED_VIEWS
+    views.head = views.count = 0;
+#endif
     current_link[0] = 0;
 #ifdef __ANDROID__
     SDL_Semaphore *ready = input_ready;
@@ -133,9 +140,23 @@ bool moi_events_wake(const SDL_Event *event) {
     return event->type == wake_type && event->user.data1 == &commands;
 }
 
+#ifdef MOI_EMBEDDED_VIEWS
+bool moi_post_view(const char *text) {
+    SDL_LockSpinlock(&lock);
+    bool queued = running && put(&views, text);
+    if (queued && views.count == 1) moi_notify_input();
+    SDL_UnlockSpinlock(&lock);
+    return queued;
+}
+const char *moi_view_event(void) { return current_view; }
+#endif
+
 bool moi_events_pending(void) {
     SDL_LockSpinlock(&lock);
     bool pending = intents.count || commands.count;
+#ifdef MOI_EMBEDDED_VIEWS
+    pending = pending || views.count;
+#endif
     SDL_UnlockSpinlock(&lock);
     return pending;
 }
@@ -143,6 +164,9 @@ bool moi_events_pending(void) {
 int moi_events_next(char *action) {
     SDL_LockSpinlock(&lock);
     int code = take(&intents, current_link) ? 7 : take(&commands, action) ? 8 : 0;
+#ifdef MOI_EMBEDDED_VIEWS
+    if (!code && take(&views, current_view)) code = 10;
+#endif
     SDL_UnlockSpinlock(&lock);
     return code;
 }

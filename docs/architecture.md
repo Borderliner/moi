@@ -46,6 +46,12 @@ A desktop build targets the host OS. Android cross-compilation creates a native 
 
 An OS capability, a linked module and an available device are three different checks. For example, an app can link the camera adapter on a supported OS and still receive a permission denial or find no cameras. Consult the [matrix](capabilities.md) and handle the result of the operation.
 
+## Distribution and platform UI
+
+Resolve [one distribution](distribution.md#distribution-flavors) before compiling Scheme. This gives the compiler, tests, editor, assets, native stage and packager one dependency graph. Gradle-only flavors would select too late for boot images or desktop builds. The SDK owns the Gradle project and generates only the selected contributions. A package can request a repository group. The application approves the source and commits its own artifact lock. Neither a lock nor a manifest makes executable plugin code safe.
+
+[Android views](native-views.md) use the existing tree for keys, bounds, clipping and modal state. The SDL thread submits changed geometry and consumes queued events. A separate Android adapter owns child views and callbacks for one activity. This keeps Android classes and lifetimes out of the C ABI. An inline child overlays a rectangle. A dock changes the actual SDL surface allocation so existing navigation and safe-area calculations still work. Texture composition and platform dialogs have different lifetimes and remain separate.
+
 ## Diagnose the right layer
 
 Start with `moi check MyApp` for compilation and `moi test MyApp` for model behavior. Check the target declared by each dependency when a project works on one OS only. For a live UI issue, [pick the node](development.md#pick-a-control). For a performance report, reproduce it in a [release build](performance.md) and record the renderer, target, device and workload.

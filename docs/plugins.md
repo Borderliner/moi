@@ -51,7 +51,9 @@ For [macOS](macos.md), set the SDK minimum to 0.41.0 or later. Each CPU has a se
 Declare each supported ABI separately. Portable and platform `.c` and `.h`
 files are still selected automatically. Windows also accepts declared
 `.cpp` and `.hpp` files, with C++17 and C linkage for the descriptor
-and entry points shared with C. Android still requires a C implementation.
+and entry points shared with C. An ABI 2 Android target with Java sources
+and an initializer or [view provider](native-views.md) can omit C code
+when it exports no C provider table. The SDK supplies an empty descriptor.
 Match the Java package to the path under `android/java/` and put its
 `package` declaration on its own line. Refer to app resources through
 `org.moi.scheme.R`. Use the package name with hyphens changed to underscores

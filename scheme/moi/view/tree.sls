@@ -17,7 +17,7 @@
           presence slide-in slide-out
           make-tree reconcile! nodes semantics focused hovered pressed composition cursor
           node-id node-key node-role node-name node-value node-bounds
-          node-enabled? node-selected? node-painter node-children
+          node-enabled? node-selected? node-painter node-children native-view native-dock native-visible?
           transition enter-from slide shared offset animate animated animation-time marquee make-frame-painter advance! animating? reduced-motion? set-reduced-motion!
           autofocus on-submit on-back on-wheel back-message input!)
   (import (chezscheme) (moi private instrument) (prefix (moi private trace) trace:) (prefix (moi private reactive) r:) (prefix (moi private editor) e:) (prefix (moi text) txt:)
@@ -245,6 +245,15 @@
     (make-element key role
       (list (cons 'name name) (cons 'value value) (cons 'action action)) '()))
   (define-control (backdrop key dim?) (leaf key 'backdrop "" dim? #f))
+  (define (platform-element key provider settings dock?)
+    (unless (and (string? provider) (positive? (string-length provider)) (string? settings)
+                 (<= (string-length provider) 128) (<= (string-length settings) 8192))
+      (error 'native-view "expected provider and settings strings" key))
+    (keyed key (make-element key 'native-view (list (cons 'value (list provider settings dock?))) '())))
+  (define-control (native-view key provider settings)
+    (platform-element key provider settings #f))
+  (define-control (native-dock key provider settings)
+    (size 0 0 (platform-element key provider settings #t)))
   (define-control (label key name) (leaf key 'label name #f #f))
   (define-control (button key name message) (leaf key 'button name #f message))
   (define-control (text-button key name message)
@@ -462,6 +471,9 @@
       (if (eq? (node-input-mode n) 'password)
           (make-string (txt:grapheme-count v) #\•) v)))
   (define (node-selected? n) (option (node-el n) 'selected #f))
+  (define (native-visible? tree n)
+    (and (node-enabled? n) (not (node-inert? n)) (not (hidden-source? tree n))
+         (not (modal-closing? tree))))
   (define (hidden-source? tree n)
     (and (node-inert? n)
          (let ([key (option (node-el n) 'shared #f)])

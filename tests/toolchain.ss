@@ -163,6 +163,8 @@
       (assert (equal? (array plan "reserved") '("example.demo")))
       (assert (null? (keys (ref plan "repositories")))))
     (reject! (lambda () (android-contributions (list (without a "repositories")) trust settings)))
+    (let ([provider (obj (cons "views" (obj '("tile" . "demo.Tile"))))])
+      (reject! (lambda () (android-contributions (list provider provider) trust settings))))
     (reject! (lambda () (android-contributions (list a) empty settings)))
     (reject! (lambda () (android-contributions (list a) trust empty)))
     (reject! (lambda () (select (obj '("constraints" . #("example.demo:tile:2"))))))

@@ -3,6 +3,9 @@
 Import `moi/ui` for concise view expressions. Use `moi/view` to run the
 app and to access the [layout and runtime API](ui.md). Both libraries build the same
 elements, so a view written with one can be a child of the other.
+
+For an Android SDK widget, place a sized [`view/native-view`](native-views.md) directly among these children. Put `view/native-dock` in a root stack for a measured footer. Choose a fallback when `(view/native-views?)` is false.
+
 Try [Tasks](../examples/tasks) for a runnable side-by-side comparison. When an element needs to keep focus or animate across a list reorder, use its stable task ID as the key. Use [signals](reactive.md) for independent updates and [motion](motion.md) for transitions.
 
 In applications written for 0.35–0.37, replace `(prefix (moi container) container/)`

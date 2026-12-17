@@ -22,7 +22,10 @@
     (json:members repos)))
 (define (android-spec! a)
   (validate-keys a '("maven" "constraints" "repositories" "minSdk" "compileSdk" "permissions"
-                     "metadata" "placeholders" "queryPackages" "queryActions" "initializer") "native.android")
+                     "metadata" "placeholders" "queryPackages" "queryActions" "initializer" "views") "native.android")
+  (for-each (lambda (p)
+    (ensure (and (namespace? (car p)) (qualified? (cdr p))) "Expected provider name and qualified Android view class"))
+    (json:members (ref a "views" empty)))
   (repositories! (ref a "repositories" empty))
   (for-each (lambda (k) (distinct! (map coordinate! (array a k)))) '("maven" "constraints"))
   (for-each (lambda (k)
@@ -44,6 +47,7 @@
   (define modules empty)
   (define repos empty)
   (define meta empty)
+  (define views empty)
   (define placeholders empty)
   (define (collect key) (sorted (unique (flat-map (lambda (o) (array o key)) items))))
   (define (merge field k v)
@@ -58,6 +62,9 @@
   (for-each (lambda (a)
     (android-spec! a)
     (for-each (lambda (p)
+      (ensure (not (has? views (car p))) "Duplicate Android view provider ~a" (car p))
+      (set! views (with views (car p) (cdr p)))) (json:members (ref a "views" empty)))
+    (for-each (lambda (p)
       (ensure (equal? (ref trust (car p)) (cdr p)) "Approve the exact HTTPS repository for ~a in androidRepositories" (car p))
       (set! repos (merge repos (car p) (cdr p)))) (json:members (ref a "repositories" empty)))
     (set! meta (fill meta (ref a "metadata" empty)))
@@ -69,7 +76,7 @@
     (map (lambda (s) (car (split s ":"))) (keys modules)))
   (obj (cons "minSdk" (apply max 26 (map (lambda (a) (ref a "minSdk" 1)) items)))
        (cons "reserved" (list->vector (sorted (keys trust))))
-       (cons "repositories" repos) (cons "metadata" meta) (cons "placeholders" placeholders)
+       (cons "repositories" repos) (cons "views" views) (cons "metadata" meta) (cons "placeholders" placeholders)
        (cons "maven" (list->vector (collect "maven"))) (cons "constraints" (list->vector (collect "constraints")))
        (cons "permissions" (list->vector (collect "permissions")))
        (cons "queries" (list->vector (collect "queryPackages"))) (cons "actions" (list->vector (collect "queryActions")))))
@@ -78,11 +85,19 @@
   (define queries (cat (tags "queries" "        <package android:name=\"~a\" />\n")
                        (tags "actions" "        <intent><action android:name=\"~a\" /></intent>\n")))
   (define metadata (sorted (keys (ref a "metadata"))))
+  (define views (json:members (ref a "views")))
+  (define startup? (or (pair? initializers) (pair? views)))
   (define top (cat (if (nonempty? queries) (cat "    <queries>\n" queries "    </queries>\n") "")
-                   "    <application " (if (null? initializers) "" "android:name=\".MoiStartup\" ")))
-  (when (pair? initializers)
+                   "    <application " (if startup? "android:name=\".MoiStartup\" " "")))
+  (when startup?
     (save (under plugins ".platform/android/java/org/moi/scheme/MoiStartup.java")
-      (cat "package org.moi.scheme;\npublic final class MoiStartup extends android.app.Application {\n"
+      (cat "package org.moi.scheme;\npublic final class MoiStartup extends android.app.Application"
+           (if (pair? views)
+               (cat " implements MoiActivity.Factory {\n"
+                    "    public MoiActivity.Host attach(MoiActivity owner, android.view.View surface) {\n"
+                    "        return new MoiViews(owner, surface, name -> {\n            switch (name) {\n"
+                    (apply cat (map (lambda (p) (format "                case \"~a\": return new ~a();\n" (car p) (cdr p))) views))
+                    "                default: return null;\n            }\n        });\n    }\n") " {\n")
            "    @Override public void onCreate() {\n        super.onCreate();\n"
            (apply cat (map (lambda (c) (cat "        " c ".initialize(this);\n")) initializers))
            "    }\n}\n")))

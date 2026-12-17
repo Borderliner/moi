@@ -12,6 +12,12 @@ const char *moi_link(void);
 bool moi_events_pending(void);
 int moi_events_next(char *action);
 bool moi_events_wake(const SDL_Event *event);
+#ifdef MOI_EMBEDDED_VIEWS
+#define MOI_VIEW_MESSAGE 4096
+bool moi_post_view(const char *text);
+const char *moi_view_event(void);
+int moi_view_scene(const unsigned char *data, int length);
+#endif
 #ifdef __ANDROID__
 void moi_notify_input(void);
 bool moi_arm_wait(void);

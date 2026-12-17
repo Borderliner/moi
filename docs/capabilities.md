@@ -1,5 +1,7 @@
 # Native capabilities
 
+**Embedded controls** are a separate experimental [view host](native-views.md). Use `(view/native-views?)` with `moi/view`. It is available on Android builds that select a view provider. Windows, Linux and macOS return false. This checks the adapter, independent of the service matrix or a particular provider’s readiness.
+
 A target can support a native service while a particular build omits it or a device denies access. Check the target when choosing dependencies, the built application when presenting controls and the operation result before updating your model. [Package target lists](libraries.md) apply separately.
 
 Import `moi/system` to decide which controls to show or inspect a target from a tool. The queries read a small build description and a Scheme table. They never start a service, scan devices, prompt for a permission or add optional modules.

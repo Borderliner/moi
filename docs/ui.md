@@ -1,5 +1,7 @@
 # Declarative UI
 
+The experimental [Android view host](native-views.md) adds keyed inline children and one optional footer. Use explicit bounds for an inline child. A ready dock resizes the SDL surface and the host recalculates the safe area. Subtracting its measured height again leaves a double gap. Native widgets cannot share a transform or opacity animation with SDL content.
+
 For `.moi` applications, [views with named properties](views.md) offer shorter forms for common controls and layouts. This guide covers the underlying constructors and the full interaction API.
 
 Use `moi/view` in applications. For headless tests, import `moi/view/tree:view` to keep the same `view/` calls without SDL. A view returns one immutable element. Use ordinary Scheme functions to compose elements and pass data down from your model. Events travel back to the same update function as timers and effects. [Memoized components](reactive.md#memoized-ui) can also track local signals and update independently.

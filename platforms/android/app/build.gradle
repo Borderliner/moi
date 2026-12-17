@@ -56,6 +56,7 @@ android {
             cmake {
                 arguments "-DCHEZ_ROOT=${sdkRoot.absolutePath.replace('\\', '/')}/csv10.4.1"
                 arguments "-DMOI_PLUGIN_DIR=${pluginDir ? pluginDir.absolutePath.replace('\\', '/') : ''}"
+                arguments "-DMOI_EMBEDDED_VIEWS=${plan?.views ? 'ON' : 'OFF'}"
                 arguments "-DMOI_DEVELOPMENT=${live ? 'ON' : 'OFF'}"
                 arguments "-DMOI_SERVICE_PROBE=${serviceProbe ? 'ON' : 'OFF'}"
                 arguments "-DMOI_SESSION=${modules.contains('session') ? 'ON' : 'OFF'}"
@@ -82,6 +83,7 @@ android {
         }
     }
     buildFeatures { prefab true }
+    if (plan?.views) sourceSets.main.java.srcDir 'src/views/java'
     if (modules.contains('camera')) {
         sourceSets.debug.manifest.srcFile 'src/camera/AndroidManifest.xml'
         if (!live) sourceSets.release.manifest.srcFile 'src/camera/AndroidManifest.xml'

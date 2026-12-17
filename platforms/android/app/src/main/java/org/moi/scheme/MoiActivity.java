@@ -22,6 +22,57 @@ import android.util.LruCache;
 import org.libsdl.app.SDLActivity;
 
 public final class MoiActivity extends SDLActivity {
+    interface Factory { Host attach(MoiActivity owner, View surface); }
+    interface Host {
+        void replace(byte[] scene);
+        void changed(android.content.res.Configuration config);
+        void active(boolean foreground);
+        void layout();
+        void close();
+    }
+    private Host embedded;
+    private byte[] pendingViews;
+    private boolean queuedViews;
+    private boolean closedViews;
+
+    // Called from SDL. Coalesce layout snapshots while Android is busy.
+    public synchronized void publishViews(byte[] scene) {
+        if (closedViews) return;
+        pendingViews = scene;
+        if (!queuedViews) {
+            queuedViews = true;
+            runOnUiThread(this::deliverViews);
+        }
+    }
+    private void deliverViews() {
+        byte[] next;
+        synchronized (this) {
+            queuedViews = false;
+            if (embedded == null || pendingViews == null) return;
+            next = pendingViews;
+            pendingViews = null;
+        }
+        embedded.replace(next);
+    }
+    @Override protected void onStart() {
+        super.onStart();
+        if (embedded == null && mSurface != null && getApplication() instanceof Factory) {
+            embedded = ((Factory)getApplication()).attach(this, mSurface);
+            deliverViews();
+        }
+    }
+    @Override protected void onResume() {
+        super.onResume();
+        if (embedded != null) embedded.active(true);
+    }
+    @Override public void onConfigurationChanged(android.content.res.Configuration config) {
+        super.onConfigurationChanged(config);
+        if (embedded != null) embedded.changed(config);
+    }
+    @Override protected void onPause() {
+        if (embedded != null) embedded.active(false);
+        super.onPause();
+    }
     // Keep the numeric keys in sync with MoiPreference in platform.h.
     public double systemPreference(int kind) {
         android.content.res.Configuration config = getResources().getConfiguration();
@@ -136,6 +187,8 @@ public final class MoiActivity extends SDLActivity {
     }
 
     @Override protected void onDestroy() {
+        synchronized (this) { closedViews = true; pendingViews = null; }
+        if (embedded != null) { embedded.close(); embedded = null; }
         finishShare(-1);
         super.onDestroy();
     }
@@ -226,6 +279,7 @@ public final class MoiActivity extends SDLActivity {
     // SDL can keep a full-size surface when Android overlays its keyboard.
     // Send the bottom edge in surface coordinates without resizing the view.
     private void updateWindowInsets(View surface) {
+        if (embedded != null) embedded.layout();
         int[] edges = new int[19];
         edges[18] = surface.getResources().getDisplayMetrics().densityDpi;
         Rect frame = new Rect();

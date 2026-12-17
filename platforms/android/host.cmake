@@ -28,6 +28,10 @@ target_include_directories(chez PUBLIC "${CHEZ_ROOT}/boot/${machine}"
     PRIVATE "${CHEZ_ROOT}/c" "${lz4}" "${adapter}")
 target_link_libraries(chez PUBLIC z m dl)
 add_library(main SHARED "${adapter}/callbacks.c" "${adapter}/services.c" "${adapter}/text.c" "${adapter}/access.c")
+if(MOI_EMBEDDED_VIEWS)
+    target_compile_definitions(main PRIVATE MOI_EMBEDDED_VIEWS)
+    target_sources(main PRIVATE "${adapter}/views.c")
+endif()
 # Keep both the development and distribution kernels optimized for size.
 foreach(target IN ITEMS chez main)
     target_compile_options(${target} PRIVATE -Os)

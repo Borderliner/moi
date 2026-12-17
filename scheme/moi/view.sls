@@ -17,10 +17,11 @@
           node-font-size node-font-weight node-text-color node-radius node-icon
           make-tree reconcile! nodes semantics focused hovered pressed composition cursor input!
           node-id node-key node-role node-name node-value node-bounds
-          node-enabled? node-selected? node-painter)
+          node-enabled? node-selected? node-painter native-view native-dock native-views?)
   (import (chezscheme) (prefix (moi private insets) edge:) (moi view tree) (only (moi private preferences) glass-allowed?) (only (moi private instrument) with-paint-node) (only (moi private loop) run-ui)
           (prefix (moi private session) session:) (prefix (moi private trace) trace:)
           (prefix (moi private reactive) r:)
+          (prefix (moi private embedded) embedded:)
           (prefix (moi private field) f:) (prefix (moi clipboard) clip:)
           (only (moi private native) clear pointer-x pointer-y)
           (prefix (moi layout) l:) (prefix (moi canvas) c:) (prefix (moi theme) t:))
@@ -338,8 +339,12 @@
     (indicators #f)
     (cond [(active-tooltip tree) => draw-tooltip]))
 
+  (define (native-views?) (foreign-entry? "moi_view_scene"))
   (define (mount initial update view on-error mode)
     (define tree (make-tree))
+    (define platform
+      (and (native-views?)
+           (embedded:make-host (foreign-procedure "moi_view_scene" (u8* int) int))))
     (define current #f)
     (define view-cell #f)
     (define revision -1)
@@ -406,6 +411,7 @@
                          (= published-revision (tree-revision tree))
                          (eq? published-focus focus) (= scale (car previous)))
               (let ([next (cons scale (snapshot tree focus))])
+                (when platform (embedded:sync! platform tree scale))
                 (unless (equal? previous next)
                   (for-each (lambda (entry) (apply item! entry)) (cdr next))
                   (publish!)
@@ -463,9 +469,12 @@
         [(move hover) (and (not menu-press) (dispatch event))]
         [else (close-menu!) (dispatch event)]))
     (define (route code now)
-      (if (and (= code 6) (session:capture?))
-          (begin (session:pick-event! (read-event #f)) (values #t #f))
-          (route-input code now)))
+      (cond
+        [(= code 10)
+         (values #f (and platform (embedded:receive platform ((foreign-procedure "moi_view_event" () utf-8)))))]
+        [(and (= code 6) (session:capture?))
+         (session:pick-event! (read-event #f)) (values #t #f)]
+        [else (route-input code now)]))
     (define (route-input code now)
       (let* ([before (interaction)]
              [message

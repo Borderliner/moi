@@ -113,7 +113,7 @@
         (cond [(memv code '(7 8 9))
                (unless (= code 7) (set! dirty? #t))
                (handle (host-message code))]
-              [(and input (memv code '(2 6))) (route code)]
+              [(and input (memv code '(2 6 10))) (route code)]
               [(= code 2) (handle (list 'tap (pointer-x) (pointer-y)))])
         (let ([event (media:media-event time #f)]) (when event (handle event)))
         (set! phase 'worker)
@@ -175,6 +175,9 @@
                    ;; A pause can race the native poll. Copy a delivered
                    ;; payload before the next poll reuses its buffer.
                    (when (memv code '(7 8 9)) (send! (host-message code)))
+                   (when (and input (= code 10))
+                     (let-values ([(changed? event) (input code now)])
+                       (when event (send! event))))
                    ;; Retire completed workers and unblock queued operations
                    ;; such as draft writes. Messages wait for the next frame.
                    (poll-workers!)
