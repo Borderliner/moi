@@ -45,6 +45,10 @@
     (write-json lock data))
   (inspect-package (built (apply moi (append release '("--offline")))) #f which other)
   (inspect-package (built (apply moi "package" app "--format" "aab" "--offline" flags)) #t which other))
+(when (and (option 'build) (not desktop-test?))
+  (has (ok java "-cp" (path sdk "gradle-8.11.1/lib/*") "groovy.ui.GroovyMain"
+           (path sample "artifacts.groovy") "platforms/android/maven.gradle" (tmp "artifacts"))
+       "PASS Maven artifact identity"))
 (copy-tree (path sample "app") app)
 (let ([file (path app "moi.json")])
   (write-json file (with (read-json file) "androidReleaseExclude" '#("excluded.txt"))))

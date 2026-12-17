@@ -3,8 +3,9 @@
 import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
 import java.security.MessageDigest
+import org.gradle.api.GradleException
 
-def sha256 = { File f ->
+String sha256(File f) {
     def hash = MessageDigest.getInstance('SHA-256')
     f.withInputStream { input ->
         byte[] buffer = new byte[65536]
@@ -12,6 +13,22 @@ def sha256 = { File f ->
     }
     hash.digest().encodeHex().toString()
 }
+
+Map artifactHashes(artifacts) {
+    def files = new TreeMap()
+    artifacts.each { artifact ->
+        String key = artifact.moduleVersion.id.toString() + '/' + artifact.file.name
+        // A POM can request an explicit AAR and another edge the default
+        // variant. Hash both before sharing a single entry in the lock.
+        def digest = sha256(artifact.file)
+        def previous = files.putIfAbsent(key, digest)
+        if (previous != null && previous != digest) {
+            throw new GradleException("Conflicting Maven artifact bytes for $key")
+        }
+    }
+    files
+}
+
 def locking = providers.gradleProperty('moiWriteLock').isPresent()
 tasks.register('moiLock')
 def paths = ["${moiMode}CompileClasspath".toString(), "${moiMode}RuntimeClasspath".toString()]
@@ -38,12 +55,7 @@ gradle.projectsEvaluated {
         nodes.each { node ->
             edges[node.id.displayName] = node.dependencies.collect { it.selected.id.displayName }.sort()
         }
-        def files = new TreeMap()
-        artifacts.each { artifact ->
-            String key = artifact.moduleVersion.id.toString() + '/' + artifact.file.name
-            if (files.put(key, sha256(artifact.file)) != null) throw new GradleException("Duplicate Maven artifact $key")
-        }
-        lock[path] = [graph: edges, sha256: files]
+        lock[path] = [graph: edges, sha256: artifactHashes(artifacts)]
     }
     def runtime = lock[paths.last()].graph
     moiPlan.maven.each { pin ->
