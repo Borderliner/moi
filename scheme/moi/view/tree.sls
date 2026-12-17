@@ -6,6 +6,7 @@
           field-hit field-move tree-editor hidden-source? backdrop inherit-actions constrain-like
           switch radio slider slider-preview progress-bar choice matrix tooltip active-tooltip placeholder node-range slider-track accessible-name node-accessible-name
           row column stack inset size label button text-button node-text-button? checkbox field canvas spacer
+          field-content field-text-bounds focus-within?
           scroll-view lazy-column estimated-height content-padding scroll-indicators scroll-to scroll-by scroll-position scroll-limit
           scroll-to! scroll-by! node-visible-bounds
           tree-revision tree-dragging tracking-position?
@@ -311,6 +312,14 @@
     (unless (and (string? text) (procedure? on-change))
       (error 'field "expected text and a message constructor"))
     (leaf key 'field name text on-change))
+  (define (field-content leading trailing el)
+    (define (slot key child)
+      (and child (clip-children (stack key 'center 'center child))))
+    (unless (and (eq? (element-kind el) 'field)
+                 (or (not leading) (element? leading)) (or (not trailing) (element? trailing)))
+      (error 'field-content "expected leading and trailing elements or #f and a field"))
+    (make-element (element-key el) 'field (element-options el)
+      (filter values (list (slot 'leading leading) (slot 'trailing trailing)))))
   (define-control (text-area key name text on-change)
     (with (field key name text on-change) 'multiline #t))
   (define (input-mode mode el)
@@ -510,6 +519,10 @@
   (define (find-id tree id)
     (and id (find (lambda (n) (= (node-id n) id)) (nodes tree))))
   (define (focused tree) (find-id tree (tree-focus tree)))
+  (define (focus-within? tree n)
+    (let ([id (tree-focus tree)])
+      (and id (let loop ([part n])
+                (or (= id (node-id part)) (exists loop (node-children part)))))))
   (define (hovered tree) (find-id tree (tree-hover tree)))
   (define (pressed tree)
     (let ([p (tree-capture tree)])
@@ -721,6 +734,26 @@
     (let ([theme (option el 'theme inherited)] [height (assq 'height (element-options el))])
       (l:item (element-key el) (option el 'width (and (option el 'icon #f) (t:space theme 'control)))
               (if height (cdr height) (default-height el theme)))))
+  ;; Use the same inner rectangle for editing, IME placement and slot layout.
+  ;; Shrink accessories together if necessary to leave room for the caret.
+  (define (field-layout el box theme dir)
+    (define edge (+ (t:space theme 'ring) 1))
+    (define error-height (if (option el 'error #f) (ceiling (* 1.6 (t:type-size theme 'caption))) 0))
+    (define inner (l:inset box edge edge edge (+ edge error-height)))
+    (define pad (max 0 (- (t:space theme 'md) edge)))
+    (define (side key)
+      (let ([slot (find (lambda (c) (eq? key (element-key c))) (element-children el))])
+        (l:item key
+          (if slot
+              (let ([w (option (car (element-children slot)) 'width #f)])
+                (if (length-value? w) w (t:space theme 'control)))
+              pad) #f)))
+    (define items (list (side 'leading) (l:item 'edit (l:flex 1 (min 16 (l:width inner)) #f) #f)
+                        (side 'trailing)))
+    (apply l:row inner 0 'center (if (eq? dir 'rtl) (reverse items) items)))
+  (define (field-text-bounds n)
+    (unless (eq? (node-role n) 'field) (error 'field-text-bounds "expected a field node"))
+    (l:bounds-of (field-layout (node-el n) (node-bounds n) (node-theme n) (node-direction n)) 'edit))
   (define (arrange el bounds theme parents dir)
     (define (aligned value)
       (case value
@@ -745,6 +778,7 @@
                 bounds (spacing theme (car args))
                 (if (eq? 'column (element-kind el)) (aligned (cadr args)) (cadr args))
                 (if (and (eq? dir 'rtl) (eq? 'row (element-kind el))) (reverse items) items))]
+        [(field) (field-layout el bounds theme dir)]
         [(matrix) (apply l:grid bounds (car args) (cadr args) dir items)]
         [(stack) (apply l:stack bounds (aligned (car args)) (cadr args) items)]
         [else #f])))
@@ -919,6 +953,10 @@
              (and (node-frame n) (departing? (node-frame n))))))
   (define (arrange-tree! tree el area scrolling?)
     (define last-id (tree-serial tree))
+    (define prior-field
+      (and (tree-focus tree)
+           (find (lambda (n) (and (eq? 'field (node-role n)) (pair? (node-children n))
+                                  (focus-within? tree n))) (nodes tree))))
     (define serial last-id)
     ;; A shared element borrows geometry only. It never inherits focus,
     ;; node identity or a captured pointer from a different screen.
@@ -1039,6 +1077,10 @@
                                   (option (node-el n) 'autofocus #f)))
                            (nodes tree))])
           (when first (focus! tree first)))))
+    ;; Keyboard activation of an accessory can remove it (for example Clear).
+    (when (and prior-field (not (focused tree)))
+      (let ([owner (find-id tree (node-id prior-field))])
+        (when (available? owner) (focus! tree owner))))
     (let ([n (focused tree)] [p (tree-capture tree)])
       (unless (available? n)
         (tree-focus-set! tree #f)
@@ -1360,7 +1402,11 @@
            (when coasting
              (s:settle! (node-lane coasting))
              (refresh-scroll! tree))
-           (focus! tree (and (not coasting) hit (control? hit) hit))
+           ;; A pointer action inside an active editor keeps its IME session.
+           (unless (and previous hit (not coasting) (eq? 'field (node-role previous))
+                        (let inside? ([n previous])
+                          (or (eq? n hit) (exists inside? (node-children n)))))
+             (focus! tree (and (not coasting) hit (control? hit) hit)))
            (when hit (tree-capture-set! tree
                        (list (node-id (or coasting hit)) x y #f time
                              (and (not coasting) (begin-selection! tree hit x y previous))

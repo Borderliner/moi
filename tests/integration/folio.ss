@@ -35,4 +35,7 @@
   (node "A morning in YazdAgain, Home")
   (same (member "Notes on color, Studio" (map label (nodes))) #f)
   (select! "Clear Search your notes")
+  (ensure (yes? (node "Search your notes") "focused") "Clear lost the active search editor")
+  (input! "text" "color")
+  (node "color")
   (node "Notes on color, Studio")))

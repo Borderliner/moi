@@ -14,7 +14,7 @@
     "Show the model's boolean value. Toggling sends a message to update the model. Use `name` for the accessible label."
     "A checkmark element." "(@ (name \"Done\") (checked task.done?)\n   (on-change (list 'toggle task.id)))")
    (field (("label" "(value text)" "(on-change make-message)" "properties ..."))
-    "Edit a single line of text. Supply the current string and a procedure that takes the proposed string and returns an event. Store the new value in your update function."
+    "Edit a single line of text. Supply the current string and a procedure that takes the proposed string and returns an event. Store the new value in your update function. Add (leading element) or (trailing element) for in-field actions."
     "A text field element." "(@ \"Name\" (value user.name)\n   (on-change (fn [s] (list 'rename s))))")
    (row (("[(options ...)]" "children ..."))
     "Arrange elements horizontally. Put group properties before the children. The default gap is `:sm` and alignment is `:center`. Give repeated siblings distinct keys."

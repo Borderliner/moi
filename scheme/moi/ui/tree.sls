@@ -7,6 +7,7 @@
           field-hit field-move tree-editor hidden-source? backdrop inherit-actions constrain-like
           switch radio slider slider-preview progress-bar choice matrix tooltip active-tooltip placeholder node-range slider-track accessible-name node-accessible-name
           row column stack inset size label button text-button node-text-button? checkbox field canvas spacer
+          field-content field-text-bounds focus-within?
           scroll-view lazy-column estimated-height content-padding scroll-indicators scroll-to scroll-by scroll-position scroll-limit
           scroll-to! scroll-by! node-visible-bounds
           tree-revision tree-dragging tracking-position?

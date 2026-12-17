@@ -82,6 +82,12 @@
     "A read-only progress indicator." "(@ :sync \"Syncing\" 0.5)")
    (choice "Show the selected text and a boolean open state. Activation sends the supplied toggle message."
     "A choice element for a selector." "(@ :language \"Language\" \"English\" open? '(toggle))")
+   (field-content "Place leading and trailing elements inside a field. Supply #f for either side. Use explicit widths or the theme control width. The slots follow layout direction."
+    "A field with accessories." "(@ #f clear-button query)")
+   (field-text-bounds "Get the editor rectangle inside a mounted field, excluding actions, padding and error text."
+    "Logical bounds used by the text and keyboard." "(@ field-node)")
+   (focus-within? "Check whether a mounted node or one of its descendants owns focus."
+    "A boolean." "(@ tree search-field)")
    (field "Edit a single line. Pass an accessible name, the current string and a procedure that builds an event from the proposed text."
     "A text field element." "(@ :title \"Title\" task.title\n   (fn [s] (list 'rename s)))")
    (text-area "Edit multiple lines. Pass a label and the current string. The change function receives the proposed text and returns a message."

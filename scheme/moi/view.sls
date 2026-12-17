@@ -5,6 +5,7 @@
           with for define-component memo
           switch radio slider slider-preview progress-bar choice node-range slider-track accessible-name node-accessible-name
           row column stack inset size label button text-button node-text-button? checkbox field canvas spacer
+          field-content field-text-bounds focus-within?
           text-area input-mode validation-error direction selection selected-text
           node-input-mode node-error node-multiline? node-direction
           disabled inert selected paint gestures focus-visible? default-paint clip-children
@@ -241,7 +242,9 @@
     (define theme (node-theme n))
     (define (color key) (t:color theme key))
     (let* ([b (node-bounds n)] [name (node-name n)] [role (node-role n)]
-           [focus? (and (eq? (focused tree) n) (or (focus-visible? tree) (eq? role 'field)))] [active? (eq? (pressed tree) n)]
+           [focus? (if (eq? role 'field) (focus-within? tree n)
+                       (and (focus-visible? tree) (eq? (focused tree) n)))]
+           [active? (eq? (pressed tree) n)]
            [over? (eq? (hovered tree) n)]
            [primary? (and (eq? role 'button) (node-selected? n))])
       (case role

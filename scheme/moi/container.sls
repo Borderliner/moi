@@ -6,6 +6,7 @@
           with for define-component memo
           switch radio slider slider-preview progress-bar choice node-range slider-track accessible-name node-accessible-name
           row column stack inset size label button text-button node-text-button? checkbox field canvas spacer
+          field-content field-text-bounds focus-within?
           text-area input-mode validation-error direction selection selected-text
           node-input-mode node-error node-multiline? node-direction
           disabled inert selected paint gestures focus-visible? default-paint

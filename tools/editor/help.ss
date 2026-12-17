@@ -97,7 +97,7 @@
     [(button) '(disabled selected corner-radius key animate)]
     [(icon-button) '(name disabled selected corner-radius key animate)]
     [(checkbox) '(name disabled corner-radius key animate)]
-    [(field) '(disabled corner-radius key animate)]
+    [(field) '(leading trailing disabled corner-radius key animate)]
     [(component) '(disabled selected corner-radius key animate)]
     [(spacer) '(key animate)]
     [else '()]))
@@ -121,6 +121,8 @@
          [(disabled) '("flag" "Use #t to disable interaction and dim the control." "(disabled saving?)")]
          [(selected) '("flag" "Use a boolean from the model to show selection." "(selected favorite?)")]
          [(corner-radius) '("radius" "Use a nonnegative radius or a theme radius token." "(corner-radius :pill)")]
+         [(leading) '("element" "Place a decoration or action at the start of the field. The side follows layout direction." "(leading search-icon)")]
+         [(trailing) '("element" "Place a decoration or action at the end of the field. Pass #f to hide it." "(trailing clear-button)")]
          [(checked) '("flag" "Supply the current boolean state from the model." "(checked task.completed?)")]
          [(on-click) '("message" "Send this event on activation. Pass a message such as a quoted list." "(on-click '(save))")]
          [(on-change)

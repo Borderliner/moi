@@ -86,14 +86,10 @@
   ;; Selection and visibility belong to the caller. Reusing the field key
   ;; keeps the selection stable when the clear action appears.
   (define (search-field key name text change)
-    (let ([field (tree:field 'query name text change)])
-      (tree:size #f 56
-        (if (string=? text "")
-            (tree:row key 4 'center field)
-            (tree:row key 4 'center field
-              (tree:size 52 #f
-                (tree:accessible-name (string-append "Clear " name)
-                  (tree:button 'clear "×" (change "")))))))))
+    (tree:field-content #f
+      (and (not (string=? text ""))
+           (tree:icon-button 'clear 'close (string-append "Clear " name) (change "")))
+      (tree:field key name text change)))
 
   (define (options who items value)
     (let ([seen (make-hashtable equal-hash equal?)])

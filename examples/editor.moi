@@ -28,7 +28,11 @@
         (view/column 'form 8 'center
           (view/type-style 'title (view/label 'heading "Write a note"))
           (view/text-area 0 "Note" (vector-ref model 0) (change 0))
-          (view/validation-error error-message (entry 1 "Email" 'email))
+          (view/validation-error error-message
+            (view/field-content #f
+              (and (not (string=? email ""))
+                (view/icon-button 'clear-email 'close "Clear email" '(change 1 "")))
+              (entry 1 "Email" 'email)))
           (entry 2 "Number" 'number)
           (entry 3 "Password" 'password)
           (view/button 'reset "Reset draft" '(reset)))))))

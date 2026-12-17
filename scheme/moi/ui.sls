@@ -92,7 +92,7 @@
         [(checkbox) '(name checked on-change disabled corner-radius)]
         [(button) '(on-click selected disabled corner-radius)]
         [(icon-button) '(name on-click selected disabled corner-radius)]
-        [(field) '(value on-change disabled corner-radius)]
+        [(field) '(value on-change leading trailing disabled corner-radius)]
         [(component) '(disabled selected corner-radius)]
         [else '()]))
     (let-values ([(pos named) (split who form (args who form))])
@@ -119,7 +119,11 @@
           [(spacer) #`(u:spacer #,key)]
           [(icon-button) #`(u:icon-button #,key #,(car pos) #,(get 'name #'#f) #,(get 'on-click))]
           [(button) #`(u:button #,key #,(car pos) #,(get 'on-click))]
-          [(field) #`(u:field #,key #,(car pos) #,(get 'value) #,(get 'on-change))]
+          [(field)
+           (let ([input #`(u:field #,key #,(car pos) #,(get 'value) #,(get 'on-change))])
+             (if (or (assq 'leading props) (assq 'trailing props))
+                 #`(u:field-content #,(get 'leading #'#f) #,(get 'trailing #'#f) #,input)
+                 input))]
           [(component) (if (assq 'key props) #`(u:keyed #,key #,(car pos)) (car pos))]))
       (define (wrap tag op child)
         (if (assq tag props) #`(#,op #,(get tag) #,child) child))
