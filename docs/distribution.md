@@ -54,6 +54,8 @@ The CLI applies the base, selected flavor and one mode in order. A layer can ove
 
 Import `moi/build` for `(build/flavor)` and `(build/setting "channel")`. Both return strings or `#f`. Values and required `MOI_PUBLIC_*` environment bindings are **public**, compiled into the app. Never use secrets. The optional release signing prefix requires the signing variables below with that prefix, for example `PARTNER_MOI_KEYSTORE`. Missing settings fail the selected build. Outputs use `build/release/<id>/<flavor>/`. Intermediate directories and boot caches are separated by project, mode and effective configuration. Live development sessions use the base app.
 
+Keep each flavor’s assets outside the shared `assets/` directory. Every build includes shared content. Android release exclusions apply to both shared and overlay files. An SVG or GIF supplied only by the selected edition enables the image decoder for that edition.
+
 ### Android dependency locks
 
 Only selected native plugins contribute dependencies. Google Maven and Maven Central are built in. A custom Maven group requires the same exact group and HTTPS URL in the plugin’s `repositories` and the app’s `androidRepositories` map. Gradle [reserves that group](https://docs.gradle.org/current/userguide/filtering_repository_content.html) exclusively for the approved repository. List each group separately. Reserved groups stay excluded from public repositories even for transitive dependencies when their custom repository is inactive. Credentials, URL parameters, wildcard groups and repository scripts are unsupported. Approve only repositories and executable package code you trust.

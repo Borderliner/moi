@@ -37,6 +37,11 @@
          [select (lambda (t m) (flavored-config root c "sample" t m))]
          [a (select "x86_64" "debug")] [b (select "x86_64" "release")])
     (validate-flavor! "sample" f)
+    (reject! (lambda () (validate-flavor! "sample" (with f "assets" "assets/qa"))))
+    (scratch (under root "build/scratch") (lambda (dir)
+      (save (path dir "sample.txt") "debug")
+      (save (path dir "brand.svg") "release")
+      (assert (equal? (distribution-files dir '("*.txt")) '("brand.svg")))))
     (reject! (lambda () (validate-flavor! "sample" (with f "signing" "moi_public_qa"))))
     (with-env "OTHER_MOI_STORE_PASSWORD" "test" (lambda ()
       (clear-signing! (obj (cons "other" (with f "release" (obj '("signing" . "OTHER"))))))
