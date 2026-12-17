@@ -56,7 +56,7 @@ Import `moi/build` for `(build/flavor)` and `(build/setting "channel")`. Both re
 
 ### Android dependency locks
 
-Only selected native plugins contribute dependencies. Google Maven and Maven Central are built in. A custom Maven group requires the same exact group and HTTPS URL in the plugin’s `repositories` and the app’s `androidRepositories` map. Gradle [reserves that group](https://docs.gradle.org/current/userguide/filtering_repository_content.html) exclusively for the approved repository. List each group separately. Credentials, URL parameters, wildcard groups and repository scripts are unsupported. Approve only repositories and executable package code you trust.
+Only selected native plugins contribute dependencies. Google Maven and Maven Central are built in. A custom Maven group requires the same exact group and HTTPS URL in the plugin’s `repositories` and the app’s `androidRepositories` map. Gradle [reserves that group](https://docs.gradle.org/current/userguide/filtering_repository_content.html) exclusively for the approved repository. List each group separately. Reserved groups stay excluded from public repositories even for transitive dependencies when their custom repository is inactive. Credentials, URL parameters, wildcard groups and repository scripts are unsupported. Approve only repositories and executable package code you trust.
 
 ```sh
 moi build . --flavor partner --target arm64-v8a --release --write-lock

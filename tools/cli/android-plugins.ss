@@ -68,6 +68,7 @@
     (ensure (or (not (has? trust k)) (has? repos k)) "Plugin must explicitly request repository group ~a" k))
     (map (lambda (s) (car (split s ":"))) (keys modules)))
   (obj (cons "minSdk" (apply max 26 (map (lambda (a) (ref a "minSdk" 1)) items)))
+       (cons "reserved" (list->vector (sorted (keys trust))))
        (cons "repositories" repos) (cons "metadata" meta) (cons "placeholders" placeholders)
        (cons "maven" (list->vector (collect "maven"))) (cons "constraints" (list->vector (collect "constraints")))
        (cons "permissions" (list->vector (collect "permissions")))

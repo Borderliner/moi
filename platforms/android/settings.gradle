@@ -6,12 +6,16 @@ pluginManagement {
     }
 }
 def androidPlan = providers.gradleProperty('moiAndroid').orNull
-def approved = androidPlan ? new groovy.json.JsonSlurper().parse(file(androidPlan)).repositories : [:]
+def plan = androidPlan ? new groovy.json.JsonSlurper().parse(file(androidPlan)) : [:]
+def approved = plan.repositories ?: [:]
+// Reserve project-owned groups even when only a transitive dependency asks
+// for one and no active package requested access to that repository.
+def reserved = plan.reserved ?: []
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
-        google()
-        mavenCentral()
+        google { content { reserved.each { id -> excludeGroup id } } }
+        mavenCentral { content { reserved.each { id -> excludeGroup id } } }
         approved.each { groupId, location ->
             exclusiveContent {
                 forRepository { maven { url = uri(location) } }

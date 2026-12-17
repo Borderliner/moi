@@ -159,6 +159,10 @@
          [settings (obj '("client" . "public"))]
          [select (lambda (x) (android-contributions (list a x) trust settings))])
     (select empty)
+    (let ([plan (android-contributions '() trust empty)])
+      (assert (equal? (array plan "reserved") '("example.demo")))
+      (assert (null? (keys (ref plan "repositories")))))
+    (reject! (lambda () (android-contributions (list (without a "repositories")) trust settings)))
     (reject! (lambda () (android-contributions (list a) empty settings)))
     (reject! (lambda () (android-contributions (list a) trust empty)))
     (reject! (lambda () (select (obj '("constraints" . #("example.demo:tile:2"))))))
