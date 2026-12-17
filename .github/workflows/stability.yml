@@ -66,6 +66,8 @@ jobs:
             ./moi.cmd test --suite $case
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
+      - name: Verify offline Maven resolution, lock integrity and explicit overrides
+        run: ./moi.cmd test --suite maven
       - name: Verify the generated project on Windows and Android
         run: ./moi.cmd test --suite projects
       - name: Check package discovery, updates, scope changes and conflict rollback

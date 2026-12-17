@@ -198,6 +198,10 @@ Every pin in the offline package registry needs a help entry. The tests inspect 
 
 The protocol test checks that opening an unchanged library leaves its importers' diagnostics alone. It then edits a docstring in memory and closes the library without saving. Hover in the importing file must show the edit and then the original text.
 
+### Maven resolution
+
+Run `moi test --suite maven` after Android setup. It builds a temporary file repository, resolves competing transitive versions offline, verifies identical lock output, exercises a legacy override and rejects a substituted direct dependency, changing versions, missing locks, graph changes and modified bytes.
+
 ## Release packages
 
 ### SDK release

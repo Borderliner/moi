@@ -33,7 +33,9 @@ moi • Chez Scheme and SDL3
   moi build [project|entry.moi|entry.ss] [--target windows|linux|macos|arm64-v8a|x86_64] [--renderer default|gpu|software]
   moi build MyApp --release [--target windows|linux|macos|arm64-v8a|x86_64]
   moi build MyApp --target arm64-v8a --flavor partner --release --write-lock
-  Android --write-lock resolves Maven artifacts for review without packaging.
+  Android --write-lock resolves transitive versions and records both classpaths
+  for review without packaging. Normal builds verify the graph and SHA-256
+  hashes without rewriting the lock. Direct package dependencies stay exact.
   Add --offline to build, run, package or deps to require cached downloads.
   moi package MyApp --format aab [--target arm64-v8a|x86_64]
   moi run [project|entry.moi|entry.ss] [--target ...] [--renderer ...] [--serial DEVICE_ID]

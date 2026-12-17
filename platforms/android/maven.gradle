@@ -29,6 +29,15 @@ Map artifactHashes(artifacts) {
     files
 }
 
+void checkDirectDependencies(roots, dependencies, String path) {
+    roots.each { pin ->
+        def direct = dependencies.findAll { it.requested.displayName == pin }
+        if (!direct || direct.any { it.selected.id.displayName != pin }) {
+            throw new GradleException("Required exact Maven dependency missing or substituted on $path: $pin")
+        }
+    }
+}
+
 def locking = providers.gradleProperty('moiWriteLock').isPresent()
 tasks.register('moiLock')
 def paths = ["${moiMode}CompileClasspath".toString(), "${moiMode}RuntimeClasspath".toString()]
@@ -36,7 +45,8 @@ configurations.configureEach { cfg ->
     if (paths.contains(cfg.name)) {
         cfg.resolutionStrategy {
             failOnNonReproducibleResolution()
-            failOnVersionConflict()
+            // Let Gradle reconcile ordinary transitive requests. Only
+            // explicit package overrides force a version, in both modes.
             moiPlan.constraints.each { pin -> force pin }
         }
     }
@@ -50,16 +60,13 @@ gradle.projectsEvaluated {
         def cfg = configurations.getByName(path)
         def artifacts = cfg.resolvedConfiguration.resolvedArtifacts
         def graph = cfg.incoming.resolutionResult
+        checkDirectDependencies(moiPlan.maven, graph.root.dependencies, path)
         def nodes = graph.allComponents.findAll { it.id instanceof org.gradle.api.artifacts.component.ModuleComponentIdentifier }
         def edges = new TreeMap()
         nodes.each { node ->
             edges[node.id.displayName] = node.dependencies.collect { it.selected.id.displayName }.sort()
         }
         lock[path] = [graph: edges, sha256: artifactHashes(artifacts)]
-    }
-    def runtime = lock[paths.last()].graph
-    moiPlan.maven.each { pin ->
-        if (!runtime.containsKey(pin)) throw new GradleException("Required exact Maven dependency missing or substituted: $pin")
     }
     if (locking) {
         new File(moiOutput, 'resolved-lock.json').setText(JsonOutput.prettyPrint(JsonOutput.toJson(lock)) + '\n', 'UTF-8')

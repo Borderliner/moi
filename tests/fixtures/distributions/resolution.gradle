@@ -1,0 +1,22 @@
+// An isolated file repository models two SDKs with competing transitive requests.
+repositories { maven { url = uri('repo') } }
+configurations {
+    releaseCompileClasspath
+    releaseRuntimeClasspath
+}
+def override = findProperty('overrideVersion')
+def substituteRoot = providers.gradleProperty('substituteRoot').isPresent()
+def changingRoot = providers.gradleProperty('changingRoot').isPresent()
+ext.moiMode = 'release'
+ext.moiOutput = projectDir
+ext.moiPlan = [repositories: [:], maven: ['test:left:1', 'test:right:1'],
+               constraints: override ? ['test:shared:' + override] : []]
+[configurations.releaseCompileClasspath, configurations.releaseRuntimeClasspath].each { cfg ->
+    moiPlan.maven.each { pin ->
+        dependencies.add(cfg.name, pin) { changing = changingRoot }
+    }
+    if (substituteRoot && cfg.name == 'releaseCompileClasspath') {
+        cfg.resolutionStrategy.force 'test:left:2'
+    }
+}
+apply from: 'maven.gradle'
