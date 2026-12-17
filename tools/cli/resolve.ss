@@ -34,7 +34,9 @@
   (define file (safe! (path dir "moi.json")))
   (define original (bytes file))
   (define config (read-config dir))
-  (define pins (ref config "dependencies" empty))
+  (define layer (and flavor (distribution config flavor requested)))
+  (define shared (if layer (ref config "dependencies" empty) empty))
+  (define pins (merge-pins shared (ref (or layer config) "dependencies" empty)))
   (define selected empty)
   (define graph empty)
   (define runtime '())
@@ -70,6 +72,7 @@
       (set! runtime (cons n runtime))
       (for-each mark (ref graph n))))
   (define (install n pin)
+    (ensure (not (has? shared n)) "Edit shared pin ~a without --flavor" n)
     (let ([old (ref pins n empty)])
       (when (equal? (ref old "version") (ref pin "version"))
         (ensure (string-ci=? (ref old "sha256") (ref pin "sha256")) "Immutable release hash changed for ~a" n))
@@ -78,13 +81,14 @@
   (cond
     [(eq? action 'remove)
      (package-name! input) (ensure (has? pins input) "No dependency named ~a" input)
+     (ensure (not (has? shared input)) "Edit shared pin ~a without --flavor" input)
      (set! pins (without pins input))]
     [(and (eq? action 'update) (not input))
      (ensure (not (option 'sha256)) "Specify a single package when using --sha256.")
      (for-each (lambda (n)
        (let* ([old (ref pins n)] [v (ref old "version")]
               [prior (find (lambda (e) (and (equal? n (ref e "name")) (equal? v (ref e "version")))) (force catalog))])
-         (when (and prior (not (ref old "indirect")) (stable? (core-version v))
+         (when (and prior (not (has? shared n)) (not (ref old "indirect")) (stable? (core-version v))
                     (or (ref old "constraints") (string=? (ref old "source") (ref prior "source") (cat "sdk:" n))))
            (ensure (string-ci=? (ref prior "sha256") (ref old "sha256")) "Immutable release hash changed for ~a" n)
            (let ([pin (cdr (pick n))]) (when (newer? pin old) (install n pin)))))) (keys pins))
@@ -106,7 +110,10 @@
   (let ([tmp (cat file "." (fresh) ".tmp")])
     (dynamic-wind void
       (lambda ()
-        (write-json tmp (if (null? (keys pins)) (without config "dependencies") (with config "dependencies" pins)))
+        (let* ([local (fold-left without pins (keys shared))]
+               [changed (if (null? (keys local)) (without (or layer config) "dependencies")
+                            (with (or layer config) "dependencies" local))])
+          (write-json tmp (if layer (with config "flavors" (with (ref config "flavors") flavor changed)) changed)))
         (ensure (equal? (bytes file) original) "moi.json changed while resolving packages. Retry.")
         (commit-file tmp file)
         (printf "Updated ~a\n" file))

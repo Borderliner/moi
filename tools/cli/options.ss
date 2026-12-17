@@ -11,7 +11,7 @@
   (append suite-flags '(check dry-run cache dev json release host-only pick reset disabled selected from-054 from-055
                         restore scheme checkout publish warm-framework legacy prepare-only headless)))
 (define values-needed
-  (append suite-values '(suite registry kind project sha256 format target renderer seconds output serial name site
+  (append suite-values '(suite registry kind project sha256 format target renderer seconds output serial name site flavor
                          editor expression speed width height theme radius font-size id source repository version)))
 (define (key-name name)
   (define k (string->symbol (string-downcase name)))
@@ -51,6 +51,7 @@
 (define desktop? (member target '("windows" "linux" "macos" "host")))
 (define development? (or (eq? action 'dev) (and (eq? action 'profile) input)))
 (define release? (or (option 'release) (eq? action 'package)))
+(define flavor (option 'flavor))
 (define kind (choice 'kind '("native" "ui" "scheme")))
 (define package-format (choice 'format '("aab" "apk" "library")))
 (define output (and (option 'output) (absolute (option 'output))))
@@ -73,9 +74,13 @@
   (for-each (lambda (rule)
     (when (option (car rule))
       (ensure (memq action (cdr rule)) "Use --~a with ~a." (car rule) (cdr rule))))
-    '((suite test) (from-054 migrate) (from-055 migrate) (headless emulator) (prepare-only emulator) (check fmt lint) (scheme repl) (dev add) (kind new) (name new) (id new)
+    '((flavor check build run test deps package add update remove) (suite test) (from-054 migrate) (from-055 migrate) (headless emulator) (prepare-only emulator) (check fmt lint) (scheme repl) (dev add) (kind new) (name new) (id new)
       (json inspect search info) (registry search info add update test) (sha256 add update)
       (project add remove update tools) (source tools test) (repository tools) (version tools) (publish tools) (checkout tools) (legacy tools) (warm-framework tools) (format package) (host-only setup doctor prepare) (release build prepare package)))
+  (when flavor
+    (ensure (and (namespace? flavor) (<= (len flavor) 32) (not (option 'suite)) (not (equal? package-format "library")))
+            "Use --flavor with a project and a lowercase distribution name.")
+    (executable! flavor))
   (ensure (not (and (option 'from-054) (option 'from-055))) "Choose either --from-054 or --from-055.")
   (ensure (not (and requested (option 'host-only))) "Choose either --target or --host-only.")
   (when (eq? action 'package)

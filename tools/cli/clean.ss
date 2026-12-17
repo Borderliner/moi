@@ -16,7 +16,8 @@
             (cons (path "build" name) (opt (option 'cache) (path "build/cache" name)))))
           '("" "release-" "dev-"))) (if requested (list requested) (cons "host" targets)))
       (if requested '()
-          (append '("platforms/android/app/build" "platforms/android/app/.cxx" "platforms/android/build"
+          (append '("build/variants") (opt (option 'cache) "build/cache/variants")
+            '("platforms/android/app/build" "platforms/android/app/.cxx" "platforms/android/build"
                     "android/app/build" "android/app/.cxx" "android/build")
             (map (lambda (n) (path "build/scratch" n))
                  (filter (lambda (n) (and (hex? n 32) (string=? (string-downcase n) n))) (names scratch-dir))))))))

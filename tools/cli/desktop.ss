@@ -64,8 +64,8 @@
   (map (lambda (n) (let ([r (if windows? n (path "lib" n))])
     (copy (path src n) (under native r)) r)) (names src)))
 (define (windows-zip exe files)
-  (let* ([base (and release? (path release-dir (cat exe "-" version "-windows-x64")))]
-         [zip (if base (cat base ".zip") (path build "moi-windows-x64.zip"))]
+  (let* ([base (and release? (path release-dir (cat exe (flavor-tag) "-" version "-windows-x64")))]
+         [zip (if base (cat base ".zip") (path (if flavor work build) "moi-windows-x64.zip"))]
          [stamp (path work "windows-zip.txt")]
          [entries (cons (cons (cat exe ".exe") (bytes (path native "moi.exe")))
                         (map (lambda (s) (cons s (bytes (path native s)))) (append files '("SDL3.dll" "csv1041.dll"))))]
@@ -78,7 +78,7 @@
 (define (linux-tar exe files)
   (ensure (not (member exe '("content" "lib"))) "Reserved executable name")
   (scratch work (lambda (d)
-    (let ([archive (path release-dir (cat exe "-" version "-linux-x64.tar.gz"))])
+    (let ([archive (path release-dir (cat exe (flavor-tag) "-" version "-linux-x64.tar.gz"))])
       (run "cp" (path native "moi") (path d exe))
       (apply run "tar" "-czf" (path d "bundle.tar.gz") "-C" d exe "-C" native "--" files)
       (commit-file (path d "bundle.tar.gz") archive)
@@ -86,7 +86,7 @@
 (define (mac-bundle exe files)
   (define (xml s) (replace (replace (replace s "&" "&amp;") "<" "&lt;") ">" "&gt;"))
   (define icon (project-icon "macosIcon" (project-icon "androidIcon" "assets/moi.png")))
-  (define archive (path release-dir (cat exe "-" version "-macos-" arch ".zip")))
+  (define archive (path release-dir (cat exe (flavor-tag) "-" version "-macos-" arch ".zip")))
   (scratch work (lambda (d)
     (let* ([bundle (path d (cat exe ".app"))] [contents (path bundle "Contents")] [res (path contents "Resources")]
            [icons (path d "AppIcon.iconset")] [plist (path contents "Info.plist")])

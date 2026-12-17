@@ -8,11 +8,12 @@
 (define (apk-sign . args)
   (apply run java "-jar" (path tools "lib/apksigner.jar") args))
 (define (prepare-signing!)
-  (let* ([names '("MOI_KEYSTORE" "MOI_KEY_ALIAS" "MOI_STORE_PASSWORD" "MOI_KEY_PASSWORD")]
+  (let* ([defaults '("MOI_KEYSTORE" "MOI_KEY_ALIAS" "MOI_STORE_PASSWORD" "MOI_KEY_PASSWORD")]
+         [names (if (cfg "signing") (map (lambda (s) (cat (cfg "signing") "_" s)) defaults) defaults)]
          [values (map env names)] [store (car values)])
-    (for-each (lambda (k) (putenv k "")) names)
-    (when (exists (lambda (s) s) values)
-      (ensure (and store (cadr values) (caddr values)) "Supply MOI_KEYSTORE, MOI_KEY_ALIAS and MOI_STORE_PASSWORD together.")
+    (for-each (lambda (k) (putenv k "")) (append defaults names))
+    (when (or (cfg "signing") (exists (lambda (s) s) values))
+      (ensure (and store (cadr values) (caddr values)) "Supply ~a, ~a and ~a together." (car names) (cadr names) (caddr names))
       (ensure (and (file? store) (equal? (absolute store) (slashes store))) "Set MOI_KEYSTORE to the absolute path of your app key store.")
       (set! signing values)))
   (unless (cfg "versionCode")
@@ -37,7 +38,7 @@
     dest))
 (define (package-android file)
   (let* ([extension (if bundle? "aab" "apk")]
-         [label (cat (cfg "id") "-" version "-" target (if signing "" "-unsigned"))]
+         [label (cat (cfg "id") (flavor-tag) "-" version "-" target (if signing "" "-unsigned"))]
          [dest (path release-dir (cat label "." extension))]
          [artifact (if signing (sign! file extension) file)])
     (unless signing (fprintf (current-error-port) "Unsigned project release. Configure an application signing key before distribution.\n"))
@@ -102,19 +103,21 @@
          (path sdk "gradle-8.11.1/lib/gradle-gradle-cli-main-8.11.1.jar") "org.gradle.launcher.GradleMain"
          "-p" (path root "platforms/android") args))
 (define (build-android)
+  (when variant (set! outputs (path work "gradle/outputs")))
   (let* ([content (content! assets)] [permissions? (android-resources!)]
          [task (cond [bundle? ":app:bundleRelease"] [release? ":app:assembleRelease"] [else ":app:assembleDebug"])]
          [file (path outputs (cond [bundle? "bundle/release/app-release.aab"]
                                    [release? "apk/release/app-release-unsigned.apk"] [else "apk/debug/app-debug.apk"]))])
     (apply gradle (cat "-Pabi=" target) (cat "-PmoiRenderer=" (renderer))
            (cat "-PmoiBenchmark=" (on-off? (enabled? "MOI_RENDER_BENCHMARK")))
-           (append (opt development? "-PmoiLive=true") (opt (enabled? "MOI_SERVICE_PROBE") "-PmoiServiceProbe=ON")
+           (append (opt variant (cat "-PmoiVariant=" (or variant "")))
+                   (opt development? "-PmoiLive=true") (opt (enabled? "MOI_SERVICE_PROBE") "-PmoiServiceProbe=ON")
                    (opt project "-PmoiProject=true") (opt (file? (path plugins "permissions.txt")) "-PmoiPlugins=true")
                    (opt permissions? "-PmoiPermissions=true") (opt release? "-PmoiProduction=true")
                    (opt (and release? cache?) "--configuration-cache") (list task "--console=plain")))
     (verify-android file content)
     (if release? (package-android file)
-        (let ([out (if development? (path work "dev.apk") (path build (cat "moi-" target ".apk")))])
+        (let ([out (if development? (path work "dev.apk") (path (if flavor work build) (cat "moi" (flavor-tag) "-" target ".apk")))])
           (apk-sign "verify" file)
           (run (exe (path tools "zipalign")) "-c" "-P" "16" "4" file)
           (copy file out) (printf "Built ~a\n" out)

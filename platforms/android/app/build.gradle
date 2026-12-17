@@ -7,7 +7,11 @@ def targetAbi = providers.gradleProperty('abi').getOrElse('arm64-v8a')
 def serviceProbe = providers.gradleProperty('moiServiceProbe').getOrElse('OFF') == 'ON'
 def live = providers.gradleProperty('moiLive').getOrElse('false') == 'true'
 def production = providers.gradleProperty('moiProduction').getOrElse('false') == 'true'
-def outputDir = rootProject.file("../../build/${live ? 'dev-' : production ? 'release-' : ''}${targetAbi}")
+def variantId = providers.gradleProperty('moiVariant').orNull
+if (variantId && !(variantId ==~ /[0-9A-F]{20}/)) throw new GradleException('Invalid moi distribution ID')
+def variantPath = variantId ? "variants/$variantId/" : ''
+def outputDir = rootProject.file("../../build/${variantPath}${live ? 'dev-' : production ? 'release-' : ''}${targetAbi}")
+if (variantId) layout.buildDirectory.set(new File(outputDir, 'gradle'))
 def pluginDir = providers.gradleProperty('moiPlugins').getOrElse('false') == 'true' ? new File(outputDir, 'plugins') : null
 def assetsDir = new File(outputDir, 'assets')
 def modulesFile = new File(outputDir, 'modules.txt')
@@ -106,6 +110,7 @@ android {
     externalNativeBuild {
         cmake {
             path file('../../../native/CMakeLists.txt')
+            if (variantId) buildStagingDirectory new File(outputDir, 'cxx')
             version '3.22.1'
         }
     }

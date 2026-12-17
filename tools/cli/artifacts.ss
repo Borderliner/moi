@@ -85,8 +85,10 @@
 ;; against the SDK snapshot, respecting explicit pins and the normal hash
 ;; checks. Never write these implicit dependencies into the user's project.
 (define (stage-plugins!)
-  (define ns (selected "plugin:"))
+  (define ns (append (selected "plugin:") (array config "plugins")))
   (define (stage!)
+    (for-each (lambda (n) (ensure (and libs (ref (plugin-spec libs n) "native"))
+                                   "Expected native plugin ~a" n)) (array config "plugins"))
     (when (module? "playback")
       (let ([items (array (read-json (path root "registry/registry-v1.json")) "packages")])
         (for-each

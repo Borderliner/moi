@@ -1,3 +1,9 @@
+(document! "build"
+ '((flavor (()) "Read the distribution selected by --flavor when this application was compiled."
+    "A string, or #f for a base build." "(@)")
+   (setting (("name")) "Look up a public client setting by string name. Values ship with the application."
+    "The configured string or #f if absent." "(@ \"channel\")")))
+
 ;; Layout and animation helpers often occur alongside UI constructors.
 (document! "layout"
  '((clamp (("value" "low" "high")) "Limit a value to an inclusive interval. Reversed bounds raise an assertion."

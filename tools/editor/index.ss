@@ -33,12 +33,17 @@
   (and (string? s) (positive? (string-length s)) (not (member s '("." "..")))
        (for-all (lambda (c) (or (char-alphabetic? c) (char-numeric? c)
                                 (memv c '(#\- #\_ #\. #\+)))) (string->list s))))
+(define (editor-pin config key)
+  (define (lookup o k) (and o (json:ref o k #f)))
+  (define (pin o) (lookup (lookup o "dependencies") key))
+  (let* ([flavors (lookup config "flavors")] [choice (getenv "MOI_EDITOR_FLAVOR")]
+         [mode (if (equal? (getenv "MOI_EDITOR_MODE") "release") "release" "debug")]
+         [f (and choice (lookup flavors choice))])
+    (or (pin (lookup f mode)) (pin f) (pin config))))
 (define (package-root root key)
   (guard (e [else #f])
     (let* ([manifest (path+ root "moi.json")]
-           [pins (and (file-regular? manifest)
-                      (json:ref (json:parse (source-text manifest)) "dependencies"))]
-           [pin (and pins (json:ref pins key))]
+           [pin (and (file-regular? manifest) (editor-pin (json:parse (source-text manifest)) key))]
            [v (and pin (json:ref pin "version"))]
            [sha (and pin (json:ref pin "sha256"))])
       (and pin (safe-name? v) (safe-name? sha)

@@ -30,6 +30,20 @@
     (let ([probe (path d "arguments & spaces.ss")] [args '("سلام" "" "x\\\"x" "space \\" "$HOME" "1&2" "%TEMP%")])
       (save probe "(write (command-line-arguments))")
       (assert (equal? (read (open-input-string (apply capture scheme "--script" probe args))) args)))))))
+(test "distribution selection and isolation" (lambda ()
+  (let* ([f (obj '("targets" . #("x86_64")) '("idSuffix" . "preview")
+                 (cons "debug" (obj '("idSuffix" . "qa") (cons "values" (obj '("mode" . "stub"))))))]
+         [c (obj '("name" . "Sample") '("id" . "example.app") (cons "flavors" (obj (cons "sample" f))))]
+         [select (lambda (t m) (flavored-config root c "sample" t m))]
+         [a (select "x86_64" "debug")] [b (select "x86_64" "release")])
+    (validate-flavor! "sample" f)
+    (assert (equal? "example.app.qa" (ref a "id")))
+    (assert (equal? "example.app.preview" (ref b "id")))
+    (assert (not (find-at (json:stringify b) "stub")))
+    (reject! (lambda () (select "windows" "debug")))
+    (reject! (lambda () (distribution c "unknown" #f)))
+    (reject! (lambda () (merge-pins c c)))
+    (reject! (lambda () (validate-flavor! "bad" (with f "publicEnv" (obj '("x" . "MOI_STORE_PASSWORD")))))))))
 (test "SDK profile selection" (lambda ()
   (for-each (lambda (system)
     (let* ([host (car system)] [cpu (cadr system)]

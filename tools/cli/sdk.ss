@@ -17,7 +17,7 @@
   (putenv "ANDROID_SDK_ROOT" android)
   (putenv "GRADLE_USER_HOME" (path sdk "gradle-home"))
   (putenv "PATH" (join (list (path jdk "bin") cmake-bin (getenv "PATH")) sep))
-  (for-each (lambda (k) (putenv k "")) '("MOI_LIBRARY_ROOT" "MOI_ASSET_NAMES" "MOI_NATIVE_NAMES" "MOI_COMPILE_UNIT")))
+  (for-each (lambda (k) (putenv k "")) '("MOI_LIBRARY_ROOT" "MOI_ASSET_NAMES" "MOI_NATIVE_NAMES" "MOI_COMPILE_UNIT" "MOI_BUILD_SETTINGS")))
 (define (vs!)
   ;; The vendor's batch file discovers MSVC. No path or user data enters cmd.
   (let ([output (in-dir chez (lambda () (capture "cmd.exe" "/d" "/s" "/c" "call c\\vs.bat x86_amd64 >nul && set")))])

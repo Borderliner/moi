@@ -14,6 +14,20 @@
 (define modules '())
 (define release-dir #f)
 (define version #f)
+(define variant #f)
+(define (select-distribution!)
+  (ensure project "Pass a project directory with --flavor.")
+  (set! config (flavored-config project config flavor
+                 (if (memq action '(check test deps)) requested target)
+                 (if release? "release" "debug")))
+  (putenv "MOI_BUILD_SETTINGS" (json:stringify (cfg "distribution")))
+  (set! variant (take (hash-strings (list project (json:stringify config))) 20))
+  (set! output-name (path "variants" variant output-name))
+  (set! work (under build output-name))
+  (set! native (path work "native"))
+  (set! assets (path work "assets"))
+  (set! resources (path work "resources"))
+  (set! plugins (path work "plugins")))
 (define (renderer) (choice 'renderer '("gpu" "default" "software") (cfg "renderer" "default")))
 (define (project-icon key fallback) (if (cfg key) (absolute (cfg key) project) fallback))
 (define (module? name) (member name modules))
@@ -78,12 +92,13 @@
                  [(and src (member (leaf src) '("main.moi" "main.ss")) (file? (path (parent src) "moi.json"))) (parent src)]
                  [else #f]))
   (when project (set! config (read-config project)))
+  (if flavor (select-distribution!) (set! config (without config "flavors")))
   (set! source (app-entry src))
   (when (and release? (not (eq? action 'prepare)))
     (ensure project "Use a project directory for a release build.")
     (ensure (not (or (enabled? "MOI_RENDER_BENCHMARK") (enabled? "MOI_SERVICE_PROBE"))) "Disable test probes for release builds.")
     (set! version (cfg "version" (if desktop? "0.1.0" (sdk-version root))))
-    (set! release-dir (under root (path "build/release" (cfg "id"))))
+    (set! release-dir (under root (apply path "build/release" (cfg "id") (opt flavor flavor))))
     (unless desktop? (prepare-signing!))
     (mkdirs release-dir))
   (with-lock #f #f
@@ -92,6 +107,6 @@
       (let ([pins (cfg "dependencies" empty)])
         (with-libraries
           (if (memq action '(test deps)) pins
-              (apply obj (filter (lambda (p) (not (eq? #t (ref (cdr p) "testOnly")))) (json:members pins))))
+              (apply obj (filter (lambda (p) (not (or (ref (cdr p) "dev") (ref (cdr p) "testOnly")))) (json:members pins))))
           execute))))
   (when written? (prune! output-name)))

@@ -30,6 +30,30 @@ The first command builds a non-debuggable APK. The second builds an Android App 
 
 Before distributing an update, check `id`, `version` and `versionCode` in [moi.json](projects.md). Use a new SemVer string and increase the Android version code. The CLI reads these settings without changing them. Older projects missing a setting inherit the framework's Android value.
 
+### Distribution flavors
+
+Select one shared-source distribution with `--flavor` on `add`, `update`, `remove`, `deps`, `check`, `test`, `run`, `build` or `package`. Omit it for the original app. Each entry in the optional `flavors` map declares CLI targets. For example, add this field to a project.
+
+```json
+{
+  "flavors": {
+    "partner": {
+      "targets": ["arm64-v8a", "x86_64"],
+      "name": "Partner Edition",
+      "values": {"channel": "partner"},
+      "debug": {"idSuffix": "qa", "values": {"channel": "simulation"}},
+      "release": {"publicEnv": {"client": "MOI_PUBLIC_CLIENT"}, "signing": "PARTNER"}
+    }
+  }
+}
+```
+
+Run `moi test . --flavor partner` for host tests with debug settings. Run `moi package . --format aab --flavor partner` for release. Select `--target` to validate a particular architecture. Host tests do not load Android code. Set `MOI_EDITOR_FLAVOR` and optionally `MOI_EDITOR_MODE=release` in the environment of either editor, then restart its language server. Run `moi deps . --flavor partner` to populate package sources.
+
+The CLI applies the base, selected flavor and one mode in order. A layer can override the ordinary identity, version, icon, renderer, executable, link scheme and Android exclusion fields. `idSuffix` adds a dotted component. `assets` names a project-relative directory of [package-style files](libraries.md#package-assets) copied over common content. Declare simulation packages only under `debug`. Each layer can add distinct exact `dependencies` pins and a `plugins` array of native roots needed even without a Scheme import. Package editing commands change the named flavor’s shared pins. Mode-specific pins are edited as JSON. Use a single runtime owner for each package name in a selected graph.
+
+Import `moi/build` for `(build/flavor)` and `(build/setting "channel")`. Both return strings or `#f`. Values and required `MOI_PUBLIC_*` environment bindings are **public**, compiled into the app. Never use secrets. The optional release signing prefix requires the signing variables below with that prefix, for example `PARTNER_MOI_KEYSTORE`. Missing settings fail the selected build. Outputs use `build/release/<id>/<flavor>/`. Intermediate directories and boot caches are separated by project, mode and effective configuration. Live development sessions use the base app.
+
 ### Signing
 
 With no key configured the CLI adds `-unsigned` to the filename and prints a warning. A project release never inherits the mascot demo's signing key. An unsigned APK needs signing before installation.
