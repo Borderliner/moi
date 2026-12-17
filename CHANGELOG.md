@@ -1,5 +1,13 @@
 # Release notes
 
+## 0.56.0 · Readable events and matching
+
+- **Breaking syntax change.** Write `(on (toggle id) when (= id task.id) => result)` in `defevent` and finish with `(else => fallback)`. Omit the guard when every matching message should run. The Scheme `event-case` API stays compatible.
+- Use `[pattern when test => result]` and `[else => fallback]` in `match`. A tagged list such as `(:ok value)` matches the same messages as `(list :ok value)`. A result may contain multiple expressions and return effects.
+- Preview a 0.55 project with `moi migrate MyApp --from-055`. Add `--output MyApp56` to create a copy, then run `moi fmt MyApp56`. The [migration guide](https://github.com/moi-meta/moi/blob/v0.56.0/docs/language.md#upgrading-from-055) also covers 0.54 projects.
+- The formatter separates event patterns, guards and results. VS Code and Zed 0.35.0 highlight the new syntax. The language server offers contextual help, completions and navigation to payload bindings.
+- All examples and starter projects use the new syntax. See [Folio](https://github.com/moi-meta/moi/tree/v0.56.0/examples/folio) and [Sona](https://github.com/moi-meta/moi/tree/v0.56.0/examples/sona) for examples of matching navigation and playback messages.
+
 ## 0.55.0 · Records and pattern matching
 
 - **Application syntax change.** Use `(defstruct Task id title [done? #f])` for both data and state. Create values with `Task-new`, copy with `Task-update` and keep positional construction for complete rows. The old two-field form now means a single field with a default. Preview the conversion with `moi migrate MyApp --from-054` before updating. See the [migration guide](https://github.com/moi-meta/moi/blob/v0.55.0/docs/language.md#upgrading-from-054).

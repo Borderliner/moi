@@ -458,9 +458,9 @@ The [platform matrix](docs/capabilities.md) tracks support by target. The [relea
 
 ### 0.56.0 · Readable event handlers and match clauses
 
-- [ ] Start event clauses with `on`, introduce optional guards with `when` and separate patterns from results with `=>`. Use the same guards and arrows in `match`.
-- [ ] Keep ordered dispatch, single evaluation, destructuring, multiple body expressions and effects. Diagnose malformed clauses at the source.
-- [ ] Migrate existing programs, examples, starter projects and guides. Teach the formatter, language server, VS Code and Zed the new structure.
+- [x] Start event clauses with `on`, introduce optional guards with `when` and separate patterns from results with `=>`. Use the same guards and arrows in `match`.
+- [x] Keep ordered dispatch, single evaluation, destructuring, multiple body expressions and effects. Diagnose malformed clauses at the source.
+- [x] Migrate existing programs, examples, starter projects and guides. Teach the formatter, language server, VS Code and Zed the new structure.
 
 ### 0.57.0 · Redefine a function in a running app
 
