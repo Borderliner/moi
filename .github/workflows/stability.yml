@@ -4,6 +4,11 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      examples:
+        description: Include example apps, workloads and mascot APKs
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -29,7 +34,7 @@ jobs:
         run: ./moi tools build-speed --target arm64-v8a
       - name: Check host libraries and tooling
         run: |
-          ./moi test
+          ./moi test ${{ inputs.examples && '--with-examples' || '' }}
       - name: Check immediate activation and new shells
         if: runner.os == 'Linux'
         run: |
@@ -37,6 +42,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends fish zsh
           MOI_SDK="$HOME/.moi/sdk" bash tests/shells.sh
       - name: Package the Android projects
+        if: inputs.examples
         run: |
           ./moi build examples/daybreak
           ./moi build --target x86_64
@@ -54,7 +60,7 @@ jobs:
         run: ./moi.cmd doctor
       - name: Check Scheme tooling, cache, editor and performance regressions
         run: |
-          ./moi.cmd test
+          ./moi.cmd test ${{ inputs.examples && '--with-examples' || '' }}
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           foreach ($case in 'runner','docs','language','build-cache','lsp','performance-regression','profile-regression','workload-regression','idle-regression','migrate','package-author') {
             ./moi.cmd test --suite $case
@@ -67,6 +73,7 @@ jobs:
       - name: Verify the optional packages in Windows and Android releases
         run: ./moi.cmd test --suite ecosystem
       - name: Test Windows bundle and Scheme services
+        if: inputs.examples
         run: ./moi.cmd test --suite windows
       - name: Exercise WinHTTP with the loopback server
         run: ./moi.cmd test --suite network
@@ -75,6 +82,7 @@ jobs:
       - name: Check Windows release capabilities and native module isolation
         run: ./moi.cmd test --suite capabilities
       - name: Check Tally startup, memory, frame time and release size on software rendering
+        if: inputs.examples
         run: ./moi.cmd test --suite workloads --target windows --app tally --runs 3 --budget tests/workloads/ci.json
       - name: Check Android release module isolation
         run: ./moi.cmd test --suite capabilities --target x86_64
@@ -92,10 +100,13 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           ./moi.cmd test --suite native-services --service plugin --target x86_64 --build-only
       - name: Build both ABIs and verify non-debuggable distribution APKs
+        if: inputs.examples
         run: ./moi.cmd tools package-demo
       - name: Check mascot identity and release isolation on all three targets
+        if: inputs.examples
         run: ./moi.cmd tools verify-demo --source build/distribution
       - name: Build and verify both development APKs and 16 KiB alignment
+        if: inputs.examples
         run: |
           foreach ($abi in 'arm64-v8a','x86_64') {
             ./moi.cmd build --target $abi

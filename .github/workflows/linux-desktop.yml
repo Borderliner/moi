@@ -45,7 +45,7 @@ jobs:
           key: linux-desktop-24.04-v1-${{ hashFiles('tools/packages.json', 'tools/cli/host.c') }}
       - name: Build and exercise Linux releases
         run: |
-          dbus-run-session -- xvfb-run -a ./moi test --suite linux
+          dbus-run-session -- xvfb-run -a ./moi test --suite linux ${{ inputs.examples && '--with-examples' || '' }}
           dbus-run-session -- xvfb-run -a ./moi test --suite capabilities
           dbus-run-session -- xvfb-run -a ./moi test --suite native-services --service windows
           dbus-run-session -- xvfb-run -a ./moi test --suite native-services --service documents

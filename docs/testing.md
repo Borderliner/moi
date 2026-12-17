@@ -200,7 +200,13 @@ The protocol test checks that opening an unchanged library leaves its importers'
 
 ## Release packages
 
+### SDK release
+
+Stage `moi-source.zip`, `moi-sdk-windows-x64.zip`, the VS Code and Zed packages, `registry/registry-v1.json` and `CHANGELOG.md` in a fresh directory. Continue to [prepare release notes and checksums](#prepare-release-notes-and-checksums). The [SDK guide](../tools/cli/sdk-guide.md) lists the downloads. Any leftover app archives or APKs stop the release.
+
 ### Build every example
+
+Only run this section on an explicit request for example builds. The Stability, Linux desktop and macOS desktop workflows have an optional **examples** input for manual runs. Use `moi test --with-examples` for the extra host tests or append `--with-examples` to the Linux or macOS integration suite.
 
 Use a clean checkout at the release commit. Keep credentials and the distribution directory outside tracked files. Use the same Android demo keystore across releases. On Windows set `ANDROID_USER_HOME` to the directory containing the established demo `debug.keystore`. The builds use the release profile with a test certificate. Check the certificate against the last release before uploading.
 
@@ -216,7 +222,7 @@ The tool builds each top-level `.moi` file and each project containing `moi.json
 
 ### Prepare release notes and checksums
 
-Stage the two legacy demo upgrades, editor packages, SDK ZIPs, `registry/registry-v1.json` and `CHANGELOG.md` alongside the collections and standalone demos. Run the following before publishing the signed tag and release.
+For a regular SDK release, run the following from the tested commit. For an explicitly requested release with apps, stage all six collections, standalone demos and both legacy demo upgrades alongside the SDK files and add `--with-examples` to `release-guide`.
 
 ```powershell
 .\moi.cmd tools release-guide --source dist/v0.60.1 --output build/release-notes.md
@@ -224,7 +230,7 @@ gpg --armor --detach-sign dist/v0.60.1/SHA256SUMS.txt
 gpg --verify dist/v0.60.1/SHA256SUMS.txt.asc dist/v0.60.1/SHA256SUMS.txt
 ```
 
-The [download table](../tools/cli/release-guide.md) lists the expected files. The command checks all six inventories, archived READMEs and versioned notes before writing `SHA256SUMS.txt` and the guide. Keep the notes outside the upload directory. Use the generated Markdown as the draft body, compare every uploaded file and SHA-256 digest with the local directory, then publish. Never reuse a released version.
+The command checks the exact file list and versioned notes. With `--with-examples`, it also verifies the [app download table](../tools/cli/release-guide.md), all six inventories and archived READMEs before writing `SHA256SUMS.txt` and the guide. Keep the notes outside the upload directory. Use the generated Markdown as the draft body, compare every uploaded file and SHA-256 digest with the local directory, then publish. Never reuse a released version.
 
 ### Check the standalone mascot
 

@@ -9,7 +9,7 @@
   '(service runs app baseline candidate metric percentile max-ratio pattern hertz budget))
 (define flags
   (append suite-flags '(check dry-run cache dev json release host-only pick reset disabled selected from-054 from-055 offline write-lock
-                        restore scheme checkout publish warm-framework legacy prepare-only headless)))
+                        restore scheme checkout publish warm-framework legacy prepare-only headless with-examples)))
 (define values-needed
   (append suite-values '(suite registry kind project sha256 format target renderer seconds output serial name site flavor
                          editor expression speed width height theme radius font-size id source repository version)))
@@ -60,6 +60,11 @@
     (ensure (and (real? n) (<= lo n hi) (or (not integer?) (fixnum? n))) "~a must be between ~a and ~a" k lo hi)
     n))
 (define (validate-options)
+  (when (option 'with-examples)
+    (ensure (or (and (eq? action 'tools) (equal? input "release-guide"))
+                (and (eq? action 'test) (not input)
+                     (or (not (option 'suite)) (member (option 'suite) '("linux" "macos")))))
+            "Use --with-examples with tools release-guide, test, or test --suite linux or macos."))
   (for-each (lambda (item)
     (let ([k (car item)])
       (when (eq? action 'docs)

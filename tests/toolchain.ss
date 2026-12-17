@@ -238,6 +238,16 @@
 
 (load "tools/cli/distribute.ss")
 (load "tools/cli/examples.ss")
+(test "SDK releases reject stale demo and collection downloads" (lambda ()
+  (let* ([version (sdk-version root)]
+         [files (listed-files (guide version #f) version)])
+    (assert (= 8 (length files)))
+    (for-each (lambda (name) (assert (member name files)))
+              '("moi-source.zip" "moi-sdk-windows-x64.zip" "registry-v1.json"
+                "CHANGELOG.md" "SHA256SUMS.txt" "SHA256SUMS.txt.asc"))
+    (for-each (lambda (name)
+                (reject! (lambda () (complete! files (cons name files)))))
+              (cons "moi-arm64-v8a.apk" (map collection platforms))))))
 (test "every example has a unique launch path and a listed download for each target" (lambda ()
   (scratch (under root "build/scratch") (lambda (d)
     (let* ([sources (example-sources)] [version (sdk-version root)]

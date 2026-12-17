@@ -169,7 +169,7 @@ Choose **one** command for the desired artifact. Set the app’s `version` and `
 
 The CLI prints the path under `build/release/<id>/`. Configure [Android signing](docs/distribution.md#signing) for an installable release. Mac apps use local ad-hoc signing. See [distribution](docs/distribution.md) for platform requirements. Preview cleanup with `moi clean --dry-run`. [`moi clean`](docs/projects.md#clean-build-outputs) preserves release packages.
 
-The [release downloads](https://github.com/moi-meta/moi/releases/latest) start with a table for Windows x64, Linux x64, Apple silicon, Intel Macs and both Android ABIs. Choose **All apps** for the [example collection](examples/) or **Robot only** for a smaller download. Extract the full archive before launching a desktop app. Choose `moi-arm64-v8a.apk` for a fresh phone installation. The `moi-legacy-*.apk` variants retain the signing key used by releases 0.1.1 through 0.7.0.
+The [latest release](https://github.com/moi-meta/moi/releases/latest) includes the SDK, editor extensions, package catalog and signed checksums. [Example sources](examples/) ship with the SDK. Prebuilt apps are optional. [Version 0.60.0](https://github.com/moi-meta/moi/releases/tag/v0.60.0) includes the six platform collections and standalone robot demos.
 
 ## Examples
 

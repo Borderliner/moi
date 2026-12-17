@@ -70,7 +70,7 @@ jobs:
           done
           system_profiler SPDisplaysDataType
       - name: Verify native app bundles
-        run: ./moi test --suite macos
+        run: ./moi test --suite macos ${{ inputs.examples && '--with-examples' || '' }}
       - name: Check release capabilities and native module isolation
         run: |
           ./moi test --suite capabilities

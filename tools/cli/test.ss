@@ -13,7 +13,8 @@
     '(services capabilities runtime syntax bindings layout motion theme ui views scroll unicode editor editor-tools
       navigation async json reactive components controls changes picker))
   (run scheme "--libdirs" "scheme" "--script" "tests/toolchain.ss")
-  (run-suite "tests/demo.ss" '("tests/mocks" "scheme" "examples"))
   (run-suite "tests/language/main.moi" '("scheme" "tests/language"))
-  (run-suite "examples/tasks/tests/parity.moi" '("scheme" "examples/tasks"))
-  (run-suite "examples/sona/tests/queue.moi" '("scheme" "examples/sona")))
+  (when (option 'with-examples)
+    (run-suite "tests/demo.ss" '("tests/mocks" "scheme" "examples"))
+    (run-suite "examples/tasks/tests/parity.moi" '("scheme" "examples/tasks"))
+    (run-suite "examples/sona/tests/queue.moi" '("scheme" "examples/sona"))))

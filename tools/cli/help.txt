@@ -20,6 +20,8 @@ moi • Chez Scheme and SDL3
   moi check [project|entry.moi|entry.ss] [--target ...]
   moi test --suite NAME [--target TARGET] [--serial DEVICE]
   moi test [project]
+  moi test --with-examples   Include the example test suites
+  moi tools release-guide --source DIR --output NOTES [--with-examples]
   moi update [--project MyApp] [--registry file-or-https]
   moi add package[@version] --dev   Pin for tests only
   moi add|update package[@version]|path/to/library.zip|https://... [--project MyApp] [--sha256 HEX] [--registry file-or-https] [--target ...]
