@@ -4,7 +4,7 @@
   moi/theme)
 
 ;; A local draft. No messages or credentials leave this example.
-(def initial '#("سلام دنیا\nمرحبا بالعالم" "" "" ""))
+(def initial '#("سلام دنیا 👋\nمرحبا بالعالم 🌍" "" "" ""))
 (defevent update [model event]
   (on (change index value)
     => (let ([next (vector-copy model)])

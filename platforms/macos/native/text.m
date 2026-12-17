@@ -57,13 +57,16 @@ static void stops(CTLineRef line, NSString *text, int pad, double *out) {
 }
 
 static bool shape(const char *utf8, const char *file, int px, int weight, int units,
-                  double *out, SDL_Surface **result) {
+                  double *out, SDL_Surface **result, int foreground) {
     @autoreleasepool {
         NSString *text = [NSString stringWithUTF8String:utf8];
         NSFont *font = font_for(file, px, weight);
         if (!text || !font || (units >= 0 && text.length != (NSUInteger)units))
             return SDL_SetError("Invalid text, font or UTF-16 length");
-        NSDictionary *attributes = @{NSFontAttributeName:font, NSForegroundColorAttributeName:NSColor.whiteColor};
+        NSColor *ink = [NSColor colorWithSRGBRed:((foreground >> 16) & 255) / 255.0
+                                           green:((foreground >> 8) & 255) / 255.0
+                                            blue:(foreground & 255) / 255.0 alpha:1];
+        NSDictionary *attributes = @{NSFontAttributeName:font, NSForegroundColorAttributeName:ink};
         NSAttributedString *value = [[NSAttributedString alloc] initWithString:text attributes:attributes];
         CTLineRef line = CTLineCreateWithAttributedString((__bridge CFAttributedStringRef)value);
         if (!line) return false;
@@ -103,13 +106,13 @@ static bool shape(const char *utf8, const char *file, int px, int weight, int un
 }
 
 bool moi_measure_text(const char *text, const char *file, int px, int weight, double *out) {
-    return shape(text, file, px, weight, -1, out, NULL);
+    return shape(text, file, px, weight, -1, out, NULL, 0xffffff);
 }
 bool moi_text_stops(const char *text, const char *file, int px, int units, double *out) {
-    return shape(text, file, px, 400, units, out, NULL);
+    return shape(text, file, px, 400, units, out, NULL, 0xffffff);
 }
-SDL_Surface *moi_render_text(const char *text, const char *file, int px, int weight) {
+SDL_Surface *moi_render_text(const char *text, const char *file, int px, int weight, int foreground) {
     SDL_Surface *result = NULL;
-    shape(text, file, px, weight, -1, NULL, &result);
+    shape(text, file, px, weight, -1, NULL, &result, foreground);
     return result;
 }

@@ -51,7 +51,7 @@ struct Wide {
 #define CHECK(expr) do { HRESULT hr_ = (expr); if (FAILED(hr_)) return hr_; } while (0)
 
 HRESULT shape(const char *utf8, const char *file, int size, int weight, SDL_Surface **result,
-              int units, double *stops, double *dimensions = nullptr) {
+              int units, double *stops, double *dimensions = nullptr, int foreground = 0xffffff) {
     if (!context) {
         std::unique_ptr<TextContext> next(new (std::nothrow) TextContext());
         if (!next) return E_OUTOFMEMORY;
@@ -156,10 +156,9 @@ HRESULT shape(const char *utf8, const char *file, int size, int weight, SDL_Surf
     CHECK(d2d->CreateWicBitmapRenderTarget(bitmap.Get(), D2D1::RenderTargetProperties(
           D2D1_RENDER_TARGET_TYPE_SOFTWARE, D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM,
           D2D1_ALPHA_MODE_PREMULTIPLIED), 96, 96), &target));
-    CHECK(target->CreateSolidColorBrush(D2D1::ColorF(D2D1::ColorF::White), &brush));
+    CHECK(target->CreateSolidColorBrush(D2D1::ColorF(static_cast<UINT32>(foreground)), &brush));
     target->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
-    // This bitmap is an alpha mask for later tinting on light or dark
-    // backgrounds. Screen-specific contrast boosts thicken both edges.
+    // Screen-specific contrast boosts thicken both edges.
     ComPtr<IDWriteFactory1> rendering;
     auto &params = context->params;
     if (!params && SUCCEEDED(write.As(&rendering))) {
@@ -170,7 +169,8 @@ HRESULT shape(const char *utf8, const char *file, int size, int weight, SDL_Surf
     if (params) target->SetTextRenderingParams(params.Get());
     target->BeginDraw();
     target->Clear(D2D1::ColorF(0.f, 0.f, 0.f, 0.f));
-    target->DrawTextLayout(D2D1::Point2F((float)pad, (float)pad), layout.Get(), brush.Get());
+    target->DrawTextLayout(D2D1::Point2F((float)pad, (float)pad), layout.Get(), brush.Get(),
+                           D2D1_DRAW_TEXT_OPTIONS_ENABLE_COLOR_FONT);
     CHECK(target->EndDraw());
     *result = SDL_CreateSurface(w, h, SDL_PIXELFORMAT_ARGB8888);
     if (!*result) return E_OUTOFMEMORY;
@@ -190,9 +190,9 @@ bool moi_text_stops(const char *utf8, const char *file, int pixels, int units, d
     return SUCCEEDED(shape(utf8, file, pixels, DWRITE_FONT_WEIGHT_NORMAL, nullptr, units, out));
 }
 
-SDL_Surface *moi_render_text(const char *utf8, const char *file, int pixels, int weight) {
+SDL_Surface *moi_render_text(const char *utf8, const char *file, int pixels, int weight, int foreground) {
     SDL_Surface *surface = nullptr;
-    HRESULT hr = shape(utf8, file, pixels, weight, &surface, 0, nullptr);
+    HRESULT hr = shape(utf8, file, pixels, weight, &surface, 0, nullptr, nullptr, foreground);
     if (FAILED(hr)) {
         SDL_DestroySurface(surface);
         SDL_SetError("DirectWrite text rendering failed (0x%08lx)", (unsigned long)hr);

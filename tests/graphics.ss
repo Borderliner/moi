@@ -118,6 +118,10 @@
     (c:image-region b (l:bounds 0 0 8 8) (l:bounds 270 603 24 24) #x48d882)
     (c:masked-image b "mask.png" (l:bounds 300 603 48 24) 'alpha))
   (c:svg "mark.svg" (l:bounds 10 110 100 100))
+  ;; The same shaped line must keep the face yellow and change the
+  ;; adjacent glyph's foreground, including when both textures are warm.
+  (c:label 12 591 24 #x00ffff "H😀")
+  (c:label 118 591 24 #xff00ff "H😀")
   (c:with ([translate .4 .4])
     (c:svg "mark.svg" (l:bounds 220 535 100 100) #x8000ff))
   (let-values ([(b n time) (c:animation-info "pulse.gif")])

@@ -18,7 +18,7 @@ static jstring string(JNIEnv *env, const char *utf8) {
     return result;
 }
 
-static bool shape(const char *text, const char *font, int pixels, int weight,
+static bool shape(const char *text, const char *font, int pixels, int weight, int foreground,
                   SDL_Surface **result, double *out) {
     SDL_Surface *surface = NULL;
     bool ok = false;
@@ -31,10 +31,10 @@ static bool shape(const char *text, const char *font, int pixels, int weight,
     jobject app = SDL_GetAndroidActivity();
     jclass cls = app ? (*env)->GetObjectClass(env, app) : NULL;
     jmethodID render = cls ? (*env)->GetMethodID(env, cls, "renderText",
-        "(Ljava/lang/String;Ljava/lang/String;IIZ)[I") : NULL;
+        "(Ljava/lang/String;Ljava/lang/String;IIIZ)[I") : NULL;
     jstring label = render ? string(env, text) : NULL;
     jstring path = label ? string(env, font) : NULL;
-    jintArray data = path ? (*env)->CallObjectMethod(env, app, render, label, path, pixels, weight,
+    jintArray data = path ? (*env)->CallObjectMethod(env, app, render, label, path, pixels, weight, foreground,
                                                       out ? JNI_TRUE : JNI_FALSE) : NULL;
     if (!(*env)->ExceptionCheck(env) && data && (*env)->GetArrayLength(env, data) >= 2) {
         jint dims[2];
@@ -66,12 +66,12 @@ static bool shape(const char *text, const char *font, int pixels, int weight,
 }
 
 bool moi_measure_text(const char *text, const char *font, int pixels, int weight, double *out) {
-    return shape(text, font, pixels, weight, NULL, out);
+    return shape(text, font, pixels, weight, 0xffffff, NULL, out);
 }
 
-SDL_Surface *moi_render_text(const char *text, const char *font, int pixels, int weight) {
+SDL_Surface *moi_render_text(const char *text, const char *font, int pixels, int weight, int foreground) {
     SDL_Surface *surface = NULL;
-    shape(text, font, pixels, weight, &surface, NULL);
+    shape(text, font, pixels, weight, foreground, &surface, NULL);
     return surface;
 }
 

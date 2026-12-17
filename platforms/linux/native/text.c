@@ -44,7 +44,7 @@ static const char *family_for(const char *file) {
 }
 
 static bool shape(const char *text, const char *file, int px, int weight,
-                  SDL_Surface **result, double *out, int units) {
+                  SDL_Surface **result, double *out, int units, int foreground) {
     if (!g_utf8_validate(text, -1, NULL)) return SDL_SetError("Invalid UTF-8 text");
     const char *family = family_for(file);
     if (!family) return SDL_SetError("Cannot load font: %s", file);
@@ -97,7 +97,8 @@ static bool shape(const char *text, const char *file, int px, int weight,
                 cairo_set_operator(cr, CAIRO_OPERATOR_CLEAR);
                 cairo_paint(cr);
                 cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
-                cairo_set_source_rgba(cr, 1, 1, 1, 1);
+                cairo_set_source_rgb(cr, ((foreground >> 16) & 255) / 255.0,
+                                     ((foreground >> 8) & 255) / 255.0, (foreground & 255) / 255.0);
                 cairo_move_to(cr, pad, pad);
                 pango_cairo_show_layout(cr, layout);
                 cairo_surface_flush(mask);
@@ -114,13 +115,13 @@ static bool shape(const char *text, const char *file, int px, int weight,
 }
 
 bool moi_measure_text(const char *text, const char *file, int px, int weight, double *out) {
-    return shape(text, file, px, weight, NULL, out, -1);
+    return shape(text, file, px, weight, NULL, out, -1, 0xffffff);
 }
 bool moi_text_stops(const char *text, const char *file, int px, int units, double *out) {
-    return shape(text, file, px, 400, NULL, out, units);
+    return shape(text, file, px, 400, NULL, out, units, 0xffffff);
 }
-SDL_Surface *moi_render_text(const char *text, const char *file, int px, int weight) {
+SDL_Surface *moi_render_text(const char *text, const char *file, int px, int weight, int foreground) {
     SDL_Surface *result = NULL;
-    shape(text, file, px, weight, &result, NULL, -1);
+    shape(text, file, px, weight, &result, NULL, -1, foreground);
     return result;
 }

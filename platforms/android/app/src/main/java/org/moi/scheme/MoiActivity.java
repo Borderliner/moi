@@ -377,7 +377,7 @@ public final class MoiActivity extends SDLActivity {
         return out;
     }
 
-    public int[] renderText(String text, String font, int pixels, int weight, boolean measureOnly) {
+    public int[] renderText(String text, String font, int pixels, int weight, int foreground, boolean measureOnly) {
         // Keep short measurements through fit-text's ellipsis search. Once
         // painted, the native texture cache owns subsequent draws.
         TextPaint paint = textPaint(font, pixels, weight);
@@ -401,7 +401,11 @@ public final class MoiActivity extends SDLActivity {
         if (measureOnly) return new int[]{w, h};
         if (line > 8192 || height > 4096 || w * h > 2097152) return null;
         Bitmap image = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        // A measured layout can outlive its entry in the paint cache.
+        TextPaint ink = layout == null ? paint : layout.getPaint();
+        int previous = ink.getColor();
         try {
+            ink.setColor(0xff000000 | foreground);
             Canvas canvas = new Canvas(image);
             canvas.translate(pad, pad);
             if (layout != null) layout.draw(canvas);
@@ -412,6 +416,7 @@ public final class MoiActivity extends SDLActivity {
             image.getPixels(data, 2, w, 0, 0, w, h);
             return data;
         } finally {
+            ink.setColor(previous);
             image.recycle();
         }
     }

@@ -25,6 +25,7 @@ typedef struct {
     SDL_Texture *texture;
     Uint64 last;
     int pixels;
+    int foreground; // -1 for images and tintable masks
 } Entry;
 
 // Keep speculative measurements (e.g. ellipsis candidates) out of the
@@ -124,18 +125,25 @@ static Entry *oldest(void) {
     return victim;
 }
 
-SDL_Texture *moi_texture_find(const char *key) {
+static Entry *find_texture(const char *key, int foreground) {
     Uint32 hash = SDL_murmur3_32(key, SDL_strlen(key), 0);
     for (int i = 0; i < SLOTS; ++i) {
-        if (media->cache[i].texture && media->cache[i].hash == hash && SDL_strcmp(media->cache[i].key, key) == 0) {
+        if (media->cache[i].texture && media->cache[i].hash == hash &&
+            (foreground < 0 || media->cache[i].foreground < 0 || media->cache[i].foreground == foreground) &&
+            SDL_strcmp(media->cache[i].key, key) == 0) {
             media->cache[i].last = ++media->clock_id;
-            return media->cache[i].texture;
+            return &media->cache[i];
         }
     }
     return NULL;
 }
 
-SDL_Texture *moi_texture_put(const char *key, SDL_Surface *surface) {
+SDL_Texture *moi_texture_find(const char *key) {
+    Entry *entry = find_texture(key, -1);
+    return entry ? entry->texture : NULL;
+}
+
+static SDL_Texture *put_texture(const char *key, SDL_Surface *surface, int foreground) {
     if (!surface) return NULL;
     if (surface->h <= 0 || surface->w > MAX_PIXELS / surface->h) {
         SDL_DestroySurface(surface);
@@ -165,9 +173,14 @@ SDL_Texture *moi_texture_put(const char *key, SDL_Surface *surface) {
     entry->texture = texture;
     entry->last = ++media->clock_id;
     entry->pixels = pixels;
+    entry->foreground = foreground;
     media->total += pixels;
     ++media->uploads;
     return texture;
+}
+
+SDL_Texture *moi_texture_put(const char *key, SDL_Surface *surface) {
+    return put_texture(key, surface, -1);
 }
 
 SDL_Texture *moi_white_texture(void) {
@@ -492,7 +505,7 @@ static int moi_carets(const char *text, const char *font, double size, int units
     return ok;
 }
 
-// Cache a white coverage mask independent of tint and position. A leading
+// Cache the shaped line independent of position. A leading
 // colon cannot occur in image keys. The font path cannot contain one either.
 static char *label_key(const char *text, const char *font, int px, int weight, char *local, size_t capacity) {
     // Keep common label lookups allocation-free. Long and Unicode keys
@@ -505,24 +518,69 @@ static char *label_key(const char *text, const char *font, int px, int weight, c
     return key;
 }
 
-static SDL_Texture *label(const char *text, const char *font, double size, int weight, double *scale) {
+// A white foreground lets the platform tell us whether this particular
+// shaped line has intrinsic color. This also handles fallback fonts, emoji
+// presentation selectors and joined sequences without a Unicode allowlist.
+static bool white_mask(SDL_Surface *surface) {
+    for (int y = 0; y < surface->h; ++y) {
+        Uint32 *row = (Uint32 *)((Uint8 *)surface->pixels + y*surface->pitch);
+        for (int x = 0; x < surface->w; ++x) {
+            Uint32 a = row[x] >> 24;
+#ifdef __ANDROID__
+            if (a && (row[x] & 0xffffff) != 0xffffff) return false;
+#else
+            if ((row[x] & 0xffffff) != a * 0x010101) return false;
+#endif
+            row[x] |= 0xffffff;
+        }
+    }
+    return true;
+}
+
+#ifndef __ANDROID__
+static void straight_alpha(SDL_Surface *surface) {
+    for (int y = 0; y < surface->h; ++y) {
+        Uint32 *row = (Uint32 *)((Uint8 *)surface->pixels + y*surface->pitch);
+        for (int x = 0; x < surface->w; ++x) {
+            Uint32 pixel = row[x], a = pixel >> 24;
+            if (a && a < 255) {
+                Uint32 rgb = 0;
+                for (int shift = 0; shift < 24; shift += 8) {
+                    Uint32 c = (pixel >> shift) & 255;
+                    rgb |= SDL_min(255u, (c * 255 + a/2) / a) << shift;
+                }
+                row[x] = (a << 24) | rgb;
+            }
+        }
+    }
+}
+#endif
+
+static SDL_Texture *label(const char *text, const char *font, double size, int weight, double *scale, int *tint) {
     int px = font_pixels(size, scale);
     if (!px) return NULL;
     char local[256], *key = label_key(text, font, px, weight, local, sizeof(local));
     if (!key) return NULL;
-    SDL_Texture *texture = moi_texture_find(key);
-    if (!texture) {
+    Entry *entry = find_texture(key, *tint);
+    SDL_Texture *texture = entry ? entry->texture : NULL;
+    int foreground = entry ? entry->foreground : -1;
+    if (!entry) {
         char *path = *font ? moi_asset_path(font) : SDL_strdup("");
-        SDL_Surface *surface = path ? moi_render_text(text, path, px, weight) : NULL;
-        SDL_free(path);
-        if (surface) {
-            for (int y = 0; y < surface->h; ++y) {
-                Uint32 *row = (Uint32 *)((Uint8 *)surface->pixels + y*surface->pitch);
-                for (int x = 0; x < surface->w; ++x) row[x] |= 0xffffff;
-            }
-            texture = moi_texture_put(key, surface);
+        SDL_Surface *surface = path ? moi_render_text(text, path, px, weight, 0xffffff) : NULL;
+        if (surface && !white_mask(surface)) {
+            // Only mixed/color lines need the platform to apply the text
+            // color. Tinting the entire texture would darken the emoji too.
+            foreground = *tint;
+            SDL_DestroySurface(surface);
+            surface = moi_render_text(text, path, px, weight, foreground);
+#ifndef __ANDROID__
+            if (surface) straight_alpha(surface);
+#endif
         }
+        SDL_free(path);
+        texture = put_texture(key, surface, foreground);
     }
+    if (foreground >= 0) *tint = 0xffffff;
     if (key != local) SDL_free(key);
     return texture;
 }
@@ -570,7 +628,7 @@ static int moi_measure(const char *text, const char *font, double size, int weig
 static int moi_label(const MoiPaint *p, const char *text, const char *font,
                      double size, double x, double y, int tint, int weight) {
     double scale;
-    SDL_Texture *t = label(text, font, size, weight, &scale);
+    SDL_Texture *t = label(text, font, size, weight, &scale, &tint);
     if (!t) return 0;
 #ifndef __ANDROID__
     // Snap only unscaled, axis-aligned labels, after canvas translation.
