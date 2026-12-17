@@ -120,6 +120,8 @@
              [src (path libs ".native" name)] [dir (path plugins name)]
              [files (source-list (walk src) (if desktop? host "android") t)])
         (set! permissions (append permissions (array n "permissions")))
+        (when (and (not desktop?) (ref n "android"))
+          (write-json (under dir "android.json") (ref n "android")))
         (when (ref n "role")
           (ensure (member "moi-playback" ns) "~a requires (moi-playback) or (moi playback)" name))
         (for-each (lambda (s)

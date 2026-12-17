@@ -67,6 +67,12 @@ before compilation. The SDK owns CMake and Gradle. Packages cannot add
 build scripts, compiler flags or arbitrary linker arguments. Review code
 and permissions before importing a package. Plugins run with the app's privileges.
 
+### Android dependencies and startup
+
+The optional ABI 2 [Android manifest block](libraries.md#android-plugin-fields) applies to declared Android targets of selected plugins. Packaging an app still uses the SDK’s Gradle project. Depend on an AAR for library-owned activities, services, receivers, resources, consumer shrinker rules and ABI-filtered JNI libraries. Review the merged manifest and the SDK’s licensing obligations. Shrinking is off by default. The project does not accept raw XML overlays, package-supplied scripts, Gradle plugins or standalone ProGuard directives.
+
+An optional fully qualified `initializer` implements `public static void initialize(android.app.Application app)`. The SDK generates one Application subclass and calls each distinct initializer on the Android main thread in package-name order. Do not retain an activity, start blocking work or create views there. Initializers and AAR components run with the app’s privileges. Reserve this hook for process setup.
+
 ### Plugin descriptor
 
 The SDK adds [`native/include/`](../native/include/) to the compiler search path. Include `moi_plugin.h` by name. The runtime owns plugin discovery and dispatch through its private plugin manager. Packages supply callbacks through the descriptor below.

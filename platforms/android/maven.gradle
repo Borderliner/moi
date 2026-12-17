@@ -1,0 +1,63 @@
+// Resolve the actual application classpaths, including AAR variants. Never
+// execute a package script, or package on a lock-writing invocation.
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+import java.security.MessageDigest
+
+def sha256 = { File f ->
+    def hash = MessageDigest.getInstance('SHA-256')
+    f.withInputStream { input ->
+        byte[] buffer = new byte[65536]
+        for (int n; (n = input.read(buffer)) != -1;) hash.update(buffer, 0, n)
+    }
+    hash.digest().encodeHex().toString()
+}
+def locking = providers.gradleProperty('moiWriteLock').isPresent()
+tasks.register('moiLock')
+def paths = ["${moiMode}CompileClasspath".toString(), "${moiMode}RuntimeClasspath".toString()]
+configurations.configureEach { cfg ->
+    if (paths.contains(cfg.name)) {
+        cfg.resolutionStrategy {
+            failOnNonReproducibleResolution()
+            failOnVersionConflict()
+            moiPlan.constraints.each { pin -> force pin }
+        }
+    }
+}
+// Check before Android transforms or compilation can consume the artifacts.
+// Configuration caching is disabled on this path so cache hits are rehashed.
+gradle.projectsEvaluated {
+    def lock = [format: 1, repositories: new TreeMap(moiPlan.repositories),
+                roots: moiPlan.maven, constraints: moiPlan.constraints]
+    paths.each { path ->
+        def cfg = configurations.getByName(path)
+        def artifacts = cfg.resolvedConfiguration.resolvedArtifacts
+        def graph = cfg.incoming.resolutionResult
+        def nodes = graph.allComponents.findAll { it.id instanceof org.gradle.api.artifacts.component.ModuleComponentIdentifier }
+        def edges = new TreeMap()
+        nodes.each { node ->
+            edges[node.id.displayName] = node.dependencies.collect { it.selected.id.displayName }.sort()
+        }
+        def files = new TreeMap()
+        artifacts.each { artifact ->
+            String key = artifact.moduleVersion.id.toString() + '/' + artifact.file.name
+            if (files.put(key, sha256(artifact.file)) != null) throw new GradleException("Duplicate Maven artifact $key")
+        }
+        lock[path] = [graph: edges, sha256: files]
+    }
+    def runtime = lock[paths.last()].graph
+    moiPlan.maven.each { pin ->
+        if (!runtime.containsKey(pin)) throw new GradleException("Required exact Maven dependency missing or substituted: $pin")
+    }
+    if (locking) {
+        new File(moiOutput, 'resolved-lock.json').setText(JsonOutput.prettyPrint(JsonOutput.toJson(lock)) + '\n', 'UTF-8')
+    } else {
+        def expected = new JsonSlurper().parse(new File(moiOutput, 'expected-lock.json'))
+        if (lock != expected) {
+            def difference = paths.collectMany { path ->
+                lock[path].sha256.findAll { key, hash -> hash != expected[path]?.sha256?.get(key) }.keySet().toList()
+            }
+            throw new GradleException("Maven graph or SHA-256 mismatch ${difference.unique()}. Review repository and package pins before using --write-lock.")
+        }
+    }
+}

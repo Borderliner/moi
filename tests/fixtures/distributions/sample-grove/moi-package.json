@@ -1,0 +1,48 @@
+{
+  "name": "sample-grove",
+  "version": "0.1.0",
+  "native": {
+    "abi": 2,
+    "sdk": {
+      "min": "0.59.1",
+      "before": "1.0.0"
+    },
+    "targets": {
+      "android-arm64-v8a": {
+        "sources": [
+          "android/java/demo/grove/Tile.java",
+          "android/res/raw/sample_grove_label.txt"
+        ]
+      },
+      "android-x86_64": {
+        "sources": [
+          "android/java/demo/grove/Tile.java",
+          "android/res/raw/sample_grove_label.txt"
+        ]
+      }
+    },
+    "android": {
+      "maven": [
+        "com.google.code.gson:gson:2.10.1"
+      ],
+      "permissions": [
+        "demo.grove.ACCESS"
+      ],
+      "metadata": {
+        "demo.grove.client": "$client"
+      },
+      "placeholders": {
+        "sampleClient": "$client"
+      },
+      "queryPackages": [
+        "demo.grove.store"
+      ],
+      "queryActions": [
+        "demo.grove.BIND"
+      ],
+      "initializer": "demo.grove.Tile",
+      "minSdk": 26,
+      "compileSdk": 35
+    }
+  }
+}

@@ -10,6 +10,7 @@
 (include "tools/cli/libraries.ss")
 (include "tools/cli/resolve.ss")
 (include "tools/cli/plugins.ss")
+(include "tools/cli/android-plugins.ss")
 (include "tools/cli/cache.ss")
 (include "tools/cli/build.ss")
 (include "tools/cli/assets.ss")

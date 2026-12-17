@@ -33,6 +33,7 @@
       (if windows? (begin (vs!) (run (path chez "zuo.exe") "." "bootquick" machine))
           (run "make" "bootquick" (cat "XM=" machine)))))))
 (define (download url dest limit)
+  (ensure (not (option 'offline)) "Missing cached download in offline mode: ~a" url)
   (apply run (exe "curl") "-fsSL" "--retry" "3" "--proto" "=https" "--proto-redir" "=https"
          (append (opt limit "--max-filesize" (number->string (or limit 0))) (list "-o" dest "--" url))))
 (define (packages-for selection host arch)

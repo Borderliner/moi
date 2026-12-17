@@ -5,10 +5,19 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
+def androidPlan = providers.gradleProperty('moiAndroid').orNull
+def approved = androidPlan ? new groovy.json.JsonSlurper().parse(file(androidPlan)).repositories : [:]
 dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
         mavenCentral()
+        approved.each { groupId, location ->
+            exclusiveContent {
+                forRepository { maven { url = uri(location) } }
+                filter { includeGroup groupId }
+            }
+        }
     }
 }
 rootProject.name = 'moi'

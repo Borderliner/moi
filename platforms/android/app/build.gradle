@@ -15,6 +15,8 @@ if (variantId) layout.buildDirectory.set(new File(outputDir, 'gradle'))
 def pluginDir = providers.gradleProperty('moiPlugins').getOrElse('false') == 'true' ? new File(outputDir, 'plugins') : null
 def assetsDir = new File(outputDir, 'assets')
 def modulesFile = new File(outputDir, 'modules.txt')
+def planPath = providers.gradleProperty('moiAndroid').orNull
+def plan = planPath ? new groovy.json.JsonSlurper().parse(file(planPath)) : null
 // Both files are generated outside Gradle. Declare their contents as
 // configuration inputs even when the previous build used the same target.
 def modules = providers.fileContents(layout.projectDirectory.file(modulesFile.absolutePath)).asText.getOrElse('').readLines()
@@ -37,8 +39,14 @@ android {
         manifestPlaceholders = [moiName: custom ? metadata.name : 'moi',
                                 moiIcon: metadata?.customIcon ? '@mipmap/moi_project' : '@mipmap/moi']
         resValue 'string', 'moi_link_scheme', metadata?.linkScheme ?: ''
-        minSdk 26
-        targetSdk 35
+        if (plan) {
+            manifestPlaceholders.putAll(plan.placeholders)
+            plan.metadata.keySet().sort().eachWithIndex { key, i ->
+                manifestPlaceholders["moiMeta$i".toString()] = plan.metadata[key]
+            }
+        }
+        minSdk plan?.minSdk ?: 26
+        targetSdk metadata?.androidTargetSdk ?: 35
         versionCode 63
         versionName '0.59.1'
         if (metadata?.version) versionName metadata.version
@@ -136,6 +144,13 @@ tasks.register('verifySchemeAssets') {
 preBuild.dependsOn verifySchemeAssets
 
 dependencies {
+    plan?.maven?.each { notation -> implementation notation }
     if (modules.contains('network')) implementation 'com.squareup.okhttp3:okhttp:5.3.2'
     implementation files(new File(sdkRoot, 'SDL3-3.4.22/android/SDL3-3.4.22.aar'))
+}
+if (plan?.maven) {
+    ext.moiPlan = plan
+    ext.moiOutput = outputDir
+    ext.moiMode = production ? 'release' : 'debug'
+    apply from: '../maven.gradle'
 }

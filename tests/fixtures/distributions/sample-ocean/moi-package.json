@@ -1,0 +1,49 @@
+{
+  "name": "sample-ocean",
+  "version": "0.1.0",
+  "native": {
+    "abi": 2,
+    "sdk": {
+      "min": "0.59.1",
+      "before": "1.0.0"
+    },
+    "targets": {
+      "android-arm64-v8a": {
+        "sources": [
+          "android/java/demo/ocean/Tile.java",
+          "android/res/raw/sample_ocean_label.txt"
+        ]
+      },
+      "android-x86_64": {
+        "sources": [
+          "android/java/demo/ocean/Tile.java",
+          "android/res/raw/sample_ocean_label.txt"
+        ]
+      }
+    },
+    "android": {
+      "maven": [
+        "androidx.startup:startup-runtime:1.2.0"
+      ],
+      "constraints": ["androidx.annotation:annotation:1.9.1", "org.jetbrains.kotlin:kotlin-stdlib:2.2.21"],
+      "permissions": [
+        "demo.ocean.ACCESS"
+      ],
+      "metadata": {
+        "demo.ocean.client": "$client"
+      },
+      "placeholders": {
+        "sampleClient": "$client"
+      },
+      "queryPackages": [
+        "demo.ocean.store"
+      ],
+      "queryActions": [
+        "demo.ocean.BIND"
+      ],
+      "initializer": "demo.ocean.Tile",
+      "minSdk": 26,
+      "compileSdk": 35
+    }
+  }
+}

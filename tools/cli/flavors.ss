@@ -3,7 +3,7 @@
 (define flavor-fields
   '("name" "id" "idSuffix" "version" "versionCode" "linkScheme" "renderer" "executable"
     "windowsIcon" "macosIcon" "androidIcon" "androidReleaseExclude"
-    "dependencies" "plugins" "assets" "values" "publicEnv" "signing"))
+    "dependencies" "plugins" "assets" "values" "publicEnv" "signing" "androidRepositories" "androidTargetSdk"))
 (define (validate-flavor! name f)
   (define (layer! layer)
     (for-each (lambda (k) (ensure (json:object? (ref layer k empty)) "Expected ~a map in ~a" k name))

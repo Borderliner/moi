@@ -146,6 +146,23 @@
     (spec "macos-arm64" "AVFoundation")
     (reject! (lambda () (spec "macos-x64" "../Other")))
     (reject! (lambda () (spec "linux-x64" "AVFoundation"))))))
+(test "Android repository and manifest trust boundaries" (lambda ()
+  (for-each (lambda (s) (reject! (lambda () (coordinate! s))))
+            '("g:a:+" "g:a:1.+" "g:a:[1,2)" "g:a:1-SNAPSHOT" "g:a" "g:a:1@aar" "g:a:latest.release"))
+  (let* ([trust (obj '("example.demo" . "https://maven.example.org/repo"))]
+         [a (obj '("maven" . #("example.demo:tile:1.2.0")) (cons "repositories" trust)
+                 (cons "metadata" (obj '("demo.tile" . "$client"))))]
+         [settings (obj '("client" . "public"))]
+         [select (lambda (x) (android-contributions (list a x) trust settings))])
+    (select empty)
+    (reject! (lambda () (android-contributions (list a) empty settings)))
+    (reject! (lambda () (android-contributions (list a) trust empty)))
+    (reject! (lambda () (select (obj '("constraints" . #("example.demo:tile:2"))))))
+    (reject! (lambda () (select (obj (cons "metadata" (obj '("demo.tile" . "other")))))))
+    (reject! (lambda () (select (obj '("permissions" . #("com.demo.BAD\"/>"))))))
+    (reject! (lambda () (select (obj '("gradle" . "anything")))))
+    (for-each (lambda (s) (reject! (lambda () (repositories! (obj (cons "org.demo" s))))))
+              '("http://insecure.example" "https://user:pw@example.org" "https://example.org?q=x")))))
 (test "native plugin paths, target constraints, permissions and ABI" (lambda ()
   (let* ([ts (obj (cons "windows-x64" empty))]
          [n (obj '("abi" . 1) (cons "sdk" (obj '("min" . "0.22.0") '("before" . "1.0.0")))

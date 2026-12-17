@@ -85,7 +85,11 @@
   (if (ref n "role") '(("moi.playback" . 1)) (contracts n "provides")))
 (define (contract-id pair) (format "~a@~a" (car pair) (cdr pair)))
 (define (native-spec! n)
-  (validate-keys n '("abi" "sdk" "targets" "permissions" "role" "shared" "provides" "needs") "native manifest")
+  (validate-keys n '("abi" "sdk" "targets" "permissions" "role" "shared" "provides" "needs" "android") "native manifest")
+  (when (has? n "android")
+    (ensure (and (eqv? (ref n "abi") 2) (exists (lambda (k) (starts? k "android-")) (keys (ref n "targets"))))
+            "native.android requires ABI 2 and Android targets")
+    (android-spec! (ref n "android")))
   (case (ref n "abi")
     [(1) (ensure (not (or (has? n "provides") (has? n "needs"))) "Use ABI 2 for provider contracts")]
     [(2) (ensure (not (has? n "role")) "Use provides instead of role with ABI 2")

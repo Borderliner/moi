@@ -109,6 +109,30 @@ Put shared C11 source and header files directly in `native/`, with optional plat
 
 An import of a library in the package's namespace activates its native code. An unused pin does not activate the plugin. Restart `moi dev` after changing the native dependency set. Run `moi deps MyApp --target windows` or select an Android ABI to check target support.
 
+### Android plugin fields
+
+Add an `android` object under `native` in an ABI 2 manifest. Continue declaring Java sources, resources and target ABIs as before. Packages can include this block even when an app has no flavors.
+
+```json
+{
+  "maven": ["example.tiles:widget:1.2.0"],
+  "constraints": ["example.tiles:common:1.1.0"],
+  "repositories": {"example.tiles": "https://maven.example.org/releases"},
+  "minSdk": 26,
+  "compileSdk": 35,
+  "initializer": "demo.tiles.Startup",
+  "metadata": {"demo.tiles.CLIENT": "$client"},
+  "placeholders": {"widgetClient": "$client"},
+  "permissions": ["demo.tiles.BIND"],
+  "queryPackages": ["demo.tiles.service"],
+  "queryActions": ["demo.tiles.SHOW"]
+}
+```
+
+Coordinates here are illustrative. See [a real AAR dependency](../tests/fixtures/distributions/sample-ocean/moi-package.json). Every field is optional. The highest required minimum API wins, with a floor of 26. The installed compile SDK is 35. Applications can set `androidTargetSdk` to 35 or 36. Metadata and placeholder strings are literal or refer to a public distribution setting with `$`. Metadata values enter the manifest via generated placeholders. Invalid names, conflicting definitions and missing settings fail. AAR manifests still go through Android’s merger. Inspect them for additional permissions and exported components.
+
+The [lock procedure](distribution.md#android-dependency-locks) covers explicit version selections for conflicting transitive modules and custom repository approval.
+
 ### Pinned native archives
 
 A native manifest may add `shared` archives and per-target `archives`. On macOS, map the regular file for each CPU to `runtime/libNAME.dylib` and load it from [the signed app bundle](plugins.md#platform-sources). Each is an array of objects with `url` (HTTPS ZIP, 7z on Windows or tar.gz on Linux and macOS), `sha256` and `files`. Map literal archive members to `include/path/name.h`, `notice/name.txt` or, for target-specific binaries, `runtime/name.dll` on Windows and `runtime/libname.so` on Android. Keep headers private to the package. Put any additional attribution and distribution terms in `LICENSE`. The build includes selected notices in `NOTICES.txt`.
