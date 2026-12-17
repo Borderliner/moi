@@ -37,6 +37,10 @@
          [select (lambda (t m) (flavored-config root c "sample" t m))]
          [a (select "x86_64" "debug")] [b (select "x86_64" "release")])
     (validate-flavor! "sample" f)
+    (reject! (lambda () (validate-flavor! "sample" (with f "signing" "moi_public_qa"))))
+    (with-env "OTHER_MOI_STORE_PASSWORD" "test" (lambda ()
+      (clear-signing! (obj (cons "other" (with f "release" (obj '("signing" . "OTHER"))))))
+      (assert (not (env "OTHER_MOI_STORE_PASSWORD")))))
     (assert (equal? "example.app.qa" (ref a "id")))
     (assert (equal? "example.app.preview" (ref b "id")))
     (assert (not (find-at (json:stringify b) "stub")))

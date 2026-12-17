@@ -7,11 +7,20 @@
 (define (device . args) (append (list adb) (opt (option 'serial) "-s" (option 'serial)) args))
 (define (apk-sign . args)
   (apply run java "-jar" (path tools "lib/apksigner.jar") args))
+(define (signing-names prefix)
+  (map (lambda (s) (if prefix (cat prefix "_" s) s))
+       '("MOI_KEYSTORE" "MOI_KEY_ALIAS" "MOI_STORE_PASSWORD" "MOI_KEY_PASSWORD")))
+(define (clear-signing! flavors)
+  (define (clear prefix)
+    (for-each (lambda (k) (when (env k) (putenv k ""))) (signing-names prefix)))
+  (clear #f)
+  (for-each (lambda (p)
+    (let ([f (cdr p)])
+      (for-each (lambda (layer) (when (ref layer "signing") (clear (ref layer "signing"))))
+        (list f (ref f "debug" empty) (ref f "release" empty))))) (json:members flavors)))
 (define (prepare-signing!)
-  (let* ([defaults '("MOI_KEYSTORE" "MOI_KEY_ALIAS" "MOI_STORE_PASSWORD" "MOI_KEY_PASSWORD")]
-         [names (if (cfg "signing") (map (lambda (s) (cat (cfg "signing") "_" s)) defaults) defaults)]
+  (let* ([names (signing-names (cfg "signing"))]
          [values (map env names)] [store (car values)])
-    (for-each (lambda (k) (putenv k "")) (append defaults names))
     (when (or (cfg "signing") (exists (lambda (s) s) values))
       (ensure (and store (cadr values) (caddr values)) "Supply ~a, ~a and ~a together." (car names) (cadr names) (caddr names))
       (ensure (and (file? store) (equal? (absolute store) (slashes store))) "Set MOI_KEYSTORE to the absolute path of your app key store.")

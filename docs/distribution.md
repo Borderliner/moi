@@ -67,6 +67,8 @@ The first command resolves the compile and runtime graphs and stops before packa
 
 Pin exact direct versions. Dynamic or changing resolution and implicit version conflict selection fail. The optional plugin `constraints` array explicitly forces named transitive versions. Check binary compatibility before resolving an upgrade. Conflicts between explicit pins fail. Locks cover the selected component edges and JAR/AAR bytes, including dependencies of the selected host modules. They do not authenticate every Maven metadata file or the build toolchain. Inspect [16 KiB native alignment](https://developer.android.com/guide/practices/page-sizes) and test on target devices before distribution.
 
+The CLI removes standard signing variables and the signing prefixes declared by all flavors before invoking the compiler or Gradle. Keep unrelated credentials out of the build environment. The `MOI_PUBLIC_` namespace cannot serve as a signing prefix.
+
 ### Signing
 
 With no key configured the CLI adds `-unsigned` to the filename and prints a warning. A project release never inherits the mascot demo's signing key. An unsigned APK needs signing before installation.

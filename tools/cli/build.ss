@@ -88,10 +88,12 @@
            (scratch work compile-project)
            (unless (eq? action 'check) (if desktop? (build-desktop) (build-android)))))]))
 (define (build-command src)
+  (define distributions empty)
   (set! project (cond [(dir? src) src]
                  [(and src (member (leaf src) '("main.moi" "main.ss")) (file? (path (parent src) "moi.json"))) (parent src)]
                  [else #f]))
   (when project (set! config (read-config project)))
+  (set! distributions (cfg "flavors" empty))
   (if flavor (select-distribution!) (set! config (without config "flavors")))
   (set! source (app-entry src))
   (when (and release? (not (eq? action 'prepare)))
@@ -101,6 +103,8 @@
     (set! release-dir (under root (apply path "build/release" (cfg "id") (opt flavor flavor))))
     (unless desktop? (prepare-signing!))
     (mkdirs release-dir))
+  ;; Even unselected signing identities must stay out of child processes.
+  (clear-signing! distributions)
   (with-lock #f #f
     (lambda ()
       (under build output-name)
