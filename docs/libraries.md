@@ -144,6 +144,21 @@ Linux targets can map a regular file to `runtime/libexample.so.2` and list `"lin
 
 Windows targets can specify `"exports": {"example.dll": ["example_init"]}` to link C imports with delay loading. Android targets can specify `"links": ["libexample.so"]`. Declare every runtime dependency that needs to ship, including libraries loaded indirectly. The CLI rejects conflicting names and checks binary architectures. Only imported plugins fetch archives for a build. Downloads are limited to 256 MiB and checked by digest on every use under `moi-cache/artifacts`. No package-supplied install commands run. Review native code and its dependencies as carefully as your own code.
 
+## Android purchases and banners
+
+The 0.60.1 catalog includes four optional packages for arm64-v8a and x86_64. Each sample has a complete `moi.json` and `main.moi`. Use the matching store flavor from that sample. To install just one feature, run only its command.
+
+| Package and sample | Install in the sample | Import | Purpose |
+| --- | --- | --- | --- |
+| [Google Play Billing](https://github.com/moi-meta/moi-google-billing/tree/v0.1.0/example) | `moi add moi-google-billing@0.1.0 --flavor play` | `moi-google-billing:billing` | One-time purchases, restoration and acknowledgement |
+| [AdMob](https://github.com/moi-meta/moi-google-ads/tree/v0.1.0/example) | `moi add moi-google-ads@0.1.0 --flavor play` | `moi-google-ads:ads` | Fixed-size banners and Google UMP privacy options |
+| [Myket Billing](https://github.com/moi-meta/moi-myket-billing/tree/v0.1.0/example) | `moi add moi-myket-billing@0.1.0 --flavor myket` | `moi-myket-billing:billing` | One-time purchases and inventory restoration |
+| [Tapsell](https://github.com/moi-meta/moi-tapsell/tree/v0.1.0/example) | `moi add moi-tapsell@0.1.0 --flavor myket` | `moi-tapsell:ads` | Inline and docked mediation banners |
+
+Make sure each selected build can resolve its imports. Keep Android-only libraries out of shared desktop code. Myket needs an explicit `androidRepositories` entry for `ir.myket` at `https://maven.myket.ir`. Its billing SDK includes an advertising ID dependency even without Tapsell. Review the [dependency locks](distribution.md#android-dependency-locks) and merged permissions for each release.
+
+Both billing packages use a keyed `billing/session` in a root stack. Send numbered requests from user actions and handle [native view events](native-views.md) in the reducer. Treat events as notifications and verify transactions independently before granting access. Use test accounts, test placements and vendor-specific consent flows when evaluating the samples.
+
 ## Short sound effects
 
 Run `moi add moi-sound` and place a short WAV file at `assets/sounds/complete.wav`. The [plugin](https://github.com/moi-meta/moi-sound) uses SDL3 directly and works independently of the media packages. Preload a clip on the app thread, then start a voice in response to a user action.

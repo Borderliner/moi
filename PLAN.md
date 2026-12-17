@@ -1,6 +1,6 @@
 # moi roadmap
 
-[SDK 0.60.0](https://github.com/moi-meta/moi/releases/tag/v0.60.0) adds [distribution flavors and Android view providers](#0600--distribution-flavors-and-android-view-providers). Windows and Android are the primary targets. [Linux](docs/linux.md) and [macOS](docs/macos.md) are desktop previews. [Next up](#0610--redefine-a-function-in-a-running-app) is live function replacement. See the [changelog](CHANGELOG.md) for shipped behavior and the [guides](docs/) for current commands.
+[SDK 0.60.1](https://github.com/moi-meta/moi/releases/tag/v0.60.1) includes [Android purchase and banner packages](docs/libraries.md#android-purchases-and-banners) alongside [distribution flavors and Android view providers](#0600--distribution-flavors-and-android-view-providers). Windows and Android are the primary targets. [Linux](docs/linux.md) and [macOS](docs/macos.md) are desktop previews. [Next up](#0610--redefine-a-function-in-a-running-app) is live function replacement. See the [changelog](CHANGELOG.md) for shipped behavior and the [guides](docs/) for current commands.
 
 ## Original prototype
 

@@ -210,6 +210,30 @@
  '((listen "Turn a channel into app events using a nonblocking app-thread event constructor. An optional cleanup runs on completion, cancellation or replacement."
     "A keyed effect for moi/with-effects." "(@ 'index messages (fn [value] (list 'status value)))")))
 
+(let ([billing
+       '((session "Mount one non-consumable product in a root stack. Pass a stable key, SKU, base64 store public key and #f or a numbered request. Use a new key for another product."
+           "A non-interactive Android anchor. Handle native-view events and verify tokens before granting access."
+           "(@ :store \"upgrade\" public-key #f)")
+         (refresh "Query ownership and localized price. Increase the positive serial across all requests to this session."
+           "A request to pass to session. Inventory also refreshes on resume." "(@ 1)")
+         (purchase "Request checkout in response to a user action after showing the available price. Advance the request serial."
+           "A request for session. Completion arrives through native-view events." "(@ 2)"))]
+      [banners
+       '((banner "Place a 320 × 50 dp Android banner inline. Supply a stable key, vendor unit or zone ID and #f or a numbered request."
+           "A sized view. Removing it destroys the placement." "(@ :inline unit-id #f)")
+         (dock "Place a banner at the bottom of the root stack. Pass a stable key, unit or zone ID and #f or a request."
+           "A dock marker that reserves space after loading. Mount only one dock." "(@ :footer unit-id #f)")
+         (retry "Request a fresh banner after failure. Increase the positive serial on each user retry."
+           "A request to pass to banner or dock." "(@ 1)"))])
+  (document-package! "moi-myket-billing" '("0.1.0") billing)
+  (document-package! "moi-google-billing" '("0.1.0")
+    (cons '(acknowledge "Confirm the current purchased token only after verification and grant. Skip this when your server acknowledges purchases."
+             "A numbered request for session. Success emits owned." "(@ 3 token)") billing))
+  (document-package! "moi-tapsell" '("0.1.0") banners)
+  (document-package! "moi-google-ads" '("0.1.0")
+    (cons '(privacy "Request the UMP privacy options form from a user action. Show the control when the privacy event reports required."
+             "A numbered request for the mounted banner or dock." "(@ 2)") banners)))
+
 (document-package! "moi-sound" '("0.1.0")
  '((load "Preload a short WAV relative to the app assets folder. Call once on the app thread before playback."
     "A reusable clip, or #f if the audio device, file or a clip slot is unavailable." "(@ \"sounds/complete.wav\")")

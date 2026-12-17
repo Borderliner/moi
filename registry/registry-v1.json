@@ -655,6 +655,82 @@
       "requires": {
         "moi-playback": "0.2.0"
       }
+    },
+    {
+      "name": "moi-google-ads",
+      "version": "0.1.0",
+      "summary": "AdMob banners with Google UMP consent and privacy options for moi Android apps.",
+      "license": "MIT",
+      "repository": "https://github.com/moi-meta/moi-google-ads",
+      "documentation": "https://github.com/moi-meta/moi-google-ads/blob/v0.1.0/README.md",
+      "source": "https://github.com/moi-meta/moi-google-ads/releases/download/v0.1.0/moi-google-ads-0.1.0.zip",
+      "sha256": "7998ddcb591c7809041149e515b27015b6edd677072e42fe556d120c5f8cd6dc",
+      "sdk": {
+        "min": "0.60.1",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
+    },
+    {
+      "name": "moi-google-billing",
+      "version": "0.1.0",
+      "summary": "One-time Google Play purchases, restoration and explicit acknowledgement for moi Android apps.",
+      "license": "MIT",
+      "repository": "https://github.com/moi-meta/moi-google-billing",
+      "documentation": "https://github.com/moi-meta/moi-google-billing/blob/v0.1.0/README.md",
+      "source": "https://github.com/moi-meta/moi-google-billing/releases/download/v0.1.0/moi-google-billing-0.1.0.zip",
+      "sha256": "edb88c3cbc78d838390cec124a375e8d5ff5fef429f468693ba47ec3e4d8d234",
+      "sdk": {
+        "min": "0.60.1",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
+    },
+    {
+      "name": "moi-myket-billing",
+      "version": "0.1.0",
+      "summary": "One-time Myket purchases and inventory restoration for moi Android apps.",
+      "license": "MIT",
+      "repository": "https://github.com/moi-meta/moi-myket-billing",
+      "documentation": "https://github.com/moi-meta/moi-myket-billing/blob/v0.1.0/README.md",
+      "source": "https://github.com/moi-meta/moi-myket-billing/releases/download/v0.1.0/moi-myket-billing-0.1.0.zip",
+      "sha256": "5a98a2a105487b80875d1edb94b8d5dea1f6a04437b57427c19306a1e9d5ed86",
+      "sdk": {
+        "min": "0.60.1",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
+    },
+    {
+      "name": "moi-tapsell",
+      "version": "0.1.0",
+      "summary": "Tapsell mediation banners for inline and docked placements in moi Android apps.",
+      "license": "MIT",
+      "repository": "https://github.com/moi-meta/moi-tapsell",
+      "documentation": "https://github.com/moi-meta/moi-tapsell/blob/v0.1.0/README.md",
+      "source": "https://github.com/moi-meta/moi-tapsell/releases/download/v0.1.0/moi-tapsell-0.1.0.zip",
+      "sha256": "8399e2bcc449893cbd4676fe359519a9f118da7204b81849466518f355fab39f",
+      "sdk": {
+        "min": "0.60.1",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
     }
   ]
 }
