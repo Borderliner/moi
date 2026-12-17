@@ -1,5 +1,13 @@
 # Release notes
 
+## 0.59.1 · Desktop title bars
+
+- Use [`window/titlebar!` and `window/minimum-size!`](https://github.com/moi-meta/moi/blob/v0.59.1/docs/windows.md#drawing-a-desktop-title-bar) to draw a draggable desktop header and keep its controls reachable. The system handles dragging and resizing. Apps keep the system frame by default. Android and unsupported backends return `#f`.
+- [Sona 0.8.1](https://github.com/moi-meta/moi/tree/v0.59.1/examples/sona) combines the track title and player actions in one row. Drag the logo, track name or empty space to move the window. Windows and Linux show custom window buttons with both rounded ends visible. macOS keeps its native buttons. Fullscreen video hides the header.
+- Both editors show signatures and examples for the new window APIs when using this SDK.
+
+Existing apps need no source changes. This patch includes two opt-in APIs as an exception to the usual minor-release policy.
+
 ## 0.59.0 · Scrolling, adaptive lists and controls
 
 This release combines the 0.57.0, 0.58.0 and 0.59.0 roadmap milestones. There are no separate 0.57.0 or 0.58.0 releases.

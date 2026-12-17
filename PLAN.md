@@ -1,6 +1,6 @@
 # moi roadmap
 
-[SDK 0.59.0](https://github.com/moi-meta/moi/releases/tag/v0.59.0) includes the four platform hosts. Windows and Android are the primary targets. [Linux](docs/linux.md) and [macOS](docs/macos.md) are desktop previews. The [0.57.0 through 0.59.0 milestones](#0570--scrolling-viewport-insets-and-responsive-content) ship together in 0.59.0. [Next up](#0600--redefine-a-function-in-a-running-app) is live function replacement. See the [changelog](CHANGELOG.md) for shipped behavior and the [guides](docs/) for current commands.
+[SDK 0.59.1](https://github.com/moi-meta/moi/releases/tag/v0.59.1) includes the four platform hosts. Windows and Android are the primary targets. [Linux](docs/linux.md) and [macOS](docs/macos.md) are desktop previews. The [0.57.0 through 0.59.0 milestones](#0570--scrolling-viewport-insets-and-responsive-content) ship together in 0.59.0. [Next up](#0600--redefine-a-function-in-a-running-app) is live function replacement. See the [changelog](CHANGELOG.md) for shipped behavior and the [guides](docs/) for current commands.
 
 ## Original prototype
 
@@ -481,6 +481,11 @@ The [platform matrix](docs/capabilities.md) tracks support by target. The [relea
 - [x] Coordinate stationary fading backdrops and interruptible panel entry and exit for dialogs, drawers and sheets. Isolate input, handle Back, restore focus and honor reduced motion.
 - [x] Exercise page and tab changes at 100%, 125%, 150% and 175% scale, including reversal and the final settled frame. Keep related content together during motion.
 - [x] Provide foreground screen-awake requests with independent owners and a normal application quit request. Document platform behavior and test lifecycle cleanup.
+
+### 0.59.1 · Desktop title bars
+
+- [x] Support app-drawn title bars with OS dragging, space for interactive controls, resizing and a system fallback. Preserve native window buttons on macOS.
+- [x] Integrate the header into Sona, keep both rounded ends of the window controls visible at fractional scale and hide the header during fullscreen video.
 
 ### 0.60.0 · Redefine a function in a running app
 
