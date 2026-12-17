@@ -16,6 +16,11 @@
     "A string or #f for a stale ID." "(@ preview)")
    (title! "Request a new desktop window title."
     "A boolean indicating whether the system accepted the request." "(@ preview \"Overview\")")
+   (titlebar! (("id" "height-or-#f") ("id" "height" "left" "right"))
+    "Draw your own desktop title bar. The OS drags the top strip except for the left and right control widths. Use logical units. Reserve space for native macOS buttons. Pass #f to restore system decorations."
+    "#t on success. Keep the system bar on #f, including Android and unsupported backends." "(@ (%primary) 56 86 144)")
+   (minimum-size! "Set a desktop window’s minimum logical width and height so its controls stay reachable when resized."
+    "#t if accepted, #f on Android or failure." "(@ (%primary) 390 360)")
    (state "Read current window state. Changes such as fullscreen can take effect asynchronously."
     "One of normal, minimized, maximized, fullscreen or #f for a stale ID." "(@ preview)")
    (bounds "Read the position and size in desktop window coordinates."

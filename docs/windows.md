@@ -30,6 +30,26 @@ Each secondary window owns its SDL renderer, textures and effects. `paint!` clea
 - Android provides the activity window. `open!` returns `#f`. Use `(window/orientation! 'auto)`, `'portrait` or `'landscape` on Android. System policy, multi-window mode or the device may override the request. Desktop returns `#f`.
 - `(display/all)` lists monitors. Query `name`, `bounds`, `usable-bounds`, `scale`, `orientation` and `refresh-rate` with a monitor ID. `(display/primary)` returns the primary monitor. Missing metrics return `#f` or the orientation symbol `unknown`. Use the window's scale when drawing on mixed-DPI desktops.
 
+## Drawing a desktop title bar
+
+Call `window/titlebar!` in the start handler of a responsive app. Keep the result in your model and draw the header only on success. The OS handles dragging within the strip. Its height and the widths reserved at the left and right for interactive controls are integers in logical units. Repeating the call updates these regions.
+
+```scheme
+(defn enable-header []
+  (let* ([id (window/primary)] [mac? (eq? (system/platform) 'macos)])
+    (and (window/titlebar! id 56 (if mac? 86 0) (if mac? 100 240))
+      (begin (window/minimum-size! id 390 360) #t))))
+```
+
+Import `moi/system` and `moi/window` for this example. The two-argument form `(window/titlebar! id 56)` makes the whole strip draggable. Reserve every interactive area, including hover targets. Drag regions receive system gestures in place of app pointer events.
+
+- On Windows and Linux, draw labeled, keyboard-accessible buttons for minimize, maximize or restore, and close. Use `moi/request-quit!` to close the primary window. Leave room along the outer five logical units for resizing. Snapping and title bar gestures depend on the window manager.
+- On macOS, draw into the transparent title area. Leave the top left clear for the system window buttons. AppKit handles resizing, zoom and Spaces.
+- Hide the header during fullscreen playback. Hit testing automatically suspends while fullscreen. Use `window/watch!` and check `window/state` after state changes.
+- Pass `(window/titlebar! id #f)` to restore the system frame. Make changes outside fullscreen and secondary painting. Unsupported backends, Android and stale IDs return `#f`. The default for every window is the system frame.
+
+See [Sona](../examples/sona/) for a header shared with playback actions.
+
 ## Events
 
 Call `(window/watch! #t)` to receive primary window and display changes in your update function. Disable them with `#f`. Secondary windows always send their own events. Handle unknown kinds by returning your current model.

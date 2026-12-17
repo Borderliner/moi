@@ -28,6 +28,7 @@
       (context-menu        core     supported     unavailable   experimental  supported)
       (tray                core     experimental  unavailable   experimental  experimental)
       (drag-and-drop       core     supported     unavailable   supported     supported)
+      (custom-titlebar     core     supported     unavailable   experimental  experimental)
       (multiple-windows    core     supported     unavailable   supported     supported)
       (displays            core     supported     supported     supported     supported)
       (orientation-lock    core     unavailable   supported     unavailable   unavailable)

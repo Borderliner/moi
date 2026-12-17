@@ -1,4 +1,5 @@
 #include "runtime/windows.h"
+#include "runtime/titlebar.h"
 #include "runtime/integration.h"
 #include "runtime/events.h"
 #include "rendering/canvas.h"
@@ -14,10 +15,12 @@ typedef struct Viewport {
     SDL_Renderer *renderer;
     MoiMedia *media;
     bool first_frame;
+    MoiTitlebar bar;
     struct Viewport *next;
 } Viewport;
 
 static SDL_Window *primary;
+static MoiTitlebar primary_bar;
 static Viewport *others, *drawing;
 static bool watch, drops;
 static char *drop_data;
@@ -42,6 +45,60 @@ static float unit_scale(SDL_Window *window) {
     float scale = SDL_GetWindowDisplayScale(window);
     return density > 0 && scale > 0 ? scale / density : 1;
 }
+#ifndef __ANDROID__
+static SDL_HitTestResult SDLCALL frame_hit(SDL_Window *window, const SDL_Point *point, void *data) {
+    int w, h;
+    if (!SDL_GetWindowSize(window, &w, &h)) return SDL_HITTEST_NORMAL;
+#ifdef MOI_MACOS
+    const bool native_edges = true;
+#else
+    const bool native_edges = false;
+#endif
+    return moi_frame_hit(data, SDL_GetWindowFlags(window), w, h,
+                         point->x, point->y, unit_scale(window), native_edges);
+}
+
+static bool decorate(SDL_Window *window, bool custom) {
+#ifdef MOI_MACOS
+    return moi_cocoa_titlebar(window, custom);
+#else
+    return SDL_SetWindowBordered(window, !custom);
+#endif
+}
+#endif
+
+static int moi_window_titlebar(Uint32 id, int height, int left, int right) {
+#ifdef __ANDROID__
+    (void)id; (void)height; (void)left; (void)right;
+    return 0;
+#else
+    SDL_Window *window = lookup(id);
+    if (!window || drawing || (SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN)) return 0;
+    MoiTitlebar *bar = window == primary ? &primary_bar : &find_view(window)->bar;
+    MoiTitlebar previous = *bar;
+    if (!height) {
+        if (!previous.height) return 1;
+        if (!decorate(window, false)) return 0;
+        *bar = (MoiTitlebar){0};
+        SDL_SetWindowHitTest(window, NULL, NULL);
+        return 1;
+    }
+    *bar = (MoiTitlebar){height, left, right};
+    if (previous.height) return 1;
+    // Keep the system frame if a backend cannot hand dragging to the OS.
+    if (!SDL_SetWindowHitTest(window, frame_hit, bar)) {
+        *bar = previous;
+        return 0;
+    }
+    if (!decorate(window, true)) {
+        *bar = previous;
+        SDL_SetWindowHitTest(window, NULL, NULL);
+        return 0;
+    }
+    return 1;
+#endif
+}
+
 static bool resize(SDL_Window *window, int width, int height) {
     float scale = unit_scale(window);
     return SDL_SetWindowSize(window, SDL_max(1, (int)SDL_roundf(width * scale)),
@@ -119,6 +176,10 @@ void moi_windows_shutdown(void) {
     SDL_free(drop_data);
     drop_data = NULL;
     drops = false;
+    if (primary_bar.height) {
+        SDL_SetWindowHitTest(primary, NULL, NULL);
+        primary_bar = (MoiTitlebar){0};
+    }
     primary = NULL;
     watch = false;
 }
@@ -168,6 +229,10 @@ static int moi_window_command(Uint32 id, int op, int a, int b, const char *title
     case 6: return SDL_RestoreWindow(win);
     case 7: return SDL_RaiseWindow(win);
     case 8: return SDL_SetWindowAlwaysOnTop(win, a != 0);
+    case 11: {
+        float scale = unit_scale(win);
+        return SDL_SetWindowMinimumSize(win, (int)SDL_roundf(a * scale), (int)SDL_roundf(b * scale));
+    }
     case 9: {
         Viewport *view = find_view(win);
         if (view) view->first_frame = false;
@@ -249,6 +314,15 @@ int moi_windows_event(const SDL_Event *e) {
         }
         return emit("display", e->display.displayID, kind, e->display.data1, e->display.data2);
     }
+#ifdef MOI_MACOS
+    // SDL can restore its original style mask when leaving a Space.
+    if (e->type == SDL_EVENT_WINDOW_LEAVE_FULLSCREEN) {
+        SDL_Window *win = SDL_GetWindowFromEvent(e);
+        Viewport *view = find_view(win);
+        if (win && (win == primary ? primary_bar.height : (view && view->bar.height)))
+            moi_cocoa_titlebar(win, true);
+    }
+#endif
     if (!others && !watch) return -1;
     SDL_Window *window = SDL_GetWindowFromEvent(e);
     Viewport *p = window && window != primary ? find_view(window) : NULL;
@@ -324,6 +398,7 @@ void moi_windows_register(SDL_Window *main) {
 #define BIND(name) Sforeign_symbol(#name, (void *)name)
     BIND(moi_window_primary); BIND(moi_window_open); BIND(moi_window_close);
     BIND(moi_window_begin); BIND(moi_window_end); BIND(moi_window_info);
+    BIND(moi_window_titlebar);
     BIND(moi_window_title); BIND(moi_window_command); BIND(moi_window_watch);
     BIND(moi_watch_drops); BIND(moi_drop_data);
     BIND(moi_window_event); BIND(moi_displays); BIND(moi_display_primary);

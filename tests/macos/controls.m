@@ -4,10 +4,34 @@
 #include "text/text.h"
 #include "input/ui.h"
 #include "runtime/integration.h"
+#include "runtime/titlebar.h"
 
 static char command[64];
 void moi_post_action(const char *format, int number) {
     SDL_snprintf(command, sizeof(command), format, number);
+}
+
+static void check_titlebar(SDL_Window *win, NSWindow *window) {
+    MoiTitlebar bar = {56, 80, 120};
+    SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE;
+    assert(moi_frame_hit(&bar, flags, 800, 600, 99, 40, 1.25f, false) == SDL_HITTEST_NORMAL);
+    assert(moi_frame_hit(&bar, flags, 800, 600, 100, 69, 1.25f, false) == SDL_HITTEST_DRAGGABLE);
+    assert(moi_frame_hit(&bar, flags, 800, 600, 100, 70, 1.25f, false) == SDL_HITTEST_NORMAL);
+    assert(moi_frame_hit(&bar, flags, 800, 600, 650, 32, 1.25f, false) == SDL_HITTEST_NORMAL);
+    assert(moi_frame_hit(&bar, flags, 800, 600, 797, 599, 1, false) == SDL_HITTEST_RESIZE_BOTTOMRIGHT);
+    assert(moi_frame_hit(&bar, flags, 800, 600, 797, 599, 1, true) == SDL_HITTEST_NORMAL);
+    assert(moi_frame_hit(&bar, flags, 800, 600, 170, 1, 1, false) == SDL_HITTEST_RESIZE_TOP);
+    assert(moi_frame_hit(&bar, flags | SDL_WINDOW_MAXIMIZED, 800, 600, 170, 1, 1, false) == SDL_HITTEST_DRAGGABLE);
+    assert(moi_frame_hit(&bar, flags | SDL_WINDOW_FULLSCREEN, 800, 600, 170, 1, 1, false) == SDL_HITTEST_NORMAL);
+
+    assert(moi_cocoa_titlebar(win, true));
+    assert(window.titleVisibility == NSWindowTitleHidden && window.titlebarAppearsTransparent);
+    assert(window.styleMask & NSWindowStyleMaskFullSizeContentView);
+    assert(window.styleMask & NSWindowStyleMaskResizable);
+    assert([window standardWindowButton:NSWindowCloseButton] != nil);
+    assert(moi_cocoa_titlebar(win, false));
+    assert(window.titleVisibility == NSWindowTitleVisible && !window.titlebarAppearsTransparent);
+    assert(!(window.styleMask & NSWindowStyleMaskFullSizeContentView));
 }
 
 static void check_menu(void) {
@@ -29,7 +53,7 @@ void check_action(int, const char *);
 int main(void) {
     @autoreleasepool {
         assert(SDL_Init(SDL_INIT_VIDEO));
-        SDL_Window *win = SDL_CreateWindow("Controls", 400, 300, SDL_WINDOW_HIGH_PIXEL_DENSITY);
+        SDL_Window *win = SDL_CreateWindow("Controls", 400, 300, SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE);
         assert(win);
         SDL_Renderer *ren = SDL_CreateRenderer(win, SDL_SOFTWARE_RENDERER);
         assert(ren);
@@ -51,6 +75,7 @@ int main(void) {
         NSWindow *window = (__bridge NSWindow *)SDL_GetPointerProperty(SDL_GetWindowProperties(win),
             SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, NULL);
         assert(window.isVisible);
+        check_titlebar(win, window);
         MoiItem items[] = {
             {1, MOI_BUTTON, MOI_ENABLED, {20, 10, 70, 30}, "Play", ""},
             {2, MOI_FIELD, MOI_SECRET | MOI_ENABLED, {20, 50, 90, 30}, "PIN", "1234"},

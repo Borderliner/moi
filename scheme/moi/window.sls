@@ -1,7 +1,7 @@
 (library (moi window)
   (export primary open! close! paint! watch! watch-drops! title title! state
           bounds pixel-size scale display-id visible? focused? on-top?
-          resize! move! fullscreen! minimize! maximize! restore! raise!
+          titlebar! minimum-size! resize! move! fullscreen! minimize! maximize! restore! raise!
           on-top! show! hide! orientation!)
   (import (chezscheme) (prefix (moi layout) layout/) (only (moi private paint-state) with-fresh-paint))
 
@@ -62,6 +62,19 @@
   (define (send id op a b text) (positive? (command id op a b text)))
   (define (fullscreen! id enabled?) (send id 0 (flag enabled?) 0 ""))
   (define (title! id text) (check-title text) (send id 1 0 0 text))
+  (define set-bar (foreign-procedure "moi_window_titlebar" (unsigned-32 int int int) int))
+  (define titlebar!
+    (case-lambda
+      [(id height)
+       (if height (titlebar! id height 0 0) (positive? (set-bar id 0 0 0)))]
+      [(id height left right)
+       (unless (and (fixnum? height) (<= 1 height 16384)
+                    (fixnum? left) (<= 0 left 16384) (fixnum? right) (<= 0 right 16384))
+         (error 'titlebar! "expected positive height and nonnegative left and right exclusions"))
+       (positive? (set-bar id height left right))]))
+  (define (minimum-size! id width height)
+    (check-size width height)
+    (send id 11 width height ""))
   (define (resize! id width height) (check-size width height) (send id 2 width height ""))
   (define (move! id x y)
     (unless (and (fixnum? x) (fixnum? y) (<= -1000000 x 1000000) (<= -1000000 y 1000000))
