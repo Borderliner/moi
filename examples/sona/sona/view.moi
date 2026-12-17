@@ -9,12 +9,13 @@
     moi/motion
     (open sona/model)
     (open sona/menu)
+    (open sona/frame)
+    (open sona/header)
     (open sona/welcome)
     (open sona/sheet)
     (open sona/art)
     (open sona/transport)
-    (open sona/collection)
-    (open sona/icons))
+    (open sona/collection))
 
   (defview landscape [item sleeve]
     (layer 'landscape
@@ -119,34 +120,15 @@
                   '((0 #xffe4cd .88) (.46 #xffffed .76) (1 #xd7efeb .93))))
               (tile 0 0 w h 0 (canvas/radial-gradient .76 .12 .75
                   '((0 #xffc494 .42) (.64 #xffefe1 .27) (1 #xedffeb 0))))))))))
-  (defview heading [d w]
-    (view/stack 'heading 'start 'center
-      (layer 'mark
-        (fn [tree node w h]
-          (when (and d.id (>= w 221)) (glyph 'logo 17 (* .5 h) 1.05 (highlight d)))
-          (when (and d.id (> w 291)) (label 38 (- (* h .5) 1) "Sona" 26 strong (ink d)))))
-      (at (if d.id (- w 182) 0) 0 44 44 (sun-moon d))
-      (if d.id (at (- w 137) 0 44 44 (icon-button 'open "Open files" '(open) 'add .91 (ink d) #f))
-        (view/spacer 'no-open))
-      (at (- w 92) 0 44 44 (icon-button 'library "Library" '(library) 'folder .89 (ink d) #f))
-      (at (- w 46) 0 46 46
-        (button 'queue "Queue" '(queue)
-          (fn [t n w h]
-            (veil (+ .11 (active? t n)) 1 1 44 44 22 (ink d))
-            (glyph 'queue 23 23 .89 (ink d))
-            (when (pair? d.items)
-              (disk 36 10 9 #x8cecd8)
-              (center 36 10 (if (> (length d.items) 99) "99+" (number->string (length d.items)))
-                10 strong #x10202b)))))))
-
   (defview player [d w h mid]
     (let* ([wide? (and d.playing-video (>= w 690))]
         [controls (cond [wide? 112] [else (min 288 (max 215 (* .40 h)))])]
-        [head (if (< h 585) 46 56)]
+        [head (cond [d.frame 0] [(< h 585) 46] [else 56])]
         [space (max 1 (- h controls head 14))]
         [tw (if wide? w (min 572 w))] [sx (* .5 (- w tw))])
       (view/stack 'player 'start 'start
-        (at 4 0 (- w 8) head (heading d (- w 8)))
+        (if d.frame (view/spacer 'desktop-heading)
+          (at 4 0 (- w 8) head (heading d (- w 8))))
         (cond [(not d.id) (at 0 head w (- h head) (welcome d w (- h head)))]
           [(and (< h 380) (not wide?))
             (at 0 head w (- h head)
@@ -168,6 +150,7 @@
       [else (stage d screen safe)]))
   (defview stage [d screen safe]
     (let* ([panel d.panel] [item (current d)]
+        [content (frame-content d.frame d.full safe)]
         [tab (case d.filter [(all) 0] [(artists) 1] [(albums) 2] [else 3])]
         [back (case panel [(online) '(tracks)] [(results) '(online)]
             [else (cond [panel '(dismiss)] [d.full '(back)]
@@ -191,11 +174,15 @@
           [view/animate 'browser (if (eq? d.browser 'queue) 1 0) (motion/tween .17 'ease-out)]
           [view/animate 'tab tab (motion/spring 3.9 .96)])
         (view/stack 'stage 'start 'start
-          (view/inert panel (player-view d screen safe))
+          (view/inert panel (player-view d screen content))
           (dialog-layer
             (layer 'night
               (fn [t n w h] (veil (* .68 (track t 'dialog)) 0 0 w h 0 #x060911)))
-            (and panel (menu d screen safe)))))))
+            (and panel (menu d screen content)))
+          (if (and d.frame (not d.full))
+            (let ([w (layout/width screen)])
+              (at 0 0 w frame-height (titlebar d w)))
+            (view/spacer 'no-titlebar))))))
   (defview player-view [d screen safe]
     (let* ([sw (layout/width screen)] [sh (layout/height screen)]
         [left (max 0 (- (layout/x safe) 12))]

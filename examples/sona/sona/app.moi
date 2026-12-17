@@ -7,6 +7,8 @@
     moi/files
     moi/canvas
     moi/window
+    moi/system
+    (open sona/frame)
     moi/documents
     moi/media-session
     moi-playback:playback
@@ -364,11 +366,38 @@
       [(last) (watch d (open-item (show-item d (car (last-pair d.items)) #t)))]
       [else d]))
 
+  (defn fit-frame [id] (window/minimum-size! id 400 365))
+  (defn install-frame [d]
+    (let ([id (window/primary)] [style (if (eq? 'macos (system/platform)) 'macos 'desktop)])
+      (if (window/titlebar! id frame-height (frame-left style) (frame-right style))
+        (begin
+          (fit-frame id)
+          (window/watch! #t)
+          (deck-update d [frame style] [maximized (eq? (window/state id) 'maximized)]))
+        d)))
+
   (defevent step [d event]
+    (on (window id kind a b)
+      => (cond
+           [(not (= id (window/primary))) d]
+           [(eq? kind 'scale) (fit-frame id) d]
+           [(memq kind '(maximized restored windowed shown))
+             (deck-update d [maximized (eq? (window/state id) 'maximized)])]
+           [else d]))
+    (on (window-minimize)
+      => (window/minimize! (window/primary))
+         d)
+    (on (window-zoom)
+      => (let ([id (window/primary)])
+           (if (eq? (window/state id) 'maximized) (window/restore! id) (window/maximize! id)))
+         d)
+    (on (window-close)
+      => (moi/request-quit!)
+         d)
     (on (start)
       => (window/watch-drops! #t)
          (canvas/window-size! 1040 762)
-         (let* ([s (browse (restore d))]
+         (let* ([s (install-frame (browse (restore d)))]
              [reply (and (playback/document-provider?) (documents/selection))]
              [pending (and (pair? reply) (documents/folder? (car reply))
                  (documents/retain! (car reply))

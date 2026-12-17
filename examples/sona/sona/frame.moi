@@ -1,0 +1,18 @@
+(library (sona frame)
+  (export
+    frame-height frame-left frame-right frame-content frame-controls
+    frame-actions)
+  (import moi/layout)
+
+  ;; The host and the view share this geometry. Keep the entire button
+  ;; including its hover target outside the OS drag strip.
+  (def frame-height 62)
+  (def frame-actions 182)
+  (defn frame-left [style] (if (eq? style 'macos) 84 0))
+  (defn frame-controls [style] (if (eq? style 'desktop) 120 0))
+  (defn frame-right [style]
+    (+ 16 frame-actions (if (eq? style 'desktop) (+ 22 (frame-controls style)) 0)))
+  (defn frame-content [style full? safe]
+    (if (and style (not full?))
+      (layout/inset safe 0 (max 0 (- frame-height (layout/y safe))) 0 0)
+      safe)))

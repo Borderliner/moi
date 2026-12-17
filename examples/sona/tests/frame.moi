@@ -1,0 +1,24 @@
+(import
+  (open sona/frame)
+  moi/layout)
+
+;; A mobile inset or system title bar must never acquire a second gutter.
+(def screen (layout/bounds 0 0 1040 762))
+(def safe (layout/bounds 8 24 384 680))
+(assert (eq? safe (frame-content #f #f safe)))
+(assert (eq? screen (frame-content 'desktop #t screen)))
+(assert (= frame-height (layout/y (frame-content 'macos #f safe))))
+(assert (= 704 (+ frame-height (layout/height (frame-content 'macos #f safe)))))
+(assert (= (- 762 frame-height) (layout/height (frame-content 'desktop #f screen))))
+
+;; Even the narrowest desktop player leaves a draggable logo region.
+(for-each
+  (fn [style]
+    (assert (>= (- 400 (frame-right style) (frame-left style)) 54))
+    (assert (>= (frame-right style) (+ frame-actions (frame-controls style) 16))))
+  '(desktop macos))
+(assert (zero? (frame-controls 'macos)))
+(assert (>= (frame-left 'macos) 80))
+(assert (zero? (frame-left 'desktop)))
+(assert (>= (frame-controls 'desktop) (* 3 40)))
+(display "PASS title bar reserves space for desktop controls and clears fullscreen and mobile views\n")

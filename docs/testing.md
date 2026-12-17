@@ -88,7 +88,7 @@ The [Stability workflow](../.github/workflows/stability.yml) runs the Windows pa
 | --- | --- |
 | `moi test --suite migrate` | Preview a legacy app, create and check a new copy, retain comments and assets, and flag ambiguous conversions. |
 | `moi test --suite live --application` | Verify picking and source locations, preview isolation, slow motion, model and signal changes and HTML export. Check reload, REPL isolation, keyed focus, selection and motion through list edits. Add `--target x86_64 --serial emulator-5584` for Android. |
-| `moi test --suite access --app sona --background` | Playback, volume, favorites, filtering and media transitions in Sona. |
+| `moi test --suite access --app sona --background` | Title bar hit testing, window controls, fullscreen, playback, volume, favorites and filtering in Sona. |
 | `moi test --suite projects` | Generate a project in a path with spaces. Verify overwrite protection, app metadata and assets on Windows and Android. |
 | `moi test --suite canvas` | Check clipping, paths, gradients, PNGs, multilingual labels and a local Arial font. |
 | `moi test --suite android-release` | Build a new project with and without a temporary key. Check APK and bundle signatures, versions and native symbols. Add `--serial emulator-5584` for a launch test on moi16k. |

@@ -17,11 +17,13 @@
     deck-loop deck-rate deck-gain deck-muted deck-sheet
     deck-full deck-status deck-position deck-duration deck-auto
     deck-notice deck-history deck-playing-video deck-folder-label deck-scrub
-    deck-seek-until display-position Track-new Track-update)
+    deck-seek-until display-position Track-new Track-update deck-frame
+    deck-maximized)
   (import moi/layout)
 
   (defstruct Track source title artist [art #f] [video? #f] [seconds 0] [bundled? #f] [album "Unknown album"])
   (defstruct deck
+    [frame #f] [maximized #f]
     [catalog '()] [folder #f] [folder-label #f] [scanning #f] [summary #f]
     [browser 'library] [group #f] [query ""] [pinned #f] [day #f]
     [target #f] [browse '()] [favorites #f]

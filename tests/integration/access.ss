@@ -7,6 +7,7 @@
 (define dir (path root "build/windows/native"))
 (define log-file (tmp "window.log"))
 (define window #f)
+(define closed? #f)
 (define (sona-project)
   (define p (tmp "sona"))
   (for-each (lambda (n) (copy (path "examples/sona" n) (path p n))) '("moi.json" "icon.ico" "icon.png"))
@@ -70,6 +71,27 @@
 (define (reset-state state . parts)
   (let ([s (apply see (append parts (list state)))])
     (ensure (ends? s state) "Wrong Reset state in ~a" s)))
+;; Ask the real SDL window which points the desktop owns. Client coordinates
+;; remain valid with negative monitor origins and a non-100% system DPI.
+(define (check-sona-frame)
+  (define rect (make-bytevector 16 0))
+  (define origin (make-bytevector 8 0))
+  (define send (foreign-procedure "SendMessageW" (iptr unsigned iptr iptr) iptr))
+  (define (signed b offset) (bytevector-s32-native-ref b offset))
+  (define (hit x y)
+    (send window #x84 0
+      (+ (bitwise-and #xffff (+ x (signed origin 0)))
+         (ash (+ y (signed origin 4)) 16))))
+  (ensure ((foreign-procedure "GetClientRect" (iptr u8*) boolean) window rect) "Client bounds")
+  (ensure ((foreign-procedure "ClientToScreen" (iptr u8*) boolean) window origin) "Client origin")
+  (let* ([width (signed rect 8)]
+         [scale (/ ((foreign-procedure "GetDpiForWindow" (iptr) unsigned) window) 96)]
+         [mid (round (* 31 scale))])
+    (same (hit (round (* 30 scale)) mid) 2) ; HTCAPTION
+    (same (hit (- width (round (* 36 scale))) mid) 1) ; HTCLIENT
+    (same (hit (div width 2) (div (signed rect 12) 2)) 1)
+    (same (hit 1 1) 13) ; HTTOPLEFT
+    (same (hit (- width 2) (- (signed rect 12) 2)) 17))) ; HTBOTTOMRIGHT
 (define (exercise)
   (case (string->symbol sample)
     [(palette)
@@ -81,6 +103,12 @@
        (ensure (starts? (cadr (memp (lambda (r) (starts? r "P A L E T T E/")) rows)) "#116B6B/") "Wrong swatch"))]
     [(sona)
      (lacks (see "Seek in seconds/" "Play/" "Mute/") "Pin panel/")
+     (see "Minimize window/" "Maximize window/" "Close window/")
+     (check-sona-frame)
+     (activate "Maximize window/")
+     (see "Restore window/")
+     (activate "Restore window/")
+     (see "Maximize window/")
      (activate "Switch to light mode/")
      (see "Switch to dark mode/")
      (activate "Mute/")
@@ -114,6 +142,11 @@
      (see "Pause/" "Unmute/" "Fullscreen/")
      (activate "Pause/")
      (see "Play/" "Fullscreen/")
+     (activate "Fullscreen/")
+     (lacks (see "Exit fullscreen/") "Close window/")
+     (activate "Exit fullscreen/")
+     (see "Fullscreen/" "Close window/")
+     (check-sona-frame)
      (activate "Next/")
      (see "Pause/" "Fullscreen/")
      (library-panel)
@@ -121,7 +154,14 @@
      (activate "Night Drive, Neon Atlas, music/")
      (lacks (see "Night Drive, Neon Atlas/41/" "Pause/" "Unmute/") "Fullscreen/")
      (activate "Switch to dark mode/")
-     (see "Switch to light mode/")]
+     (see "Switch to light mode/")
+     (activate "Minimize window/")
+     (eventually 4000 "minimize" (lambda ()
+       ((foreign-procedure "IsIconic" (iptr) boolean) window)))
+     (post window #x112 #xf120 0) ; WM_SYSCOMMAND, SC_RESTORE
+     (eventually 4000 "restore" (lambda ()
+       (not ((foreign-procedure "IsIconic" (iptr) boolean) window))))
+     (see "Maximize window/")]
     [(studio)
      (see "Next month/43/" "Rehearsal, " " 1, " "Rooms/43/")
      (activate "Next month/")
@@ -225,8 +265,13 @@
     (lambda ()
       (set! window (eventually 10000 "a visible window" (lambda () (window-for pid))))
       (when (equal? sample "sona") (has (text log-file) "moi: first frame"))
-      (exercise))
+      (exercise)
+      (when (equal? sample "sona")
+        (activate "Close window/")
+        (same (eventually 5000 "Close window" (lambda () (job-result job))) 0)
+        (set! closed? #t)))
     (lambda ()
-      (when window (guard (e [else (void)]) (post window 16 0 0)))
-      (guard (e [else (finish-job job)])
-        (eventually 3000 "window close" (lambda () (job-result job)))))))
+      (unless closed?
+        (when window (guard (e [else (void)]) (post window 16 0 0)))
+        (guard (e [else (finish-job job)])
+          (eventually 3000 "window close" (lambda () (job-result job))))))))
