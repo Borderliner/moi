@@ -56,6 +56,8 @@ Use `scroll-view` for a small group of controls. It measures the content along o
         (view/size 180 48 (view/button 'night "Night" '(theme night))))))))
 ```
 
+Use `(view/content-padding start top end bottom viewport)` or `(view/content-padding all viewport)` to scroll padding along with the content. Start and end follow layout direction. For example, `(view/content-padding 0 0 0 32 list-view)` reserves 32 logical units below the last item without adding another row.
+
 Give horizontal items an explicit width and constrain nested viewports with `view/size` when the parent cannot infer the desired height. Controls keep their natural height in a vertical column. A flex spacer fills spare space.
 
 For long lists use a fixed-height `lazy-column`. The [10,000-row example](../examples/list.moi) builds a button for each visible row plus up to two rows on either side. Use a vector for indexed access or a list, which moi copies into a vector when creating the description. Treat the data as immutable.

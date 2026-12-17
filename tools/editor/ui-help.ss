@@ -165,6 +165,9 @@
     "A scrollable element." "(@ :feed (%column :items 8 :start first second))")
    (lazy-column "Render visible rows from a list or vector. `key-of` and `render` take one item each. The fixed row height defaults to 56."
     "A virtualized vertical list element." "(@ :tasks tasks (fn [t] t.id) task-card 72)")
+   (content-padding (("pad" "viewport") ("start" "top" "end" "bottom" "viewport"))
+    "Add nonnegative logical padding inside a scroll view or lazy column. Start and end follow layout direction. No spacer items are mounted."
+    "A padded viewport element." "(@ 8 0 8 24 (%scroll-view :settings content))")
    (scroll-to "Request an absolute offset in logical units. Change the token for a new request."
     "The scroll element with a pending jump." "(@ 0 revision feed)")
    (scroll-by "Request a relative offset in logical units. Change the token to repeat the request."

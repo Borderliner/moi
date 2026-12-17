@@ -6,7 +6,7 @@
           field-hit field-move tree-editor hidden-source? backdrop inherit-actions constrain-like
           switch radio slider slider-preview progress-bar choice matrix tooltip active-tooltip placeholder node-range slider-track accessible-name node-accessible-name
           row column stack inset size label button text-button node-text-button? checkbox field canvas spacer
-          scroll-view lazy-column scroll-to scroll-by scroll-position scroll-limit
+          scroll-view lazy-column content-padding scroll-to scroll-by scroll-position scroll-limit
           scroll-to! scroll-by! node-visible-bounds
           tree-revision tree-dragging tracking-position?
           themed type-style surface node-theme node-type node-finish
@@ -548,18 +548,32 @@
                (+ (apply + xs) (* (max 0 (- (length xs) 1)) (spacing theme (car args)))))]
             [(memq kind '(row column stack)) (apply max 0 (sizes))]
             [else 0])))
+  ;; Resolve logical edges once for layout. Padding belongs to the scrolling
+  ;; content, so it never shrinks the viewport or creates accessible rows.
+  (define content-padding
+    (case-lambda
+      [(pad el) (content-padding pad pad pad pad el)]
+      [(start top end bottom el)
+       (unless (and (memq (element-kind el) '(scroll lazy-column))
+                    (for-all length-value? (list start top end bottom)))
+         (error 'content-padding "expected nonnegative edges and a viewport"))
+       (with el 'padding (list start top end bottom))]))
+  (define (padding el) (option el 'padding '(0 0 0 0)))
   (define (source-length src) (vector-length (source-items src)))
-  (define (source-window src lane height)
-    (let* ([h (source-extent src)]
-           [start (min (s:limit lane) (max 0 (s:position lane)))])
-      (cons (max 0 (- (exact (floor (/ start h))) 2))
-            (min (source-length src) (+ 2 (exact (ceiling (/ (+ start height) h))))))))
+  (define (source-window el lane height)
+    (let* ([src (option el 'source #f)] [h (source-extent src)]
+           [start (- (min (s:limit lane) (max 0 (s:position lane))) (cadr (padding el)))])
+      (define (bound i) (max 0 (min i (source-length src))))
+      (cons (bound (- (exact (floor (/ start h))) 2))
+            (bound (+ 2 (exact (ceiling (/ (+ start height) h))))))))
   (define (make-scroll-lane el old box theme interactive?)
     (and (memq (element-kind el) '(scroll lazy-column))
       (let* ([src (option el 'source #f)] [x? (eq? 'horizontal (option el 'axis #f))]
              [length (if src (* (source-extent src) (source-length src))
                          (measure-content (car (element-children el)) theme x?))]
-             [end (max 0 (- length (span box x?)))]
+             [pad (padding el)]
+             [extra (if x? (+ (car pad) (caddr pad)) (+ (cadr pad) (cadddr pad)))]
+             [end (max 0 (- (+ length extra) (span box x?)))]
              [lane (s:resize (and old (eq? (horizontal? old) x?) (node-lane old)) end)]
              [cmd (option el 'request #f)]
              [prev (and old (option (node-el old) 'request #f))])
@@ -574,7 +588,9 @@
 
   (define (content-box n)
     (let ([b (node-destination n)] [x? (horizontal? n)] [d (scroll-limit n)])
-      (l:bounds (l:x b) (l:y b) (+ (l:width b) (if x? d 0)) (+ (l:height b) (if x? 0 d)))))
+      (let ([p (padding (node-el n))] [rtl? (eq? 'rtl (node-direction n))])
+        (l:inset (l:bounds (l:x b) (l:y b) (+ (l:width b) (if x? d 0)) (+ (l:height b) (if x? 0 d)))
+                 (if rtl? (caddr p) (car p)) (cadr p) (if rtl? (car p) (caddr p)) (cadddr p)))))
   (define (window-elements n old src)
     (let* ([range (node-window n)] [start (car range)] [end (cdr range)]
            [prior (and old (eq? src (option (node-el old) 'source #f)) (node-window old))]
@@ -697,7 +713,7 @@
                   (let ([range (node-window n)])
                     (and range
                       (not (equal? range
-                        (source-window (option (node-el n) 'source #f) (node-lane n)
+                        (source-window (node-el n) (node-lane n)
                                        (l:height (node-destination n))))))))
                 (tree-scrolls tree))
         (arrange-tree! tree (node-el (tree-root tree)) (tree-area tree) #t)
@@ -855,7 +871,7 @@
                    [tracks (geometry (and (not donor) same) from box (resolve-curve theme curve) slide)]
                    [lane (make-scroll-lane el same box theme (and enabled? (not inert?)))]
                    [src (option el 'source #f)]
-                   [window (and src (source-window src lane (l:height box)))]
+                   [window (and src (source-window el lane (l:height box)))]
                    [n (make-node id el box enabled? inert? '() curve theme
                         (cond [(not tracks) box]
                               [slide (l:bounds (l:x from) (l:y from) (l:width box) (l:height box))]
@@ -878,10 +894,10 @@
               (node-children-set! n
                 (cond
                   [src
-                   (let ([h (source-extent src)])
+                   (let ([h (source-extent src)] [inner (content-box n)])
                      (map (lambda (child index)
-                            (place child (l:bounds (l:x box) (+ (l:y box) (* (+ (car window) index) h))
-                                                   (l:width box) h)))
+                            (place child (l:bounds (l:x inner) (+ (l:y inner) (* (+ (car window) index) h))
+                                                   (l:width inner) h)))
                           (window-elements n same src) (iota (- (cdr window) (car window)))))]
                   [lane (list (place (car (element-children el)) (content-box n)))]
                   [else
