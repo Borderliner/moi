@@ -33,28 +33,26 @@
                      [value (if (or (< delta (abs dy)) (zero? width)) 0 (min 1 (/ delta width)))])
                 (event nav (if (eq? (car e) 'drag) 'drag 'release) value))]
              [else #f]))
+         ;; A visit owns one translation. Children keep their local layout,
+         ;; even when a lazy row mounts or a drag changes direction.
          (define active
-           (tree:enter-from
-             (case phase [(push) dx] [(back) (* -.25 dx)] [(replace tab) (* .12 dx)] [else 0])
-             0 (if drag? #f 'move) (tree:offset (* p dx) 0 (screen here))))
+           (tree:slide #t [(* p dx) 0 (if (or drag? (eq? phase 'tab)) #f 'move)]
+             [(case phase [(push replace) dx] [(back) (- dx)] [else 0]) 0 #f]
+             (screen here)))
          (define layers
            (append
              (cond [(and below drag?)
-                    (list (tree:inert #t
-                            (tree:offset (* -.25 dx (- 1 p)) 0 (screen below))))]
-                   [(n:departing nav)
-                    ;; Keep the outgoing screen visible beneath the entry.
-                    ;; It never owns focus or intercepts an in-flight tap.
-                    (list (tree:inert #t
-                            (tree:transition 'move
-                              (tree:offset (if (eq? phase 'back) dx (- dx)) 0
-                                (screen (n:departing nav))))))]
+                    (list (tree:slide #f [0 0 #f] [(* dx (- p 1)) 0 #f] (screen below)))]
+                   [(and (not (eq? phase 'tab)) (n:departing nav))
+                    (list (tree:slide #f [0 0 #f] [(if (eq? phase 'back) dx (- dx)) 0 'move]
+                            (screen (n:departing nav))))]
                    [else '()])
              (list active)
              (if below
                  (list (tree:size (min width 18) #f
                          (tree:gestures swipe (tree:spacer 'back-edge)))) '())))
-         (let ([root (tree:direction direction (apply tree:stack key 'start 'start layers))])
+         (let ([root (tree:clip-children
+                       (tree:direction direction (apply tree:stack key 'start 'start layers)))])
            (if (n:can-go-back? nav) (tree:on-back (event nav 'back #f) root) root)))]))
 
   ;; Keep the base mounted. Exclude it from pointer, keyboard and

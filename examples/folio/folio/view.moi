@@ -48,10 +48,9 @@
         (draw-line (+ x 15) (+ y 49) (- w 32) 20 #x202945 (title item))
         (draw-line (+ x 15) (+ y 76) (- w 38) 14 #x565f69 (body item))))
     (view/inset 'margin 3
-      (view/shared (note-id item)
-        (view/size #f #f
-          (view/paint paint
-            (view/button 'open (string-append (title item) ", " (folder item)) (list 'open (note-id item))))))))
+      (view/size #f #f
+        (view/paint paint
+          (view/button 'open (string-append (title item) ", " (folder item)) (list 'open (note-id item)))))))
   (defview choices [locale key options selected action]
     (apply view/row key 1 'center
       (map (fn [item]
@@ -94,7 +93,7 @@
                 (view/button 'folder (folder-label m.locale (folder row)) '(pick))
                 (view/disabled (not (can-save? m))
                   (view/selected #t (view/button 'save (if m.pending (message m.locale 'saving) (message m.locale 'save)) '(save))))))))
-        (if (note-id row) (view/shared (note-id row) heading) heading)
+        heading
         (view/size #f #f (view/type-style 'body
             (view/on-submit '(save)
               (view/text-area 'body (message m.locale 'body) (body row) (state/event-fn :field 3))))))))

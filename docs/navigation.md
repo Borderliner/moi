@@ -31,7 +31,7 @@ The initial screens name the tabs. `navigation/tab-names` lists them in declarat
 
 ## Screen host
 
-Import `moi/navigation/ui:navigation-ui` to compose a screen host, tab row or overlay. Render each visit from its argument and state. During a transition the host can render the previous visit beneath the active one. Keep rendering free of side effects. The outgoing layer is inert and excluded from snapshots. Pass the available width in logical coordinates to `host`. Keep the host at the root of your view so it receives Back.
+Import `moi/navigation/ui:navigation-ui` to compose a screen host, tab row or overlay. Render each visit from its argument and state. Push and Back slide each page as a unit inside the host’s bounds. Tab selection switches in place. During a transition the host can render the previous visit beneath the active one. Keep rendering free of side effects. The outgoing layer is inert and excluded from snapshots. Pass the available width in logical coordinates to `host`. Keep the host at the root of your view so it receives Back.
 
 ```scheme
 (import

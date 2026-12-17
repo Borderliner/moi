@@ -16,7 +16,7 @@ moi build examples/folio --target arm64-v8a --release
 Use [Android signing](../../docs/distribution.md#signing) for an installable release. To run a development build directly, use `moi run examples/folio --serial DEVICE_ID`.
 
 - [The model](folio/model.moi) stores each tab’s filter, selection and draft in a [navigation stack](../../docs/navigation.md).
-- [The view](folio/view.moi) uses a virtual list, a shared card and title transition, an interactive Back gesture, a bottom sheet for folders and a discard dialog. The [memoized](../../docs/reactive.md#memoized-ui) list reuses visible cards while its filtered results stay equal. The editor supports mixed writing directions.
+- [The view](folio/view.moi) uses a virtual list, clipped page transitions, in-place Library and Search tabs, an interactive Back gesture, a bottom sheet for folders and a discard dialog. The [memoized](../../docs/reactive.md#memoized-ui) list reuses visible cards while its filtered results stay equal. The editor supports mixed writing directions.
 - [The entry point](main.moi) seeds three notes on first launch. It uses [worker-owned connections](../../docs/async.md#sqlite) to load, checkpoint and commit changes in order. It schedules a draft write after 350 ms of inactivity and on pause. If the process dies before a checkpoint, recent keystrokes may be lost. Closing the discard dialog preserves the draft.
 
 Open `moi-folio://note/2` to visit the sample note from Yazd. On Windows, pass `--open moi-folio://note/2` to the built executable. On Android, use `adb shell am start -a android.intent.action.VIEW -d moi-folio://note/2 -p org.moi.folio`. Folio ignores unknown IDs and incoming links while a note is open.

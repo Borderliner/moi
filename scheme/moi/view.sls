@@ -7,7 +7,7 @@
           row column stack inset size label button text-button node-text-button? checkbox field canvas spacer
           text-area input-mode validation-error direction selection selected-text
           node-input-mode node-error node-multiline? node-direction
-          disabled inert selected paint gestures focus-visible? default-paint
+          disabled inert selected paint gestures focus-visible? default-paint clip-children
           at paint-local interaction root-animation presence slide-in slide-out
           transition enter-from slide shared offset animate animated animation-time marquee advance! animating? reduced-motion? set-reduced-motion!
           reduce-motion? transparency?

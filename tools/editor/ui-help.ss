@@ -125,6 +125,8 @@
     "The element with rounded corners." "(@ :pill (%button :go \"Go\" '(go)))")
    (disabled "Pass `#t` to dim an element and block interaction."
     "The element with its disabled state set." "(@ saving? save-button)")
+   (clip-children "Restrict descendant painting and pointer hits to this element's current bounds, including during transitions. This adds no scrolling or layout constraints."
+    "An element with clipped children." "(@ (%stack :pages :start :start page))")
    (inert "Pass `#t` to exclude a subtree from input, focus and accessibility while keeping it mounted."
     "The element with interaction suspended or restored." "(@ dialog-open? page)")
    (selected "Show a selected appearance according to a boolean in your model."
@@ -230,7 +232,7 @@
       (node-name "Read the display name supplied to the constructor." "A string, empty for an unnamed node.")
       (node-value "Read the control's current model value. Passwords are masked." "The value for this role, or `#f`.")
       (node-bounds "Read layout geometry including current animation and scrolling." "A rectangle in logical units.")
-      (node-visible-bounds "Intersect the node's rectangle with its scroll viewports." "The clipped rectangle in logical units.")
+      (node-visible-bounds "Intersect the node's rectangle with its clipping ancestors and scroll viewports." "The clipped rectangle in logical units.")
       (node-enabled? "Check the node's effective enabled state." "A boolean.")
       (node-selected? "Check whether selection styling is enabled." "The selection flag.")
       (node-painter "Read the custom painter, if installed." "A procedure accepting a tree and node, or `#f`.")

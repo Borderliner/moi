@@ -12,7 +12,7 @@
           themed type-style surface node-theme node-type node-finish
           keyed typography corner-radius checkmark icon-button
           node-font-size node-font-weight node-text-color node-radius node-icon
-          disabled inert selected paint gestures focus-visible? at interaction root-animation
+          disabled inert selected paint gestures focus-visible? at interaction root-animation clip-children
           presence slide-in slide-out
           make-tree reconcile! nodes semantics focused hovered pressed composition cursor
           node-id node-key node-role node-name node-value node-bounds
@@ -124,6 +124,7 @@
     (make-element key (element-kind el) (element-options el) (element-children el)))
   (define (disabled flag el) (with el 'disabled flag))
   (define (inert flag el) (with el 'inert (and flag #t)))
+  (define (clip-children el) (with el 'clip-children #t))
   (define (selected flag el) (with el 'selected flag))
   (define-painter (paint painter el) painter #f (with el 'paint painter))
   (define (gestures handler el) (with el 'gestures handler))
@@ -363,7 +364,7 @@
   (define-record-type node
     (fields id el destination enabled? inert? (mutable children) curve theme
             (mutable raw) (mutable geometry) (mutable channels)
-            parents lane window direction frame))
+            parents lane window direction frame clip))
   (define (horizontal? n) (eq? 'horizontal (option (node-el n) 'axis #f)))
   (define (scroll-position n) (s:position (node-lane n)))
   (define (scroll-limit n) (s:limit (node-lane n)))
@@ -398,7 +399,12 @@
           (if (< extent 1e-7) 0 extent))))
     (l:bounds (max (l:x a) (l:x b)) (max (l:y a) (l:y b)) (size #t) (size #f)))
   (define (node-visible-bounds n)
-    (fold-left (lambda (b p) (intersect b (node-bounds p))) (node-bounds n) (node-parents n)))
+    ;; Resolve clips at sample time. Clipping is independent of scrolling
+    ;; and must never introduce a scroll lane or consume a gesture.
+    (let loop ([box (fold-left (lambda (b p) (intersect b (node-bounds p)))
+                       (node-bounds n) (node-parents n))]
+               [clip (node-clip n)])
+      (if clip (loop (intersect box (node-bounds clip)) (node-clip clip)) box)))
   (define (visible? n)
     (let ([b (node-visible-bounds n)]) (and (positive? (l:width b)) (positive? (l:height b)))))
   (define (animated n name)
@@ -815,7 +821,7 @@
               (let ([p (scroll-position parent)])
                 (shift box (if (horizontal? parent) (cons p 0) (cons 0 p)))))
             world parents))))
-    (define (build el box old enabled? inert? inherited parent-theme parents inherited-dir entry frame)
+    (define (build el box old enabled? inert? inherited parent-theme parents inherited-dir entry frame clip)
       (let* ([same (and old (equal? (node-key old) (element-key el))
                          (eq? (node-role old) (element-kind el)) old)]
              [theme (option el 'theme parent-theme)]
@@ -829,6 +835,7 @@
              [inert? (or inert? (option el 'inert #f))])
         (if (and same (not scrolling?) (eq? el (node-el same)) (eq? enabled? (node-enabled? same))
                  (eq? frame (node-frame same))
+                 (eq? clip (node-clip same))
                  (eq? parents (node-parents same)) (eq? dir (node-direction same)) (eq? inert? (node-inert? same))
                  (eq? theme (node-theme same)) (eq? curve (node-curve same))
                  (same-box? (node-destination same) box))
@@ -853,7 +860,8 @@
                         (cond [(not tracks) box]
                               [slide (l:bounds (l:x from) (l:y from) (l:width box) (l:height box))]
                               [else from]) tracks
-                        (channels same el (reduced-motion? tree) theme) parents lane window dir frame)]
+                        (channels same el (reduced-motion? tree) theme) parents lane window dir frame clip)]
+                   [child-clip (if (option el 'clip-children #f) n clip)]
                    [chain (if lane (cons n parents) parents)]
                    [previous (make-hashtable equal-hash equal?)])
               (define (place child area)
@@ -863,7 +871,7 @@
                                                 (l:width area) (l:height area)) area)
                        (hashtable-ref previous (element-key child) #f)
                        enabled? inert? (and (not slide) curve) theme chain dir
-                       (and (not slide) entry) (if slide n frame)))
+                       (and (not slide) entry) (if slide n frame) child-clip))
               (when same
                 (for-each (lambda (n) (hashtable-set! previous (node-key n) n))
                           (node-children same)))
@@ -888,7 +896,7 @@
               n))))
     (define (flatten n rest) (cons n (fold-right flatten rest (node-children n))))
     (constraint el t:night)
-    (let ([root (build el area (tree-root tree) #t #f #f t:night '() 'auto #f #f)])
+    (let ([root (build el area (tree-root tree) #t #f #f t:night '() 'auto #f #f #f)])
       (tree-root-set! tree root)
       (tree-flat-set! tree (flatten root '()))
       (tree-area-set! tree area)
