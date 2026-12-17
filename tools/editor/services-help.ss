@@ -113,6 +113,9 @@
     "Unspecified. Watching starts disabled." "(@ #t)")
    (web-url? "Check the browser handoff syntax. Accept absolute percent-encoded HTTP or HTTPS web addresses with a DNS name or IPv4 address."
     "A boolean. The host may still be unreachable." "(@ \"https://example.org/help\")")
+   (keep-awake! (("owner" "enabled?"))
+    "Request foreground display wakefulness from the app thread. Use a stable symbol, fixnum or nonempty string. Release the same owner with #f. Repeated calls are idempotent and other owners stay active."
+    "#t when accepted, #f if unavailable or rejected." "(@ :reader #t)")
    (open-url! "Ask the OS to open an HTTP or HTTPS link after a user action. Invalid links and unsupported schemes are rejected."
     "#t if the system accepted the handoff, otherwise #f." "(@ \"https://example.org/help\")")))
 

@@ -104,3 +104,27 @@
             "https://x\\path" "https://x/#\x0;body" "http://a/%G1" "https://-bad.com"
             "http://user:pass@host" "https://a/\n"))
 (display "PASS platform matrix, capability states and module selection\n")
+
+(import (moi private awake))
+(define calls '())
+(define fail? #t)
+(define hold!
+  (make-awake-requests
+    (lambda (flag) (set! calls (cons flag calls)) (not fail?))))
+(assert (not (system/keep-awake! 'reader #t)))
+(reject (lambda () (hold! "" #t)))
+(reject (lambda () (hold! 'reader 1)))
+(assert (not (hold! 'reader #t)))
+(set! fail? #f)
+(assert (hold! 'reader #t))
+(assert (hold! 'reader #t))
+(assert (hold! "timer" #t))
+(assert (hold! 'reader #f))
+(assert (hold! 'reader #f))
+(assert (equal? calls '(#t #t)))
+(set! fail? #t)
+(assert (not (hold! "timer" #f)))
+(set! fail? #f)
+(assert (hold! "timer" #f))
+(assert (equal? calls '(#f #f #t #t)))
+(display "PASS independent awake owners, idempotence, retries and unavailable host\n")

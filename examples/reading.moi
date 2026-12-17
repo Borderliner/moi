@@ -1,4 +1,5 @@
 (import
+  moi/system
   moi/state
   moi/layout
   moi/canvas
@@ -7,6 +8,7 @@
   moi/reactive)
 
 (defsignal dark? #f)
+(defsignal awake? #f)
 (defsignal pages 8)
 (defsignal minutes 15)
 (defn amount [mode] (if (eq? mode 'pages) pages minutes))
@@ -15,6 +17,11 @@
 (defevent update [mode event]
   (on (theme)
     => (reactive/update! dark? not)
+       mode)
+  (on (awake)
+    => (let ([next (not (reactive/get awake?))])
+         (when (system/keep-awake! 'reading next)
+           (reactive/set-value! awake? next)))
        mode)
   (on (unit next)
     => next)
@@ -55,6 +62,7 @@
             (view/column 'main 12 'center
               (view/type-style 'display (view/label 'title "Reading log"))
               (view/switch 'theme "Dark theme" night? '(theme))
+              (view/switch 'awake "Keep screen awake" @awake? '(awake))
               (view/row 'units 6 'center
                 (view/radio 'pages "Pages" p? '(unit pages) 'units)
                 (view/radio 'minutes "Minutes" (not p?) '(unit minutes) 'units))

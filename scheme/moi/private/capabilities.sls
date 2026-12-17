@@ -12,6 +12,7 @@
       (appearance          core     supported     supported     supported     supported)
       (accessibility-preferences core     supported     supported     supported     supported)
       (locale              core     supported     supported     supported     supported)
+      (keep-awake          core     supported     supported     supported     supported)
       (open-url            core     supported     supported     supported     supported)
       (files               core     supported     supported     supported     supported)
       (clipboard           core     supported     supported     supported     supported)

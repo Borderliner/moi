@@ -480,7 +480,7 @@ The [platform matrix](docs/capabilities.md) tracks support by target. The [relea
 - [x] Add direction-aware leading and trailing field content with shared focus styling. Keep selection, clear actions, caret, IME placement and accessibility aligned. Use it in search controls.
 - [x] Coordinate stationary fading backdrops and interruptible panel entry and exit for dialogs, drawers and sheets. Isolate input, handle Back, restore focus and honor reduced motion.
 - [x] Exercise page and tab changes at 100%, 125%, 150% and 175% scale, including reversal and the final settled frame. Keep related content together during motion.
-- [ ] Provide foreground screen-awake requests with independent owners and a normal application quit request. Document platform behavior and test lifecycle cleanup.
+- [x] Provide foreground screen-awake requests with independent owners and a normal application quit request. Document platform behavior and test lifecycle cleanup.
 
 ### 0.60.0 · Redefine a function in a running app
 

@@ -1,8 +1,8 @@
 (library (moi system)
   (export platform capabilities capability-status linked-modules supports?
           appearance reduced-motion? high-contrast? reduced-transparency? text-scale
-          locales locale watch! web-url? open-url!)
-  (import (chezscheme) (prefix (moi private preferences) pref:) (prefix (moi private capabilities) catalog:))
+          locales locale watch! web-url? open-url! keep-awake!)
+  (import (chezscheme) (moi private awake) (prefix (moi private preferences) pref:) (prefix (moi private capabilities) catalog:))
 
   ;; The host supplies only build-time identifiers. Plain Chez can still
   ;; query a named target, e.g. when running tools or tests.
@@ -28,6 +28,12 @@
       [(name target) (catalog:status name target)]))
   (define (supports? name)
     (catalog:enabled? name (platform) (if host (cdr host) '())))
+
+  (define keep-awake!
+    (make-awake-requests
+      (and (foreign-entry? "moi_keep_awake")
+           (let ([apply-policy (foreign-procedure "moi_keep_awake" (int) int)])
+             (lambda (enabled?) (not (zero? (apply-policy (if enabled? 1 0)))))))))
 
   (define (appearance) (pref:preference 'appearance))
   (define (reduced-motion?) (pref:preference 'motion))

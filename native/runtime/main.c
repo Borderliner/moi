@@ -220,6 +220,44 @@ static bool SDLCALL lifecycle(void *data, SDL_Event *e) {
 
 static int moi_active(void) { return !SDL_GetAtomicInt(&suspended); }
 
+// Only SDL's main thread may change the display policy. The event watch
+// above can run on a different thread, so apply each edge in moi_next.
+static bool awake_requested, awake_owned;
+static bool update_awake(bool foreground) {
+    if (foreground && awake_requested) {
+        if (awake_owned || !SDL_ScreenSaverEnabled()) return true;
+        awake_owned = SDL_DisableScreenSaver();
+        return awake_owned;
+    }
+    if (awake_owned && !SDL_EnableScreenSaver()) return false;
+    awake_owned = false;
+    return true;
+}
+
+static bool display_foreground(void) {
+    if (!moi_active() || (handled & 1) || SDL_GetAtomicInt(&stopping)) return false;
+#ifdef __ANDROID__
+    return true;
+#else
+    SDL_Window *active = SDL_GetKeyboardFocus();
+    return active && !(SDL_GetWindowFlags(active) & (SDL_WINDOW_HIDDEN | SDL_WINDOW_MINIMIZED));
+#endif
+}
+
+static int moi_keep_awake(int enable) {
+    bool prior = awake_requested;
+    awake_requested = enable != 0;
+    if (update_awake(display_foreground())) return 1;
+    awake_requested = prior;
+    return 0;
+}
+
+static int moi_request_quit(void) {
+    SDL_SetAtomicInt(&stopping, 1);
+    moi_wake();
+    return 1;
+}
+
 static void moi_present(void) {
     if (!moi_active()) {
         moi_effects_end_frame(false);
@@ -280,6 +318,7 @@ static int moi_next(void) {
     if (SDL_GetAtomicInt(&stopping)) return 1;
     if (handled != SDL_GetAtomicInt(&transitions)) {
         ++handled;
+        update_awake(display_foreground());
 #ifdef MOI_PLUGINS
         moi_plugins_active((handled & 1) == 0);
 #endif
@@ -310,6 +349,12 @@ static int moi_next(void) {
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
         if (moi_events_wake(&e)) continue;
+#ifndef __ANDROID__
+        if (e.type == SDL_EVENT_WINDOW_FOCUS_GAINED || e.type == SDL_EVENT_WINDOW_FOCUS_LOST ||
+            e.type == SDL_EVENT_WINDOW_MINIMIZED || e.type == SDL_EVENT_WINDOW_RESTORED ||
+            e.type == SDL_EVENT_WINDOW_HIDDEN || e.type == SDL_EVENT_WINDOW_SHOWN)
+            update_awake(display_foreground());
+#endif
         int route = moi_windows_event(&e);
         if (route > 0) return route;
         if (!route) continue;
@@ -419,6 +464,7 @@ static void register_api(void) {
     BIND(moi_wake); BIND(moi_wait); BIND(moi_active); BIND(moi_haptic); BIND(moi_power); BIND(moi_sensor_open);
     BIND(moi_sensor_axis); BIND(moi_sensor_close);
     BIND(moi_gyro_open); BIND(moi_gyro_axis);
+    BIND(moi_request_quit); BIND(moi_keep_awake);
     BIND(moi_system_action);
     BIND(moi_request_permission); BIND(moi_permission_result);
     BIND(moi_camera_permission_status); BIND(moi_request_camera_permission);
@@ -517,6 +563,10 @@ int main(int argc, char **argv) {
     // cameras and sensors immediately. The paused Scheme loop sleeps.
     SDL_SetHint(SDL_HINT_ANDROID_BLOCK_ON_PAUSE, "0");
 #endif
+    // SDL defaults to disabling the screen saver for games. An idle app
+    // should allow sleep unless a foreground feature opts in.
+    awake_requested = awake_owned = false;
+    SDL_SetHint(SDL_HINT_VIDEO_ALLOW_SCREENSAVER, "1");
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         SDL_Log("SDL initialization failed: %s", SDL_GetError());
         return 1;
@@ -547,6 +597,7 @@ int main(int argc, char **argv) {
         SDL_SetRenderVSync(renderer, 1);
         status = run_chez();
     } else SDL_Log("SDL display failed: %s", SDL_GetError());
+    update_awake(false);
     moi_modules_shutdown();
     SDL_RemoveEventWatch(lifecycle, NULL);
     moi_events_stop();

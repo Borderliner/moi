@@ -2,6 +2,25 @@
 
 Import `moi/system` for current OS preferences and browser handoff. Use the [capability matrix](capabilities.md) to check which implementations the app includes. These queries are synchronous. Read preferences on the application thread.
 
+## Keep the display awake
+
+Call `(system/keep-awake! owner enabled?)` from the application thread. [Reading](../examples/reading.moi) has an opt-in switch. A reader and a timer can each hold their own request.
+
+```scheme
+(system/keep-awake! 'reader #t)
+(system/keep-awake! 'timer #t)
+(system/keep-awake! 'reader #f)
+(system/keep-awake! 'timer #f)
+```
+
+Use a stable symbol, fixnum or nonempty string per owner. The same request can be repeated safely. Release when the feature stops or its screen closes. The result is `#t` for an accepted request and `#f` for an unavailable host or a rejected change. The OS may still enforce a power policy.
+
+By default moi allows normal screen sleep. On Android the display request pauses in the background and returns on resume. It requires no additional permission and does not keep a background process running. Desktop hosts release the request when the app loses keyboard focus or its windows are hidden. The host releases its own request on exit.
+
+## Request an orderly exit
+
+After completing any saves, call `(moi/request-quit!)` from an update or effect. A running host returns `#t` and exits through its usual polling loop. Repeated requests yield one `(stop)` event. A missing host returns `#f`. Pending work is not drained on quit. Keep normal mobile Back navigation separate from an explicit Quit action. An operating system can terminate a process without delivering `stop`.
+
 ## Follow system preferences
 
 ```scheme

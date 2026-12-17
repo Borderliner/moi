@@ -142,7 +142,9 @@
    (accelerometer "Read acceleration along the three sensor axes." "An x, y, z vector or `#f` if unavailable." "(@)")
    (gyroscope "Read angular velocity along the three sensor axes." "An x, y, z vector or `#f` if unavailable." "(@)")))
 (document! #f
- '((haptic-effect "Request tactile feedback after committing an update."
+ '((request-quit! (()) "Request a normal application shutdown at the next poll. Finish saving first. The update loop receives one stop event."
+    "#t if the host accepted the request, #f outside a running host." "(@)")
+   (haptic-effect "Request tactile feedback after committing an update."
     "An effect procedure." "(%with-effects model (@))")))
 
 (document! "navigation"
