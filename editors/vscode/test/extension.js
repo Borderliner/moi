@@ -54,6 +54,11 @@ exports.run = async function () {
         assert.ok(links.some(link => link.uri.path.endsWith("/" + name + ".sls")), name);
     }
     await checkHover(app, "suppress-greeting", 3, /startup banner/);
+    await checkHover(app, "(on (worker :save-music", 2, /literal tag/);
+    await checkHover(app, "when saved?", 2, /guard once/);
+    await checkHover(app, "=> (deck-update", 1, /last expression/);
+    const guard = await run("vscode.executeDefinitionProvider", app.uri, at(app, "when saved?", 7));
+    assert.ok(guard.some(link => link.range.start.isEqual(at(app, ":save-music :done saved?", 18))), "event guard binding");
     await checkHover(app, "playback/volume!", 10, /player volume/);
     await checkHover(app, "(deck-update ", 3, /deck-update record \[field value\][\s\S]*Returns[\s\S]*Example/);
     await checkHover(doc, "(Task-new", 2, /Task-new[\s\S]*named fields[\s\S]*immutable/);

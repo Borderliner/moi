@@ -16,11 +16,17 @@
       "match": "(?<![^\\s(\\[])(?:#t|#f|:[^\\s()\\[\\]{}\";]+)(?=$|[\\s()\\[\\]{}\";])"
     },
     {
+      "include": "#event"
+    },
+    {
+      "include": "#match"
+    },
+    {
       "name": "constant.numeric.moi",
       "match": "(?<![\\w/])[-+]?\\b\\d+(?:\\.\\d+)?\\b"
     },
     {
-      "begin": "(?<=\\()\\s*(defn|defview|defmemo|defevent|fn)(?=$|[\\s()\\[\\]{}\";])",
+      "begin": "(?<=\\()\\s*(defn|defview|defmemo|fn)(?=$|[\\s()\\[\\]{}\";])",
       "beginCaptures": {
         "1": {
           "name": "keyword.declaration.moi"
@@ -101,6 +107,9 @@
     {
       "name": "variable.other.readwrite.moi",
       "match": "[^\\s()\\[\\]{}\"';,.\\x60]+"
+    },
+    {
+      "include": "#expression"
     }
   ],
   "repository": {
@@ -191,6 +200,137 @@
         {
           "name": "variable.parameter.moi",
           "match": "[^\\s()\\[\\]{}\"';,\\x60]+"
+        }
+      ]
+    },
+    "event": {
+      "begin": "\\(\\s*(defevent)(?=$|[\\s()\\[\\]{}\";])",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.declaration.moi"
+        }
+      },
+      "end": "\\)",
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#string"
+        },
+        {
+          "include": "#parameters"
+        },
+        {
+          "begin": "\\(\\s*(on|else)(?=$|[\\s()\\[\\]{}\";])",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.moi"
+            }
+          },
+          "end": "\\)",
+          "patterns": [
+            {
+              "include": "#comments"
+            },
+            {
+              "include": "#result"
+            },
+            {
+              "include": "#guard"
+            },
+            {
+              "begin": "\\(\\s*([^\\s()\\[\\]{}\"';,\\x60]+)",
+              "beginCaptures": {
+                "1": {
+                  "name": "constant.other.event.moi"
+                }
+              },
+              "end": "\\)",
+              "patterns": [
+                {
+                  "include": "$self"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "include": "#expression"
+        },
+        {
+          "name": "entity.name.function.moi",
+          "match": "[^\\s()\\[\\]{}\"';,\\x60]+"
+        }
+      ]
+    },
+    "match": {
+      "begin": "\\(\\s*(match)(?=$|[\\s()\\[\\]{}\";])",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.moi"
+        }
+      },
+      "end": "\\)",
+      "patterns": [
+        {
+          "begin": "\\[",
+          "end": "\\]",
+          "patterns": [
+            {
+              "name": "keyword.control.moi",
+              "match": "(?<=\\[)\\s*else(?=$|[\\s()\\[\\]{}\";])"
+            },
+            {
+              "include": "#guard"
+            },
+            {
+              "include": "#result"
+            },
+            {
+              "include": "$self"
+            }
+          ]
+        },
+        {
+          "include": "$self"
+        }
+      ]
+    },
+    "guard": {
+      "begin": "(?<!\\S)(when)(?=$|[\\s()\\[\\]{}\";])",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.moi"
+        }
+      },
+      "end": "(?==>(?=$|[\\s()\\[\\]{}\";])|[\\])])",
+      "patterns": [
+        {
+          "include": "$self"
+        }
+      ]
+    },
+    "result": {
+      "begin": "(?<![^\\s)\\]}])(=>)(?=$|[\\s()\\[\\]{}\";])",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.operator.moi"
+        }
+      },
+      "end": "(?=[\\])])",
+      "patterns": [
+        {
+          "include": "$self"
+        }
+      ]
+    },
+    "expression": {
+      "begin": "\\(",
+      "end": "\\)",
+      "patterns": [
+        {
+          "include": "$self"
         }
       ]
     }

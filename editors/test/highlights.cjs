@@ -93,8 +93,21 @@ async function run() {
     check("(defn render [{Task id [owner as {User name}]}] name)",
           [["Task", "entity.name.type", "type"], ["id", "variable.parameter", "variable"],
            ["User", "entity.name.type", "type"], ["name", "variable.parameter", "variable"]], "render");
-    check("(match task [{Task title} title] [else #f])",
+    check("(match task [{Task title} => title] [else => #f])",
           [["match", "keyword.control", "keyword"], ["Task", "entity.name.type", "type"]]);
+    const marker = ["=>", "keyword.operator", "operator"];
+    const guard = ["when", "keyword.control", "keyword"];
+    const fallback = ["else", "keyword.control", "keyword"];
+    check("(defevent update [count event]\n  (on (add n)\n    when (positive? n)\n    => (+ count n))\n  (else => count))",
+          [...args, ["on", "keyword.control", "keyword"], ["add", "constant.other.event", "constant"],
+           ["n", "variable.other.readwrite", "variable"], guard, marker, fallback], "update");
+    check("(match reply [(:ok n) when n => n] [else => 0])",
+          [[":ok", "constant.language", "constant"], guard, marker, fallback]);
+    check("(defn named [on when] (list on when))",
+          [["on", "variable.parameter", "variable"], ["when", "variable.parameter", "variable"]]);
+    check("(defevent route [s e] (on (set {Task title}) => (when title (show title)) s) (else => s))\n(defn after [x] x)",
+          [["Task", "entity.name.type", "type"], ["show", "entity.name.function.call", "function"],
+           ["after", "entity.name.function", "function"]]);
     check("(let ([count 1]) (display count))", [["count", "variable.other.readwrite", "variable"]]);
     check("(import (open app/model))", [["open", "keyword.control", "keyword"]]);
     console.log("PASS VS Code TextMate and Zed Tree-sitter declarations, parameters and calls");

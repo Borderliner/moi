@@ -1,6 +1,8 @@
 # moi for VS Code
 
-Install the [moi SDK](https://github.com/moi-meta/moi#installation) and download [moi-language-0.34.0.vsix](https://github.com/moi-meta/moi/releases/download/v0.55.0/moi-language-0.34.0.vsix) from SDK 0.55.0. Choose **Extensions → Install from VSIX…** or run `code --install-extension moi-language-0.34.0.vsix`. Open a trusted project with a `.moi` file.
+Install the [moi SDK](https://github.com/moi-meta/moi#installation) and download [moi-language-0.35.0.vsix](https://github.com/moi-meta/moi/releases/download/v0.56.0/moi-language-0.35.0.vsix) from SDK 0.56.0. Choose **Extensions → Install from VSIX…** or run `code --install-extension moi-language-0.35.0.vsix`. Open a trusted project with a `.moi` file.
+
+Use `on`, `when` and `=>` in event handlers. Hover over each marker for help, then use Go to Definition on a payload name in a guard or result. See the [event and matching guide](https://github.com/moi-meta/moi/blob/v0.56.0/docs/language.md#match-a-value).
 
 Run `moi deps` in the project folder before navigating into a package. Hover over a procedure for its arguments and examples. Ctrl+click a module path in `import` to open its library.
 

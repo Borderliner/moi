@@ -1,6 +1,6 @@
 # Editing moi applications
 
-Install the [moi SDK](../README.md#installation) and run `moi help` in a new terminal. Download `moi-language-0.34.0.vsix` for VS Code or `moi-zed-0.34.0.zip` for Zed from the [SDK 0.55.0 release](https://github.com/moi-meta/moi/releases/tag/v0.55.0). Editor clients have their own version. Both use the installed SDK’s local language server. An Android device is optional.
+Install the [moi SDK](../README.md#installation) and run `moi help` in a new terminal. Download `moi-language-0.35.0.vsix` for VS Code or `moi-zed-0.35.0.zip` for Zed from the [SDK 0.56.0 release](https://github.com/moi-meta/moi/releases/tag/v0.56.0). Editor clients have their own version. Both use the installed SDK’s local language server. An Android device is optional.
 
 ## Highlighting moi declarations
 
@@ -13,7 +13,20 @@ Open [the counter](../examples/minimal.moi) and check the language mode is
 chooses the colors. The same rules apply to `defn` and `defview`, even when
 the name and parameter list are on different lines.
 
-Both 0.34.0 clients support brace pairs, nested record patterns, `match` and the unified `defstruct` syntax in SDK 0.55.0. They highlight `defmemo` as a
+With SDK 0.56.0 and clients 0.35.0, try this reducer in either editor.
+
+```scheme
+(import)
+(defevent update [count event]
+  (on (add amount)
+    when (positive? amount)
+    => (+ count amount))
+  (else => count))
+```
+
+Type `wh` after a pattern to complete `when`. Hover over `on`, `when`, `=>` and `else` for their roles. Go to Definition on `amount` in the guard or result jumps to the payload binding. Format Document separates event patterns, guards and results. Try [value matching](language.md#match-a-value) for the corresponding bracketed clauses.
+
+Both clients support brace pairs, nested record patterns and `defstruct`. They highlight `defmemo` as a
 function declaration and `defsignal` and `defcomputed` as value declarations.
 Use SDK 0.40.0 or later for reactive syntax. In the
 [signal counter](../examples/signals.moi), go to the definition of `@caption`
@@ -21,17 +34,17 @@ to see how the button caption is calculated.
 
 ## VS Code
 
-Download [moi-language-0.34.0.vsix](https://github.com/moi-meta/moi/releases/download/v0.55.0/moi-language-0.34.0.vsix). Choose **Extensions → … → Install from VSIX…**, or run the following command.
+Download [moi-language-0.35.0.vsix](https://github.com/moi-meta/moi/releases/download/v0.56.0/moi-language-0.35.0.vsix). Choose **Extensions → … → Install from VSIX…**, or run the following command.
 
 ```sh
-code --install-extension moi-language-0.34.0.vsix
+code --install-extension moi-language-0.35.0.vsix
 ```
 
 Open a trusted folder containing a `.moi` file. To inspect generated code, put the cursor on a macro and run **moi: Show Macro Expansion**. VS Code opens it in a second editor. To change the launcher, set the user setting `moi.server.path` to an absolute path to the executable such as `C:/src/moi/moi.cmd` or `/opt/moi/moi`. Restart VS Code after changing PATH or the setting.
 
 ## Zed
 
-Download and extract [moi-zed-0.34.0.zip](https://github.com/moi-meta/moi/releases/download/v0.55.0/moi-zed-0.34.0.zip) into a directory you can keep. Install [Rust via rustup](https://rustup.rs/). In the command palette, run **zed: install dev extension** and select the inner directory containing `extension.toml`. In a checkout, select [editors/zed](../editors/zed) directly.
+Download and extract [moi-zed-0.35.0.zip](https://github.com/moi-meta/moi/releases/download/v0.56.0/moi-zed-0.35.0.zip) into a directory you can keep. Install [Rust via rustup](https://rustup.rs/). In the command palette, run **zed: install dev extension** and select the inner directory containing `extension.toml`. In a checkout, select [editors/zed](../editors/zed) directly.
 
 Zed builds a WebAssembly adapter and the pinned Tree-sitter Scheme grammar. The first build needs internet access. See [Zed's extension setup](https://zed.dev/docs/extensions/developing-extensions) for the Rust target and WASI SDK. Open a trusted project and choose a `.moi` file. The status bar should show **moi**. The extension also recognizes `.sls` dependencies.
 
