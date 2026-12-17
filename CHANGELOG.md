@@ -2,7 +2,7 @@
 
 ## 0.60.1 · Android package compatibility
 
-- Install [Google Play Billing](https://github.com/moi-meta/moi-google-billing/tree/v0.1.0), [AdMob with UMP](https://github.com/moi-meta/moi-google-ads/tree/v0.1.0), [Myket Billing](https://github.com/moi-meta/moi-myket-billing/tree/v0.1.0) and [Tapsell](https://github.com/moi-meta/moi-tapsell/tree/v0.1.0) independently from the [bundled catalog](https://github.com/moi-meta/moi/blob/v0.60.1/docs/libraries.md#android-purchases-and-banners). Each package starts at 0.1.0 and requires moi 0.60.1 or later in the 0.x series. Existing apps keep their pins.
+- Install [Google Play Billing](https://github.com/moi-meta/moi-google-billing/tree/v0.1.1), [AdMob with UMP](https://github.com/moi-meta/moi-google-ads/tree/v0.1.0), [Myket Billing](https://github.com/moi-meta/moi-myket-billing/tree/v0.1.1) and [Tapsell](https://github.com/moi-meta/moi-tapsell/tree/v0.1.0) independently from the [bundled catalog](https://github.com/moi-meta/moi/blob/v0.60.1/docs/libraries.md#android-purchases-and-banners). Use the 0.1.1 billing packages for standalone builds. If you pinned billing 0.1.0, update that dependency and refresh the affected Android locks.
 - Android builds now accept duplicate references to a Maven artifact when the file name, versioned coordinate and SHA-256 match. Different bytes for the same key still fail. This fixes release builds that resolve an AndroidX AAR both explicitly and through its default variant.
 
 ## 0.60.0 · Distribution flavors and Android view providers

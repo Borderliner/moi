@@ -225,8 +225,8 @@
            "A dock marker that reserves space after loading. Mount only one dock." "(@ :footer unit-id #f)")
          (retry "Request a fresh banner after failure. Increase the positive serial on each user retry."
            "A request to pass to banner or dock." "(@ 1)"))])
-  (document-package! "moi-myket-billing" '("0.1.0") billing)
-  (document-package! "moi-google-billing" '("0.1.0")
+  (document-package! "moi-myket-billing" '("0.1.0" "0.1.1") billing)
+  (document-package! "moi-google-billing" '("0.1.0" "0.1.1")
     (cons '(acknowledge "Confirm the current purchased token only after verification and grant. Skip this when your server acknowledges purchases."
              "A numbered request for session. Success emits owned." "(@ 3 token)") billing))
   (document-package! "moi-tapsell" '("0.1.0") banners)

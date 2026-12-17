@@ -150,9 +150,9 @@ The 0.60.1 catalog includes four optional packages for arm64-v8a and x86_64. Eac
 
 | Package and sample | Install in the sample | Import | Purpose |
 | --- | --- | --- | --- |
-| [Google Play Billing](https://github.com/moi-meta/moi-google-billing/tree/v0.1.0/example) | `moi add moi-google-billing@0.1.0 --flavor play` | `moi-google-billing:billing` | One-time purchases, restoration and acknowledgement |
+| [Google Play Billing](https://github.com/moi-meta/moi-google-billing/tree/v0.1.1/example) | `moi add moi-google-billing@0.1.1 --flavor play` | `moi-google-billing:billing` | One-time purchases, restoration and acknowledgement |
 | [AdMob](https://github.com/moi-meta/moi-google-ads/tree/v0.1.0/example) | `moi add moi-google-ads@0.1.0 --flavor play` | `moi-google-ads:ads` | Fixed-size banners and Google UMP privacy options |
-| [Myket Billing](https://github.com/moi-meta/moi-myket-billing/tree/v0.1.0/example) | `moi add moi-myket-billing@0.1.0 --flavor myket` | `moi-myket-billing:billing` | One-time purchases and inventory restoration |
+| [Myket Billing](https://github.com/moi-meta/moi-myket-billing/tree/v0.1.1/example) | `moi add moi-myket-billing@0.1.1 --flavor myket` | `moi-myket-billing:billing` | One-time purchases and inventory restoration |
 | [Tapsell](https://github.com/moi-meta/moi-tapsell/tree/v0.1.0/example) | `moi add moi-tapsell@0.1.0 --flavor myket` | `moi-tapsell:ads` | Inline and docked mediation banners |
 
 Make sure each selected build can resolve its imports. Keep Android-only libraries out of shared desktop code. Myket needs an explicit `androidRepositories` entry for `ir.myket` at `https://maven.myket.ir`. Its billing SDK includes an advertising ID dependency even without Tapsell. Review the [dependency locks](distribution.md#android-dependency-locks) and merged permissions for each release.

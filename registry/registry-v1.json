@@ -731,6 +731,44 @@
         "android-x86_64"
       ],
       "requires": {}
+    },
+    {
+      "name": "moi-google-billing",
+      "version": "0.1.1",
+      "summary": "One-time Google Play purchases, restoration and explicit acknowledgement for moi Android apps.",
+      "license": "MIT",
+      "repository": "https://github.com/moi-meta/moi-google-billing",
+      "documentation": "https://github.com/moi-meta/moi-google-billing/blob/v0.1.1/README.md",
+      "source": "https://github.com/moi-meta/moi-google-billing/releases/download/v0.1.1/moi-google-billing-0.1.1.zip",
+      "sha256": "5e420b9bc87368dc4f93cb50942ca8803c9e6fc7801ac803d7c1579e0f412e49",
+      "sdk": {
+        "min": "0.60.1",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
+    },
+    {
+      "name": "moi-myket-billing",
+      "version": "0.1.1",
+      "summary": "One-time Myket purchases and inventory restoration for moi Android apps.",
+      "license": "MIT",
+      "repository": "https://github.com/moi-meta/moi-myket-billing",
+      "documentation": "https://github.com/moi-meta/moi-myket-billing/blob/v0.1.1/README.md",
+      "source": "https://github.com/moi-meta/moi-myket-billing/releases/download/v0.1.1/moi-myket-billing-0.1.1.zip",
+      "sha256": "cc44852f1bcea1afafa11214dbd017193f83880b03918b49607a2a0c7dec31ed",
+      "sdk": {
+        "min": "0.60.1",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
     }
   ]
 }
