@@ -1,5 +1,12 @@
 # Release notes
 
+## Unreleased
+
+- Select a [distribution flavor](docs/distribution.md#distribution-flavors) across package commands, builds, runs and tests. The base app remains available without a flavor. `moi/build` exposes the selected name and public settings.
+- Android plugins can declare [pinned Maven dependencies and manifest contributions](docs/libraries.md#android-plugin-fields). Review graph and SHA-256 locks before packaging. The CLI checks ELF alignment in APKs and bundles.
+- Embed experimental [Android views](docs/native-views.md) inline or in a measured bottom dock. Java providers use activity-scoped channels. Existing plugin ABI 2 remains unchanged. Responsive UI now follows Android density changes while running.
+- Follow the [two-provider example](tests/fixtures/distributions/README.md) to build separate Android editions and a provider-free desktop app. The shared editor service supports distribution pins and hover help for the new APIs.
+
 ## 0.59.1 · Desktop title bars
 
 - Use [`window/titlebar!` and `window/minimum-size!`](https://github.com/moi-meta/moi/blob/v0.59.1/docs/windows.md#drawing-a-desktop-title-bar) to draw a draggable desktop header and keep its controls reachable. The system handles dragging and resizing. Apps keep the system frame by default. Android and unsupported backends return `#f`.

@@ -487,14 +487,14 @@ The [platform matrix](docs/capabilities.md) tracks support by target. The [relea
 - [x] Support app-drawn title bars with OS dragging, space for interactive controls, resizing and a system fallback. Preserve native window buttons on macOS.
 - [x] Integrate the header into Sona, keep both rounded ends of the window controls visible at fractional scale and hide the header during fullscreen video.
 
-### In progress · Distribution variants and Android view providers
+### Unreleased · Distribution variants and Android view providers
 
-The CLI already resolves exact package pins and links imported plugins. Android currently accepts individual sources and permissions, so integrating a store SDK can require extracting and repacking an APK. The shared target directory can also mix distributions. SDL owns its surface and the event loop, while Android owns child views and their UI thread. Keep those responsibilities separate.
+The [distribution guide](docs/distribution.md#distribution-flavors) and [native view contract](docs/native-views.md) describe the SDK-owned build and Android host. SDL owns its surface and event loop. Android owns the child views and their UI thread.
 
-- [ ] Resolve a named distribution and build mode before compiling. Reuse project pins and isolate outputs, assets, configuration, signing and editor lookups. Keep unflavored apps working. Select one graph per invocation so desktop builds need no Android tools.
-- [ ] Let selected plugins describe Android requirements as data. Use the SDK Gradle project for transitive Maven resolution, application-approved repository groups, reviewed artifact locks, manifest merging and offline packaging. Reject conflicting inputs and keep scripts out of plugins.
-- [ ] Mount keyed Android providers after SDL has a surface. Reuse tree layout, clipping and event wakeups. Separate inline placement from edge docking. Retain the C ABI for existing plugins and give Java views an activity-scoped host with bounded, generation-checked delivery.
-- [ ] Exercise independent synthetic packages in one shared app. Inspect both Android ABIs, APK and AAB contents, desktop isolation, inactive dependencies, lifecycle, insets, RTL, keyboard and stale callbacks. Document the verified limits. Store rules and commercial SDKs stay in independent packages.
+- [x] Resolve a named distribution and build mode before compiling. Reuse project pins and isolate outputs, assets, configuration, signing and editor lookups. Keep unflavored apps working. Select one graph per invocation so desktop builds need no Android tools.
+- [x] Let selected plugins describe Android requirements as data. Use the SDK Gradle project for transitive Maven resolution, application-approved repository groups, reviewed artifact locks, manifest merging and offline packaging. Reject conflicting inputs and keep scripts out of plugins.
+- [x] Mount keyed Android providers after SDL has a surface. Reuse tree layout, clipping and event wakeups. Separate inline placement from edge docking. Retain the C ABI for existing plugins and give Java views an activity-scoped host with bounded, generation-checked delivery.
+- [x] Exercise [independent synthetic packages](tests/fixtures/distributions/README.md) in one shared app. Inspect both Android ABIs, APK and AAB contents, Windows isolation, inactive dependencies, lifecycle, insets, RTL, keyboard and stale callbacks. Document the [verified limits](docs/testing.md#distribution-and-native-view-checks). Store rules and commercial SDKs stay in independent packages.
 
 ### 0.60.0 · Redefine a function in a running app
 
