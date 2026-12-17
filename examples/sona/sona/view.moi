@@ -192,12 +192,10 @@
           [view/animate 'tab tab (motion/spring 3.9 .96)])
         (view/stack 'stage 'start 'start
           (view/inert panel (player-view d screen safe))
-          (layer 'night
-            (fn [t n w h] (veil (* .68 (track t 'dialog)) 0 0 w h 0 #x060911)))
-          (view/presence 'menu panel
-            (view/slide-in 'bottom (motion/tween panel-duration 'ease-out))
-            (view/slide-out 'bottom (motion/tween .17 'ease-in))
-            (menu d screen safe))))))
+          (dialog-layer
+            (layer 'night
+              (fn [t n w h] (veil (* .68 (track t 'dialog)) 0 0 w h 0 #x060911)))
+            (and panel (menu d screen safe)))))))
   (defview player-view [d screen safe]
     (let* ([sw (layout/width screen)] [sh (layout/height screen)]
         [left (max 0 (- (layout/x safe) 12))]

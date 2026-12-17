@@ -1,7 +1,7 @@
 (library (sona sheet)
   (export
     sheet-motion library-sheet sliding-panel panel-duration side-sheet
-    scrim)
+    scrim dialog-layer)
   (import
     moi/view/tree
     moi/motion)
@@ -12,6 +12,21 @@
   ;;; Duration of the sliding panel transition in seconds.
   ;;; **Example**  `(motion/tween panel-duration)`
   (def panel-duration .22)
+
+  ;;; Overlay an animated menu. Only taps outside the moving panel dismiss it.
+  ;;; **Example**  `(dialog-layer veil (and open? menu) #f)` requires explicit dismissal.
+  (defn dialog-layer case
+    [(veil panel) (dialog-layer veil panel #t)]
+    [(veil panel dismiss-on-outside?)
+      (tree/stack 'dialog-layer 'start 'start
+        (if (and panel dismiss-on-outside?)
+          (tree/gestures (fn [event] (and (eq? (car event) :tap) '(dismiss))) veil)
+          veil)
+        (tree/presence 'menu panel
+          (tree/slide-in 'bottom (motion/tween panel-duration 'ease-out))
+          (tree/slide-out 'bottom (motion/tween .17 'ease-in))
+          ;; The header and empty padding also belong to the panel.
+          (tree/gestures (fn [event] #f) panel)))])
 
   ;;; Return a panel that slides in from the bottom and retains its content during exit.
   ;;; **Example**  `(sliding-panel open? x y bottom width height content)`

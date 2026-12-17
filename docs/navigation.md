@@ -64,6 +64,8 @@ The edge gesture starts within 18 logical units. It previews the previous screen
 
 `(navigation-ui/dialog key base content dismiss-message)` centers the content. `navigation-ui/bottom-sheet` aligns it to the bottom. Set the panel size with `view/size` and wrap its controls in a themed surface. Use `#f` as content when closed so the base keeps its identity. While open, only the panel participates in keyboard and accessibility traversal. Tapping the dimmed background or pressing Back sends the dismiss message. Supply a visible close control as well.
 
+Outside dismissal defaults to enabled for dialogs. Use `(navigation-ui/dialog key base content dismiss-message #f)` to ignore outside taps while keeping Back and Escape available. The same option works through `controls/dialog`. Taps on empty space inside the panel never dismiss it.
+
 ### Platform delivery
 
 To send a web link to another application, use [system/open-url!](system.md#open-a-web-link).

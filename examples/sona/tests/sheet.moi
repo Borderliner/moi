@@ -98,3 +98,31 @@
 (check-scrim 1040 762)
 (check-scrim 360 720)
 (display "PASS drawer scrim covers the full viewport and releases input on close\n")
+
+(defn check-dialog [w h]
+  (defn mount-dialog [open? dismiss?]
+    (let ([veil (tree/spacer 'veil)]
+        [menu (and open? (tree/at 40 80 220 160
+              (tree/stack 'panel 'start 'start
+                (tree/size 80 44 (tree/button 'choose "Choose" '(choose))))))])
+      (tree/reconcile! tree
+        (tree/stack 'stage 'start 'start
+          (tree/inert open? (tree/size w h (tree/button 'player "Play" '(play))))
+          (if dismiss? (dialog-layer veil menu) (dialog-layer veil menu #f)))
+        (layout/bounds 0 0 w h))))
+  (defn tap [x y]
+    (tree/input! tree (list 'down x y 0))
+    (tree/input! tree (list 'up x y .1)))
+  (mount-dialog #t #t)
+  (assert (equal? (tap 8 8) '(dismiss)))
+  (assert (equal? (tap (- w 2) (- h 2)) '(dismiss)))
+  (assert (not (tap 200 200)))
+  (assert (equal? (tap 60 100) '(choose)))
+  (mount-dialog #t #f)
+  (assert (not (tap 8 8)))
+  (assert (equal? (tap 60 100) '(choose)))
+  (mount-dialog #f #t)
+  (assert (equal? (tap 8 8) '(play))))
+(check-dialog 360 720)
+(check-dialog 1040 762)
+(display "PASS dialog taps respect the backdrop option, panel padding and actions\n")

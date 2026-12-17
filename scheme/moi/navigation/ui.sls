@@ -59,13 +59,13 @@
 
   ;; Keep the base mounted. Exclude it from pointer, keyboard and
   ;; accessibility routing until the overlay is dismissed.
-  (define (overlay key base content dismiss style)
+  (define (overlay key base content dismiss style dismiss-on-outside?)
     (define sheet? (eq? style 'sheet))
     (define side? (memq style '(left right)))
     (define page (tree:inert (and content #t) (tree:stack 'page 'start 'start base)))
     (if (not content)
         (tree:inherit-actions base (tree:stack key 'center 'center page))
-        (let ([scrim (tree:gestures (lambda (event) (and (eq? 'tap (car event)) dismiss))
+        (let ([scrim (tree:gestures (lambda (event) (and dismiss-on-outside? (eq? 'tap (car event)) dismiss))
                        (tree:backdrop 'scrim #t))]
               [panel (tree:enter-from (case style [(left) -96] [(right) 96] [else 0])
                        (cond [side? 0] [sheet? 96] [else 24]) 'move
@@ -75,11 +75,16 @@
             (tree:stack key (if side? style 'center)
               (if sheet? 'end 'center)
               page scrim panel)))))
-  (define (dialog key base content dismiss)
-    (overlay key base content dismiss 'dialog))
+  (define dialog
+    (case-lambda
+      [(key base content dismiss) (dialog key base content dismiss #t)]
+      [(key base content dismiss dismiss-on-outside?)
+       (unless (boolean? dismiss-on-outside?)
+         (error 'dialog "expected a boolean for dismiss-on-outside?" dismiss-on-outside?))
+       (overlay key base content dismiss 'dialog dismiss-on-outside?)]))
   (define (bottom-sheet key base content dismiss)
-    (overlay key base content dismiss 'sheet))
+    (overlay key base content dismiss 'sheet #t))
   (define (drawer key base content dismiss side)
     (unless (memq side '(left right)) (error 'drawer "expected left or right" side))
     ;; Physical edge, independent of the language of the base screen.
-    (overlay key base content dismiss side)))
+    (overlay key base content dismiss side #t)))
