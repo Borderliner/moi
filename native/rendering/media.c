@@ -71,6 +71,19 @@ MoiMedia *moi_media_create(SDL_Renderer *ren) {
 
 static Uint64 moi_texture_uploads(void) { return media->uploads; }
 
+#ifdef MOI_RENDER_BENCHMARK
+// Only the synthetic renderer probe pays for timestamps and counters.
+enum { TEXT_HIT, TEXT_MISS, SIZE_HIT, SIZE_MISS, SLOT_EVICT, PIXEL_EVICT,
+       RASTER_NS, HIGH_PIXELS, STAT_COUNT };
+static Uint64 stats[STAT_COUNT];
+static Uint64 moi_cache_stat(int index) {
+    return index >= 0 && index < STAT_COUNT ? stats[index] : 0;
+}
+#define COUNT(field) (++stats[field])
+#else
+#define COUNT(field) ((void)0)
+#endif
+
 static void release(Entry *entry) {
     if (!entry->texture) return;
     SDL_DestroyTexture(entry->texture);
@@ -151,12 +164,16 @@ static SDL_Texture *put_texture(const char *key, SDL_Surface *surface, int foreg
         return NULL;
     }
     int pixels = surface->w * surface->h;
-    while (media->total + pixels > MAX_PIXELS) release(oldest());
+    while (media->total + pixels > MAX_PIXELS) {
+        COUNT(PIXEL_EVICT);
+        release(oldest());
+    }
     Entry *entry = NULL;
     for (int i = 0; i < SLOTS; ++i) {
         if (!media->cache[i].texture) { entry = &media->cache[i]; break; }
     }
     if (!entry) {
+        COUNT(SLOT_EVICT);
         entry = oldest();
         release(entry);
     }
@@ -175,6 +192,9 @@ static SDL_Texture *put_texture(const char *key, SDL_Surface *surface, int foreg
     entry->pixels = pixels;
     entry->foreground = foreground;
     media->total += pixels;
+#ifdef MOI_RENDER_BENCHMARK
+    stats[HIGH_PIXELS] = SDL_max(stats[HIGH_PIXELS], (Uint64)media->total);
+#endif
     ++media->uploads;
     return texture;
 }
@@ -564,7 +584,12 @@ static SDL_Texture *label(const char *text, const char *font, double size, int w
     Entry *entry = find_texture(key, *tint);
     SDL_Texture *texture = entry ? entry->texture : NULL;
     int foreground = entry ? entry->foreground : -1;
+    if (entry) COUNT(TEXT_HIT);
     if (!entry) {
+        COUNT(TEXT_MISS);
+#ifdef MOI_RENDER_BENCHMARK
+        Uint64 start = SDL_GetTicksNS();
+#endif
         char *path = *font ? moi_asset_path(font) : SDL_strdup("");
         SDL_Surface *surface = path ? moi_render_text(text, path, px, weight, 0xffffff) : NULL;
         if (surface && !white_mask(surface)) {
@@ -578,6 +603,9 @@ static SDL_Texture *label(const char *text, const char *font, double size, int w
 #endif
         }
         SDL_free(path);
+#ifdef MOI_RENDER_BENCHMARK
+        stats[RASTER_NS] += SDL_GetTicksNS() - start;
+#endif
         texture = put_texture(key, surface, foreground);
     }
     if (foreground >= 0) *tint = 0xffffff;
@@ -593,6 +621,7 @@ static int moi_measure(const char *text, const char *font, double size, int weig
     if (!key) return 0;
     SDL_Texture *t = moi_texture_find(key);
     if (t) {
+        COUNT(SIZE_HIT);
         out[0] = t->w / scale;
         out[1] = t->h / scale;
         if (key != local) SDL_free(key);
@@ -602,6 +631,7 @@ static int moi_measure(const char *text, const char *font, double size, int weig
     if (key == local) {
         for (int i = 0; i < SLOTS; ++i) {
             if (media->sizes[i].hash == hash && SDL_strcmp(media->sizes[i].key, key) == 0) {
+                COUNT(SIZE_HIT);
                 out[0] = media->sizes[i].width / scale;
                 out[1] = media->sizes[i].height / scale;
                 return 1;
@@ -609,6 +639,7 @@ static int moi_measure(const char *text, const char *font, double size, int weig
         }
     }
     char *path = *font ? moi_asset_path(font) : SDL_strdup("");
+    COUNT(SIZE_MISS);
     bool ok = path && moi_measure_text(text, path, px, weight, out);
     SDL_free(path);
     if (key != local) SDL_free(key);
@@ -651,6 +682,9 @@ void moi_media_register(void) {
 #define BIND(name) Sforeign_symbol(#name, (void *)name)
     BIND(moi_label); BIND(moi_measure); BIND(moi_carets);
     BIND(moi_texture_uploads);
+#ifdef MOI_RENDER_BENCHMARK
+    BIND(moi_cache_stat);
+#endif
     BIND(moi_backdrop_begin); BIND(moi_backdrop_end); BIND(moi_backdrop_reuse); BIND(moi_panel);
     BIND(moi_overlay_begin); BIND(moi_overlay_end);
     BIND(moi_asset); BIND(moi_image_size); BIND(moi_image);

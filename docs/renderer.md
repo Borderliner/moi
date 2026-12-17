@@ -53,3 +53,9 @@ The Windows calendar and editor stills matched to four decimal places in mean ab
 ## Recovery
 
 `moi test --suite renderers --require-gpu` checks the actual driver, samples pixels on each frame and tests a missing driver using SDL's dummy video driver. A test-only smoke argument exercises the device-loss handler by destroying the renderer and switching to software in the middle of rendering. This simulates the event. It does not physically disconnect a GPU. Both Direct3D 12 and Vulkan on Windows passed the shader checks, as did Android Vulkan on the emulator. Physical driver loss was not tested.
+
+## Dense text probe
+
+Run `moi test --suite dense-text --target windows` or `moi test --suite dense-text --target x86_64 --serial emulator-5554` on a disposable Android emulator. This development probe uses generated numeric data, a sidebar and mixed Persian and emoji text. It draws seven columns of an eleven-column source, eighteen rows at a time. It exercises the renderer independently of data loading, accessibility publication and application layout. The samples measure intervals between successful presents, including display pacing.
+
+Phases 0 through 3 are one cold table draw, 20 repeated draws of the same view, 120 single-row scroll steps and 20 draws with rotating 512 × 512 images. Each PHASE line reports index, sample count, median, p95 and maximum milliseconds. Each CACHE line reports phase, uploads, label hits and misses, measurement hits and misses, evictions for entry and pixel limits, and nanoseconds spent rasterizing labels including font lookup. The final line reports peak resident texture pixels and scale. The BENCH line reports backend, first-present milliseconds and peak process memory. Compare matching targets and scales. The test-only counters and timer are excluded from shipped apps.
