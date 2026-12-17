@@ -1,4 +1,5 @@
 (import (chezscheme) (prefix (moi) moi:) (prefix (moi view) view/)
+        (prefix (moi build) build/)
         (prefix (moi ui) ui/) (prefix (moi system) system/)
         (prefix (moi window) window/) (prefix (moi display) display/)
         (prefix (moi documents) documents/) (prefix (moi permissions) permissions/)

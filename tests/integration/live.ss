@@ -160,6 +160,8 @@
   (define tree (command "inspect"))
   ;; These libraries are absent from the sample app. The live host must
   ;; still make them available for imports after the first frame.
+  (same (raw "(import (prefix (moi build) build/)) (list (build/flavor) (build/setting \"client\"))")
+        "(#f #f)")
   (same (raw (cat "(import (prefix (moi window) window/) (prefix (moi display) display/) "
                   "(prefix (moi documents) documents/)) "
                   "(list (positive? (window/primary)) (pair? (display/all)) "
