@@ -353,6 +353,14 @@ static int moi_next(void) {
             moi_media_clear();
             moi_canvas_resize();
             return 5;
+#ifdef __ANDROID__
+        // Android can replace the surface without changing its size. The
+        // lifecycle notification precedes window restoration, so even an
+        // idle app needs a new frame when its window is usable again.
+        case SDL_EVENT_WINDOW_RESTORED:
+        case SDL_EVENT_WINDOW_SHOWN:
+        case SDL_EVENT_WINDOW_FOCUS_GAINED:
+#endif
         case SDL_EVENT_WINDOW_EXPOSED:
         case SDL_EVENT_WINDOW_SAFE_AREA_CHANGED:
         case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:

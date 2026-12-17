@@ -51,7 +51,7 @@ The loop calls `(update model event)` on the SDL thread. Dispatch on the first s
 | `(start)` | Once before the first frame. Schedule work here. |
 | `(tap x y)` | A press in logical canvas coordinates. UI apps route input to controls, which send their own messages. |
 | `(pause)` | The app enters the background. Drawing stops. moi releases the camera, gamepads and sensors. |
-| `(resume)` | Foreground operation resumes with the previous model. |
+| `(resume)` | Foreground operation resumes with the previous model. Android also repaints when the window is restored, shown or regains focus, even if the model and surface size stayed the same. |
 | `(timer key dt)` | A deadline was reached. The last argument gives elapsed active seconds. |
 | `(stop)` | Normal shutdown. No further frame or queued message will run. |
 
