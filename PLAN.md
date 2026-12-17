@@ -1,6 +1,6 @@
 # moi roadmap
 
-[SDK 0.53.0](https://github.com/moi-meta/moi/releases/tag/v0.53.0) includes the four platform hosts. Windows and Android are the primary targets. [Linux](docs/linux.md) and [macOS](docs/macos.md) are desktop previews. The [next planned milestone](#0540--downloadable-examples) covers downloadable apps on every supported CPU. See the [changelog](CHANGELOG.md) for shipped behavior and the [guides](docs/) for current commands.
+[SDK 0.56.1](https://github.com/moi-meta/moi/releases/tag/v0.56.1) includes the four platform hosts. Windows and Android are the primary targets. [Linux](docs/linux.md) and [macOS](docs/macos.md) are desktop previews. The [next three milestones](#0570--scrolling-viewport-insets-and-responsive-content) focus on everyday UI development. See the [changelog](CHANGELOG.md) for shipped behavior and the [guides](docs/) for current commands.
 
 ## Original prototype
 
@@ -462,31 +462,51 @@ The [platform matrix](docs/capabilities.md) tracks support by target. The [relea
 - [x] Keep ordered dispatch, single evaluation, destructuring, multiple body expressions and effects. Diagnose malformed clauses at the source.
 - [x] Migrate existing programs, examples, starter projects and guides. Teach the formatter, language server, VS Code and Zed the new structure.
 
-### 0.57.0 · Redefine a function in a running app
+### 0.57.0 · Scrolling, viewport insets and responsive content
+
+- [ ] Give scroll views and lazy columns themeable overlay indicators with automatic, always visible and hidden modes. Support both axes, nested panes, RTL, wheel routing, thumb dragging, cancellation, touch fading and reduced motion. Stop requesting frames when idle.
+- [ ] Add scrollable content padding so the final control can clear system UI without spacer rows. Keep clipping, hit testing, keyboard reveal and accessible bounds consistent.
+- [ ] Expose system bars, display cutouts, gesture regions and keyboard insets separately in logical units. Rebuild on changes, including changes that leave the safe rectangle unchanged. Document platform fallbacks and exercise edge-to-edge layouts.
+- [ ] Establish a reproducible synthetic dense table and sidebar workload for text performance. Update examples, editor help and guides alongside each milestone.
+
+### 0.58.0 · Text rendering performance and measured virtualization
+
+- [ ] Measure cold and warm opens and scrolling, with frame percentiles, measurement and texture cache activity, rasterization, uploads, eviction causes and memory bounds. Compare alternatives on the same workload. Preserve shaping, mixed emoji, RTL and image performance.
+- [ ] Extend lazy columns with estimated and measured heights, indexed offsets, bounded mounting and stable anchors as width, content, typography and language change. Keep fixed extents efficient and one accessible row per logical item.
+- [ ] Exercise scrolling, filtering, resizing, focus and copying with wrapped records. Evaluate two-axis virtualization and pinned headers for a future optional table package.
+
+### 0.59.0 · Advanced controls, overlays and motion consistency
+
+- [ ] Add direction-aware leading and trailing field content with shared focus styling. Keep selection, clear actions, caret, IME placement and accessibility aligned. Use it in search controls.
+- [ ] Coordinate stationary fading backdrops and interruptible panel entry and exit for dialogs, drawers and sheets. Isolate input, handle Back, restore focus and honor reduced motion.
+- [ ] Exercise page and tab changes at 100%, 125%, 150% and 175% scale, including reversal and the final settled frame. Keep related content together during motion.
+- [ ] Provide foreground screen-awake requests with independent owners and a normal application quit request. Document platform behavior and test lifecycle cleanup.
+
+### 0.60.0 · Redefine a function in a running app
 
 - [ ] Extend [hot reload and the REPL](docs/development.md) so an editor selection or REPL definition can replace a function used by the running app. Recompile affected callers when necessary and explain when a restart is required.
 - [ ] Apply compatible changes between frames. Preserve the model, focus, scroll position and timers. Keep the last working definition on failure and let the developer undo a change or save it to source.
 - [ ] Change a reducer, a view and a helper imported from another library on Windows and Android. Verify the next event uses the new behavior in the same process without repeating startup effects.
 
-### 0.58.0 · Inspect and rewind application state
+### 0.61.0 · Inspect and rewind application state
 
 - [ ] Record a bounded, opt-in history of events and model snapshots. Show what changed after each event and let developers exclude sensitive fields.
 - [ ] Pause event delivery, inspect an earlier model and render its view. Resume from the latest state or branch from a selected snapshot. Define how timers, pending work and late results behave on each path.
 - [ ] Keep replay from repeating external effects. Use recorded or simulated results and make clear that rewinding a model cannot undo file writes, database commits or network requests. Test a [Folio](examples/folio) edit and an asynchronous save without writing twice.
 
-### 0.59.0 · Experiment with animations through the REPL
+### 0.62.0 · Experiment with animations through the REPL
 
 - [ ] Select a live animation by component and key. Inspect its value, target, velocity and curve, then change spring parameters, easing or duration from the [REPL](docs/development.md#repl-and-inspector).
 - [ ] Pause, step, scrub, replay and retarget motion without restarting the app. Let developers reset temporary overrides or copy the resulting [motion settings](docs/motion.md) into application source.
 - [ ] Tune Daybreak's calendar while it opens, reverse it midway and check continuity. Verify reduced motion and compare the saved result with the live preview.
 
-### 0.60.0 · Author declarative language extensions
+### 0.63.0 · Author declarative language extensions
 
 - [ ] Document how to build and share a small declarative language using hygienic Chez macros, ordinary libraries and the moi frontend. Keep extensions opt-in and preserve the application's vocabulary and reader rules.
 - [ ] Let extension authors describe their forms for completion, formatting and diagnostics. Preserve the user's source location through expansion so the inspector can navigate to the original form.
 - [ ] Publish an example extension as a [package](docs/plugins.md) and use it in two apps without changing the SDK. Test malformed forms, hygiene, single evaluation and equivalent behavior with ordinary Scheme.
 
-### 0.61.0 · From a live session to a standalone native app
+### 0.64.0 · From a live session to a standalone native app
 
 - [ ] Build on the existing [native release process](docs/distribution.md). Show which live function and animation edits are temporary. Let developers review and save the changes they want to ship.
 - [ ] Compile the saved moi program and its Scheme dependencies from a clean checkout using pinned versions. Package the runtime, assets, native libraries and notices needed on each target. Exclude the development compiler, REPL, inspector, session data and recorded history.
