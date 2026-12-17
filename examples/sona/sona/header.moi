@@ -9,6 +9,7 @@
     (open sona/icons))
 
   ;;; Build the player actions, with a wordmark when the system owns the title bar.
+  ;;; **Example**  `(heading player 360)`
   (defview heading [d w]
     (view/stack 'heading 'start 'center
       (layer 'mark
@@ -74,6 +75,7 @@
           (caption-button d 'close-window "Close window" '(window-close) 'close)))))
 
   ;;; Place the draggable identity, playback actions and desktop controls in one row.
+  ;;; **Example**  `(titlebar player 1040)`
   (defview titlebar [d w]
     (let* ([left (frame-left d.frame)] [width (frame-controls d.frame)]
         [actions (if d.id frame-actions 138)]

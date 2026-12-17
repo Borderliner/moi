@@ -6,12 +6,19 @@
 
   ;; The host and the view share this geometry. Keep the entire button
   ;; including its hover target outside the OS drag strip.
+  ;;; Height of the draggable strip in logical units. **Example**  `(at 0 0 w frame-height bar)`
   (def frame-height 62)
+  ;;; Width reserved for the player actions. **Example**  `(heading player frame-actions)`
   (def frame-actions 182)
+  ;;; Return the width kept clear for native controls. **Example**  `(frame-left 'macos)`
   (defn frame-left [style] (if (eq? style 'macos) 84 0))
+  ;;; Return the width of Sona’s own window buttons. **Example**  `(frame-controls 'desktop)`
   (defn frame-controls [style] (if (eq? style 'desktop) 120 0))
+  ;;; Return the trailing width excluded from dragging. **Example**  `(frame-right 'desktop)`
   (defn frame-right [style]
     (+ 16 frame-actions (if (eq? style 'desktop) (+ 22 (frame-controls style)) 0)))
+  ;;; Return the usable bounds below the title bar without counting a safe inset twice.
+  ;;; **Example**  `(frame-content player.frame player.full safe)`
   (defn frame-content [style full? safe]
     (if (and style (not full?))
       (layout/inset safe 0 (max 0 (- frame-height (layout/y safe))) 0 0)

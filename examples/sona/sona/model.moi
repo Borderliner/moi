@@ -23,7 +23,6 @@
 
   (defstruct Track source title artist [art #f] [video? #f] [seconds 0] [bundled? #f] [album "Unknown album"])
   (defstruct deck
-    [frame #f] [maximized #f]
     [catalog '()] [folder #f] [folder-label #f] [scanning #f] [summary #f]
     [browser 'library] [group #f] [query ""] [pinned #f] [day #f]
     [target #f] [browse '()] [favorites #f]
@@ -34,7 +33,8 @@
     [audio-list '()] [sub-list '()] [audio -1] [sub -1] [results '()]
     [language "en"] [configured #f] [request "en"] [attached #f]
     [picker #f] [panel #f] [message #f]
-    [history '()] [playing-video #f] [sleeve #f] [scrub #f] [seek-until 0])
+    [history '()] [playing-video #f] [sleeve #f] [scrub #f] [seek-until 0]
+    [frame #f] [maximized #f])
 
   ;;; Return the scrub preview position when dragging, otherwise the playback position in seconds.
   ;;; **Example**  `(display-position player)`
