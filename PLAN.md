@@ -471,7 +471,7 @@ The [platform matrix](docs/capabilities.md) tracks support by target. The [relea
 
 ### 0.58.0 · Text rendering performance and measured virtualization
 
-- [ ] Measure cold and warm opens and scrolling, with frame percentiles, measurement and texture cache activity, rasterization, uploads, eviction causes and memory bounds. Compare alternatives on the same workload. Preserve shaping, mixed emoji, RTL and image performance.
+- [x] Measure cold and warm opens and scrolling, with frame percentiles, measurement and texture cache activity, rasterization, uploads, eviction causes and memory bounds. Compare alternatives on the same workload. Preserve shaping, mixed emoji, RTL and image performance.
 - [ ] Extend lazy columns with estimated and measured heights, indexed offsets, bounded mounting and stable anchors as width, content, typography and language change. Keep fixed extents efficient and one accessible row per logical item.
 - [ ] Exercise scrolling, filtering, resizing, focus and copying with wrapped records. Evaluate two-axis virtualization and pinned headers for a future optional table package.
 

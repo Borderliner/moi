@@ -59,3 +59,14 @@ The Windows calendar and editor stills matched to four decimal places in mean ab
 Run `moi test --suite dense-text --target windows` or `moi test --suite dense-text --target x86_64 --serial emulator-5554` on a disposable Android emulator. This development probe uses generated numeric data, a sidebar and mixed Persian and emoji text. It draws seven columns of an eleven-column source, eighteen rows at a time. It exercises the renderer independently of data loading, accessibility publication and application layout. The samples measure intervals between successful presents, including display pacing.
 
 Phases 0 through 3 are one cold table draw, 20 repeated draws of the same view, 120 single-row scroll steps and 20 draws with rotating 512 × 512 images. Each PHASE line reports index, sample count, median, p95 and maximum milliseconds. Each CACHE line reports phase, uploads, label hits and misses, measurement hits and misses, evictions for entry and pixel limits, and nanoseconds spent rasterizing labels including font lookup. The final line reports peak resident texture pixels and scale. The BENCH line reports backend, first-present milliseconds and peak process memory. Compare matching targets and scales. The test-only counters and timer are excluded from shipped apps.
+
+### Dense table observations
+
+On 17 December 2026 the development probe compared 128 linear slots with 512 hash-indexed slots and a recency list. Both used the same 2,097,152-pixel limit and 128 measurement entries. These single runs diagnose cache behavior. They include presentation and system scheduling, and are not release performance targets.
+
+| Target | Scrolling median before / after (ms) | Scrolling p95 before / after (ms) | Repeated-view uploads before / after |
+| --- | ---: | ---: | ---: |
+| Windows x64, Xeon E-2176M, D3D11, 125% | 60.94 / 16.70 | 87.28 / 17.10 | 2,940 / 0 |
+| Android 15 x86_64 emulator, SwiftShader GLES2, 200% | 92.56 / 18.19 | 127.67 / 25.31 | 2,940 / 0 |
+
+Both targets went from 17,640 to 840 scrolling uploads, seven new strings per row. The mixed phase needed 20 image uploads with zero label misses. Slot pressure alone explained the baseline misses in this workload. Separate pools would strand capacity, so the shared budget remains. Whole strings retain platform shaping and color emoji. The peak reached 2,096,728 pixels on Windows and 2,095,664 on Android with rotating images. The larger metadata array costs additional memory per renderer.

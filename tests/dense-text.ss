@@ -43,6 +43,13 @@
      (for-each (lambda (name values)
                  (m:log-line (format "CACHE ~a ~{~a~^ ~}" name values)))
                '(cold warm scroll images) (reverse reports))
+     ;; When the cold set fits, the next 20 identical paints should need
+     ;; no uploads. Mobile displays at very high density may be pixel-bound.
+     (let* ([phases (reverse reports)] [cold (car phases)] [warm (cadr phases)])
+       (when (zero? (list-ref cold 6))
+         (assert (zero? (list-ref cold 5)))
+         (assert (zero? (car warm)))
+         (assert (= 2940 (cadr warm)))))
      (assert (<= (stat 7) 2097152))
      (m:log-line (format "CACHE peak-pixels ~a scale ~a" (stat 7) (c:display-scale)))
      (mark 7)])

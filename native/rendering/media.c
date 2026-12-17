@@ -16,14 +16,14 @@
 #include "image.msl.h"
 #endif
 
-// A calendar over a task list needs more than 64 small label masks.
-// Limit the entry metadata separately from the unchanged texture budget.
-enum { SLOTS = 128, MAX_PIXELS = 2 * 1024 * 1024 };
-typedef struct {
+// Dense text needs more entries than a page of images, but shares
+// the same pixel budget. Keep speculative measurements independent.
+enum { SLOTS = 512, SIZE_SLOTS = 128, MAX_PIXELS = 2 * 1024 * 1024 };
+typedef struct Entry {
+    struct Entry *older, *newer, *next;
     char *key;
     Uint32 hash;
     SDL_Texture *texture;
-    Uint64 last;
     int pixels;
     int foreground; // -1 for images and tintable masks
 } Entry;
@@ -37,10 +37,11 @@ typedef struct {
 } LabelSize;
 struct MoiMedia {
     Entry cache[SLOTS];
-    LabelSize sizes[SLOTS];
+    Entry *buckets[SLOTS], *oldest, *newest, *free_entries;
+    unsigned used;
+    LabelSize sizes[SIZE_SLOTS];
     unsigned next_size;
     int total;
-    Uint64 clock_id;
     Uint64 uploads;
     SDL_Renderer *renderer;
     SDL_GPUDevice *device;
@@ -84,12 +85,32 @@ static Uint64 moi_cache_stat(int index) {
 #define COUNT(field) ((void)0)
 #endif
 
+static void unlink_age(Entry *e) {
+    if (e->newer) e->newer->older = e->older;
+    else media->newest = e->older;
+    if (e->older) e->older->newer = e->newer;
+    else media->oldest = e->newer;
+}
+
+static void newest(Entry *e) {
+    e->older = media->newest;
+    e->newer = NULL;
+    if (e->older) e->older->newer = e;
+    else media->oldest = e;
+    media->newest = e;
+}
+
 static void release(Entry *entry) {
-    if (!entry->texture) return;
+    Entry **slot = &media->buckets[entry->hash % SLOTS];
+    while (*slot != entry) slot = &(*slot)->next;
+    *slot = entry->next;
+    unlink_age(entry);
     SDL_DestroyTexture(entry->texture);
     SDL_free(entry->key);
     media->total -= entry->pixels;
     SDL_zerop(entry);
+    entry->next = media->free_entries;
+    media->free_entries = entry;
 }
 
 #ifdef MOI_PLUGINS
@@ -97,7 +118,7 @@ static void release(Entry *entry) {
 #endif
 static void clear_renderer(void) {
     moi_effects_clear();
-    for (int i = 0; i < SLOTS; ++i) release(&media->cache[i]);
+    while (media->oldest) release(media->oldest);
     SDL_memset(media->sizes, 0, sizeof(media->sizes));
     for (int i = 0; i < 2; ++i) {
         if (media->effects[i]) SDL_DestroyGPURenderState(media->effects[i]);
@@ -129,23 +150,16 @@ void moi_media_clear(void) {
     clear_renderer();
 }
 
-static Entry *oldest(void) {
-    Entry *victim = NULL;
-    for (int i = 0; i < SLOTS; ++i) {
-        Entry *e = &media->cache[i];
-        if (e->texture && (!victim || e->last < victim->last)) victim = e;
-    }
-    return victim;
-}
-
 static Entry *find_texture(const char *key, int foreground) {
     Uint32 hash = SDL_murmur3_32(key, SDL_strlen(key), 0);
-    for (int i = 0; i < SLOTS; ++i) {
-        if (media->cache[i].texture && media->cache[i].hash == hash &&
-            (foreground < 0 || media->cache[i].foreground < 0 || media->cache[i].foreground == foreground) &&
-            SDL_strcmp(media->cache[i].key, key) == 0) {
-            media->cache[i].last = ++media->clock_id;
-            return &media->cache[i];
+    for (Entry *e = media->buckets[hash % SLOTS]; e; e = e->next) {
+        if (e->hash == hash && (foreground < 0 || e->foreground < 0 || e->foreground == foreground) &&
+            SDL_strcmp(e->key, key) == 0) {
+            if (e != media->newest) {
+                unlink_age(e);
+                newest(e);
+            }
+            return e;
         }
     }
     return NULL;
@@ -166,29 +180,30 @@ static SDL_Texture *put_texture(const char *key, SDL_Surface *surface, int foreg
     int pixels = surface->w * surface->h;
     while (media->total + pixels > MAX_PIXELS) {
         COUNT(PIXEL_EVICT);
-        release(oldest());
+        release(media->oldest);
     }
-    Entry *entry = NULL;
-    for (int i = 0; i < SLOTS; ++i) {
-        if (!media->cache[i].texture) { entry = &media->cache[i]; break; }
-    }
-    if (!entry) {
+    if (!media->free_entries && media->used == SLOTS) {
         COUNT(SLOT_EVICT);
-        entry = oldest();
-        release(entry);
+        release(media->oldest);
     }
     SDL_Texture *texture = SDL_CreateTextureFromSurface(media->renderer, surface);
     SDL_DestroySurface(surface);
     if (!texture) return NULL;
-    entry->key = SDL_strdup(key);
-    if (!entry->key) {
+    char *copy = SDL_strdup(key);
+    if (!copy) {
         SDL_DestroyTexture(texture);
         return NULL;
     }
+    Entry *entry = media->free_entries;
+    if (entry) media->free_entries = entry->next;
+    else entry = &media->cache[media->used++];
+    entry->key = copy;
     SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_BLEND);
     entry->hash = SDL_murmur3_32(key, SDL_strlen(key), 0);
     entry->texture = texture;
-    entry->last = ++media->clock_id;
+    entry->next = media->buckets[entry->hash % SLOTS];
+    media->buckets[entry->hash % SLOTS] = entry;
+    newest(entry);
     entry->pixels = pixels;
     entry->foreground = foreground;
     media->total += pixels;
@@ -629,7 +644,7 @@ static int moi_measure(const char *text, const char *font, double size, int weig
     }
     Uint32 hash = SDL_murmur3_32(key, SDL_strlen(key), 0);
     if (key == local) {
-        for (int i = 0; i < SLOTS; ++i) {
+        for (int i = 0; i < SIZE_SLOTS; ++i) {
             if (media->sizes[i].hash == hash && SDL_strcmp(media->sizes[i].key, key) == 0) {
                 COUNT(SIZE_HIT);
                 out[0] = media->sizes[i].width / scale;
@@ -644,7 +659,7 @@ static int moi_measure(const char *text, const char *font, double size, int weig
     SDL_free(path);
     if (key != local) SDL_free(key);
     else if (ok) {
-        LabelSize *entry = &media->sizes[media->next_size++ % SLOTS];
+        LabelSize *entry = &media->sizes[media->next_size++ % SIZE_SLOTS];
         SDL_strlcpy(entry->key, key, sizeof(entry->key));
         entry->hash = hash;
         entry->width = out[0];
