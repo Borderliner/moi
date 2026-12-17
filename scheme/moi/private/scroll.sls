@@ -1,5 +1,5 @@
 (library (moi private scroll)
-  (export make-lane limit position momentum resize moving? jump! wheel! settle! grab! drag! release! advance!)
+  (export make-lane limit position momentum resize reflow moving? jump! wheel! settle! grab! drag! release! advance!)
   (import (chezscheme))
 
   ;; Positions are logical units, velocities are logical units/second. A
@@ -24,6 +24,15 @@
     (cond [(not a) (make-lane end)]
           [(= (limit a) end) a]
           [else (lane* end (clamp (position a) 0 end) 0 #f 0 0 0 #f)]))
+  ;; A measurement above the visible row moves the coordinate system.
+  ;; Shift the grab and wheel target along with the viewport, preserving speed.
+  (define (reflow a end shift)
+    (define (translate x) (and x (+ x shift)))
+    (let ([x (translate (position a))] [goal (translate (lane-goal a))])
+      (if (and (= end (limit a)) (zero? shift)) a
+          (lane* end (if (lane-grab a) x (clamp x 0 end)) (lane-speed a)
+                 (translate (lane-grab a)) (lane-last a) (lane-time a) (lane-estimate a)
+                 (and goal (clamp goal 0 end))))))
   (define (moving? a)
     (and (not (lane-grab a))
          (or (number? (lane-goal a)) (not (zero? (lane-speed a)))

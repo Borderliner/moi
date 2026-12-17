@@ -62,7 +62,7 @@ Use `(view/content-padding start top end bottom viewport)` or `(view/content-pad
 
 Give horizontal items an explicit width and constrain nested viewports with `view/size` when the parent cannot infer the desired height. Controls keep their natural height in a vertical column. A flex spacer fills spare space.
 
-For long lists use a fixed-height `lazy-column`. The [10,000-row example](../examples/list.moi) builds a button for each visible row plus up to two rows on either side. Use a vector for indexed access or a list, which moi copies into a vector when creating the description. Treat the data as immutable.
+For uniform lists use a fixed-height `lazy-column`. The [10,000-row example](../examples/list.moi) builds a button for each visible row plus up to two rows on either side. Use a vector for indexed access or a list, which moi copies into a vector when creating the description. Treat the data as immutable.
 
 ```scheme
 (view/lazy-column 'messages messages message-id
@@ -72,6 +72,18 @@ For long lists use a fixed-height `lazy-column`. The [10,000-row example](../exa
 ```
 
 The last argument is the row height in logical units, defaulting to 56. The key procedure supplies the row’s root key. Use a unique item ID independent of the current order. Overlapping rows retain their IDs. Rows outside the buffer unmount, so store edits in your model. The row procedure should be pure.
+
+For variable heights, pass `view/estimated-height` and give the row an intrinsic height or use `view/size`. A two-argument renderer receives the item and the available width after padding. [Folio](../examples/folio/folio/view.moi) wraps note previews this way.
+
+```scheme
+(view/lazy-column 'notes notes note-id
+  (fn [item width] (note-card item width))
+  (view/estimated-height 106 locale))
+```
+
+Choose an estimate of at least one logical unit, close to the usual row height. Use a stable immutable vector and change the optional revision for external changes such as a new font or language. Width, direction, theme and data replacement already invalidate measurements. The list stores only corrections to the estimate, with logarithmic position lookup. It keeps the first visible item in place when possible and follows the bottom if already there. Replacing the vector may require a key search. The scroll range and thumb refine as rows are measured.
+
+Keep a wrapped record in one keyed row with one accessible action for opening or copying it. For modest tables, put a header and a lazy column together inside a horizontal scroll view. The header stays above the vertical viewport and scrolls sideways with the rows. This still lays out all columns per mounted row. Independently virtualized columns, pinned cells, grid focus and cell semantics belong together in a future table package.
 
 - Drag to scroll. Crossing the drag threshold transfers capture from the pressed control to the innermost matching viewport that can move. A perpendicular gesture can reach an outer viewport. Content follows your finger directly. Faster flicks coast farther, and successive quick flicks in the same direction build speed. Reverse direction or tap to stop the previous momentum. Reduced motion suppresses flings and elastic edges.
 - The wheel and trackpad scroll the viewport under the pointer. A wheel notch in a lazy column moves two rows, capped at 144 logical units or seven eighths of the viewport. Whole steps ease into position. Fractional input and reduced motion move immediately. Tab reveals focused controls. Use the arrows, Home, End, Page Up or Page Down to scroll. Android exposes forward and backward scroll actions. The Windows pane’s default action pages forward or back at the end.

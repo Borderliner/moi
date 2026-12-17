@@ -6,7 +6,7 @@
           field-hit field-move tree-editor hidden-source? backdrop inherit-actions constrain-like
           switch radio slider slider-preview progress-bar choice matrix tooltip active-tooltip placeholder node-range slider-track accessible-name node-accessible-name
           row column stack inset size label button text-button node-text-button? checkbox field canvas spacer
-          scroll-view lazy-column content-padding scroll-indicators scroll-to scroll-by scroll-position scroll-limit
+          scroll-view lazy-column estimated-height content-padding scroll-indicators scroll-to scroll-by scroll-position scroll-limit
           scroll-to! scroll-by! node-visible-bounds
           tree-revision tree-dragging tracking-position?
           themed type-style surface node-theme node-type node-finish
@@ -21,7 +21,7 @@
           autofocus on-submit on-back on-wheel back-message input!)
   (import (chezscheme) (moi private instrument) (prefix (moi private trace) trace:) (prefix (moi private reactive) r:) (prefix (moi private editor) e:) (prefix (moi text) txt:)
           (prefix (moi layout) l:) (prefix (moi motion) m:)
-          (prefix (moi theme) t:) (prefix (moi private scroll) s:))
+          (prefix (moi theme) t:) (prefix (moi private scroll) s:) (prefix (moi private heights) h:))
 
   ;; Elements are values. Modifiers return a new description so a shared
   ;; subtree can be used in several places without sharing interaction state.
@@ -343,16 +343,28 @@
 
   ;; Fixed extents give constant-time jumps. Building a new description
   ;; indexes a list once. A vector is already indexed, even for large data.
-  (define-record-type source (fields items key render extent))
+  (define-record-type estimate (fields height revision))
+  (define estimated-height
+    (case-lambda
+      [(height) (estimated-height height #f)]
+      [(height revision)
+       (unless (and (length-value? height) (>= height 1))
+         (error 'estimated-height "expected a positive height of at least one unit"))
+       (make-estimate height revision)]))
+  (define-record-type source (fields items key render extent measure wide?))
   (define-control lazy-column
     (case-lambda
       [(key items key-of render) (lazy-column key items key-of render 56)]
       [(key items key-of render extent)
        (unless (and (or (vector? items) (list? items)) (procedure? key-of)
-                    (procedure? render) (length-value? extent) (positive? extent))
+                    (procedure? render) (or (estimate? extent) (and (length-value? extent) (positive? extent))))
          (error 'lazy-column "expected items, key and row procedures and a positive row height"))
        (with (group key 'lazy-column '() '()) 'source
-         (make-source (if (vector? items) items (list->vector items)) key-of (keep-owner render) extent))]))
+         (make-source (if (vector? items) items (list->vector items)) key-of (keep-owner render)
+                      (if (estimate? extent) (estimate-height extent) extent)
+                      (and (estimate? extent) extent)
+                      (and (estimate? extent) (logbit? 2 (procedure-arity-mask render))
+                           (not (logbit? 1 (procedure-arity-mask render))))))]))
   (define (request who amount token el)
     (unless (and (memq (element-kind el) '(scroll lazy-column))
                  (real? amount) (finite? (inexact amount)))
@@ -364,7 +376,7 @@
   (define-record-type node
     (fields id el destination enabled? inert? (mutable children) curve theme
             (mutable raw) (mutable geometry) (mutable channels)
-            parents lane window direction frame clip indicator))
+            parents lane window direction frame clip indicator index))
   (define (horizontal? n) (eq? 'horizontal (option (node-el n) 'axis #f)))
   (define (scroll-position n) (s:position (node-lane n)))
   (define (scroll-limit n) (s:limit (node-lane n)))
@@ -565,12 +577,15 @@
     (with el 'indicators mode))
   (define (padding el) (option el 'padding '(0 0 0 0)))
   (define (source-length src) (vector-length (source-items src)))
-  (define (source-window el lane height)
+  (define (source-window el lane height index)
     (let* ([src (option el 'source #f)] [h (source-extent src)]
            [start (- (min (s:limit lane) (max 0 (s:position lane))) (cadr (padding el)))])
       (define (bound i) (max 0 (min i (source-length src))))
-      (cons (bound (- (exact (floor (/ start h))) 2))
-            (bound (+ 2 (exact (ceiling (/ (+ start height) h))))))))
+      (if index
+          (cons (bound (- (h:locate index start) 2))
+                (bound (+ 3 (h:locate index (+ start height)))))
+          (cons (bound (- (exact (floor (/ start h))) 2))
+                (bound (+ 2 (exact (ceiling (/ (+ start height) h)))))))))
   (define (make-scroll-lane el old box theme interactive?)
     (and (memq (element-kind el) '(scroll lazy-column))
       (let* ([src (option el 'source #f)] [x? (eq? 'horizontal (option el 'axis #f))]
@@ -596,13 +611,11 @@
       (let ([p (padding (node-el n))] [rtl? (eq? 'rtl (node-direction n))])
         (l:inset (l:bounds (l:x b) (l:y b) (+ (l:width b) (if x? d 0)) (+ (l:height b) (if x? 0 d)))
                  (if rtl? (caddr p) (car p)) (cadr p) (if rtl? (car p) (caddr p)) (cadddr p)))))
-  (define (window-elements n old src)
-    (let* ([range (node-window n)] [start (car range)] [end (cdr range)]
-           [prior (and old (eq? src (option (node-el old) 'source #f)) (node-window old))]
+  (define (row-builder old src width)
+    (let* ([prior (and old (eq? src (option (node-el old) 'source #f)) (node-window old))]
            [existing (and prior (list->vector (node-children old)))]
            [seen (make-hashtable equal-hash equal?)])
-      (map
-        (lambda (i)
+      (lambda (i)
           (let* ([item (vector-ref (source-items src) i)]
                  [cached (and prior (<= (car prior) i) (< i (cdr prior))
                               (node-el (vector-ref existing (- i (car prior)))))]
@@ -614,11 +627,95 @@
               (if (and before (not (element-dynamic? (branch-raw before)))
                        (eq? (branch-raw before) (r:peek (branch-cell before))))
                   cached
-                  (let* ([b (resolve (memo key #f (lambda () ((source-render src) item))) before)]
+                  (let* ([b (resolve (memo key #f
+                                       (lambda ()
+                                         (if (source-wide? src) ((source-render src) item width)
+                                             ((source-render src) item)))) before)]
                          [row (branch-result b)])
                     (if (and before (eq? row (branch-result before))) cached
-                        (with row 'row-branch b)))))))
-        (map (lambda (i) (+ start i)) (iota (- end start))))))
+                        (with row 'row-branch b)))))))))
+  (define (rows-in range)
+    (map (lambda (i) (+ (car range) i)) (iota (- (cdr range) (car range)))))
+
+  (define (content-width el box)
+    (let ([p (padding el)]) (max 0 (- (l:width box) (car p) (caddr p)))))
+  (define (matching-row src key fallback)
+    (define (match? i)
+      (and (< i (source-length src))
+           (equal? key ((source-key src) (vector-ref (source-items src) i)))))
+    (if (match? fallback) fallback
+        (let loop ([i 0])
+          (cond [(= i (source-length src)) (min i fallback)]
+                [(match? i) i]
+                [else (loop (+ i 1))]))))
+  (define (measured-window el src same box theme dir interactive?)
+    (define width (content-width el box))
+    (define height (l:height box))
+    (define top (cadr (padding el)))
+    (define extra (+ top (cadddr (padding el))))
+    (define count (source-length src))
+    (define old (and same (node-index same) same))
+    (define prior (and old (option (node-el old) 'source #f)))
+    (define reuse?
+      (and old (eq? (source-items src) (source-items prior))
+           (= width (content-width (node-el old) (node-destination old)))
+           (= (source-extent src) (source-extent prior))
+           (equal? (estimate-revision (source-measure src)) (estimate-revision (source-measure prior)))
+           (eq? dir (node-direction old)) (equal? theme (node-theme old))))
+    (define index (if reuse? (node-index old) (h:create count (source-extent src))))
+    (define (limit) (max 0 (- (+ extra (h:offset index count)) height)))
+    (define request (option el 'request #f))
+    (define prev (and same (option (node-el same) 'request #f)))
+    (define explicit? (and request (not (and prev (equal? (caddr request) (caddr prev))))))
+    (define prior-lane (and same (node-lane same)))
+    (define position (if prior-lane (s:position prior-lane) 0))
+    (define target
+      (if explicit?
+          (+ (cadr request) (if (eq? 'scroll-by (car request)) position 0)) position))
+    (define pinned?
+      (if explicit? (and (> target 0) (>= target (limit)))
+          (and prior-lane (positive? (s:limit prior-lane)) (>= position (s:limit prior-lane)))))
+    ;; Preserve the first visible item's local offset. Only search for its
+    ;; key when the data vector changed and the old index no longer matches.
+    (define old-top (if old (cadr (padding (node-el old))) top))
+    (define anchor?
+      (and old (not explicit?) (not pinned?) (> target old-top) (positive? count)
+           (positive? (source-length prior))))
+    (define before (and anchor? (min (- (source-length prior) 1)
+                                      (h:locate (node-index old) (- position old-top)))))
+    (define anchor
+      (cond [(not before) (min count (h:locate index (- target top)))]
+            [(eq? (source-items src) (source-items prior)) before]
+            [else (matching-row src ((source-key prior) (vector-ref (source-items prior) before)) before)]))
+    (define local
+      (if before (- position old-top (h:offset (node-index old) before))
+          (- target top (h:offset index anchor))))
+    (define build (row-builder (and reuse? old) src width))
+    (define ready (make-eqv-hashtable))
+    (define (position-lane)
+      (let* ([end (limit)]
+             [offset (if (< anchor count) (min local (max 0 (- (h:height index anchor) 1))) local)]
+             [x (if pinned? end (+ top (h:offset index anchor) offset))])
+        (if (and prior-lane interactive? (not explicit?))
+            (s:reflow prior-lane end (- x position))
+            (let ([a (s:make-lane end)]) (s:jump! a x) a))))
+    ;; Small rows can reveal additional items. Each pass measures only
+    ;; previously unseen rows, stopping when the visible range is covered.
+    (let loop ()
+      (let* ([a (position-lane)] [range (source-window el a height index)]
+             [rows (rows-in range)] [changed? #f])
+        (for-each
+          (lambda (i)
+            (unless (hashtable-contains? ready i)
+              (let* ([row (build i)] [actual (measure-content row theme #f)])
+                (unless (and (length-value? actual) (>= actual 1))
+                  (error 'lazy-column "measured row needs a positive intrinsic height or view/size" i))
+                (hashtable-set! ready i row)
+                (unless (= actual (h:height index i))
+                  (set! changed? #t)
+                  (h:record! index i actual))))) rows)
+        (if changed? (loop)
+            (vector a range index (map (lambda (i) (hashtable-ref ready i #f)) rows))))))
 
   (define (constraint el inherited)
     (let ([theme (option el 'theme inherited)] [height (assq 'height (element-options el))])
@@ -719,7 +816,7 @@
                     (and range
                       (not (equal? range
                         (source-window (node-el n) (node-lane n)
-                                       (l:height (node-destination n))))))))
+                                       (l:height (node-destination n)) (node-index n)))))))
                 (tree-scrolls tree))
         (arrange-tree! tree (node-el (tree-root tree)) (tree-area tree) #t)
         (refresh-hover! tree)))
@@ -874,16 +971,22 @@
                                     [entry (shift box entry)]
                                     [else #f]))]
                    [tracks (geometry (and (not donor) same) from box (resolve-curve theme curve) slide)]
-                   [lane (make-scroll-lane el same box theme (and enabled? (not inert?)))]
                    [src (option el 'source #f)]
-                   [window (and src (source-window el lane (l:height box)))]
+                   [interactive? (and enabled? (not inert?))]
+                   [measured (and src (source-measure src)
+                                  (measured-window el src same box theme dir interactive?))]
+                   [index (and measured (vector-ref measured 2))]
+                   [lane (if measured (vector-ref measured 0)
+                             (make-scroll-lane el same box theme interactive?))]
+                   [window (and src (if measured (vector-ref measured 1)
+                                        (source-window el lane (l:height box) #f)))]
                    [n (make-node id el box enabled? inert? '() curve theme
                         (cond [(not tracks) box]
                               [slide (l:bounds (l:x from) (l:y from) (l:width box) (l:height box))]
                               [else from]) tracks
                         (channels same el (reduced-motion? tree) theme) parents lane window dir frame clip
                         (and lane (not (eq? (option el 'indicators 'auto) 'never))
-                             (or (and same (node-indicator same)) (make-indicator (s:position lane) #f #f))))]
+                             (or (and same (node-indicator same)) (make-indicator (s:position lane) #f #f))) index)]
                    [child-clip (if (option el 'clip-children #f) n clip)]
                    [chain (if lane (cons n parents) parents)]
                    [previous (make-hashtable equal-hash equal?)])
@@ -901,11 +1004,15 @@
               (node-children-set! n
                 (cond
                   [src
-                   (let ([h (source-extent src)] [inner (content-box n)])
-                     (map (lambda (child index)
-                            (place child (l:bounds (l:x inner) (+ (l:y inner) (* (+ (car window) index) h))
-                                                   (l:width inner) h)))
-                          (window-elements n same src) (iota (- (cdr window) (car window)))))]
+                   (let* ([h (source-extent src)] [inner (content-box n)] [rows (rows-in window)]
+                          [elements (if measured (vector-ref measured 3)
+                                        (map (row-builder same src #f) rows))])
+                     (map (lambda (child i)
+                            (let ([y (if index (h:offset index i) (* i h))]
+                                  [size (if index (h:height index i) h)])
+                              (place child (l:bounds (l:x inner) (+ (l:y inner) y)
+                                                     (l:width inner) size))))
+                          elements rows))]
                   [lane (list (place (car (element-children el)) (content-box n)))]
                   [else
                    (let* ([spec (option el 'presence #f)]

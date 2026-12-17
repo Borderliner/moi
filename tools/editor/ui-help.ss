@@ -163,7 +163,10 @@
 (document! "view/tree"
  '((scroll-view "Place one child in a scrollable viewport. The default axis is `:vertical`. Supply `:horizontal` for a sideways list."
     "A scrollable element." "(@ :feed (%column :items 8 :start first second))")
-   (lazy-column "Render visible rows from a list or vector. `key-of` and `render` take one item each. The fixed row height defaults to 56."
+   (estimated-height (("height") ("height" "revision"))
+    "Estimate unmounted lazy rows in logical units (at least 1). Change revision when language or typography changes. Width changes invalidate measurements automatically."
+    "A measured height policy for lazy-column." "(@ 80 locale)")
+   (lazy-column "Render visible items with stable keys. Use a fixed height (default 56) or estimated-height to measure each mounted row. Measured renderers can take item and available width."
     "A virtualized vertical list element." "(@ :tasks tasks (fn [t] t.id) task-card 72)")
    (make-indicator-painter "Return a traversal callback. Before each node and once with #f at the end, flush completed viewport overlays through draw(node, bounds, opacity)."
     "A procedure accepting a node or #f." "(define overlays (@ tree draw-thumb))")

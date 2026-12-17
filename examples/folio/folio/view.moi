@@ -10,7 +10,6 @@
     moi/navigation/ui:navigation-ui
     moi/layout
     moi/theme
-    moi/text
     moi/canvas)
 
   (def paper
@@ -27,14 +26,21 @@
       (if (or (= i (string-length text)) (char=? (string-ref text i) #\newline) (>= i 80))
         (substring text 0 i) (scan (+ i 1)))))
   (defn draw-line [x y w size color text]
-    (let* ([text (first-line text)] [breaks (text/grapheme-breaks text)] [n (string-length text)])
-      (let fit ([xs (reverse breaks)])
-        (unless (zero? (car xs))
-          (let* ([i (car xs)] [s (if (= i n) text (string-append (substring text 0 i) "…"))]
-              [b (canvas/measure-text size s)])
-            (if (<= (layout/width b) w) (canvas/label x (- y (* .5 (layout/height b))) size color s)
-              (fit (cdr xs))))))))
-  (defview card [item]
+    (let ([s (canvas/fit-text (first-line text) size #f w)])
+      (unless (string=? s "")
+        (canvas/label x (- y (* .5 (layout/height (canvas/measure-text size s)))) size color s))))
+  (defn preview [value width]
+    (let* ([text (first-line value)] [s (canvas/fit-text text 14 #f width)]
+        [limit (- (string-length s) 1)])
+      (if (or (string=? text s) (<= limit 0)) (list s)
+        (let split ([i limit])
+          (cond
+            [(zero? i) (list (substring text 0 limit) (substring text limit (string-length text)))]
+            [(char-whitespace? (string-ref text i))
+              (list (substring text 0 i) (substring text (+ i 1) (string-length text)))]
+            [else (split (- i 1))])))))
+  (defview card [item width]
+    (def lines (preview (body item) (- width 44)))
     (defn paint [tree node]
       (let* ([b (view/node-bounds node)] [x (layout/x b)] [y (layout/y b)] [w (layout/width b)]
           [accent (ink (folder item))]
@@ -46,9 +52,10 @@
         (canvas/rounded-rect (layout/bounds (+ x 18) (+ y 18) 8 8) 4 accent)
         (draw-line (+ x 32) (+ y 22) (- w 62) 12 accent (string-upcase (folder item)))
         (draw-line (+ x 15) (+ y 49) (- w 32) 20 #x202945 (title item))
-        (draw-line (+ x 15) (+ y 76) (- w 38) 14 #x565f69 (body item))))
-    (view/inset 'margin 3
-      (view/size #f #f
+        (draw-line (+ x 15) (+ y 76) (- w 38) 14 #x565f69 (car lines))
+        (when (pair? (cdr lines)) (draw-line (+ x 15) (+ y 98) (- w 38) 14 #x565f69 (cadr lines)))))
+    (view/size #f (if (pair? (cdr lines)) 128 106)
+      (view/inset 'margin 3
         (view/paint paint
           (view/button 'open (string-append (title item) ", " (folder item)) (list 'open (note-id item)))))))
   (defview choices [locale key options selected action]
@@ -75,8 +82,8 @@
               (choices m.locale 'folders (cons "All" folders) q (state/event-fn :filter))))
           (if (null? items)
             (view/size #f #f (view/label 'empty (if search? (message m.locale 'missing) (message m.locale 'empty))))
-            (view/memo 'notes items
-              (fn [] (view/lazy-column 'notes (list->vector items) note-id card 106))))
+            (view/memo 'notes (list items m.locale)
+              (fn [] (view/lazy-column 'notes (list->vector items) note-id card (view/estimated-height 106 m.locale)))))
           (view/size #f 48
             (navigation-ui/tabs 'sections m.path (fn [tab] (if (eq? tab 'library) (message m.locale 'library) (message m.locale 'search)))))))))
   (defview editor [m visit]

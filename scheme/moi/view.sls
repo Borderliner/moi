@@ -1,6 +1,6 @@
 (library (moi view)
   (export run run-sized run-viewport system-bars! autofocus on-submit on-back on-wheel
-          scroll-view lazy-column content-padding scroll-indicators scroll-to scroll-by scroll-position scroll-limit
+          scroll-view lazy-column estimated-height content-padding scroll-indicators scroll-to scroll-by scroll-position scroll-limit
           scroll-to! scroll-by! node-visible-bounds
           with for define-component memo
           switch radio slider slider-preview progress-bar choice node-range slider-track accessible-name node-accessible-name
