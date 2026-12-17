@@ -4,7 +4,7 @@
   "native": {
     "abi": 2,
     "sdk": {
-      "min": "0.59.1",
+      "min": "0.60.0",
       "before": "1.0.0"
     },
     "targets": {

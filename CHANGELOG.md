@@ -1,11 +1,11 @@
 # Release notes
 
-## Unreleased
+## 0.60.0 · Distribution flavors and Android view providers
 
-- Select a [distribution flavor](docs/distribution.md#distribution-flavors) across package commands, builds, runs and tests. The base app remains available without a flavor. `moi/build` exposes the selected name and public settings.
-- Android plugins can declare [pinned Maven dependencies and manifest contributions](docs/libraries.md#android-plugin-fields). Review graph and SHA-256 locks before packaging. The CLI checks ELF alignment in APKs and bundles.
-- Embed experimental [Android views](docs/native-views.md) inline or in a measured bottom dock. Java providers use activity-scoped channels. Existing plugin ABI 2 remains unchanged. Responsive UI now follows Android density changes while running.
-- Follow the [two-provider example](tests/fixtures/distributions/README.md) to build separate Android editions and a provider-free desktop app. The shared editor service supports distribution pins and hover help for the new APIs.
+- Select a [distribution flavor](https://github.com/moi-meta/moi/blob/v0.60.0/docs/distribution.md#distribution-flavors) across package commands, builds, runs and tests. The base app remains available without a flavor. `moi/build` exposes the selected name and public settings.
+- Android plugins can declare [pinned Maven dependencies and manifest contributions](https://github.com/moi-meta/moi/blob/v0.60.0/docs/libraries.md#android-plugin-fields). Review graph and SHA-256 locks before packaging. The CLI checks ELF alignment in APKs and bundles.
+- Embed experimental [Android views](https://github.com/moi-meta/moi/blob/v0.60.0/docs/native-views.md) inline or in a measured bottom dock. Java providers use activity-scoped channels. Existing plugin ABI 2 remains unchanged. Responsive UI now follows Android density changes while running.
+- Follow the [two-provider example](https://github.com/moi-meta/moi/blob/v0.60.0/tests/fixtures/distributions/README.md) to build separate Android editions and a provider-free desktop app. The shared editor service supports distribution pins and hover help for the new APIs.
 
 ## 0.59.1 · Desktop title bars
 

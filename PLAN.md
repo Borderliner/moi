@@ -1,6 +1,6 @@
 # moi roadmap
 
-[SDK 0.59.1](https://github.com/moi-meta/moi/releases/tag/v0.59.1) includes the four platform hosts. Windows and Android are the primary targets. [Linux](docs/linux.md) and [macOS](docs/macos.md) are desktop previews. The [0.57.0 through 0.59.0 milestones](#0570--scrolling-viewport-insets-and-responsive-content) ship together in 0.59.0. [Next up](#0600--redefine-a-function-in-a-running-app) is live function replacement. See the [changelog](CHANGELOG.md) for shipped behavior and the [guides](docs/) for current commands.
+[SDK 0.60.0](https://github.com/moi-meta/moi/releases/tag/v0.60.0) adds [distribution flavors and Android view providers](#0600--distribution-flavors-and-android-view-providers). Windows and Android are the primary targets. [Linux](docs/linux.md) and [macOS](docs/macos.md) are desktop previews. [Next up](#0610--redefine-a-function-in-a-running-app) is live function replacement. See the [changelog](CHANGELOG.md) for shipped behavior and the [guides](docs/) for current commands.
 
 ## Original prototype
 
@@ -487,7 +487,7 @@ The [platform matrix](docs/capabilities.md) tracks support by target. The [relea
 - [x] Support app-drawn title bars with OS dragging, space for interactive controls, resizing and a system fallback. Preserve native window buttons on macOS.
 - [x] Integrate the header into Sona, keep both rounded ends of the window controls visible at fractional scale and hide the header during fullscreen video.
 
-### Unreleased · Distribution variants and Android view providers
+### 0.60.0 · Distribution flavors and Android view providers
 
 The [distribution guide](docs/distribution.md#distribution-flavors) and [native view contract](docs/native-views.md) describe the SDK-owned build and Android host. SDL owns its surface and event loop. Android owns the child views and their UI thread.
 
@@ -496,31 +496,31 @@ The [distribution guide](docs/distribution.md#distribution-flavors) and [native 
 - [x] Mount keyed Android providers after SDL has a surface. Reuse tree layout, clipping and event wakeups. Separate inline placement from edge docking. Retain the C ABI for existing plugins and give Java views an activity-scoped host with bounded, generation-checked delivery.
 - [x] Exercise [independent synthetic packages](tests/fixtures/distributions/README.md) in one shared app. Inspect both Android ABIs, APK and AAB contents, Windows isolation, inactive dependencies, lifecycle, insets, RTL, keyboard and stale callbacks. Document the [verified limits](docs/testing.md#distribution-and-native-view-checks). Store rules and commercial SDKs stay in independent packages.
 
-### 0.60.0 · Redefine a function in a running app
+### 0.61.0 · Redefine a function in a running app
 
 - [ ] Extend [hot reload and the REPL](docs/development.md) so an editor selection or REPL definition can replace a function used by the running app. Recompile affected callers when necessary and explain when a restart is required.
 - [ ] Apply compatible changes between frames. Preserve the model, focus, scroll position and timers. Keep the last working definition on failure and let the developer undo a change or save it to source.
 - [ ] Change a reducer, a view and a helper imported from another library on Windows and Android. Verify the next event uses the new behavior in the same process without repeating startup effects.
 
-### 0.61.0 · Inspect and rewind application state
+### 0.62.0 · Inspect and rewind application state
 
 - [ ] Record a bounded, opt-in history of events and model snapshots. Show what changed after each event and let developers exclude sensitive fields.
 - [ ] Pause event delivery, inspect an earlier model and render its view. Resume from the latest state or branch from a selected snapshot. Define how timers, pending work and late results behave on each path.
 - [ ] Keep replay from repeating external effects. Use recorded or simulated results and make clear that rewinding a model cannot undo file writes, database commits or network requests. Test a [Folio](examples/folio) edit and an asynchronous save without writing twice.
 
-### 0.62.0 · Experiment with animations through the REPL
+### 0.63.0 · Experiment with animations through the REPL
 
 - [ ] Select a live animation by component and key. Inspect its value, target, velocity and curve, then change spring parameters, easing or duration from the [REPL](docs/development.md#repl-and-inspector).
 - [ ] Pause, step, scrub, replay and retarget motion without restarting the app. Let developers reset temporary overrides or copy the resulting [motion settings](docs/motion.md) into application source.
 - [ ] Tune Daybreak's calendar while it opens, reverse it midway and check continuity. Verify reduced motion and compare the saved result with the live preview.
 
-### 0.63.0 · Author declarative language extensions
+### 0.64.0 · Author declarative language extensions
 
 - [ ] Document how to build and share a small declarative language using hygienic Chez macros, ordinary libraries and the moi frontend. Keep extensions opt-in and preserve the application's vocabulary and reader rules.
 - [ ] Let extension authors describe their forms for completion, formatting and diagnostics. Preserve the user's source location through expansion so the inspector can navigate to the original form.
 - [ ] Publish an example extension as a [package](docs/plugins.md) and use it in two apps without changing the SDK. Test malformed forms, hygiene, single evaluation and equivalent behavior with ordinary Scheme.
 
-### 0.64.0 · From a live session to a standalone native app
+### 0.65.0 · From a live session to a standalone native app
 
 - [ ] Build on the existing [native release process](docs/distribution.md). Show which live function and animation edits are temporary. Let developers review and save the changes they want to ship.
 - [ ] Compile the saved moi program and its Scheme dependencies from a clean checkout using pinned versions. Package the runtime, assets, native libraries and notices needed on each target. Exclude the development compiler, REPL, inspector, session data and recorded history.
