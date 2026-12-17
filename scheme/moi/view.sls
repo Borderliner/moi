@@ -252,7 +252,7 @@
         [(skeleton) (c:rounded-rect b (t:radius theme 'mark) (color 'control))]
         [(backdrop)
          (if (node-value n)
-             (c:opacity .42 (lambda () (c:rectangle b #x080d18)))
+             (c:opacity (* .42 (backdrop-level n)) (lambda () (c:rectangle b #x080d18)))
              (c:rectangle b (color 'background)))]
         [(label) (line n b #f (node-text-color n) name)]
         [(progress) (paint-range n b)]
@@ -392,8 +392,11 @@
               (reconcile! tree description (if (eq? mode 'viewport) screen safe))))
           (set! revision (r:epoch))
           (session:observe! tree view-cell)
-          (handle-back! (if (back-message tree) 1 0))
           (set! area dimensions))
+        ;; A retiring modal changes Back ownership on its final frame even
+        ;; when the app model has not changed.
+        (unless (eq? published-nodes (nodes tree))
+          (handle-back! (if (or (modal-closing? tree) (back-message tree)) 1 0)))
         (session:sync-capture! handle-back! close-menu!)
         (trace:measure 'semantics
           ;; Reconciliation replaces the node list. In between, only

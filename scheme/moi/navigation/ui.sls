@@ -55,34 +55,19 @@
                        (tree:direction direction (apply tree:stack key 'start 'start layers)))])
            (if (n:can-go-back? nav) (tree:on-back (event nav 'back #f) root) root)))]))
 
-  ;; Keep the base mounted. Exclude it from pointer, keyboard and
-  ;; accessibility routing until the overlay is dismissed.
-  (define (overlay key base content dismiss style dismiss-on-outside?)
-    (define sheet? (eq? style 'sheet))
-    (define side? (memq style '(left right)))
-    (define page (tree:inert (and content #t) (tree:stack 'page 'start 'start base)))
-    (if (not content)
-        (tree:inherit-actions base (tree:stack key 'center 'center page))
-        (let ([scrim (tree:gestures (lambda (event) (and dismiss-on-outside? (eq? 'tap (car event)) dismiss))
-                       (tree:backdrop 'scrim #t))]
-              [panel (tree:enter-from (case style [(left) -96] [(right) 96] [else 0])
-                       (cond [side? 0] [sheet? 96] [else 24]) 'move
-                       (tree:gestures (lambda (event) #f)
-                         (tree:constrain-like content (tree:stack 'panel 'center 'center content))))])
-          (tree:on-back dismiss
-            (tree:stack key (if side? style 'center)
-              (if sheet? 'end 'center)
-              page scrim panel)))))
   (define dialog
     (case-lambda
       [(key base content dismiss) (dialog key base content dismiss #t)]
       [(key base content dismiss dismiss-on-outside?)
-       (unless (boolean? dismiss-on-outside?)
-         (error 'dialog "expected a boolean for dismiss-on-outside?" dismiss-on-outside?))
-       (overlay key base content dismiss 'dialog dismiss-on-outside?)]))
-  (define (bottom-sheet key base content dismiss)
-    (overlay key base content dismiss 'sheet #t))
-  (define (drawer key base content dismiss side)
-    (unless (memq side '(left right)) (error 'drawer "expected left or right" side))
-    ;; Physical edge, independent of the language of the base screen.
-    (overlay key base content dismiss side #t)))
+       (tree:modal-layer key base content dismiss 'dialog dismiss-on-outside?)]))
+  (define bottom-sheet
+    (case-lambda
+      [(key base content dismiss) (bottom-sheet key base content dismiss #t)]
+      [(key base content dismiss dismiss-on-outside?)
+       (tree:modal-layer key base content dismiss 'sheet dismiss-on-outside?)]))
+  (define drawer
+    (case-lambda
+      [(key base content dismiss side) (drawer key base content dismiss side #t)]
+      [(key base content dismiss side dismiss-on-outside?)
+       (unless (memq side '(left right)) (error 'drawer "expected left or right" side))
+       (tree:modal-layer key base content dismiss side dismiss-on-outside?)])))

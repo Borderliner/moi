@@ -3,7 +3,7 @@
           forget-components! component-cells make-indicator-painter
           text-area input-mode validation-error direction selection selected-text
           node-input-mode node-error node-multiline? node-direction
-          field-hit field-move tree-editor hidden-source? backdrop inherit-actions constrain-like
+          field-hit field-move tree-editor hidden-source? backdrop modal-layer modal-closing? backdrop-level inherit-actions constrain-like
           switch radio slider slider-preview progress-bar choice matrix tooltip active-tooltip placeholder node-range slider-track accessible-name node-accessible-name
           row column stack inset size label button text-button node-text-button? checkbox field canvas spacer
           field-content field-text-bounds focus-within?
@@ -141,7 +141,7 @@
                el '(back wheel)))
   (define (root-option tree key)
     (and (tree-root tree) (option (node-el (tree-root tree)) key #f)))
-  (define (back-message tree) (root-option tree 'back))
+  (define (back-message tree) (and (not (modal-closing? tree)) (root-option tree 'back)))
   (define (themed theme el)
     (unless (t:theme? theme) (error 'themed "expected a theme" theme))
     (with el 'theme theme))
@@ -432,6 +432,8 @@
     (let ([entry (assq name (node-channels n))])
       (unless entry (error 'animated "unknown channel" name))
       (m:value (cdr entry))))
+  (define (backdrop-level n)
+    (if (assq 'dimming (node-channels n)) (l:clamp (animated n 'dimming) 0 1) 1))
   (define (root-animation tree name)
     (unless (tree-root tree) (error 'root-animation "empty tree" name))
     (animated (tree-root tree) name))
@@ -832,9 +834,11 @@
   (define (channels same el reduced? theme)
     (map (lambda (spec)
            (let* ([name (car spec)] [goal (cadr spec)]
-                  [prior (and same (assq name (node-channels same)))])
+                  [prior (cond [(and same (assq name (node-channels same))) => cdr]
+                               [(and (eq? name 'dimming) (eq? 'backdrop (element-kind el))) (m:at 0)]
+                               [else #f])])
              (cons name (if (and prior (not reduced?))
-                            (m:retarget (cdr prior) goal (resolve-curve theme (caddr spec)))
+                            (m:retarget prior goal (resolve-curve theme (caddr spec)))
                             (m:at goal)))))
          (option el 'channels '())))
   (define (in-flight? n)
@@ -882,7 +886,9 @@
                           (max 0 (m:value (caddr next))) (max 0 (m:value (cadddr next))))
                 (node-destination n)))))
       (node-channels-set! n
-        (map (lambda (entry) (cons (car entry) (step (cdr entry)))) (node-channels n))))
+        (map (lambda (entry) (cons (car entry) (step (cdr entry)))) (node-channels n)))
+      (when (and (option (node-el n) 'modal-exit #f) (not (in-flight? n)))
+        (set! retired? #t)))
     (for-each sample-node! (tree-moving tree))
     ;; Include the last, settled sample. Painter-only channels do not
     ;; change bounds and can reuse the last accessibility snapshot.
@@ -951,7 +957,59 @@
     (and (node-inert? n)
          (or (option (node-el n) 'departing #f)
              (and (node-frame n) (departing? (node-frame n))))))
+  ;; Keep focus identity and an outgoing panel on this mount, never on a
+  ;; shared description. The backdrop has its own channel and no movement.
+  ;; The host retains only paintable outgoing children. The model can drop
+  ;; the content as soon as the user requests dismissal.
+  (define (modal-layer key base content dismiss style dismiss-on-outside?)
+    (define page (stack 'page 'start 'start base))
+    (define (outside event)
+      (and dismiss-on-outside? (eq? 'tap (car event)) dismiss))
+    (unless (and (memq style '(dialog sheet left right)) (boolean? dismiss-on-outside?))
+      (error 'modal-layer "expected a modal style and boolean outside policy"))
+    (with
+      (clip-children
+        (if content
+            (on-back dismiss
+              (stack key (if (memq style '(left right)) style 'center)
+                (if (eq? style 'sheet) 'end 'center)
+                page (gestures outside (backdrop 'scrim #t))
+                (gestures (lambda (event) #f)
+                  (constrain-like content (stack 'panel 'center 'center content)))))
+            (inherit-actions base
+              (stack key (if (memq style '(left right)) style 'center)
+                (if (eq? style 'sheet) 'end 'center) page))))
+      'modal style))
+  (define (modal-closing? tree)
+    (exists (lambda (n) (option (node-el n) 'modal-exit #f)) (tree-moving tree)))
+  (define (modal-layout el same style box theme reduced? focus restore!)
+    (define children (element-children el))
+    (define open? (pair? (cdr children)))
+    (define old (and same (option (node-el same) 'modal #f)
+                     (pair? (cdr (node-children same))) (node-children same)))
+    (define origin (if old (option (node-el (car old)) 'focus-origin #f) focus))
+    (define leaving?
+      (and (not open?) old (not reduced?)
+           (or (positive? (animated (cadr old) 'dimming))
+               (and (option (node-el (caddr old)) 'modal-exit #f) (in-flight? (caddr old))))))
+    (if (not (or open? leaving?))
+        (begin (when (and old origin) (restore! origin)) el)
+        (let* ([source (if open? (caddr children) (option (node-el (caddr old)) 'modal-source #f))]
+               [layout (l:stack box 'center 'center (constraint source theme))]
+               [size (l:bounds-of layout 'panel)]
+               [dx (case style [(left) (- (l:width size))] [(right) (l:width size)] [else 0])]
+               [dy (case style [(sheet) (l:height size)] [(dialog) 24] [else 0])]
+               [page (inert #t (with (car children) 'focus-origin origin))]
+               [scrim (animate 'dimming (if open? 1 0) 'move
+                        (if open? (cadr children) (inert #t (backdrop 'scrim #t))))]
+               [panel (slide open? [0 0 'move] [dx dy 'move] (with source 'modal-source source))])
+          (define (layer part)
+            (if open? part (with (with part 'departing #t) 'modal-exit #t)))
+          (make-element (element-key el) 'stack (element-options el)
+            (list page (layer scrim) (layer panel))))))
   (define (arrange-tree! tree el area scrolling?)
+    (define restore #f)
+    (define (restore! id) (set! restore id))
     (define last-id (tree-serial tree))
     (define prior-field
       (and (tree-focus tree)
@@ -1054,7 +1112,12 @@
                   [lane (list (place (car (element-children el)) (content-box n)))]
                   [else
                    (let* ([spec (option el 'presence #f)]
-                          [container (if spec (presence-layout el spec same box (reduced-motion? tree)) el)]
+                          [style (option el 'modal #f)]
+                          [container
+                           (cond [spec (presence-layout el spec same box (reduced-motion? tree))]
+                                 [style (modal-layout el same style box theme (reduced-motion? tree)
+                                                      (tree-focus tree) restore!)]
+                                 [else el])]
                           [layout (arrange container box theme parents dir)]
                           [children (map (lambda (child) (place child (l:bounds-of layout (element-key child))))
                                          (element-children container))])
@@ -1077,6 +1140,9 @@
                                   (option (node-el n) 'autofocus #f)))
                            (nodes tree))])
           (when first (focus! tree first)))))
+    (when restore
+      (let ([target (find-id tree restore)])
+        (when (and (available? target) (visible? target)) (focus! tree target))))
     ;; Keyboard activation of an accessory can remove it (for example Clear).
     (when (and prior-field (not (focused tree)))
       (let ([owner (find-id tree (node-id prior-field))])
@@ -1217,7 +1283,7 @@
                 (begin (s:wheel! (node-lane n) delta) (refresh-scroll! tree))
                 (scroll-by! tree n delta))
             #f)
-          (let ([handler (root-option tree 'wheel)])
+          (let ([handler (and (not (modal-closing? tree)) (root-option tree 'wheel))])
             (and handler
                  (if (and point (logbit? 3 (procedure-arity-mask handler))
                           (not (logbit? 1 (procedure-arity-mask handler))))

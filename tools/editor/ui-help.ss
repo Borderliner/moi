@@ -11,6 +11,12 @@
     "The editor instance." "(@ tree)")
    (hidden-source? (("tree" "node")) "Check whether a shared transition hides an inert source behind an active counterpart."
     "A truthy result when hidden, otherwise `#f`." "(@ tree node)")
+   (modal-layer "Wrap a page in a controlled :dialog, :sheet, :left or :right overlay. Pass #f for closed content and a boolean outside dismissal policy."
+    "A clipped modal root." "(@ :review page panel '(close) :sheet #t)")
+   (modal-closing? "Check whether a mounted overlay is retiring and still owns Back."
+    "A boolean." "(@ tree)")
+   (backdrop-level "Read the mounted backdrop’s dimming multiplier for custom painting."
+    "A number between zero and one." "(@ scrim-node)")
    (backdrop "Create a background element for a modal layer. The flag controls dimming."
     "A backdrop element." "(@ :scrim #t)")
    (inherit-actions "Copy the back and wheel handlers supplied by the base element."
@@ -306,9 +312,9 @@
 (document! "navigation/ui"
  '((dialog "Overlay a centered panel on a mounted page. Pass `#f` for content when closed. Tapping outside sends the dismissal message by default. Pass `#f` as the fifth argument to disable outside dismissal while keeping Back and Escape."
     "A modal root element." "(@ :confirm page (and open? prompt) '(dismiss))")
-   (bottom-sheet "Anchor content to the bottom above a dimmed page. Pass `#f` to close. Back or a tap outside sends the dismissal message."
+   (bottom-sheet "Anchor content to the bottom above a dimmed page. Pass `#f` to close. Back or a tap outside sends the dismissal message. A final #f disables outside dismissal."
     "A modal root element that keeps the page mounted." "(@ :editor page (and editing? form) '(close))")
-   (drawer "Slide content from the physical `:left` or `:right` edge. Pass `#f` for closed content and an event for dismissal."
+   (drawer "Slide content from the physical `:left` or `:right` edge. Pass `#f` for closed content and an event for dismissal. A final #f disables outside dismissal."
     "A modal drawer element." "(@ :menu page (and open? links) '(close) :left)")
    (tabs "Render the navigation state's tabs. The label procedure maps each tab name to a string."
     "A row of buttons that send navigation events." "(@ :tabs nav symbol->string)")

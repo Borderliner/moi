@@ -64,7 +64,9 @@ The edge gesture starts within 18 logical units. It previews the previous screen
 
 `(navigation-ui/dialog key base content dismiss-message)` centers the content. `navigation-ui/bottom-sheet` aligns it to the bottom. Set the panel size with `view/size` and wrap its controls in a themed surface. Use `#f` as content when closed so the base keeps its identity. While open, only the panel participates in keyboard and accessibility traversal. Tapping the dimmed background or pressing Back sends the dismiss message. Supply a visible close control as well.
 
-Outside dismissal defaults to enabled for dialogs. Use `(navigation-ui/dialog key base content dismiss-message #f)` to ignore outside taps while keeping Back and Escape available. The same option works through `controls/dialog`. Taps on empty space inside the panel never dismiss it.
+Keep the host key stable through opening, closing and reversal. The backdrop fades without sliding. The panel and its controls move together from the physical edge or a short vertical offset for dialogs. A closing panel stops accepting input immediately. The underlying page stays inert until exit finishes, then its surviving focused control regains focus. Reduced motion settles immediately. Customize the theme’s `move` curve for timing.
+
+Outside dismissal defaults to enabled for dialogs, sheets and drawers. Pass a final `#f` after the dismissal event (after the side for drawers) to turn it off. Use `(navigation-ui/dialog key base content dismiss-message #f)` to ignore outside taps while keeping Back and Escape available. The same option works through `controls/dialog`. Taps on empty space inside the panel never dismiss it.
 
 ### Platform delivery
 
