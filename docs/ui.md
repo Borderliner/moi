@@ -239,6 +239,10 @@ Use `(view/run-viewport initial update view)` for artwork that extends under the
 
 `(view/system-bars! dark-status? dark-navigation?)` requests dark icons for each true argument. It opts into transparent system bars on Android 11 and later, uses contrasting solid bars on older Android versions and has no effect on Windows. The host ignores repeated requests for the same appearance.
 
+For separate physical edges in logical units, read `(canvas/insets 'system-bars)`, `'cutout`, `'gestures` or `'keyboard`. Each result has `.left`, `.top`, `.right`, `.bottom` and `.supported?` fields. Reads invalidate dependent views even when the safe rectangle stays the same. Android 11 and later report the overlap with the actual SDL surface. Older Android hosts may estimate the keyboard edge. Other unavailable edges are zero. When `.supported?` is false, fall back to the safe rectangle. Combine overlapping edges with `max`. Avoid applying the same edge again inside safe content.
+
+[Reading](../examples/reading.moi) extends its scrollable background through the bottom bar, stops the viewport at the keyboard and leaves enough content padding to reach the last control.
+
 On Android 11 and later, the edge-to-edge host accounts for the keyboard once through the safe area. Android Back can hide the keyboard without clearing the field. Tapping the field again reopens the keyboard. Test this on a dedicated emulator with `moi test --suite ui-android --serial emulator-5584 --expect-keyboard --viewport`.
 
 Wrap a field in `(view/on-submit '(save) field)` to submit with Enter. `(view/autofocus control)` focuses the first newly mounted, enabled control requesting focus. Reconciliation of a surviving control leaves its focus alone. On the root, `(view/on-back '(close) root)` handles Escape and Android Back while the editor is open. Remove that modifier to restore normal platform behavior. A root `(view/on-wheel handler root)` receives a vertical scroll delta, positive for up, and returns a message or #f. A handler that requires three arguments receives `(dy x y)` in viewport coordinates when the pointer location is available.

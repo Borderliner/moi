@@ -150,6 +150,26 @@ static void moi_viewport(float *out) {
     out[6] = SDL_max(0, SDL_min(height, y1) - out[4]);
 }
 
+// Insets share the pointer transform. Compatibility canvases can have
+// letterboxing, so transform both edges instead of dividing by density.
+static int moi_insets(int kind, float *out) {
+    SDL_memset(out, 0, 4 * sizeof(*out));
+    if (saved.window || kind < 0 || kind > 3) return 0;
+    const int *snapshot = moi_ui_insets();
+    const int *p = snapshot + 1 + kind * 4;
+    int w, h;
+    float x0, y0, x1, y1;
+    if (!SDL_GetWindowSize(window, &w, &h) ||
+        !SDL_RenderCoordinatesFromWindow(renderer, (float)p[0], (float)p[1], &x0, &y0) ||
+        !SDL_RenderCoordinatesFromWindow(renderer, (float)(w-p[2]), (float)(h-p[3]), &x1, &y1))
+        return 0;
+    if (p[0]) out[0] = SDL_clamp(x0, 0, width);
+    if (p[1]) out[1] = SDL_clamp(y0, 0, height);
+    if (p[2]) out[2] = SDL_clamp(width - x1, 0, width);
+    if (p[3]) out[3] = SDL_clamp(height - y1, 0, height);
+    return (snapshot[0] >> kind) & 1;
+}
+
 static const char *moi_backend(void) { return SDL_GetRendererName(renderer); }
 static int moi_texture_limit(void) {
     return (int)SDL_GetNumberProperty(SDL_GetRendererProperties(renderer),
@@ -159,6 +179,7 @@ static int moi_texture_limit(void) {
 void moi_canvas_register(void) {
     moi_geometry_register();
 #define BIND(name) Sforeign_symbol(#name, (void *)name)
+    BIND(moi_insets);
     BIND(moi_responsive); BIND(moi_window_size); BIND(moi_viewport); BIND(moi_backend); BIND(moi_texture_limit);
 #undef BIND
 }

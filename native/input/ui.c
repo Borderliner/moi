@@ -22,20 +22,33 @@ static double moi_ui_wheel_y(void) { return wheel_y; }
 static Uint32 action_event;
 static int visible_bottom;
 static int bars;
+// One visible bottom, a support mask, and four sets of L/T/R/B edges.
+enum { INSET_COUNT = 18 };
+static int insets[INSET_COUNT];
+static Uint32 inset_revision;
+const int *moi_ui_insets(void) { return insets + 1; }
+static Uint32 moi_inset_revision(void) { return inset_revision; }
 int moi_ui_visible_bottom(void) { return visible_bottom; }
 
 #ifdef __ANDROID__
 #include <jni.h>
-JNIEXPORT void JNICALL Java_org_moi_scheme_MoiActivity_visibleBottom(
-    JNIEnv *env, jclass cls, jint bottom) {
-    (void)env;
+// Coalesce layout callbacks. The SDL thread only observes complete snapshots.
+static SDL_SpinLock inset_lock;
+static jint pending[INSET_COUNT];
+JNIEXPORT jboolean JNICALL Java_org_moi_scheme_MoiActivity_windowInsets(
+    JNIEnv *env, jclass cls, jintArray edges) {
     (void)cls;
-    if (!action_event) return;
+    if (!action_event || (*env)->GetArrayLength(env, edges) != INSET_COUNT) return JNI_FALSE;
+    jint next[INSET_COUNT];
+    (*env)->GetIntArrayRegion(env, edges, 0, INSET_COUNT, next);
+    if ((*env)->ExceptionCheck(env)) return JNI_FALSE;
+    SDL_LockSpinlock(&inset_lock);
+    SDL_memcpy(pending, next, sizeof(next));
+    SDL_UnlockSpinlock(&inset_lock);
     SDL_Event e;
     SDL_zero(e);
     e.type = action_event + 1;
-    e.user.code = bottom;
-    SDL_PushEvent(&e);
+    return SDL_PushEvent(&e) ? JNI_TRUE : JNI_FALSE;
 }
 #endif
 static void moi_ui_bars(int appearance) {
@@ -165,6 +178,8 @@ void moi_ui_init(SDL_Window *win, SDL_Renderer *ren) {
     handle_back = false;
     bars = -1;
     visible_bottom = 0;
+    SDL_memset(insets, 0, sizeof(insets));
+    ++inset_revision;
     capture = NONE;
 }
 
@@ -304,7 +319,15 @@ int moi_ui_event(SDL_Event *event) {
     if (!enabled) return -1;
     input_timestamp = event->common.timestamp ? event->common.timestamp : SDL_GetTicksNS();
     if (action_event && event->type == action_event + 1) {
-        visible_bottom = event->user.code;
+#ifdef __ANDROID__
+        SDL_LockSpinlock(&inset_lock);
+        bool changed = SDL_memcmp(insets, pending, sizeof(insets)) != 0;
+        if (changed) SDL_memcpy(insets, pending, sizeof(insets));
+        SDL_UnlockSpinlock(&inset_lock);
+        if (!changed) return 0;
+        visible_bottom = insets[0];
+        ++inset_revision;
+#endif
         return 5;
     }
     if (action_event && event->type == action_event + 3) {
@@ -424,6 +447,7 @@ void moi_ui_register(void) {
     BIND(moi_ui_bars);
     BIND(moi_ui_reduced); BIND(moi_ui_interval);
     BIND(moi_ui_progress); BIND(moi_ui_target); BIND(moi_ui_item); BIND(moi_ui_publish);
+    BIND(moi_inset_revision);
     BIND(moi_ui_enable); BIND(moi_ui_kind); BIND(moi_ui_text);
     BIND(moi_ui_wheel_x); BIND(moi_ui_wheel_y);
     BIND(moi_ui_input_seconds); BIND(moi_ui_latest_drag);

@@ -6,5 +6,6 @@ void moi_ui_rebind(SDL_Renderer *renderer);
 void moi_ui_register(void);
 void moi_ui_suspend(void);
 int moi_ui_visible_bottom(void);
+const int *moi_ui_insets(void);
 int moi_ui_event(SDL_Event *event);
 void moi_ui_destroy(void);

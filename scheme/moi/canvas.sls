@@ -1,11 +1,11 @@
 (library (moi canvas)
-  (export responsive! window-size! viewport safe-area display-scale backend accelerated? texture-limit
+  (export responsive! window-size! viewport safe-area insets display-scale backend accelerated? texture-limit
           with translate rotate scale opacity clip composite region
           backdrop backdrop-layer backdrop-blur glass shadow
           rectangle rounded-rect linear-gradient radial-gradient sweep-gradient fill-path
           asset-bytes make-bitmap bitmap? bitmap-rgba image image-size image-region fitted-image masked-image shader-image image-effect svg animation-info animated-image camera-preview
           label measure-text fit-text)
-  (import (chezscheme) (moi private paint-state) (only (moi private instrument) project-clip mark-region note-paint) (prefix (moi layout) l:)
+  (import (chezscheme) (prefix (moi private insets) edge:) (moi private paint-state) (only (moi private instrument) project-clip mark-region note-paint) (prefix (moi layout) l:)
           (only (moi text) grapheme-breaks))
 
   (define enable (foreign-procedure "moi_responsive" () int))
@@ -28,6 +28,18 @@
     (let ([m (snapshot)]) (l:bounds 0 0 (m 0) (m 1))))
   (define (safe-area)
     (let ([m (snapshot)]) (l:bounds (m 3) (m 4) (m 5) (m 6))))
+  (define-record-type edges (fields left top right bottom supported?))
+  (define read-insets (foreign-procedure "moi_insets" (int u8*) int))
+  (define (insets category)
+    (define kind
+      (case category
+        [(system-bars) 0] [(cutout) 1] [(gestures) 2] [(keyboard) 3]
+        [else (error 'insets "expected system-bars, cutout, gestures or keyboard" category)]))
+    (define data (make-bytevector 16))
+    (define (value i) (bytevector-ieee-single-native-ref data (* i 4)))
+    (edge:observe!)
+    (let ([supported? (positive? (read-insets kind data))])
+      (make-edges (value 0) (value 1) (value 2) (value 3) supported?)))
   (define (display-scale) ((snapshot) 2))
 
   (define render-error (foreign-procedure "moi_render_error" () string))

@@ -466,7 +466,7 @@ The [platform matrix](docs/capabilities.md) tracks support by target. The [relea
 
 - [x] Give scroll views and lazy columns themeable overlay indicators with automatic, always visible and hidden modes. Support both axes, nested panes, RTL, wheel routing, thumb dragging, cancellation, touch fading and reduced motion. Stop requesting frames when idle.
 - [x] Add scrollable content padding so the final control can clear system UI without spacer rows. Keep clipping, hit testing, keyboard reveal and accessible bounds consistent.
-- [ ] Expose system bars, display cutouts, gesture regions and keyboard insets separately in logical units. Rebuild on changes, including changes that leave the safe rectangle unchanged. Document platform fallbacks and exercise edge-to-edge layouts.
+- [x] Expose system bars, display cutouts, gesture regions and keyboard insets separately in logical units. Rebuild on changes, including changes that leave the safe rectangle unchanged. Document platform fallbacks and exercise edge-to-edge layouts.
 - [ ] Establish a reproducible synthetic dense table and sidebar workload for text performance. Update examples, editor help and guides alongside each milestone.
 
 ### 0.58.0 · Text rendering performance and measured virtualization

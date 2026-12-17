@@ -2,8 +2,19 @@
 (define name (cond [(option 'fields) "editor"] [(option 'scroll) "list"] [else "form"]))
 (moi "new" app "--name" "moi form test" "--id" app-id)
 (let ([s (text (cat "examples/" name ".moi"))])
-  (save (path app "main.moi") (if (option 'viewport)
-    (replace s "(view/run " "(view/system-bars! #t #t)\n(view/run ") s)))
+  (save (path app "main.moi")
+    (cond
+      [(not (option 'viewport)) s]
+      [(equal? name "form")
+       (replace (replace s "(import" "(import moi moi/canvas moi/controls")
+         "(view/run (Form-new) update view)"
+         (cat "(defview probe [model screen safe]\n"
+              "  (def keyboard (canvas/insets 'keyboard))\n"
+              "  (def bars (canvas/insets 'system-bars))\n"
+              "  (moi/log-line (format \"EDGES ~a ~a ~a\" keyboard.supported? (> keyboard.bottom 0) (> bars.top 0)))\n"
+              "  (controls/safe-content 'safe safe (view model)))\n"
+              "(view/system-bars! #t #t)\n(view/run-viewport (Form-new) update probe)"))]
+      [else (replace s "(view/run " "(view/system-bars! #t #t)\n(view/run ")])))
 (define (editors)
   (define (fields)
     (filter (lambda (n) (equal? (attribute n "class") "android.widget.EditText")) (nodes)))
@@ -67,14 +78,20 @@
     (when (option 'expect-keyboard)
       (ensure (< (bottom typing) (bottom before)) "Keyboard did not shrink viewport")
       (when (option 'viewport)
+        (when (>= (string->number (trim (shell "getprop" "ro.build.version.sdk"))) 30)
+          (let ([log (app-log (trim (shell "pidof" app-id)))])
+            (has log "EDGES #t #f #t")
+            (has log "EDGES #t #t #t")))
         (key "BACK")
         (pause 1000)
         (same (bounds (nodes)) (bounds before))
         (tap (cadr before))
-        (pause 1000)
-        (let ([again (nodes)])
-          (same (bounds again) (bounds typing))
-          (same (label (cadr again)) "Test")))))
+        ;; A cold IME can take several seconds to recreate its surface.
+        (eventually 15000 "keyboard restored with the same bounds"
+          (lambda ()
+            (let ([again (nodes)])
+              (and (= 4 (length again)) (equal? (bounds again) (bounds typing))
+                   (equal? (label (cadr again)) "Test"))))))))
   (key "TAB")
   (pause 500)
   (key "SPACE")

@@ -17,7 +17,7 @@
           make-tree reconcile! nodes semantics focused hovered pressed composition cursor input!
           node-id node-key node-role node-name node-value node-bounds
           node-enabled? node-selected? node-painter)
-  (import (chezscheme) (moi view tree) (only (moi private preferences) glass-allowed?) (only (moi private instrument) with-paint-node) (only (moi private loop) run-ui)
+  (import (chezscheme) (prefix (moi private insets) edge:) (moi view tree) (only (moi private preferences) glass-allowed?) (only (moi private instrument) with-paint-node) (only (moi private loop) run-ui)
           (prefix (moi private session) session:) (prefix (moi private trace) trace:)
           (prefix (moi private reactive) r:)
           (prefix (moi private field) f:) (prefix (moi clipboard) clip:)
@@ -36,6 +36,7 @@
                    body0 body ...)))))
          element)]))
 
+  (define inset-revision (foreign-procedure "moi_inset_revision" () unsigned-32))
   (define frame-interval (foreign-procedure "moi_ui_interval" () double))
   (define bars (foreign-procedure "moi_ui_bars" (int) void))
   (define (system-bars! dark-status? dark-navigation?)
@@ -363,6 +364,7 @@
       ;; inherit the time spent idle before its initiating event.
       (when last-frame (advance! tree (- now last-frame)))
       (set! last-frame now)
+      (edge:refresh! (inset-revision) (c:display-scale))
       (let* ([safe (c:safe-area)] [screen (c:viewport)]
              [dimensions (list (l:x safe) (l:y safe) (l:width safe) (l:height safe)
                                (l:width screen) (l:height screen))]

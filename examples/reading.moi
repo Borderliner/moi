@@ -1,5 +1,7 @@
 (import
   moi/state
+  moi/layout
+  moi/canvas
   moi/view
   moi/theme
   moi/reactive)
@@ -35,20 +37,27 @@
     (view/disabled (= n max-n)
       (view/selected #t (view/button 'more action '(more))))))
 
-(defview view [mode]
+(defview view [mode screen safe]
   (def night? @dark?)
   (def p? (eq? mode 'pages))
+  (def keyboard (canvas/insets 'keyboard))
+  (def top (layout/y safe))
+  (def height (if keyboard.supported?
+      (max 0 (- (layout/height screen) top keyboard.bottom))
+      (layout/height safe)))
+  (def bottom (max 0 (- height (layout/height safe))))
   (view/system-bars! (not night?) (not night?))
   (view/themed (if night? theme/night theme/day)
-    (view/with ([view/scroll-indicators 'auto]
-        [view/content-padding 18])
-      (view/scroll-view 'scroll 'vertical
-        (view/column 'main 12 'center
-          (view/type-style 'display (view/label 'title "Reading log"))
-          (view/switch 'theme "Dark theme" night? '(theme))
-          (view/row 'units 6 'center
-            (view/radio 'pages "Pages" p? '(unit pages) 'units)
-            (view/radio 'minutes "Minutes" (not p?) '(unit minutes) 'units))
-          (reader mode))))))
+    (view/stack 'page 'start 'start
+      (view/at (layout/x safe) top (layout/width safe) height
+        (view/content-padding 18 18 18 (+ 18 bottom)
+          (view/scroll-view 'scroll 'vertical
+            (view/column 'main 12 'center
+              (view/type-style 'display (view/label 'title "Reading log"))
+              (view/switch 'theme "Dark theme" night? '(theme))
+              (view/row 'units 6 'center
+                (view/radio 'pages "Pages" p? '(unit pages) 'units)
+                (view/radio 'minutes "Minutes" (not p?) '(unit minutes) 'units))
+              (reader mode))))))))
 
-(view/run 'pages update view)
+(view/run-viewport 'pages update view)

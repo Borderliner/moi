@@ -198,12 +198,35 @@ public final class MoiActivity extends SDLActivity {
     static native boolean scrollAction(int id, boolean forward);
     static native boolean controlAction(int id, boolean activate);
 
-    private static native void visibleBottom(int bottom);
-    private int previousBottom;
+    private static native boolean windowInsets(int[] edges);
+    private int[] previousInsets;
+
+    // Root insets cover the window. Subtract any space the host has
+    // already reserved outside SDL's surface, including a resized IME.
+    @android.annotation.TargetApi(30)
+    private static void collectInsets(View surface, WindowInsets insets, int[] result) {
+        View root = surface.getRootView();
+        int[] point = new int[2];
+        surface.getLocationInWindow(point);
+        int right = root.getWidth() - point[0] - surface.getWidth();
+        int bottom = root.getHeight() - point[1] - surface.getHeight();
+        int[] types = { WindowInsets.Type.systemBars(), WindowInsets.Type.displayCutout(),
+                WindowInsets.Type.systemGestures(), WindowInsets.Type.ime() };
+        for (int i = 0; i < types.length; i++) {
+            android.graphics.Insets edges = insets.getInsets(types[i]);
+            int offset = 2 + i * 4;
+            result[offset] = Math.max(0, edges.left - point[0]);
+            result[offset + 1] = Math.max(0, edges.top - point[1]);
+            result[offset + 2] = Math.max(0, edges.right - right);
+            result[offset + 3] = Math.max(0, edges.bottom - bottom);
+        }
+        result[1] = 15;
+    }
 
     // SDL can keep a full-size surface when Android overlays its keyboard.
     // Send the bottom edge in surface coordinates without resizing the view.
-    private void updateKeyboardBounds(View surface) {
+    private void updateWindowInsets(View surface) {
+        int[] edges = new int[18];
         Rect frame = new Rect();
         surface.getWindowVisibleDisplayFrame(frame);
         int[] location = new int[2];
@@ -211,15 +234,16 @@ public final class MoiActivity extends SDLActivity {
         int bottom = frame.bottom - location[1];
         if (Build.VERSION.SDK_INT >= 30) {
             WindowInsets insets = surface.getRootWindowInsets();
+            if (insets != null) collectInsets(surface, insets, edges);
             if (insets != null && insets.isVisible(WindowInsets.Type.ime())) {
-                int ime = insets.getInsets(WindowInsets.Type.ime()).bottom;
-                bottom = Math.min(bottom, surface.getRootView().getHeight() - ime - location[1]);
+                bottom = Math.min(bottom, surface.getHeight() - edges[17]);
             } else bottom = 0;
         } else if (bottom >= surface.getHeight() * .85f) bottom = 0;
         if (bottom < 0 || bottom >= surface.getHeight()) bottom = 0;
-        if (previousBottom != bottom) {
-            previousBottom = bottom;
-            visibleBottom(bottom);
+        edges[0] = bottom;
+        if (bottom > 0) edges[17] = Math.max(edges[17], surface.getHeight() - bottom);
+        if (!java.util.Arrays.equals(previousInsets, edges) && windowInsets(edges)) {
+            previousInsets = edges;
         }
     }
 
@@ -229,17 +253,17 @@ public final class MoiActivity extends SDLActivity {
             if (accessibility == null) {
                 View surface = mSurface;
                 accessibility = new MoiAccessibility(surface);
-                surface.getViewTreeObserver().addOnGlobalLayoutListener(() -> updateKeyboardBounds(surface));
+                surface.getViewTreeObserver().addOnGlobalLayoutListener(() -> updateWindowInsets(surface));
                 if (Build.VERSION.SDK_INT >= 30) {
                     // Insets can change without another layout in adjustNothing.
                     // Leave SDL's own surface listener in charge of the safe area.
                     View content = findViewById(android.R.id.content);
                     content.setOnApplyWindowInsetsListener((view, insets) -> {
-                        surface.post(() -> updateKeyboardBounds(surface));
+                        surface.post(() -> updateWindowInsets(surface));
                         return view.onApplyWindowInsets(insets);
                     });
                 }
-                updateKeyboardBounds(surface);
+                updateWindowInsets(surface);
             }
             accessibility.replace(data, strings);
         });
