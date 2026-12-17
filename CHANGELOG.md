@@ -1,5 +1,15 @@
 # Release notes
 
+## 0.56.1 · Dialogs, emoji and Android redraws
+
+- In Sona, tap or click outside a menu to close it. Taps on its heading or padding keep it open. Sona’s `dialog-layer` accepts `#f` as its third argument to disable outside dismissal.
+- [Dialogs](https://github.com/moi-meta/moi/blob/v0.56.1/docs/navigation.md) dismiss on outside taps by default. Pass `#f` as the fifth argument to `navigation-ui/dialog` or `controls/dialog` to keep the dialog open while retaining Back and Escape.
+- Editor and other apps preserve the colors of emoji alongside tinted text when the system has a matching color font.
+- Android repaints an idle window when it returns from the background. You no longer need to touch the screen to see it again.
+- Folio keeps each page inside its bounds while opening a note or going back. Library and Search switch in place without moving the note cards across the screen. Use [`view/clip-children`](https://github.com/moi-meta/moi/blob/v0.56.1/docs/motion.md) to constrain painting and pointer hits to a container during transitions.
+
+Rebuild existing apps with 0.56.1 to pick up the runtime fixes. No source migration is needed. This patch includes the two compatible UI additions above as an exception to the usual minor-release policy.
+
 ## 0.56.0 · Readable events and matching
 
 - **Breaking syntax change.** Write `(on (toggle id) when (= id task.id) => result)` in `defevent` and finish with `(else => fallback)`. Omit the guard when every matching message should run. The Scheme `event-case` API stays compatible.
