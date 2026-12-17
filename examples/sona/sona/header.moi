@@ -64,8 +64,10 @@
       (view/stack 'window-actions 'start 'start
         (layer 'rail
           (fn [tree node w h]
-            (veil .13 -1 2 (+ w 2) 38 19 (ink d))
-            (veil .72 0 3 w 36 18 (if d.day #xfff6ea #x191e28))))
+            ;; Leave a unit for antialiasing inside the clip. Both curves
+            ;; share their centers with the first and last buttons.
+            (veil .13 1 2 (- w 2) 38 19 (ink d))
+            (veil .72 2 3 (- w 4) 36 18 (if d.day #xfff6ea #x191e28))))
         (at 0 0 step 42
           (caption-button d 'minimize "Minimize window" '(window-minimize) 'minimize))
         (at step 0 step 42
