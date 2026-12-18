@@ -1,8 +1,8 @@
 {
   "name": "Sona",
   "id": "org.moi.sona",
-  "version": "0.9.2",
-  "versionCode": 20,
+  "version": "0.9.3",
+  "versionCode": 21,
   "executable": "Sona",
   "renderer": "gpu",
   "androidIcon": "icon.png",
