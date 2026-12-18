@@ -747,6 +747,25 @@
         "android-x86_64"
       ],
       "requires": {}
+    },
+    {
+      "name": "moi-adivery",
+      "version": "0.2.0",
+      "summary": "Inline and bottom-docked Adivery banners for Android with lifecycle handling and explicit retries.",
+      "license": "MIT",
+      "repository": "https://github.com/moi-meta/moi-adivery",
+      "documentation": "https://github.com/moi-meta/moi-adivery/blob/v0.2.0/README.md",
+      "source": "https://github.com/moi-meta/moi-adivery/releases/download/v0.2.0/moi-adivery-0.2.0.zip",
+      "sha256": "d3f126b2ae8507b97878b18b8c212a3b8582d29dd2f75c4bd4ca9676b8341bd6",
+      "sdk": {
+        "min": "0.65.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
     }
   ]
 }

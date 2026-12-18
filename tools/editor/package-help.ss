@@ -215,7 +215,7 @@
   (document-package! "moi-google-billing" '("0.1.0" "0.1.1" "0.1.2")
     (cons '(acknowledge "Confirm the current purchased token only after verification and grant. Skip this when your server acknowledges purchases."
              "A numbered request for session. Success emits owned." "(@ 3 token)") billing))
-  (document-package! "moi-adivery" '("0.1.0")
+  (document-package! "moi-adivery" '("0.1.0" "0.2.0")
     '((banner "Place a 320 × 50 dp Adivery banner inline on Android. Pass a stable key, a banner placement ID and #f or a numbered retry. Configure adiveryAppId separately."
         "A sized native view. Its parent controls spacing while loading." "(@ :inline placement-id #f)")
       (dock "Mount a single Adivery banner at the bottom of the root stack. Pass the placement ID and #f or a retry. Resolve consent and entitlement before mounting."
