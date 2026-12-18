@@ -136,6 +136,13 @@ The [lock procedure](distribution.md#android-dependency-locks) covers explicit v
 
 Each `views` key names one [Android view provider](native-views.md) with a public no-argument Java constructor. Two packages cannot own the same key in one build. For an Android Java-only target with an initializer or view and no C API, omit the C descriptor. The SDK generates an empty ABI 2 descriptor. The [Grove package](../tests/fixtures/distributions/sample-grove) demonstrates this path. Application initialization and provider mounts are separate callbacks.
 
+Android [release builds](distribution.md#shrinking-and-crash-reports) honor AAR consumer rules. moi also keeps selected plugin Java bridge classes and their nested classes by source path, plus staged Android resources that a plugin can look up by name. Match the Java filename and package path to the class. Put library rules in the AAR where possible. Starting with moi 0.65.0, two optional arrays under `native.android` cover specific gaps.
+
+- `"keepClasses": ["demo.tiles.ReflectiveFactory"]` preserves the named class, its members and nested classes for JNI or reflection. Prefer ordinary Java references for statically reachable code.
+- `"optionalClasses": ["demo.optional.UnusedAdapter"]` suppresses a missing-class warning for that exact type. Use it only after confirming the app never takes that optional code path. It neither installs the class nor makes a required dependency optional.
+
+Both fields require fully qualified class names. Wildcards and raw rules are rejected. Set the package’s minimum moi version to at least 0.65.0 when using either field. Test each affected ABI and flavor in release mode.
+
 ### Pinned native archives
 
 A native manifest may add `shared` archives and per-target `archives`. On macOS, map the regular file for each CPU to `runtime/libNAME.dylib` and load it from [the signed app bundle](plugins.md#platform-sources). Each is an array of objects with `url` (HTTPS ZIP, 7z on Windows or tar.gz on Linux and macOS), `sha256` and `files`. Map literal archive members to `include/path/name.h`, `notice/name.txt` or, for target-specific binaries, `runtime/name.dll` on Windows and `runtime/libname.so` on Android. Keep headers private to the package. Put any additional attribution and distribution terms in `LICENSE`. The build includes selected notices in `NOTICES.txt`.
@@ -146,15 +153,17 @@ Windows targets can specify `"exports": {"example.dll": ["example_init"]}` to li
 
 ## Android purchases and banners
 
-The [live catalog](https://moi-meta.github.io/moi-registry/) offers five optional Android packages for arm64-v8a and x86_64. On the released 0.64.0 SDK, append `--registry https://moi-meta.github.io/moi-registry/registry-v1.json` to install Adivery. Each sample has a complete `moi.json` and `main.moi`. Use the matching store flavor from that sample. To install just one feature, run only its command.
+The [live catalog](https://moi-meta.github.io/moi-registry/) offers five optional Android packages for arm64-v8a and x86_64. Each sample has a complete `moi.json` and `main.moi`. Use the matching store flavor from that sample. To install just one feature, run only its command.
 
 | Package and sample | Install in the sample | Import | Purpose |
 | --- | --- | --- | --- |
 | [Google Play Billing](https://github.com/moi-meta/moi-google-billing/tree/v0.1.2/example) | `moi add moi-google-billing@0.1.2 --flavor play` | `moi-google-billing:billing` | One-time purchases, restoration and acknowledgement |
 | [AdMob](https://github.com/moi-meta/moi-google-ads/tree/v0.1.1/example) | `moi add moi-google-ads@0.1.1 --flavor play` | `moi-google-ads:ads` | Fixed-size banners and Google UMP privacy options |
 | [Myket Billing](https://github.com/moi-meta/moi-myket-billing/tree/v0.1.2/example) | `moi add moi-myket-billing@0.1.2 --flavor myket` | `moi-myket-billing:billing` | One-time purchases and inventory restoration |
-| [Adivery](https://github.com/moi-meta/moi-adivery/tree/v0.1.0/example) | `moi add moi-adivery@0.1.0 --flavor myket` | `moi-adivery:ads` | Inline and docked banners with separate application and placement IDs |
+| [Adivery](https://github.com/moi-meta/moi-adivery/tree/v0.2.0/example) | `moi add moi-adivery@0.2.0 --flavor myket` | `moi-adivery:ads` | Inline and docked banners with separate application and placement IDs |
 | [Tapsell](https://github.com/moi-meta/moi-tapsell/tree/v0.1.1/example) | `moi add moi-tapsell@0.1.1 --flavor myket` | `moi-tapsell:ads` | Inline and docked mediation banners |
+
+On moi 0.64.0, keep the 0.1.0 Adivery pin. When upgrading to 0.65.0, select 0.2.0 for its two optional MBridge declarations. The underlying Adivery SDK stays at 4.10.0.
 
 Make sure each selected build can resolve its imports. Keep Android-only libraries out of shared desktop code. Myket needs an explicit `androidRepositories` entry for `ir.myket` at `https://maven.myket.ir`. Its billing SDK includes an advertising ID dependency even without a banner provider. Review the [dependency locks](distribution.md#android-dependency-locks) and merged permissions for each release.
 

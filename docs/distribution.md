@@ -30,6 +30,16 @@ The first command builds a non-debuggable APK. The second builds an Android App 
 
 Before distributing an update, check `id`, `version` and `versionCode` in [moi.json](projects.md). Use a new SemVer string and increase the Android version code. The CLI reads these settings without changing them. Older projects missing a setting inherit the framework's Android value.
 
+### Shrinking and crash reports
+
+From moi 0.65.0, Android release APKs and app bundles run R8 and remove unused Android resources by default. Debug and live builds keep their development behavior. This step does not compress Chez boot images, strip app assets or remove native libraries. Use `androidReleaseExclude` for unwanted assets.
+
+Save the matching `<name>-apk-mapping.txt` or `<name>-aab-mapping.txt` privately with each artifact and its native symbols before rebuilding the same version. Use Android’s [retrace](https://developer.android.com/tools/retrace) with that mapping for obfuscated Java and Kotlin stack traces. The bundle also embeds its own mapping. Keep mappings separate by ABI, flavor and output format.
+
+To isolate a release-only problem, repeat the same build with `--no-shrink`. For example, `moi build Counter --release --no-shrink` and `moi package Counter --format aab --no-shrink` produce separate `-unshrunk` files without a mapping. The flag disables both R8 optimization and resource shrinking for that invocation. Signing and dependency verification still apply. Use the same lock for both builds.
+
+Test native calls, reflection, store services and resources loaded by name with the optimized build. Review missing-class errors against the dependency graph before adding any [plugin exceptions](libraries.md#android-plugin-fields). Apps using Adivery should upgrade to `moi-adivery@0.2.0` before building with R8.
+
 ### Distribution flavors
 
 Select one shared-source distribution with `--flavor` on `add`, `update`, `remove`, `deps`, `check`, `test`, `run`, `build` or `package`. Omit it for the original app. Each entry in the optional `flavors` map declares CLI targets. For example, add this field to a project.

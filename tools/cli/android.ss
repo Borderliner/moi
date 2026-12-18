@@ -47,7 +47,7 @@
     dest))
 (define (package-android file)
   (let* ([extension (if bundle? "aab" "apk")]
-         [label (cat (cfg "id") (flavor-tag) "-" version "-" target (if signing "" "-unsigned"))]
+         [label (cat (cfg "id") (flavor-tag) "-" version "-" target (if (option 'no-shrink) "-unshrunk" "") (if signing "" "-unsigned"))]
          [dest (path release-dir (cat label "." extension))]
          [artifact (if signing (sign! file extension) file)])
     (unless signing (fprintf (current-error-port) "Unsigned project release. Configure an application signing key before distribution.\n"))
@@ -58,6 +58,10 @@
                      (starts? info (format "package: name='~a' versionCode='~a' versionName='~a'"
                                             (cfg "id") (cfg "versionCode") version))) "Unexpected release APK metadata"))
       (publish-bytes (path release-dir (cat label "-symbols.zip")) (bytes (path outputs "native-debug-symbols/release/native-debug-symbols.zip"))))
+    (unless (option 'no-shrink)
+      (let ([mapping (path outputs "mapping/release/mapping.txt")])
+        (ensure (and (file? mapping) (positive? (size mapping))) "Missing R8 mapping for ~a" dest)
+        (publish-bytes (path release-dir (cat label "-" extension "-mapping.txt")) (bytes mapping))))
     (publish-bytes dest (bytes artifact))
     (printf "Built ~a\n" dest)))
 (define android-plan #f)
@@ -77,6 +81,8 @@
                               (opt (module? "network") "android.permission.INTERNET")
                               (array plan "permissions")
                               (if (file? (path plugins "permissions.txt")) (lines (path plugins "permissions.txt")) '())))
+  (when (and release? (not (option 'no-shrink)))
+    (android-keep! work plugins selected-android))
   (when (pair? selected-android)
     (set! android-plan plan)
     (write-json (under work "android-plugins.json") plan)
@@ -167,6 +173,7 @@
                    (opt development? "-PmoiLive=true") (opt (enabled? "MOI_SERVICE_PROBE") "-PmoiServiceProbe=ON")
                    (opt project "-PmoiProject=true") (opt (file? (path plugins "permissions.txt")) "-PmoiPlugins=true")
                    (opt permissions? "-PmoiPermissions=true") (opt release? "-PmoiProduction=true")
+                   (opt release? (cat "-PmoiNoShrink=" (if (option 'no-shrink) "true" "false")))
                    (opt android-plan (cat "-PmoiAndroid=" (path work "android-plugins.json")))
                    (opt (option 'offline) "--offline") (opt writing? "-PmoiWriteLock=true")
                    (opt (and release? cache? (not maven?)) "--configuration-cache")

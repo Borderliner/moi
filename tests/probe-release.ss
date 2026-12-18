@@ -30,12 +30,7 @@
 (when serial
   (ensure mobile? "Use --serial with an Android ABI")
   (check-avd)
-  (putenv "MOI_KEYSTORE" (tmp "test.p12"))
-  (putenv "MOI_KEY_ALIAS" "test")
-  (putenv "MOI_STORE_PASSWORD" (fresh))
-  (ok (exe (path jdk "bin/keytool")) "-genkeypair" "-keyalg" "RSA" "-keysize" "2048"
-      "-dname" "CN=Temporary" "-validity" "2" "-alias" "test" "-keystore" (tmp "test.p12")
-      "-storepass:env" "MOI_STORE_PASSWORD"))
+  (temporary-android-key!))
 
 (write-json (path app "moi.json") (obj (cons "id" id) '("name" . "Probe")
             (cons "renderer" (if serial "gpu" "default"))

@@ -14,6 +14,13 @@
   (ensure (and serial (starts? serial "emulator-") (chars? (drop serial 9) digit?)
                (member (trim (car (split (adb! "emu" "avd" "name") "\n"))) '("moi16k" "moi30" "moiarm")))
           "Supply --serial for a dedicated moi emulator"))
+(define (temporary-android-key!)
+  (putenv "MOI_KEYSTORE" (tmp "test.p12"))
+  (putenv "MOI_KEY_ALIAS" "test")
+  (putenv "MOI_STORE_PASSWORD" (fresh))
+  (ok (exe (path jdk "bin/keytool")) "-genkeypair" "-keyalg" "RSA" "-keysize" "2048"
+      "-dname" "CN=Temporary" "-validity" "2" "-alias" "test" "-keystore" (tmp "test.p12")
+      "-storepass:env" "MOI_STORE_PASSWORD"))
 (define (with-apk id file proc)
   (check-avd)
   (has (aapt "badging" file) (cat "package: name='" id "'"))

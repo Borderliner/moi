@@ -1,4 +1,5 @@
 (import
+  moi
   moi/build
   moi/view
   moi/theme)
@@ -24,10 +25,13 @@
   (on (edit text)
     => (Page-update page [text text]))
   (on (native-view key kind data width height)
-    => (Page-update page
-         [caption (if (equal? kind "size")
-             (format "~a · ~ax~a dp" key width height)
-             (format "~a · ~a ~a" key kind data))]))
+    => (begin
+         (when (equal? kind "loaded")
+           (moi/log-line (string-append "received loaded " data)))
+         (Page-update page
+           [caption (if (equal? kind "size")
+               (format "~a · ~ax~a dp" key width height)
+               (format "~a · ~a ~a" key kind data))])))
   (else => page))
 
 (defview screen [page]

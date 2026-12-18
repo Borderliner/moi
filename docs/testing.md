@@ -129,6 +129,8 @@ moi test --suite distributions --build --target arm64-v8a
 
 The Windows test checks the base ZIP and starts the executable. Android checks public metadata, permissions, queries, DEX classes, resources, assets and library markers in release APKs and bundles. Packaging validates native ELF load alignment on both formats and APK zip alignment. The [manual checks](../tests/fixtures/distributions/README.md#exercise-the-host) cover readiness, geometry, keyboard, navigation modes, disposal and stale callbacks. Host tests in `tests/ui.ss` exercise keyed updates and event rejection without Android.
 
+Add `--serial emulator-5584` to either Android command to sign both fixture APKs with a disposable key and check startup, native view callbacks, Home and resume on a dedicated SDK emulator. Use the serial of a running test AVD that supports the target ABI. The suite removes its temporary apps. See [R8 diagnostics](distribution.md#shrinking-and-crash-reports) when investigating a release-only failure.
+
 The initial runtime checks used Android 15 on the x86-64 16 KiB emulator with a locally signed release build. ARM64 was inspected at package level. The checks do not establish device performance, GPU renderer behavior, API 26–29 keyboard compatibility, TalkBack order or leak freedom for a third-party SDK.
 
 ## Host tests
@@ -162,7 +164,7 @@ The [Stability workflow](../.github/workflows/stability.yml) runs the Windows pa
 | `moi test --suite file-handlers` | Exercise upgrades, obsolete type removal and unrelated associations in a disposable Windows registry key. Linux desktop release tests also exercise competing installations. |
 | `moi test --suite projects` | Generate a project in a path with spaces. Verify overwrite protection, app metadata and assets on Windows and Android. |
 | `moi test --suite canvas` | Check clipping, paths, gradients, PNGs, multilingual labels and a local Arial font. |
-| `moi test --suite android-release` | Build a new project with and without a temporary key. Check APK and bundle signatures, versions and native symbols. Add `--serial emulator-5584` for a launch test on moi16k. |
+| `moi test --suite android-release` | Build a new project with and without a temporary key. Check APK and bundle signatures, versions, native symbols, distinct R8 mappings and an unshrunk control build. Pass `--target arm64-v8a` or `--target x86_64` and `--serial emulator-5584` for launch and resume on a compatible SDK emulator. |
 | `moi test --suite profile-compare --baseline before --candidate after` | Compare matching [frame traces](profile.md#comparing-builds). The host suite checks this comparison with synthetic regressions. |
 | `moi test --suite profile` | Record a timer-driven view, a cached component, a forced collection and phase timings. Also run with `--target x86_64 --serial emulator-5584` or `--target arm64-v8a --serial emulator-5584`. |
 | `moi test --suite libraries` | Build and import two pinned source packages, check notices, reject missing requirements, malformed paths and incorrect hashes. Add `--target arm64-v8a` to cross-compile. Run `moi test --suite live --library` for reload coverage. |
@@ -271,9 +273,9 @@ Only run this section on an explicit request for example builds. The Stability, 
 Use a clean checkout at the release commit. Keep credentials and the distribution directory outside tracked files. Use the same Android demo keystore across releases. On Windows set `ANDROID_USER_HOME` to the directory containing the established demo `debug.keystore`. The builds use the release profile with a test certificate. Check the certificate against the last release before uploading.
 
 ```powershell
-.\moi.cmd tools package-examples --target windows --output dist/v0.64.0
-.\moi.cmd tools package-examples --target arm64-v8a --output dist/v0.64.0
-.\moi.cmd tools package-examples --target x86_64 --output dist/v0.64.0
+.\moi.cmd tools package-examples --target windows --output dist/v0.65.0
+.\moi.cmd tools package-examples --target arm64-v8a --output dist/v0.65.0
+.\moi.cmd tools package-examples --target x86_64 --output dist/v0.65.0
 ```
 
 Dispatch **Linux desktop** and **macOS desktop** at the same commit with the `examples` input enabled. Download the three artifacts whose names end in `-examples` after confirming the run commit and result. Put their contents directly into the same distribution directory. To reproduce locally use `./moi tools package-examples --target linux` under a desktop session, or `./moi tools package-examples --target macos` on each Mac architecture. The default destination is `build/distribution`.
@@ -285,9 +287,9 @@ The tool builds each top-level `.moi` file and each project containing `moi.json
 For a regular SDK release, run the following from the tested commit. For an explicitly requested release with apps, stage all six collections, standalone demos and both legacy demo upgrades alongside the SDK files and add `--with-examples` to `release-guide`.
 
 ```powershell
-.\moi.cmd tools release-guide --source dist/v0.64.0 --output build/release-notes.md
-gpg --armor --detach-sign dist/v0.64.0/SHA256SUMS.txt
-gpg --verify dist/v0.64.0/SHA256SUMS.txt.asc dist/v0.64.0/SHA256SUMS.txt
+.\moi.cmd tools release-guide --source dist/v0.65.0 --output build/release-notes.md
+gpg --armor --detach-sign dist/v0.65.0/SHA256SUMS.txt
+gpg --verify dist/v0.65.0/SHA256SUMS.txt.asc dist/v0.65.0/SHA256SUMS.txt
 ```
 
 The command checks the exact file list and versioned notes. With `--with-examples`, it also verifies the [app download table](../tools/cli/release-guide.md), all six inventories and archived READMEs before writing `SHA256SUMS.txt` and the guide. Keep the notes outside the upload directory. Use the generated Markdown as the draft body, compare every uploaded file and SHA-256 digest with the local directory, then publish. Never reuse a released version.
@@ -301,14 +303,14 @@ The packaging script stages the mascot as a project and runs the same `--release
 .\moi.cmd tools verify-demo --source build/distribution
 ```
 
-For the older signing key, use `moi tools verify-apks --source dist/v0.64.0 --legacy` with the two downloaded legacy APKs. Packaging and APK verification require no Python.
+For the older signing key, use `moi tools verify-apks --source dist/v0.65.0 --legacy` with the two downloaded legacy APKs. Packaging and APK verification require no Python.
 
 Stage the Windows ZIP and both APKs from `build/distribution/`. Other Windows builds can overwrite the convenience copy in `build/`. Pass `--source build/distribution` to `moi test --suite android` or `moi test --suite stability` to run the exact distribution builds. Android may reject a downgrade or an upgrade signed with another key. Use a fresh test AVD for incompatible installations.
 
-To verify a downloaded release, place `moi-windows-x64.zip`, `moi-arm64-v8a.apk` and `moi-x86_64.apk` together in a directory such as `dist/v0.64.0`. Run this from the matching checkout after preparing the two Android targets.
+To verify a downloaded release, place `moi-windows-x64.zip`, `moi-arm64-v8a.apk` and `moi-x86_64.apk` together in a directory such as `dist/v0.65.0`. Run this from the matching checkout after preparing the two Android targets.
 
 ```powershell
-moi tools verify-demo --source dist/v0.64.0
+moi tools verify-demo --source dist/v0.65.0
 ```
 
 This check compares the packaged boot images with fresh development builds. It decompresses the records without executing the downloaded Scheme code. On Windows, every probe must also match a development build converted to Chez's native VFASL format. The check verifies that the mascot excludes the reload service, REPL compiler, picker, preview controls, frame tracing, native test fixtures, optional SQLite and media backends, and Android camera permission. Use the [release notes](../CHANGELOG.md) to choose between the two Android signing keys for demo upgrades. The demo keys are for testing. Use your own signing configuration for store distribution.

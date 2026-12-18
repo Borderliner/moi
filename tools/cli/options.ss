@@ -8,7 +8,7 @@
 (define suite-values
   '(service runs app baseline candidate metric percentile max-ratio pattern hertz budget))
 (define flags
-  (append suite-flags '(check dry-run cache dev json release host-only pick reset disabled selected from-054 from-055 offline write-lock
+  (append suite-flags '(check dry-run cache dev json release host-only pick reset disabled selected from-054 from-055 offline write-lock no-shrink
                         restore scheme checkout publish warm-framework legacy prepare-only headless with-examples)))
 (define values-needed
   (append suite-values '(suite registry kind project sha256 format target renderer seconds output serial name site flavor filter
@@ -60,6 +60,10 @@
     (ensure (and (real? n) (<= lo n hi) (or (not integer?) (fixnum? n))) "~a must be between ~a and ~a" k lo hi)
     n))
 (define (validate-options)
+  (when (option 'no-shrink)
+    (ensure (and (memq action '(build package)) release? (not desktop?)
+                 (not (equal? package-format "library")) (not (option 'write-lock)))
+            "Use --no-shrink for an Android release APK or app bundle."))
   (when (option 'filter)
     (ensure (and (eq? action 'test) input (not (option 'suite)) (nonempty? (trim (option 'filter))))
             "Use --filter TEXT with moi test PROJECT."))

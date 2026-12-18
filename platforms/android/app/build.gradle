@@ -7,6 +7,7 @@ def targetAbi = providers.gradleProperty('abi').getOrElse('arm64-v8a')
 def serviceProbe = providers.gradleProperty('moiServiceProbe').getOrElse('OFF') == 'ON'
 def live = providers.gradleProperty('moiLive').getOrElse('false') == 'true'
 def production = providers.gradleProperty('moiProduction').getOrElse('false') == 'true'
+def shrink = production && providers.gradleProperty('moiNoShrink').getOrElse('false') != 'true'
 def variantId = providers.gradleProperty('moiVariant').orNull
 if (variantId && !(variantId ==~ /[0-9A-F]{20}/)) throw new GradleException('Invalid moi distribution ID')
 def variantPath = variantId ? "variants/$variantId/" : ''
@@ -48,8 +49,8 @@ android {
         }
         minSdk plan?.minSdk ?: 26
         targetSdk metadata?.androidTargetSdk ?: 35
-        versionCode 69
-        versionName '0.64.0'
+        versionCode 70
+        versionName '0.65.0'
         if (metadata?.version) versionName metadata.version
         if (metadata?.versionCode) versionCode metadata.versionCode
         ndk { abiFilters targetAbi }
@@ -80,6 +81,12 @@ android {
             // Project releases are signed after Gradle by the CLI.
             if (!custom) signingConfig signingConfigs.debug
             if (production) ndk.debugSymbolLevel 'SYMBOL_TABLE'
+            minifyEnabled shrink
+            shrinkResources shrink
+            if (shrink) {
+                proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'moi.pro',
+                        new File(outputDir, 'android-keep.pro')
+            }
             debuggable false
         }
     }

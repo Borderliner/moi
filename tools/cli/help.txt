@@ -33,6 +33,8 @@ moi • Chez Scheme and SDL3
   moi package MyLibrary --format library
   moi build [project|entry.moi|entry.ss] [--target windows|linux|macos|arm64-v8a|x86_64] [--renderer default|gpu|software]
   moi build MyApp --release [--target windows|linux|macos|arm64-v8a|x86_64]
+  Android release APKs and bundles use R8 and resource shrinking.
+  Add --no-shrink to produce a separate -unshrunk build for comparison.
   moi build MyApp --target arm64-v8a --flavor partner --release --write-lock
   Android --write-lock resolves transitive versions and records both classpaths
   for review without packaging. Normal builds verify the graph and SHA-256

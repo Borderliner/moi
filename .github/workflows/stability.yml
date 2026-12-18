@@ -68,6 +68,11 @@ jobs:
           }
       - name: Verify offline Maven resolution, lock integrity and explicit overrides
         run: ./moi.cmd test --suite maven
+      - name: Verify Android shrinking, mappings and store isolation
+        run: |
+          ./moi.cmd test --suite android-release --target arm64-v8a
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./moi.cmd test --suite distributions --build --target x86_64
       - name: Check release scaling and controlled field rejection
         run: ./moi.cmd test --suite core-scaling --target windows
       - name: Stress concurrent Windows release packaging

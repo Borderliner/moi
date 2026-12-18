@@ -174,6 +174,11 @@
          [settings (obj '("client" . "public"))]
          [select (lambda (x) (android-contributions (list a x) trust settings))])
     (select empty)
+    (for-each (lambda (k)
+      (select (with empty k '#("demo.ExactClass")))
+      (for-each (lambda (s) (reject! (lambda () (select (with empty k (vector s))))))
+                '("**" "demo.*" "demo.C { *; }" "demo.C\n-dontwarn **" "demo.C,other.*")))
+      '("keepClasses" "optionalClasses"))
     (let ([plan (android-contributions '() trust empty)])
       (expect (array plan "reserved") => '("example.demo"))
       (expect (null? (keys (ref plan "repositories")))))

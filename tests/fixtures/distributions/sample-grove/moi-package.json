@@ -4,7 +4,7 @@
   "native": {
     "abi": 2,
     "sdk": {
-      "min": "0.60.0",
+      "min": "0.65.0",
       "before": "1.0.0"
     },
     "targets": {
@@ -23,6 +23,7 @@
     },
     "android": {
       "views": {"tile": "demo.grove.Tile"},
+      "keepClasses": ["com.google.gson.Gson"],
       "maven": [
         "com.google.code.gson:gson:2.10.1"
       ],

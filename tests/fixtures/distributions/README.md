@@ -1,6 +1,6 @@
 # Native tiles
 
-Use moi 0.60.0 or later. This example contains [one app](app/main.moi) and two independently packaged plugins. [Ocean](sample-ocean/moi-package.json) calls AndroidX Startup from an AAR and includes a C plugin. [Grove](sample-grove/moi-package.json) calls Gson from a JAR and supplies only Java on the native side. Both own the logical provider `tile`. Each contributes a permission, visibility queries, public metadata and initialization. No account, ad SDK or external service is involved.
+Use moi 0.65.0 or later. This example contains [one app](app/main.moi) and two independently packaged plugins. [Ocean](sample-ocean/moi-package.json) calls AndroidX Startup from an AAR and includes a C plugin. [Grove](sample-grove/moi-package.json) calls Gson from a JAR, demonstrates a class kept by name during R8 optimization and supplies only Java on the native side. Both own the logical provider `tile`. Each contributes a permission, visibility queries, public metadata and initialization. No account, ad SDK or external service is involved.
 
 ## Run the example
 
