@@ -49,6 +49,17 @@
   (define lib (library-form b))
   (define (problem a m)
     (if (annotation? a) (make-issue (start a) (end a) m) (make-issue 0 0 m)))
+  ;; Inspect only real imports after lowering aliases and nested selectors.
+  ;; Immutable Scheme packages may still load the historical re-exports.
+  (define (retired a)
+    (let unwrap ([lib (car (application-imports "import" (list (raw a))))])
+      (cond
+        [(memq (car lib) '(only except rename prefix)) (unwrap (cadr lib))]
+        [(assoc lib '(((moi container) . "moi/view") ((moi views) . "moi/ui")
+                      ((moi container tree) . "moi/view/tree") ((moi ui tree) . "moi/view/tree")
+                      ((moi-test) . "moi/test and moi/test/screen")))
+         => (lambda (entry) (problem a (string-append "Retired import. Use " (cdr entry) ".")))]
+        [else #f])))
   (define (diagnostic e fallback)
     (define (location x)
       (and x
@@ -73,7 +84,8 @@
     [else
      (guard (e [else (list (diagnostic e header))])
        (let ([env (editor-environment b)])
-         (append (filter-map
+         (append (filter-map retired (cdr (children header)))
+                 (filter-map
                    (lambda (a)
                      (guard (e [(equal? (message e) "expected a defstruct type") #f]
                                [else (diagnostic e a)])

@@ -1,6 +1,9 @@
 (with-project (app "Reader")
   (define (install name)
-    (let* ([v (if (member name '("moi-charts" "moi-markdown")) "0.1.0-preview.1" "0.1.0")]
+    (let* ([v (case (string->symbol name)
+                [(moi-markdown) "0.1.0-preview.2"]
+                [(moi-charts) "0.1.0-preview.1"]
+                [else "0.2.0"])]
            [src (if (option 'source) (path (absolute (option 'source)) (cat name "-" v ".zip")) (cat name "@" v))])
       (apply moi "add" src "--project" app
         (if (option 'registry) (list "--registry" (option 'registry)) '()))))

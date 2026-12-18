@@ -1,4 +1,4 @@
-(import (chezscheme) (only (moi test) expect expect-raises) (prefix (moi container tree) u:) (prefix (moi layout) l:) (prefix (moi motion) m:)
+(import (chezscheme) (only (moi test) expect expect-raises) (prefix (moi view tree) u:) (prefix (moi layout) l:) (prefix (moi motion) m:)
         (prefix (moi view tree) v:) (prefix (moi private embedded) platform:) (prefix (moi json) json:)
         (prefix (moi theme) t:))
 (define tree (u:make-tree))
@@ -373,7 +373,7 @@
 
 (define (invalid-slide? form)
   (guard (e [(syntax-violation? e) #t])
-    (expand form (environment '(chezscheme) '(moi container tree))) #f))
+    (expand form (environment '(chezscheme) '(moi view tree))) #f))
 (expect (invalid-slide? '(slide #t [1 2] [0 0 #f] a)))
 (expect (invalid-slide? '(slide #t [1 2 #f] [0 0 #f] a b)))
 (define slide-calls '())

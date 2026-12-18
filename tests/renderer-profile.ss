@@ -1,4 +1,4 @@
-(import (chezscheme) (prefix (moi) moi:) (prefix (moi container) container/)
+(import (chezscheme) (prefix (moi) moi:) (prefix (moi view) view/)
         (prefix (moi canvas) c:) (prefix (moi layout) l:)
         (day model) (day view))
 
@@ -24,7 +24,7 @@
         (mark 4)
         ;; Stop motion only after measurement. Let the input method finish
         ;; closing before comparing the same still on different devices.
-        (container/reduce-motion? #t)
+        (view/reduce-motion? #t)
         (moi:with-effects (plan-update s [wind 0] [awake #f]) (moi:after 'still 1.25))]
        [(still)
         (moi:with-effects (reduce s '(calendar))
@@ -42,4 +42,4 @@
        [else (reduce s (list key))])]
     [else s]))
 (suppress-greeting #t)
-(container/run-viewport (make-state (day-key 2026 12 13)) update view)
+(view/run-viewport (make-state (day-key 2026 12 13)) update view)

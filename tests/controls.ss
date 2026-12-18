@@ -1,4 +1,4 @@
-(import (chezscheme) (only (moi test) expect expect-raises) (prefix (moi controls) c:) (prefix (moi container tree) u:) (prefix (moi layout) l:))
+(import (chezscheme) (only (moi test) expect expect-raises) (prefix (moi controls) c:) (prefix (moi view tree) u:) (prefix (moi layout) l:))
 (define tree (u:make-tree))
 (define (mount el) (u:reconcile! tree el (l:bounds 0 0 232 520)))
 (define (node k) (find (lambda (n) (equal? k (u:node-key n))) (u:nodes tree)))

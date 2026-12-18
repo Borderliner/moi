@@ -45,6 +45,10 @@
             "(library (x)\n  (export one)\n  (import))"
             "(import)\n(def data '((import (a) (b)) (export a b)))"
             "(import)\n(def x (list (import a b) (export x y)))"))
+(for-each (lambda (s) (expect (pair? (issues s))))
+  '("(import moi/container:old)" "(import (only moi/ui/tree label))"
+    "(import (prefix (moi container tree) old/))" "(import (open moi-test))"))
+(expect (null? (issues "(import moi/view) (def names '(moi/container moi-test))")))
 (expect (pair? (issues "(import) (defn x [a)")))
 (expect (pair? (issues "(import) (defsignal missing)")))
 (expect (pair? (issues "(import) (defcomputed bad 1 2)")))
@@ -355,11 +359,11 @@
       (when (file-regular? path)
         (for-each (lambda (file) (check-help root file)) (source-files root '("sls"))))))
   package-catalog)
-(let* ([container (exports-for sdk-root (module-path sdk-root '(moi container)))]
-       [tree (lookup container "make-tree")] [direction (lookup container "node-direction")])
+(let* ([view (exports-for sdk-root (module-path sdk-root '(moi view)))]
+       [tree (lookup view "make-tree")] [direction (lookup view "node-direction")])
   (expect (detail "make-tree" tree) => "(make-tree)")
   (expect (detail "node-direction" direction) => "(node-direction node)")
-  (expect (not (eq? (guide-for direction) (guide-for (lookup container "direction"))))))
+  (expect (not (eq? (guide-for direction) (guide-for (lookup view "direction"))))))
 ;; Chez exposes a bit per accepted argument count. Check our public call
 ;; shapes against the runtime without invoking any of the procedures.
 (define (signature-mask args)

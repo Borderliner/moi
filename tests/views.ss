@@ -1,4 +1,4 @@
-(import (chezscheme) (only (moi test) expect expect-raises) (prefix (moi container tree) u:) (prefix (moi ui) v/)
+(import (chezscheme) (only (moi test) expect expect-raises) (prefix (moi view tree) u:) (prefix (moi ui) v/)
         (prefix (moi layout) l:) (prefix (moi theme) t:) (prefix (moi canvas) canvas/))
 
 ;; Standalone builds erase both marker expressions, preserving body values.
@@ -8,7 +8,7 @@
 
 ;; Compare complete Chez expansions in the same environment, with constants
 ;; in place of application values so there are no unrelated fresh binders.
-(define env (environment '(chezscheme) '(prefix (moi container tree) u:) '(prefix (moi ui) v/)))
+(define env (environment '(chezscheme) '(prefix (moi view tree) u:) '(prefix (moi ui) v/)))
 (define explicit
   '(u:transition 'bounce
      (u:corner-radius 20

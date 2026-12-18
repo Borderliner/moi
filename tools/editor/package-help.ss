@@ -86,7 +86,7 @@
  '((hsv->rgb (("hue" "saturation" "value")) "Convert integer hue in degrees and integer saturation and value percentages (0–100) to RGB."
     "A packed RGB integer." "(@ 165 80 90)")))
 
-(document-package! "moi-swatches" '("3.0.0" "3.1.0")
+(document-package! "moi-swatches" '("3.0.0" "3.1.0" "4.0.0")
  '((ramp "Build five swatches from a hue in degrees."
     "A list of RGB integers, light to dark." "(@ 165)")
    (hex-color "Format a packed RGB color using six uppercase hexadecimal digits."
@@ -140,7 +140,7 @@
    (sparkline (("values" "area" "paint" "progress")) "Draw a compact line chart. Progress animates the sample heights from 0 to 1."
     "Draws into the current canvas." "(@ samples area #x22aa99 progress)")))
 
-(document-package! "moi-markdown" '("0.1.0-preview.1")
+(document-package! "moi-markdown" '("0.1.0-preview.1" "0.1.0-preview.2")
  '((blocks "Split Markdown into headings, paragraphs, list items and fenced code blocks."
     "A list of (kind text) pairs." "(@ \"# Heading\")")
    (preview "Create a keyed column of styled labels from Markdown text."

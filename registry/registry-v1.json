@@ -633,6 +633,51 @@
         "android-x86_64"
       ],
       "requires": {}
+    },
+    {
+      "name": "moi-swatches",
+      "version": "4.0.0",
+      "summary": "Accessible color buttons and five-shade ramps for moi UI.",
+      "license": "LicenseRef-moi (all rights reserved)",
+      "repository": "https://github.com/moi-meta/moi-swatches/tree/v4.0.0",
+      "documentation": "https://github.com/moi-meta/moi-swatches/blob/v4.0.0/README.md",
+      "source": "https://github.com/moi-meta/moi-swatches/releases/download/v4.0.0/moi-swatches-4.0.0.zip",
+      "sha256": "5bb33a5ff4c33a9bfc45cefb3e8ab804696390b41f138ec22e5457028ecb1829",
+      "sdk": {
+        "min": "0.38.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "windows-x64",
+        "linux-x64",
+        "macos-arm64",
+        "macos-x64",
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {
+        "moi-spectrum": "2.1.0"
+      }
+    },
+    {
+      "name": "moi-markdown",
+      "version": "0.1.0-preview.2",
+      "summary": "Parse headings, paragraphs, lists and fenced code for rich text previews.",
+      "license": "MIT",
+      "repository": "https://github.com/moi-meta/moi-markdown/tree/v0.1.0-preview.2",
+      "documentation": "https://github.com/moi-meta/moi-markdown/blob/v0.1.0-preview.2/README.md",
+      "source": "https://github.com/moi-meta/moi-markdown/releases/download/v0.1.0-preview.2/moi-markdown-0.1.0-preview.2.zip",
+      "sha256": "a69f929311381b7746412a607437fbee45d678f98d2626c19d7cd0063a0f246a",
+      "sdk": {
+        "min": "0.38.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "windows-x64",
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
     }
   ]
 }

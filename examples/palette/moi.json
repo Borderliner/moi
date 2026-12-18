@@ -25,12 +25,12 @@
       "indirect": true
     },
     "moi-swatches": {
-      "version": "3.1.0",
-      "source": "https://github.com/moi-meta/moi-swatches/releases/download/v3.1.0/moi-swatches-3.1.0.zip",
-      "sha256": "734e21fa56575bc2dab64072b1bcab75e91af97b55ab758b0bd17166c105e958",
+      "version": "4.0.0",
+      "source": "https://github.com/moi-meta/moi-swatches/releases/download/v4.0.0/moi-swatches-4.0.0.zip",
+      "sha256": "5bb33a5ff4c33a9bfc45cefb3e8ab804696390b41f138ec22e5457028ecb1829",
       "constraints": {
         "sdk": {
-          "min": "0.35.0",
+          "min": "0.38.0",
           "before": "1.0.0"
         },
         "targets": [

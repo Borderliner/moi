@@ -1,5 +1,5 @@
 (import (chezscheme) (only (moi test) expect) (moi) (moi syntax) (moi fields) (prefix (test bindings) imported:)
-        (prefix (moi container tree) tree:) (prefix (moi layout) l:)
+        (prefix (moi view tree) tree:) (prefix (moi layout) l:)
         (prefix (moi reactive) reactive/))
 
 (def zero "Identity." 0)

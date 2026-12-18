@@ -1,24 +1,24 @@
 (import
-  (prefix (moi container) container/)
-  (prefix (moi layout) l/)
-  (prefix (moi-icons) icon/)
-  (prefix (moi-forms) form/)
-  (prefix (moi-i18n) lang/)
-  (prefix (moi-charts) chart/)
-  (prefix (moi-markdown) md/))
+  moi/view
+  moi/layout
+  moi-icons:icons
+  moi-forms:forms
+  moi-i18n:i18n
+  moi-charts:charts
+  moi-markdown:markdown)
 
 (defn plot [tree node]
-  (let ([b (container/node-bounds node)] [sales '(2 5 4 8 7)])
-    (chart/bars sales b #x86e5c4 1)
-    (chart/line sales b #x125341 1)
-    (icon/draw 'heart (+ (l/x b) 20) (+ (l/y b) 20) 28 #xe55673)))
+  (let ([b (view/node-bounds node)] [sales '(2 5 4 8 7)])
+    (charts/bars sales b #x86e5c4 1)
+    (charts/line sales b #x125341 1)
+    (icons/draw 'heart (+ (layout/x b) 20) (+ (layout/y b) 20) 28 #xe55673)))
 
 (defview view [value]
-  (container/inset :page 18
-    (container/column :report 8 'center
-      (md/preview :headline "# Weekly report\n- Orders received")
-      (container/size #f 120 (container/canvas :plot plot))
-      (container/label :number (lang/number-text 'fa 12345))
-      (container/label :name (or (form/validate value (form/required "Missing")) value)))))
+  (view/inset :page 18
+    (view/column :report 8 'center
+      (markdown/preview :headline "# Weekly report\n- Orders received")
+      (view/size #f 120 (view/canvas :plot plot))
+      (view/label :number (i18n/number-text 'fa 12345))
+      (view/label :name (or (forms/validate value (forms/required "Missing")) value)))))
 
-(container/run "Store" (fn [m e] m) view)
+(view/run "Store" (fn [m e] m) view)

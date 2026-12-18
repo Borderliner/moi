@@ -1,4 +1,4 @@
-(import (chezscheme) (only (moi test) expect) (prefix (moi) m:) (prefix (moi container) container/)
+(import (chezscheme) (only (moi test) expect) (prefix (moi) m:) (prefix (moi view) view/)
         (prefix (moi canvas) canvas/)
         (prefix (moi layout) l:) (sona sheet) (sona collection) (sona transport)
         (moi private trace) (sona model) (sona view) (sona app) (tests fixtures catalog))
@@ -7,7 +7,7 @@
 (define attempts 0)
 (define mounted #f)
 (define (observe d screen safe)
-  (container/paint (lambda (tree node) (set! mounted tree)) (view d screen safe)))
+  (view/paint (lambda (tree node) (set! mounted tree)) (view d screen safe)))
 
 ;; Keep the viewport, queue and player active. Only the six original fixtures
 ;; need files. Generated entries exercise long titles and unique row keys.
@@ -21,7 +21,7 @@
 (define scrolls 0)
 (define swipe! (foreign-procedure "bench_swipe" (double double) int))
 (define (list-lane)
-  (find (lambda (n) (eq? (container/node-role n) 'lazy-column)) (container/nodes mounted)))
+  (find (lambda (n) (eq? (view/node-role n) 'lazy-column)) (view/nodes mounted)))
 ;; After the timed phases, compare layout against the dimensions of the
 ;; painted texture, including complex scripts, font changes and UTF-16 pairs.
 (define (check-labels)
@@ -40,7 +40,7 @@
 ;; Inspect the production shelf outside the timed phases. Change pages
 ;; while the panel is opening and reverse it while its rows are moving.
 (define (check-shelf wide?)
-  (define t (container/make-tree))
+  (define t (view/make-tree))
   (define width (if wide? 420 320))
   (define playhead 0)
   (define area (l:bounds 0 0 (if wide? 1040 360) 720))
@@ -48,12 +48,12 @@
     (let* ([d (deck-update (demo-deck) [browser tab] [sheet open?] [position playhead]
                 [catalog tracks] [browse tracks] [items tracks])]
            [panel (shelf d width 680)])
-      (container/reconcile! t
-        (container/stack 'root 'start 'start
+      (view/reconcile! t
+        (view/stack 'root 'start 'start
           (if wide? (side-sheet open? 600 20 1040 width 680 panel)
                     (library-sheet open? 20 20 720 width 680 panel))) area)))
   (define (box key)
-    (container/node-bounds (find (lambda (n) (eq? key (container/node-key n))) (container/nodes t))))
+    (view/node-bounds (find (lambda (n) (eq? key (view/node-key n))) (view/nodes t))))
   (define (check queue?)
     (let* ([surface (box 'frost)] [pad (if wide? 18 12)]
            [count (box (if queue? 'queue-count 'library-count))]
@@ -72,49 +72,49 @@
     (when (= i 4) (mount #t 'library))
     (when (= i 6) (mount #f 'library))
     (when (= i 9) (mount #t 'queue))
-    (container/advance! t (/ 1.0 60))
+    (view/advance! t (/ 1.0 60))
     (check (or (< i 4) (>= i 9))))
-  (container/advance! t 1)
+  (view/advance! t 1)
   (mount #t 'library)
   (check #f)
   ;; Jump to the far end, then advance playback without rebuilding the
   ;; window. A newly created row painter would discard its fitted labels.
-  (let ([lane (find (lambda (n) (eq? (container/node-role n) 'lazy-column)) (container/nodes t))])
-    (container/scroll-to! t lane (container/scroll-limit lane)))
+  (let ([lane (find (lambda (n) (eq? (view/node-role n) 'lazy-column)) (view/nodes t))])
+    (view/scroll-to! t lane (view/scroll-limit lane)))
   (let* ([last-key (Track-source (car (last-pair tracks)))]
-         [row (lambda () (find (lambda (n) (eq? (container/node-key n) 'track)) (container/nodes t)))]
-         [painter (container/node-painter (row))])
+         [row (lambda () (find (lambda (n) (eq? (view/node-key n) 'track)) (view/nodes t)))]
+         [painter (view/node-painter (row))])
     (set! playhead .5)
     (mount #t 'library)
-    (expect (find (lambda (n) (equal? (container/node-key n) last-key)) (container/nodes t)))
-    (expect (eq? painter (container/node-painter (row))))))
+    (expect (find (lambda (n) (equal? (view/node-key n) last-key)) (view/nodes t)))
+    (expect (eq? painter (view/node-painter (row))))))
 ;; A drag through the actual music, windowed film and fullscreen controls
 ;; must never issue an intermediate decoder command.
 (define (check-scrub panel w h)
-  (define t (container/make-tree))
+  (define t (view/make-tree))
   (define d (deck-update (demo-deck) [duration 100] [position 10] [status 'playing]))
   (define (mount)
-    (container/reconcile! t (panel d w) (l:bounds 0 0 w h)))
+    (view/reconcile! t (panel d w) (l:bounds 0 0 w h)))
   (mount)
-  (let* ([node (find (lambda (n) (eq? (container/node-key n) 'seek)) (container/nodes t))]
-         [b (container/node-bounds node)] [y (+ (l:y b) (/ (l:height b) 2))]
+  (let* ([node (find (lambda (n) (eq? (view/node-key n) 'seek)) (view/nodes t))]
+         [b (view/node-bounds node)] [y (+ (l:y b) (/ (l:height b) 2))]
          [x (l:x b)] [end (+ x (l:width b))])
-    (container/input! t (list 'down (+ x 16) y 0))
+    (view/input! t (list 'down (+ x 16) y 0))
     (do ([i 1 (+ i 1)]) ((> i 40))
-      (let ([reply (container/input! t (list 'move (if (odd? i) (+ x 36) end) y (/ i 120)))])
+      (let ([reply (view/input! t (list 'move (if (odd? i) (+ x 36) end) y (/ i 120)))])
         (expect (eq? (car reply) 'preview-seek))
         (set! d (deck-update d [scrub (cadr reply)]))
         (mount)))
-    (let ([reply (container/input! t (list 'up end y .4))])
+    (let ([reply (view/input! t (list 'up end y .4))])
       (expect (and (eq? (car reply) 'seek) (= 100 (cadr reply)))))))
 (define (list-step d)
-  (let* ([nodes (container/nodes mounted)]
-         [lane (find (lambda (n) (eq? (container/node-role n) 'lazy-column)) nodes)]
-         [count (length (filter (lambda (n) (eq? (container/node-key n) 'track)) nodes))])
-    (expect (and lane (< 0 count 40) (> (container/scroll-limit lane) 20000)))
+  (let* ([nodes (view/nodes mounted)]
+         [lane (find (lambda (n) (eq? (view/node-role n) 'lazy-column)) nodes)]
+         [count (length (filter (lambda (n) (eq? (view/node-key n) 'track)) nodes))])
+    (expect (and lane (< 0 count 40) (> (view/scroll-limit lane) 20000)))
     (when (zero? scrolls)
       (stage! (if (eq? (deck-browser d) 'library) 'titles-scroll 'queue-scroll)))
-    (container/scroll-by! mounted lane 38)
+    (view/scroll-by! mounted lane 38)
     (set! scrolls (+ scrolls 1))
     (m:with-effects (deck-update d [position (+ 1/30 (deck-position d))])
       (m:after (if (< scrolls 60) 'scroll 'switch) .001))))
@@ -153,17 +153,17 @@
             (m:with-effects (deck-update d [browser 'queue]) (m:after 'scroll .4))
             (m:with-effects (deck-update d [browser 'library]) (m:after 'swipe .4)))]
        [(swipe)
-        (let* ([lane (list-lane)] [box (container/node-bounds lane)])
-          (expect (= 0 (container/scroll-position lane)))
+        (let* ([lane (list-lane)] [box (view/node-bounds lane)])
+          (expect (= 0 (view/scroll-position lane)))
           (expect (= 1 (swipe! (inexact (+ (l:x box) (* .5 (l:width box))))
                                (inexact (+ (l:y box) (* .85 (l:height box)))))))
           (stage! 'swipe)
           (m:with-effects d (m:after 'done .9)))]
        [(done)
         (stop!)
-        (let ([travel (container/scroll-position (list-lane))])
+        (let ([travel (view/scroll-position (list-lane))])
           (note! (format "SWIPE ~a" (exact (round travel))))
-          (expect (if (container/reduced-motion? mounted) (< (abs (- travel 120)) 1) (> travel 400))))
+          (expect (if (view/reduced-motion? mounted) (< (abs (- travel 120)) 1) (> travel 400))))
         (check-labels)
         (check-shelf #f) (check-shelf #t)
         (check-scrub (lambda (d w) (transport d w 280)) 370 280)
@@ -172,4 +172,4 @@
         (finish!) d]
        [else (update d event)])]
     [else (update d event)]))
-(container/run-viewport (deck-update (demo-deck) [id "4.mp4"]) exercise observe)
+(view/run-viewport (deck-update (demo-deck) [id "4.mp4"]) exercise observe)

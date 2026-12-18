@@ -1,5 +1,5 @@
 (import (chezscheme) (only (moi test) expect expect-raises) (prefix (moi private scroll) s:)
-        (prefix (moi container tree) u:) (prefix (moi layout) l:))
+        (prefix (moi view tree) u:) (prefix (moi layout) l:))
 
 (define (fling end hz seconds)
   (let ([a (s:make-lane end)])

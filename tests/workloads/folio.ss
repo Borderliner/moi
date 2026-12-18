@@ -1,4 +1,4 @@
-(import (chezscheme) (prefix (moi) m:) (prefix (moi container) container/)
+(import (chezscheme) (prefix (moi) m:) (prefix (moi view) view/)
         (moi private trace) (bench scroll) (folio model) (folio view))
 
 (define notes-data
@@ -28,4 +28,4 @@
        [(done) (finish!) m]
        [else m])]
     [else m]))
-(container/run-viewport (loaded notes-data #f) update view)
+(view/run-viewport (loaded notes-data #f) update view)
