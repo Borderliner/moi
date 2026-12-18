@@ -88,6 +88,8 @@ async function run() {
     check("(fn [count event] (list count event))", args);
     check("(defn read [{Task [title as label]} count] label)",
           [["label", "variable.parameter", "variable"], args[0]], "read");
+    check('(ui/row (ui/spacer) (ui/text "A") (ui/text "B") (ui/spacer))',
+          ["ui/row", "ui/spacer", "ui/text"].map(s => [s, "entity.name.function.call", "function"]));
     check("(defstruct State [count 0])", [["State", "entity.name.type", "type"]], "State");
     check("(defstruct Point x y)", [["Point", "entity.name.type", "type"]], "Point");
     check("(defn render [{Task id [owner as {User name}]}] name)",

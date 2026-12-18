@@ -31,6 +31,9 @@ exports.run = async function () {
     const contents = await hover("ui/text", 5);
     assert.match(contents, /ui\/text string[\s\S]*Returns[\s\S]*Example[\s\S]*ui\/text "Today"/);
     assert.doesNotMatch(contents, /expansion|define-syntax|gensym/i);
+    assert.match(await hover("ui/column", 4), /automatic keys/i);
+    assert.match(await hover("ui/each", 4), /key is required/i);
+    assert.match(await hover("key task.id", 1), /automatic identity/i);
     assert.match(await hover("font-size", 3), /font-size :title/);
     assert.match(await hover("view/run", 6), /view\/run initial update view[\s\S]*Example/);
     assert.match(await hover("list", 2), /list value[\s\S]*proper list[\s\S]*Example/);

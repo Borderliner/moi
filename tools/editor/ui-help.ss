@@ -257,7 +257,7 @@
 (document! "view/tree"
   (map (lambda (item) (list (car item) '(("node")) (cadr item) (caddr item) "(@ node)"))
     '((node-id "Read the runtime identity assigned on mount." "An integer ID.")
-      (node-key "Read the key used for reconciliation among siblings." "A symbol, string or exact integer.")
+      (node-key "Read the key used for reconciliation among siblings. Automatic keys are opaque. Supply an explicit key for a stable test selector." "A symbol, string or exact integer.")
       (node-role "Identify the node's kind, such as `:button` or `:field`." "A role symbol.")
       (node-name "Read the display name supplied to the constructor." "A string, empty for an unnamed node.")
       (node-value "Read the control's current model value. Passwords are masked." "The value for this role, or `#f`.")

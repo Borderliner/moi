@@ -112,7 +112,7 @@
   (and (or (memq key (view-options tag)) (memq key (required-options tag))
            (and (memq tag '(row column)) (eq? key 'options)))
        (case key
-         [(key) '("id" "Use a stable symbol, string or exact integer unique among siblings." "(key task.id)")]
+         [(key) '("id" "Override automatic identity with a stable symbol, string or exact integer unique among siblings. Required for each item in `ui/each`. Use a persistent ID for reorderable controls and named test targets." "(key task.id)")]
          [(animate) '("curve" "Animate layout changes with a motion token, curve or #f." "(animate :spring)")]
          [(font-size) '("size" "Set a numeric size from 1 to 1024 or a theme type token." "(font-size :title)")]
          [(font-weight) '("weight" "Choose :normal, :medium, :semibold or :bold." "(font-weight :medium)")]

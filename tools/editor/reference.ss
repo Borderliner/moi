@@ -65,14 +65,14 @@
     "Edit a single line of text. Supply the current string and a procedure that takes the proposed string and returns an event. Store the new value in your update function or return the unchanged model to reject the edit. Add (leading element) or (trailing element) for in-field actions."
     "A text field element." "(@ \"Name\" (value user.name)\n   (on-change (fn [s] (list 'rename s))))")
    (row (("[(options ...)]" "children ..."))
-    "Arrange elements horizontally. Put group properties before the children. The default gap is `:sm` and alignment is `:center`. Give repeated siblings distinct keys."
+    "Arrange elements horizontally. Put group properties before the children. The default gap is `:sm` and alignment is `:center`. Static children get automatic keys by kind and occurrence. Give moving items stable IDs with `(key id)`."
     "A row element." "(@ (options (gap :md))\n  (%text \"Draft\") (%spacer)\n  (%button \"Save\" (on-click '(save))))")
    (column (("[(options ...)]" "children ..."))
-    "Arrange elements vertically. Put group properties before the children. The default gap is `:sm` and alignment is `:center`. Give repeated siblings distinct keys."
-    "A column element." "(@ (options (gap 12) (align :start))\n  (%text \"Today\")\n  (%button \"Add\" (on-click '(add))))")
+    "Arrange elements vertically. Put group properties before the children. The default gap is `:sm` and alignment is `:center`. Static children get automatic keys by kind and occurrence. Give moving items stable IDs with `(key id)`."
+    "A column element." "(@ (options (gap 12) (align :start))\n  (%spacer)\n  (%text \"Today\")\n  (%button \"Add\" (on-click '(add)))\n  (%spacer))")
    (spacer (("properties ..."))
-    "Take up unused space in a row or column. Add a key when several spacers are siblings."
-    "A flexible spacer element." "(@ (key :above))")
+    "Share unused space in a row or column. Repeated spacers get automatic keys. Place one on either side of a control to center it."
+    "A flexible spacer element." "(%row (@) (%text \"Centered\") (@))")
    (card (("child" "properties ..."))
     "Wrap one child in a themed surface. Padding defaults to `:lg`. The finish can be `:solid` or `:glass`."
     "A surface element." "(@ (%text \"Summary\") (padding 16) (corner-radius 20))")
@@ -80,7 +80,7 @@
     "Apply properties to the root of an existing element, keeping its children and avoiding an extra layout node."
     "The modified element." "(@ (task-card task) (key task.id) (animate :spring))")
    (each (("[item items]" "(key id)" "child"))
-    "Build one child per list item inside a row or column. Use a stable, unique ID so focus and animations follow items when reordered."
+    "Build one child per list item inside a row or column. A key is required. Use a stable, unique item ID so focus and animations follow items when reordered."
     "A list of keyed children, spliced into the parent." "(@ [task tasks] (key task.id)\n  (%text task.title))")))
 
 (document! "syntax"
@@ -107,7 +107,7 @@
     "The last expression of the first matching clause with a true guard, or the final else."
     "(@ reply\n  [(:ok n) when (positive? n) => n]\n  [else => 0])")
    (defview (("name" "[parameters ...]" "body ..."))
-    "Define a component. Put required arguments before optional `[name default]` arguments. Return one element from the body."
+    "Define a component. Put required arguments before optional `[name default]` arguments. Return one element. A single unkeyed UI constructor as the body lets repeated calls in a row or column receive automatic keys. Forwarded elements retain their own keys."
     "A procedure that produces a UI element." "(@ title [task]\n  (ui/text task.title))")
    (defsignal (("name" "initial") ("name" "docstring" "initial"))
     "Create a writable signal once. Read its value with `@clicks` in .moi. Pass the cell itself to reactive/update! or reactive/set-value! in event handlers."
