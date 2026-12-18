@@ -1,6 +1,6 @@
 # moi roadmap
 
-[SDK 0.64.0](https://github.com/moi-meta/moi/releases/tag/v0.64.0) improves [shutdown writes](docs/async.md), fairness under load, text editing and layout performance. Windows and Android are the primary targets. [Linux](docs/linux.md) and [macOS](docs/macos.md) are desktop previews. [Next up](#0650--redefine-a-function-in-a-running-app) is live function replacement. See the [changelog](CHANGELOG.md) for shipped behavior and the [guides](docs/) for current commands.
+[SDK 0.65.0](https://github.com/moi-meta/moi/releases/tag/v0.65.0) enables [R8 and resource shrinking](docs/distribution.md#shrinking-and-crash-reports) for Android releases. Windows and Android are the primary targets. [Linux](docs/linux.md) and [macOS](docs/macos.md) are desktop previews. [Next up](#0660--redefine-a-function-in-a-running-app) is replacing a function while an app is running. See the [changelog](CHANGELOG.md) for shipped behavior and the [guides](docs/) for current commands.
 
 ## Original prototype
 
@@ -525,31 +525,38 @@ The [distribution guide](docs/distribution.md#distribution-flavors) and [native 
 - [x] Keep grid dimensions nonnegative through fractional resizes in both directions. Index large layouts and wide reactive computations while preserving paint order and first-read order.
 - [x] Check [release scaling](docs/testing.md) and controlled fields on Windows and Android. Cover all example exports in the [editor tests](docs/editors.md) and document Sona’s remaining helpers.
 
-### 0.65.0 · Redefine a function in a running app
+### 0.65.0 · Android release size
+
+- [x] Enable R8 code optimization and resource shrinking by default in the SDK’s [Android release builds](docs/distribution.md) for APKs and app bundles. Leave debug builds and live development unchanged.
+- [x] Add targeted keep rules for JNI entry points, callbacks, classes loaded by name and resources looked up dynamically. Honor library consumer rules and document how plugins declare additional rules. Retain the mapping file for each release to decode crash reports.
+- [x] Add [release regression tests](docs/testing.md) on ARM64 and x86_64 for apps with and without native plugins. Check cold start, pause and resume, native callbacks, resource loading and isolation between store flavors.
+- [x] Compare matched ARM64 builds of a private Myket app. The APK fell from 13,903,162 to 9,551,588 bytes (31.3%). Compressed DEX saved 3,484,580 bytes and Android resources saved 773,624 bytes. Check offline reference content, demo banners, billing integration and simulated Pro restoration. Live transactions require a licensed test account.
+
+### 0.66.0 · Redefine a function in a running app
 
 - [ ] Extend [hot reload and the REPL](docs/development.md) so an editor selection or REPL definition can replace a function used by the running app. Recompile affected callers when necessary and explain when a restart is required.
 - [ ] Apply compatible changes between frames. Preserve the model, focus, scroll position and timers. Keep the last working definition on failure and let the developer undo a change or save it to source.
 - [ ] Change a reducer, a view and a helper imported from another library on Windows and Android. Verify the next event uses the new behavior in the same process without repeating startup effects.
 
-### 0.66.0 · Inspect and rewind application state
+### 0.67.0 · Inspect and rewind application state
 
 - [ ] Record a bounded, opt-in history of events and model snapshots. Show what changed after each event and let developers exclude sensitive fields.
 - [ ] Pause event delivery, inspect an earlier model and render its view. Resume from the latest state or branch from a selected snapshot. Define how timers, pending work and late results behave on each path.
 - [ ] Keep replay from repeating external effects. Use recorded or simulated results and make clear that rewinding a model cannot undo file writes, database commits or network requests. Test a [Folio](examples/folio) edit and an asynchronous save without writing twice.
 
-### 0.67.0 · Experiment with animations through the REPL
+### 0.68.0 · Experiment with animations through the REPL
 
 - [ ] Select a live animation by component and key. Inspect its value, target, velocity and curve, then change spring parameters, easing or duration from the [REPL](docs/development.md#repl-and-inspector).
 - [ ] Pause, step, scrub, replay and retarget motion without restarting the app. Let developers reset temporary overrides or copy the resulting [motion settings](docs/motion.md) into application source.
 - [ ] Tune Daybreak's calendar while it opens, reverse it midway and check continuity. Verify reduced motion and compare the saved result with the live preview.
 
-### 0.68.0 · Author declarative language extensions
+### 0.69.0 · Author declarative language extensions
 
 - [ ] Document how to build and share a small declarative language using hygienic Chez macros, ordinary libraries and the moi frontend. Keep extensions opt-in and preserve the application's vocabulary and reader rules.
 - [ ] Let extension authors describe their forms for completion, formatting and diagnostics. Preserve the user's source location through expansion so the inspector can navigate to the original form.
 - [ ] Publish an example extension as a [package](docs/plugins.md) and use it in two apps without changing the SDK. Test malformed forms, hygiene, single evaluation and equivalent behavior with ordinary Scheme.
 
-### 0.69.0 · From a live session to a standalone native app
+### 0.70.0 · From a live session to a standalone native app
 
 - [ ] Build on the existing [native release process](docs/distribution.md). Show which live function and animation edits are temporary. Let developers review and save the changes they want to ship.
 - [ ] Compile the saved moi program and its Scheme dependencies from a clean checkout using pinned versions. Package the runtime, assets, native libraries and notices needed on each target. Exclude the development compiler, REPL, inspector, session data and recorded history.

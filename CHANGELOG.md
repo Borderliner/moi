@@ -1,5 +1,12 @@
 # Release notes
 
+## 0.65.0 · Android release size
+
+- Android release APKs and app bundles now run R8 and shrink unused resources by default. Debug and live builds are unchanged. Use [`--no-shrink`](https://github.com/moi-meta/moi/blob/v0.65.0/docs/distribution.md#shrinking-and-crash-reports) for a separate diagnostic build.
+- Archive the matching `-apk-mapping.txt` or `-aab-mapping.txt` alongside native symbols for each release. The app bundle also carries its own R8 mapping.
+- moi preserves JNI callbacks, selected plugin bridges and their Android resources. AAR consumer rules still apply. Plugins can declare specific [`keepClasses` and `optionalClasses`](https://github.com/moi-meta/moi/blob/v0.65.0/docs/libraries.md#android-plugin-fields) when required.
+- Before building an Adivery app, upgrade the plugin to [moi-adivery 0.2.0](https://github.com/moi-meta/moi-adivery/releases/tag/v0.2.0) for its optional MBridge declarations. Existing Maven locks can stay in place when the dependency graph is unchanged.
+
 ## 0.64.0 · Runtime correctness and scaling
 
 - [Shutdown writes](https://github.com/moi-meta/moi/blob/v0.64.0/docs/async.md#finishing-a-write-on-exit) retain independent results. Waiting for one key preserves failures from other keys and leaves unrelated queued work alone. All subscriptions get a cleanup attempt, even if one raises an exception.

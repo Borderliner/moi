@@ -2,15 +2,15 @@
 
 Hover over `screen/mount-at`, `screen/render-at!`, `screen/focused?`, `screen/role` or `screen/accessible-name` in a test importing `moi/test/screen`. Each entry describes its arguments, result and a usage example.
 
-Install the [moi SDK](https://github.com/moi-meta/moi#installation) and Rust via rustup. Extract [moi-zed-0.39.0.zip](https://github.com/moi-meta/moi/releases/download/v0.64.0/moi-zed-0.39.0.zip) from SDK 0.64.0 or use the source checkout. In Zed, run **zed: install dev extension** and select the extension directory containing `extension.toml`. Zed builds the extension and pinned Scheme grammar. The first build needs internet access.
+Install the [moi SDK](https://github.com/moi-meta/moi#installation) and Rust via rustup. Extract [moi-zed-0.39.0.zip](https://github.com/moi-meta/moi/releases/download/v0.65.0/moi-zed-0.39.0.zip) from SDK 0.65.0 or use the source checkout. In Zed, run **zed: install dev extension** and select the extension directory containing `extension.toml`. Zed builds the extension and pinned Scheme grammar. The first build needs internet access.
 
 Import `moi/async` and hover over `async/flush` to see how to wait for a pending write during shutdown. The same language server recognizes moi-mpv 3.1.1.
 
-With SDK 0.64.0, hover over `async/flush` to check write ordering, `async/watch` for queue pressure and `view/field` for rejected edits. Sona’s exported helpers include hover documentation.
+With SDK 0.65.0, hover over `async/flush` to check write ordering, `async/watch` for queue pressure and `view/field` for rejected edits. Sona’s exported helpers include hover documentation.
 
-Write named tests with (open moi/test) and import moi/test/screen for headless views. Hover over expect for both forms, or jump from a row argument to its declaration in test-each. See the [testing guide](https://github.com/moi-meta/moi/blob/v0.64.0/docs/testing.md#testing-an-app).
+Write named tests with (open moi/test) and import moi/test/screen for headless views. Hover over expect for both forms, or jump from a row argument to its declaration in test-each. See the [testing guide](https://github.com/moi-meta/moi/blob/v0.65.0/docs/testing.md#testing-an-app).
 
-Use `on`, `when` and `=>` in event handlers. Hover over each marker for help, then use Go to Definition on a payload name in a guard or result. See the [event and matching guide](https://github.com/moi-meta/moi/blob/v0.64.0/docs/language.md#match-a-value).
+Use `on`, `when` and `=>` in event handlers. Hover over each marker for help, then use Go to Definition on a payload name in a guard or result. See the [event and matching guide](https://github.com/moi-meta/moi/blob/v0.65.0/docs/language.md#match-a-value).
 
 Run `moi deps` in the project directory so package sources are available for navigation. Open a trusted project and a `.moi` document. Try **Go to Definition**, **Find All References**, hover and document formatting. Use Go to Definition on an import such as `moi/canvas` to open the corresponding library. The extension also recognizes `.sls` dependencies. For a custom launcher, set `lsp.moi.binary.path` and `lsp.moi.binary.arguments` in Zed settings.
 
