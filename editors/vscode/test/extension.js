@@ -11,7 +11,7 @@ exports.run = async function () {
     const ext = vscode.extensions.getExtension("Borderliner.moi-language");
     await ext.activate();
     const commands = await vscode.commands.getCommands(true);
-    for (const id of ["moi.replaceLive", "moi.undoLive"]) {
+    for (const id of ["moi.replaceLive", "moi.undoLive", "moi.history"]) {
         assert.ok(commands.includes(id), "live code action registered: " + id);
     }
     const run = vscode.commands.executeCommand;

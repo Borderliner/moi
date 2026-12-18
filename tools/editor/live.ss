@@ -21,6 +21,22 @@
                     (or (<= (start a) from to (end a))
                         (and (blank? from (start a)) (blank? (end a) to)))))
              (body b))))
+(define (history-actions session offer)
+  (define marker (path+ (car session) "history"))
+  (define mode (guard (e [else #f]) (and (file-regular? marker) (source-text marker))))
+  (define (action text op . args)
+    (offer "moi.history" text (list->vector (cons op args))))
+  (cond
+    [(not mode) (action "Record model history · 60 snapshots, all fields" "record" 60 '#())]
+    [else
+     (if (equal? mode "running")
+         (action "Pause on latest model" "pause")
+         (begin
+           (action "Step forward one event" "forward")
+           (action "Resume from latest model" "resume")
+           (action (format "Branch from #~a and discard later events" mode) "branch" (string->number mode))))
+     (action "Step back one event" "back")
+     (action "Clear history and stop recording" "clear")]))
 (define (live-actions path params)
   (define b (hashtable-ref opened path #f))
   (define kinds (get params "context" "only"))
@@ -43,7 +59,8 @@
               (when form
                 (offer "moi.replaceLive" (format "Try ~a in running app" (id (cadr (children form))))
                        (start form) (substring s (start form) (end form))))
-              (offer "moi.undoLive" "Undo last live edit"))))
+              (offer "moi.undoLive" "Undo last live edit")
+              (when (and form (eq? (head form) 'defevent)) (history-actions session offer)))))
         live-targets)))
   (list->vector (reverse result)))
 (define (execute-live-action params)
@@ -54,13 +71,25 @@
   (define b (hashtable-ref opened path #f))
   (unless (and b session (equal? (cdr session) (vector-ref args 2)))
     (error 'moi "This live session ended. Request code actions again."))
-  (send-live-command (car session) (cdr session)
-    (cond [(equal? cmd "moi.undoLive") "undo"]
-          [(equal? cmd "moi.replaceLive")
-           (let* ([offset (vector-ref args 3)] [s (vector-ref args 4)]
-                  [form (live-form b offset (+ offset (string-length s)))])
-             (unless (and form (= offset (start form))
-                          (equal? s (substring (buffer-text b) offset (end form))))
-               (error 'moi "The definition changed. Request code actions again."))
-             (string-append "replace\n" (json:stringify (vector path s))))]
-          [else (error 'moi "Unknown editor command")])))
+  (if (equal? cmd "moi.history")
+      (let* ([request (vector-ref args 3)]
+             [s (send-live-command (car session) (cdr session)
+                  (string-append "history\n" (json:stringify request)))]
+             [result (json:parse s)] [id (get result "selected")])
+        (if id
+            (let* ([row (find (lambda (item) (= id (get item "id"))) (vector->list (get result "entries")))]
+                   [fields (vector->list (get row "fields"))])
+              (format "~a #~a · ~a~a"
+                (if (get result "paused") "Paused on" "Recording") id (get row "event")
+                (if (null? fields) "" (string-append " · changed " (join fields ", ")))))
+            "History cleared. Recording is off."))
+      (send-live-command (car session) (cdr session)
+        (cond [(equal? cmd "moi.undoLive") "undo"]
+              [(equal? cmd "moi.replaceLive")
+               (let* ([offset (vector-ref args 3)] [s (vector-ref args 4)]
+                      [form (live-form b offset (+ offset (string-length s)))])
+                 (unless (and form (= offset (start form))
+                              (equal? s (substring (buffer-text b) offset (end form))))
+                   (error 'moi "The definition changed. Request code actions again."))
+                 (string-append "replace\n" (json:stringify (vector path s))))]
+              [else (error 'moi "Unknown editor command")]))))

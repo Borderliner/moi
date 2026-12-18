@@ -62,7 +62,7 @@
   (lambda (r)
     (expect (at r "capabilities" "definitionProvider") => #t)
     (expect (at r "capabilities" "codeActionProvider" "codeActionKinds" 0) => "refactor.rewrite")
-    (expect (at r "capabilities" "executeCommandProvider" "commands") => '#("moi.replaceLive" "moi.undoLive"))))
+    (expect (at r "capabilities" "executeCommandProvider" "commands") => '#("moi.replaceLive" "moi.undoLive" "moi.history"))))
 (send "initialized" empty)
 (open-doc uri buffer)
 (ask "definition" "t.title" (lambda (r) (expect (at r "range" "start" "line") => 1) (expect (start-col r) => 19)) -1)
