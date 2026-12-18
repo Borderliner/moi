@@ -1,5 +1,11 @@
 # Release notes
 
+## 0.66.0 · Persistent Android optimization settings
+
+- Configure Android release builds in [`moi.json`](https://github.com/moi-meta/moi/blob/v0.66.0/docs/distribution.md#shrinking-and-crash-reports) with the optional `androidOptimization` object. Existing projects keep all four optimizations enabled. Debug, live and desktop builds are unchanged.
+- Set `obfuscate`, `optimize` or `shrinkResources` to `false` individually. Set `minify` to `false` to disable the whole R8 pipeline and produce a separate `-unshrunk` artifact.
+- Flavors and release profiles inherit settings field by field. `--no-shrink` overrides the effective settings for one invocation. The CLI rejects unknown fields and non-boolean values.
+
 ## 0.65.0 · Android release size
 
 - Android release APKs and app bundles now run R8 and shrink unused resources by default. Debug and live builds are unchanged. Use [`--no-shrink`](https://github.com/moi-meta/moi/blob/v0.65.0/docs/distribution.md#shrinking-and-crash-reports) for a separate diagnostic build.
