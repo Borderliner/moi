@@ -1,6 +1,6 @@
 ;; Accept both documented GNU spellings and existing -Target/-HostOnly clients.
 (define commands '(help docs tools emulator setup doctor prepare clean new migrate fmt lint lsp publish search info check
-                  build package deps add update remove run test dev profile restart stop inspect preview repl history))
+                  build package deps add update remove run test dev profile restart stop inspect preview repl history motion))
 (define history-flags '(pause back forward resume branch clear))
 (define history-actions (append history-flags '(record rewind)))
 (define suite-flags
@@ -62,6 +62,9 @@
     (ensure (and (real? n) (<= lo n hi) (or (not integer?) (fixnum? n))) "~a must be between ~a and ~a" k lo hi)
     n))
 (define (validate-options)
+  (when (eq? action 'motion)
+    (ensure (for-all (lambda (item) (memq (car item) '(action input target json))) opts)
+            "Use moi motion [COMMAND] with --target or --json."))
   (when (or (eq? action 'history) (exists option (cons 'exclude history-actions)))
     (ensure (and (eq? action 'history) (not input)
                  (for-all (lambda (item) (memq (car item) (append '(action input target json exclude) history-actions))) opts)
@@ -101,7 +104,7 @@
       (ensure (memq action (cdr rule)) "Use --~a with ~a." (car rule) (cdr rule))))
     '((write-lock build) (offline check deps build run package test)
       (flavor check build run test deps package add update remove) (suite test) (from-054 migrate) (from-055 migrate) (headless emulator) (prepare-only emulator) (check fmt lint) (scheme repl) (dev add) (kind new) (name new) (id new)
-      (json history inspect search info) (registry search info add update test) (sha256 add update)
+      (json history motion inspect search info) (registry search info add update test) (sha256 add update)
       (project add remove update tools) (source tools test) (repository tools) (version tools) (publish tools) (checkout tools) (legacy tools) (warm-framework tools) (format package) (host-only setup doctor prepare) (release build prepare package)))
   (when (option 'write-lock) (ensure (and input (not desktop?)) "Use --write-lock with an Android project build"))
   (when flavor

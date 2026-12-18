@@ -1,10 +1,7 @@
 (library (moi motion)
   (export spring tween curve? at retarget advance finish moving? value target velocity marquee-offset)
-  (import (chezscheme))
+  (import (chezscheme) (moi private motion-data))
 
-  (define-record-type curve (fields kind rate damping))
-  (define-record-type track
-    (fields value velocity target origin speed elapsed curve))
   (define value track-value)
   (define velocity track-velocity)
   (define target track-target)

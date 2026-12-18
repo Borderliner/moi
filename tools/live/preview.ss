@@ -20,6 +20,7 @@
   (set! preview #f)
   (set! preview-failure #f))
 (define (reset-inspector!)
+  (when tree (lab:reset! tree))
   (reset-picker!)
   (reset-preview!)
   (set-speed! 1))

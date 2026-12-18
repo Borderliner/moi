@@ -56,6 +56,7 @@
     "expected a string, symbol or integer key"
     "Preview requires a mounted UI tree."
     "Motion speed updated."
+    "No matching mounted animation."
     "update_us"
     "dispatch!"
     "ui-graph"

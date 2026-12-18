@@ -61,6 +61,27 @@
                    (ref row "id") (ref row "event") (join (array row "fields") ", "))) rows)
              (printf "Model #~a  ~a\n" selected (ref data "model"))]))))
   #t)
+(define (motion-command words)
+  (define args (filter nonempty? (split words " ")))
+  (define raw (control (cat "motion\n" (json:stringify (list->vector args)))))
+  (define data (json:parse raw))
+  (define tracks (array data "tracks"))
+  (cond
+    [(option 'json) (printf "~a\n" raw)]
+    [(equal? args '("copy")) (printf "~a\n" (ref (car tracks) "curve"))]
+    [(equal? args '("reset")) (printf "Motion preview reset.\n")]
+    [(ref data "reduced") (printf "Reduced motion is active.\n")]
+    [(null? tracks) (printf "No mounted animations. Trigger a transition first.\n")]
+    [else
+     (for-each
+       (lambda (row)
+         (printf "~a #~a ~a ~a ~a  ~a → ~a  velocity ~a  ~a  ~a\n"
+           (if (ref row "selected") ">" " ") (ref row "id") (ref row "component")
+           (ref row "key") (ref row "slot") (ref row "value") (ref row "target")
+           (ref row "velocity") (ref row "curve")
+           (cond [(ref row "paused") "paused"] [(ref row "moving") "playing"] [else "settled"])))
+       tracks)])
+  #t)
 (define (repl!)
   (define (send s) (printf "~a\n" (control s)) #t)
   (define (evaluate file s)
@@ -73,7 +94,7 @@
   (cond [(find option '(undo save edits)) => (lambda (k) (send (symbol->string k)))]
         [(option 'expression) => (lambda (s) (ensure (evaluate (option 'replace) s) "Incomplete Scheme expression."))]
         [else
-         (printf "moi REPL (~a). Use model, dispatch! and (ui-tree). Type ,record 60, ,history, ,replace FILE, ,edits, ,undo, ,save or ,quit.\n" target)
+         (printf "moi REPL (~a). Use model, dispatch! and (ui-tree). Type ,motion, ,record 60, ,history, ,replace FILE, ,edits, ,undo, ,save or ,quit.\n" target)
          (let loop ([file #f] [buffer ""])
            (display (if (or file (nonempty? buffer)) "... " "moi> ") (current-error-port)) (flush-output-port (current-error-port))
            (let* ([line (get-line (current-input-port))] [cmd (and (string? line) (trim line))])
@@ -86,6 +107,9 @@
                                     (cond
                                       [(and (not file) (equal? buffer "") (member cmd '(",edits" ",undo" ",save")))
                                        (send (drop cmd 1))]
+                                      [(and (not file) (equal? buffer "")
+                                            (or (equal? cmd ",motion") (starts? cmd ",motion ")))
+                                       (motion-command (drop cmd 7))]
                                       [(and (not file) (equal? buffer "") (starts? cmd ","))
                                        (let ([args (filter nonempty? (split (drop cmd 1) " "))])
                                          (history-command (if (or (null? args) (equal? (car args) "history"))
@@ -120,6 +144,7 @@
 (define (inspect-command)
   (define (send s) (printf "~a\n" (control s)))
   (cond [(eq? action 'repl) (repl!)]
+        [(eq? action 'motion) (motion-command (or input ""))]
         [(eq? action 'history)
          (let ([op (find option history-actions)])
            (history-command (if op (symbol->string op) "show")

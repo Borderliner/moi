@@ -17,6 +17,39 @@ In `.moi`, import `moi/motion`. In Scheme, import `(prefix (moi motion) motion/)
 
 Use finite real values and nonnegative time intervals. Clamp samples for properties with hard limits such as opacity. A spring may cross its target several times before settling.
 
+## Tune a running animation
+
+Start a project with `moi dev`. Open a second terminal and run `moi repl --target windows`, replacing `windows` with the running target. Trigger a transition in the app. Try this with the calendar in [Daybreak](../examples/daybreak/day/sheets.moi).
+
+```text
+,motion
+,motion select panel y
+,motion scrub 0.06
+,motion spring 4 0.72
+,motion step 1/60
+,motion show
+,motion replay
+,motion copy
+```
+
+`,motion` lists the last transition on each mounted axis or named channel. Each row gives the node ID, component when available, key, slot, current value, target, velocity in units per second, curve and playback state. A `>` marks the selection. Short animations stay available for replay after settling. An element that has never moved has no trajectory to inspect.
+
+Use `,motion select [COMPONENT] KEY SLOT`. For example, `,motion select sheets panel y` scopes the lookup to a component. For repeated keys, automatic keys or names with spaces, use the displayed node ID, as in `,motion select #17 y`. Geometry slots are `x`, `y`, `width` and `height` in local layout coordinates. Use `channel:amount` for a `view/animate` channel named `amount`. The short form `amount` also works when unambiguous. Free-running painter code, scroll inertia and standalone tracks held in your model are outside this inspector.
+
+| REPL command | Effect on the selection |
+| --- | --- |
+| `,motion pause` or `,motion resume` | Hold the displayed sample or continue it on the view clock. |
+| `,motion step 1/60` | Advance by a relative interval and pause. A settled sample stays at rest. |
+| `,motion scrub 0.10` | Sample 100 ms from the transition’s start with the current curve and pause. Step and scrub accept 0 through 86,400 seconds. |
+| `,motion spring 4 0.72` | Change frequency and damping, carrying the current position and velocity. |
+| `,motion tween 0.22 ease-out` | Change duration and easing. Tweens start their own easing at the current position. Use zero to snap or at least one microsecond. |
+| `,motion target 780` | Start a new segment at the displayed value. For a reversal, use the original starting coordinate. A paused track remains paused. |
+| `,motion replay` | Play the current curve from the segment’s original position and velocity. Use this after tuning a settled track. |
+| `,motion copy` | Print a source expression such as `(motion/spring 4.0 0.72)`. Paste it into the transition in a file importing `moi/motion`. The command leaves the file and clipboard alone. |
+| `,motion reset` | Drop the selection and show the app’s current animation. |
+
+Only one scalar is overridden at a time. The app keeps processing events, and its own animation progresses underneath. The preview affects drawing, child positions, input bounds and accessibility bounds. If the app changes the target while you tune, the preview follows from its current sample. Selecting another track, removing the node or channel, switching history snapshots, reloading code or resetting the inspector discards the override. An outgoing panel can still unmount when its declared exit completes. Reduced motion clears the preview and prevents replay.
+
 ## Keyed elements
 
 Use `moi/view/tree:view` for a headless tree. Layout calculates the destination. The current `node-bounds` is the box used by painters, accessible nodes, keyboard placement and pointer input.

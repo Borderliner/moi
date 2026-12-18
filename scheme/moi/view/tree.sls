@@ -22,7 +22,8 @@
           autofocus on-submit on-back on-wheel back-message input!)
   (import (chezscheme) (moi private instrument) (prefix (moi private trace) trace:) (prefix (moi private reactive) r:) (prefix (moi private editor) e:) (prefix (moi text) txt:)
           (prefix (moi layout) l:) (prefix (moi motion) m:)
-          (prefix (moi theme) t:) (prefix (moi private scroll) s:) (prefix (moi private heights) h:))
+          (prefix (moi theme) t:) (prefix (moi private scroll) s:) (prefix (moi private heights) h:)
+          (prefix (moi private motion-lab) lab:))
 
   ;; Elements are values. Modifiers return a new description so a shared
   ;; subtree can be used in several places without sharing interaction state.
@@ -408,11 +409,11 @@
     (if (not frame) box
         (let loop ([p frame] [x (l:x box)] [y (l:y box)])
           (if p
-              (let ([b (node-raw p)])
+              (let ([b (lab:bounds p (node-raw p))])
                 (loop (node-frame p) (+ x (* sign (l:x b))) (+ y (* sign (l:y b)))))
               (l:bounds x y (l:width box) (l:height box))))))
   (define (node-bounds n)
-    (let ([box (frame-shift (node-raw n) (node-frame n) 1)])
+    (let ([box (frame-shift (lab:bounds n (node-raw n)) (node-frame n) 1)])
       (if (null? (node-parents n)) box
           (let loop ([parents (node-parents n)] [x (l:x box)] [y (l:y box)])
             (if (null? parents) (l:bounds x y (l:width box) (l:height box))
@@ -440,7 +441,7 @@
   (define (animated n name)
     (let ([entry (assq name (node-channels n))])
       (unless entry (error 'animated "unknown channel" name))
-      (m:value (cdr entry))))
+      (lab:channel n name (m:value (cdr entry)))))
   (define (backdrop-level n)
     (if (assq 'dimming (node-channels n)) (l:clamp (animated n 'dimming) 0 1) 1))
   (define (root-animation tree name)
@@ -858,7 +859,7 @@
   (define reduced-motion? tree-reduced?)
   (define (scrolling? tree)
     (exists (lambda (n) (s:moving? (node-lane n))) (tree-scrolls tree)))
-  (define (animating? tree) (or (pair? (tree-moving tree)) (scrolling? tree)))
+  (define (animating? tree) (or (pair? (tree-moving tree)) (scrolling? tree) (lab:playing? tree)))
   (define (refresh-scroll! tree)
     (tree-revision-set! tree (+ 1 (tree-revision tree)))
     (if (exists (lambda (n)
@@ -919,12 +920,16 @@
   (define (advance! tree dt)
     (unless (and (real? dt) (finite? dt) (>= dt 0))
       (error 'advance! "expected a nonnegative finite interval" dt))
+    (when (lab:tick! tree dt)
+      (tree-revision-set! tree (+ 1 (tree-revision tree)))
+      (refresh-hover! tree))
     (if (and (animating? tree) (> dt 0))
         (begin (step-scroll! tree (lambda (a) (s:advance! a dt)))
                (sample! tree (lambda (t) (m:advance t dt))))
         (animating? tree)))
   (define (set-reduced-motion! tree flag)
     (unless (boolean? flag) (error 'set-reduced-motion! "expected a boolean" flag))
+    (when (and flag (not (tree-reduced? tree))) (lab:clear! tree))
     (tree-reduced?-set! tree flag)
     (when (and flag (animating? tree)) (step-scroll! tree s:settle!) (sample! tree m:finish)))
 
@@ -1008,7 +1013,7 @@
     (define origin (if old (option (node-el (car old)) 'focus-origin #f) focus))
     (define leaving?
       (and (not open?) old (not reduced?)
-           (or (positive? (animated (cadr old) 'dimming))
+           (or (positive? (m:value (cdr (assq 'dimming (node-channels (cadr old))))))
                (and (option (node-el (caddr old)) 'modal-exit #f) (in-flight? (caddr old))))))
     (if (not (or open? leaving?))
         (begin (when (and old origin) (restore! origin)) el)
@@ -1151,6 +1156,8 @@
       (tree-area-set! tree area)
       (tree-scrolls-set! tree (filter node-lane (nodes tree)))
       (tree-moving-set! tree (filter in-flight? (nodes tree)))
+      (lab:mount! tree (tree-reduced? tree) (nodes tree) node-id node-key node-geometry node-channels
+                  (lambda (n) (components (node-destination n))))
       (tree-serial-set! tree serial)
       (when (> serial last-id)
         (let ([first (find (lambda (n)

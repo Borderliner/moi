@@ -31,7 +31,7 @@
                              (publish src) (build-command src))]
       [(test) (if (option 'suite) (load "tests/integration.ss") (build-command src))]
       [(check prepare deps build run dev) (build-command src)]
-      [(restart stop preview inspect repl profile history)
+      [(restart stop preview inspect repl profile history motion)
        (if development? (build-command src) (inspect-command))]
       [else (fail "Unknown command ~a" action)])))
 (guard (e [else (display-condition e (current-error-port)) (newline (current-error-port)) (exit 1)])

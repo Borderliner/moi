@@ -41,12 +41,14 @@
    (interpolate (("from" "to" "progress")) "Blend matching rectangles from one layout to another. Progress runs from 0 to 1. New items use their destination geometry."
     "A layout with the destination keys." "(@ before after 0.5)")))
 
+(document! "private/motion-data"
+ '((curve? (("value")) "Test whether a value is a spring or tween curve." "A boolean." "(@ easing)")))
+
 (document! "motion"
- '((spring "Choose a frequency in hertz and a damping ratio. The defaults are 3 and 0.75. Smaller damping allows more bounce."
+ '((spring "Choose a frequency in hertz and a damping ratio. The defaults are 3 and 0.75. Smaller damping allows more bounce. Try `,motion spring 4 0.72` on a selected track in the development REPL."
     "A spring curve." "(@ 3.4 0.7)")
-   (tween "Set a duration in seconds. Easing defaults to `:ease-in-out`. You can also use `:linear`, `:ease-in` or `:ease-out`."
+   (tween "Set a duration in seconds. Easing defaults to `:ease-in-out`. You can also use `:linear`, `:ease-in` or `:ease-out`. Preview a selected track with `,motion tween 0.2 ease-out` in the development REPL."
     "A timed curve." "(@ 0.2 :ease-out)")
-   (curve? (("value")) "Test whether a value is a spring or tween curve." "A boolean." "(@ easing)")
    (at "Start an animation track at a numeric value." "A stationary track with zero velocity." "(@ 0)")
    (retarget (("track" "goal" "curve") ("track" "goal" "curve" "speed")) "Move a track toward a new goal. A spring carries the current velocity unless you supply a speed. Use `#f` as the curve to snap."
     "A new or unchanged track." "(@ slide 1 (%spring))")

@@ -52,6 +52,9 @@ moi • Chez Scheme and SDL3
   moi repl [--target ...] [--expression '(+ 1 2)'] [--scheme]
   moi repl [--target ...] --replace FILE --expression FORM   Try a function from the entry directory
   moi repl [--target ...] --edits | --undo | --save   List changes, undo one or save the latest file
+  moi motion ["COMMAND"] [--target ...] [--json]     List live tracks or run a REPL motion command
+    select [COMPONENT] KEY SLOT | show | pause | step SECONDS | scrub SECONDS | resume | replay
+    spring HZ DAMPING | tween SECONDS EASING | target VALUE | copy | reset
   moi history [--target ...] [--json]                 List recorded events and inspect the selected model
   moi history --record N [--exclude FIELD,FIELD]     Keep 1–256 snapshots in a running dev app
   moi history --pause | --back | --forward | --rewind ID

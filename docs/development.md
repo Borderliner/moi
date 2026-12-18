@@ -214,6 +214,22 @@ Each edit reevaluates the sample in a fresh application environment. It can read
 
 The preview uses a separate tree and consumes UI input. Press Escape, send the Android back key or use `preview --reset` to close it. The original model and dispatch procedure are absent from the sample environment. The app's own timers and effects continue. As in the REPL, use trusted, side-effect-free sample code. Imported libraries share the process and can perform I/O.
 
+## Tune one animation
+
+Trigger a transition in the running app and enter `,motion` at the REPL. Select a row by key and slot with `,motion select panel y`, then try `,motion scrub 0.1`, `,motion spring 4 0.72` and `,motion replay`. Use `,motion copy` to print the curve and `,motion reset` to return to the app’s own sample. See the [complete motion controls](motion.md#tune-a-running-animation) for scoped selection, reversals and reduced motion.
+
+The CLI accepts the same operation as a single quoted argument. Each invocation uses the selection in the current development session.
+
+```sh
+moi motion --target windows
+moi motion "select panel y" --target windows
+moi motion "scrub 0.08" --target windows --json
+moi motion copy --target windows
+moi motion reset --target windows
+```
+
+JSON reports include `reduced` and a `tracks` array. Each track has `id`, `component`, `key`, `slot`, `selected`, `paused`, `moving`, `value`, `target`, `velocity`, `seconds` and `curve`. The selection applies to one mounted tree. A history pause freezes its clock too. You can step or scrub manually while paused.
+
 ## Slow down motion
 
 Run `moi inspect --target windows --speed 0.25` for quarter speed. Choose a factor from 0.01 to 1. This scales the mounted UI's animation clock, including layout transitions, scrolling and painter animations. Timers, input timestamps and media playback keep real time. Reduced motion still takes precedence. Use `--speed 1` for normal speed or `inspect --reset` to clear all visual overrides.

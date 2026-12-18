@@ -1,0 +1,10 @@
+;; The development host supplies the implementation in tools/live.
+(library (moi private motion-lab)
+  (export mount! bounds channel playing? tick! clear!)
+  (import (chezscheme))
+  (define-syntax mount! (syntax-rules () [(_ . args) (void)]))
+  (define-syntax bounds (syntax-rules () [(_ node box) box]))
+  (define-syntax channel (syntax-rules () [(_ node name value) value]))
+  (define-syntax playing? (syntax-rules () [(_ tree) #f]))
+  (define-syntax tick! (syntax-rules () [(_ tree dt) #f]))
+  (define-syntax clear! (syntax-rules () [(_ tree) (void)])))

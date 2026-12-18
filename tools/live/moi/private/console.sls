@@ -2,9 +2,10 @@
 ;; thread between frames, against the same objects the application is using.
 (library (moi private console)
   (export observe! inspect-tree evaluate reset-console! pick! reset-inspector! capture? pick-event! sync-capture! paint!
-          motion-time set-speed! preview! reset-preview! visual-snapshot selected-source)
+          motion-time set-speed! preview! reset-preview! visual-snapshot selected-source motion-command reset-motion!)
   (import (chezscheme) (moi private braces) (prefix (moi private regions) region:) (prefix (moi private trace) trace:) (moi private instrument) (prefix (moi theme) t:) (prefix (moi canvas) c:) (prefix (moi json) json:)
-          (prefix (moi reactive) r:) (prefix (moi view tree) tree:) (prefix (moi layout) l:))
+          (prefix (moi reactive) r:) (prefix (moi view tree) tree:) (prefix (moi layout) l:)
+          (prefix (moi private motion-lab) lab:))
   (define tree #f)
   (include "scheme/moi/private/vocabulary.ss")
   (define raw-bindings #f)
@@ -12,8 +13,12 @@
   (define view #f)
   (define (observe! current view-cell) (set! tree current) (set! view view-cell))
   (include "tools/live/picker.ss")
+  (define (motion-command request)
+    (lab:command! tree (and tree (tree:reduced-motion? tree))
+      (lambda (n) (site-component (node-sites n))) request))
+  (define (reset-motion!) (when tree (lab:clear! tree)))
   (include "tools/live/preview.ss")
-  (define (reset-console!) (trace:reset-activity!) (reset-inspector!) (set! raw-bindings #f) (set! app-bindings #f) (observe! #f #f))
+  (define (reset-console!) (trace:reset-activity!) (reset-motion!) (reset-inspector!) (set! raw-bindings #f) (set! app-bindings #f) (observe! #f #f))
 
   ;; Follow only mounted readers. Inspection must not evaluate user code
   ;; or include stored values in the report.

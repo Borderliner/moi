@@ -72,7 +72,7 @@
                      (history:command! (json:parse (get-line input)) model
                        (lambda (candidate)
                          (validate (application-mode active) (application-view active) candidate))
-                       (lambda (next) (set! changed #t) (accept next))
+                       (lambda (next) (reset-motion!) (set! changed #t) (accept next))
                        (lambda ()
                          (abandon!)
                          (guard (e [else (log-line "History branch subscription cleanup failed")])
@@ -87,6 +87,12 @@
                    (pick!) (accept model) (reply "Pick a control in the running app.")]
                   [(equal? command "reset-inspector")
                    (reset-inspector!) (accept model) (reply "Inspector reset.")]
+                  [(equal? command "motion")
+                   (let* ([request (json:parse (get-line input))] [response (motion-command request)])
+                     (unless (or (zero? (vector-length request))
+                                 (member (vector-ref request 0) '("list" "show" "copy")))
+                       (accept model))
+                     (reply response))]
                   [(equal? command "speed")
                    (set-speed! (json:parse (get-line input))) (accept model) (reply "Motion speed updated.")]
                   [(equal? command "preview")

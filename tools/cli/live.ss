@@ -108,8 +108,18 @@
   ;; Code-action queries read only the mode and selected number. Never
   ;; persist event payloads, field values or an application's model here.
   (define marker (path mailbox "history"))
+  (define motion-marker (path mailbox "motion"))
+  (define (track-motion! msg)
+    (let ([reply (request! msg)])
+      (when (starts? reply "{")
+        (let ([entry (find (lambda (item) (ref item "selected")) (array (json:parse reply) "tracks"))])
+          (if entry
+              (publish-message motion-marker (if (ref entry "paused") "paused" "running"))
+              (remove-file motion-marker))))
+      reply))
   (define (track! result)
     (guard (e [else (void)])
+      (when (member result '("Restarted" "Reloaded")) (remove-file motion-marker))
       (cond
         [(equal? result "Restarted") (remove-file marker)]
         [(and (equal? result "Reloaded") (file? marker)) (publish-message marker "running")]
@@ -138,7 +148,13 @@
           reply)))
   (define (edit! msg)
     (cond
-      [(starts? msg "history\n") (track! (request! msg))]
+      [(starts? msg "motion\n") (track-motion! msg)]
+      [(equal? msg "reset-inspector") (remove-file motion-marker) (request! msg)]
+      [(starts? msg "history\n")
+       (let ([reply (track! (request! msg))])
+         (when (and (starts? reply "{") (not (equal? (vector-ref (json:parse (drop msg 8)) 0) "show")))
+           (remove-file motion-marker))
+         reply)]
       [(starts? msg "replace\n")
        (let* ([data (json:parse (drop msg 8))]
               [item (prepare-trial (vector-ref data 0) (vector-ref data 1))])
@@ -185,7 +201,8 @@
             (publish-message (path mailbox (cat (stem n) ".reply")) answer)
             (when (equal? answer "Stopped") (stop #t)))))))
   (dynamic-wind
-    (lambda () (remove-file marker) (publish-message (path mailbox "project") (parent source)) (publish-message ready id))
+    (lambda () (remove-file marker) (remove-file motion-marker)
+      (publish-message (path mailbox "project") (parent source)) (publish-message ready id))
     (lambda ()
       (printf "Ready. Watching ~a on ~a. Use moi restart --target ~a or moi stop --target ~a.\n" (parent source) target target target)
       (flush-output-port)
@@ -217,7 +234,7 @@
                          (set! previous next)
                          (loop))
                        (loop))]))))))
-    (lambda () (remove-file ready) (remove-file marker))))
+    (lambda () (remove-file ready) (remove-file marker) (remove-file motion-marker))))
 (define (launch-live)
   (define initial (revision))
   (scratch work compile-project)
