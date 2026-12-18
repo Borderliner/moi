@@ -1,4 +1,4 @@
-(import (chezscheme) (prefix (moi json) json:)
+(import (chezscheme) (moi private braces) (prefix (moi json) json:)
         (prefix (moi private capabilities) capabilities:))
 (include "tools/cli/modules.ss")
 (define (main)
@@ -22,6 +22,7 @@
       [(new) (new-project src)]
       [(migrate) (migrate src)]
       [(fmt lint lsp)
+       (when (eq? action 'lsp) (putenv "MOI_SESSION_PREFIX" mailbox-prefix))
        (exit (apply status scheme "--libdirs" "scheme" "--script" "tools/editor.ss" (symbol->string action)
                     (if (eq? action 'lsp) '() (list (or src cwd) (if (option 'check) "check" "write")))))]
       [(info search) (show-registry)]

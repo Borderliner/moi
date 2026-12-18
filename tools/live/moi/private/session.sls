@@ -31,8 +31,8 @@
     (rename-file (path "reply.tmp") (path "reply")))
   (define (explain e)
     (string-append "Error: " (with-output-to-string (lambda () (display-condition e)))))
-  (define (reload model accept)
-    (let ([app (load-app "update.so")])
+  (define (reload file model accept)
+    (let ([app (load-app file)])
       (unless (eq? (application-mode app) (application-mode active))
         (error 'reload "entry point changed, run moi restart"))
       (let ([replacement (migrate (application-initial active) (application-initial app) model)])
@@ -62,7 +62,8 @@
               (let* ([input (open-input-string text)]
                      [command (get-line input)])
                 (cond
-                  [(equal? command "reload") (reply (reload model accept))]
+                  [(equal? command "reload") (reply (reload "update.so" model accept))]
+                  [(equal? command "replace") (reply (reload "trial.so" model accept))]
                   [(equal? command "profile") (reply (trace:snapshot))]
                   [(equal? command "inspect") (reply (inspect-tree))]
                   [(equal? command "visual") (reply (visual-snapshot))]

@@ -1,0 +1,66 @@
+;; Only offer explicit refactors for open application buffers. Never send
+;; code in response to a diagnostic, a save action or a code action query.
+(define live-targets '("windows" "linux" "macos" "x86_64" "arm64-v8a"))
+(define (live-session path target)
+  (guard (e [else #f])
+    (let* ([prefix (getenv "MOI_SESSION_PREFIX")]
+           [dir (and prefix (member target live-targets) (string-append prefix target))])
+      (and dir (file-regular? (path+ dir "ready"))
+           (let* ([project (source-text (path+ dir "project"))]
+                  [normalize (if (eq? (machine-type) 'ta6nt) string-downcase values)])
+             (and (starts? (normalize path) (string-append (normalize project) "/"))
+                  (cons dir (source-text (path+ dir "ready")))))))))
+(define (live-form b from to)
+  (define text (buffer-text b))
+  (define (blank? i j)
+    (and (<= i j) (for-all char-whitespace? (string->list (substring text i j)))))
+  (and (null? (buffer-errors b))
+       (find (lambda (a)
+               (and (memq (head a) '(defn defevent defview defmemo))
+                    (id (nth (children a) 1))
+                    (or (<= (start a) from to (end a))
+                        (and (blank? from (start a)) (blank? (end a) to)))))
+             (body b))))
+(define (live-actions path params)
+  (define b (hashtable-ref opened path #f))
+  (define kinds (get params "context" "only"))
+  (define result '())
+  (when (and b (equal? (path-extension path) "moi")
+             (or (not kinds) (exists (lambda (k) (starts? "refactor.rewrite" k)) (vector->list kinds))))
+    (let* ([s (buffer-text b)]
+           [form (live-form b (offset-of s (get params "range" "start")) (offset-of s (get params "range" "end")))])
+      (for-each
+        (lambda (target)
+          (let ([session (live-session path target)])
+            (define (offer action title . args)
+              (let ([label (format "moi: ~a (~a)" title target)])
+                (set! result
+                  (cons (obj "title" label "kind" "refactor.rewrite"
+                             "command" (obj "title" label "command" action
+                               "arguments" (list->vector (append (list path target (cdr session)) args))))
+                        result))))
+            (when session
+              (when form
+                (offer "moi.replaceLive" (format "Try ~a in running app" (id (cadr (children form))))
+                       (start form) (substring s (start form) (end form))))
+              (offer "moi.undoLive" "Undo last live edit"))))
+        live-targets)))
+  (list->vector (reverse result)))
+(define (execute-live-action params)
+  (define cmd (get params "command"))
+  (define args (get params "arguments"))
+  (define path (vector-ref args 0))
+  (define session (live-session path (vector-ref args 1)))
+  (define b (hashtable-ref opened path #f))
+  (unless (and b session (equal? (cdr session) (vector-ref args 2)))
+    (error 'moi "This live session ended. Request code actions again."))
+  (send-live-command (car session) (cdr session)
+    (cond [(equal? cmd "moi.undoLive") "undo"]
+          [(equal? cmd "moi.replaceLive")
+           (let* ([offset (vector-ref args 3)] [s (vector-ref args 4)]
+                  [form (live-form b offset (+ offset (string-length s)))])
+             (unless (and form (= offset (start form))
+                          (equal? s (substring (buffer-text b) offset (end form))))
+               (error 'moi "The definition changed. Request code actions again."))
+             (string-append "replace\n" (json:stringify (vector path s))))]
+          [else (error 'moi "Unknown editor command")])))

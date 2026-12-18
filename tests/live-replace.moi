@@ -1,0 +1,38 @@
+(import
+  moi/view
+  moi/state
+  (open moi/storage)
+  (open counter))
+
+(def path (or (getenv "MOI_TEST_REPORT")
+    (string-append (preferences-directory "live-test") "report")))
+
+(defevent reduce [s event]
+  (on (start)
+    => (counter-update s [count -100]))
+  (on (arm)
+    => (state/with-effects (counter-update s [extra 0]) (state/every :heartbeat 0.25)))
+  (on (timer key elapsed)
+    => (counter-update s [extra (+ 1 s.extra)]))
+  (on (increment)
+    => (counter-update s [count (bump s.count)]))
+  (else => s))
+
+(defn panel [s title]
+  (view/paint
+    (fn [tree node]
+      (when (not s.extra) (view/scroll-to! tree node 37))
+      (view/default-paint tree node)
+      (call-with-output-file path
+        (fn [p]
+          (fprintf p "~a ~a ~a ~a ~a ~a" title s.count s.extra (view/node-id node)
+            (and (view/focused tree) (view/node-id (view/focused tree)))
+            (exact (round (view/scroll-position node)))))
+        'replace))
+    (view/scroll-view :lane
+      (view/column :content 0 :start
+        (view/size #f 120 (view/autofocus (view/button :increment title '(increment))))
+        (view/size #f 4000 (view/spacer :space))))))
+
+(defview screen [s] (panel s "Original"))
+(view/run (make-counter) reduce screen)

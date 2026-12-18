@@ -3,6 +3,8 @@
        (obj "positionEncoding" "utf-16"
             "textDocumentSync" (obj "openClose" #t "change" 1 "save" #t)
             "completionProvider" (obj "triggerCharacters" '#("." "/"))
+            "codeActionProvider" (obj "codeActionKinds" '#("refactor.rewrite"))
+            "executeCommandProvider" (obj "commands" '#("moi.replaceLive" "moi.undoLive"))
             "hoverProvider" #t "definitionProvider" #t "referencesProvider" #t
             "signatureHelpProvider" (obj "triggerCharacters" '#(" " "("))
             "documentFormattingProvider" #t)
@@ -44,6 +46,11 @@
     (define path (and uri (uri->path uri)))
     (case name
       [(initialize) capabilities]
+      [(textDocument/codeAction) (live-actions path params)]
+      [(workspace/executeCommand)
+       (let ([result (execute-live-action params)])
+         (send "method" "window/showMessage" "params" (obj "type" 3 "message" result))
+         result)]
       [(shutdown) (set! shutdown? #t) 'null]
       [(exit) (exit (if shutdown? 0 1))]
       [(textDocument/didOpen) (update! path (get doc "text"))]

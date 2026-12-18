@@ -31,6 +31,39 @@ Use `moi profile --target windows` in a second terminal to capture a running ses
 
 The watcher recompiles the entry and its imported project libraries when a `.moi`, `.ss`, `.sls`, `.scm` or `.sps` file changes under the entry directory. It ignores build and hidden directories. Stop and rerun `dev` after changing assets, `moi.json`, native code or the framework. Restart it when you add a native package import. For example, `moi-playback:playback` selects the system player on Windows and Android. Adding `moi-mpv:mpv` selects [libmpv](libraries.md#migrating-media-projects), including on Linux and macOS. The development host caches the Scheme modules, but the project’s imports select the native backends. On Android, adding camera or network imports can also require a new APK to declare permissions.
 
+## Try one function
+
+Start `moi dev Counter --target windows` with a fresh starter project. Tap **Add one** twice. You can try a new reducer without saving the file or resetting the counter.
+
+**From VS Code or Zed**, edit `Counter/app/model.moi` and change `(+ count 1)` to `(+ count 10)`. Leave the file unsaved. Put the cursor in `update` and choose **Code Actions → moi: Try update in running app (windows)**. Only the enclosing definition goes to the watcher. You can also select the entire definition. The editor and watcher must use the same SDK installation.
+
+**From a terminal**, run `moi repl --target windows` in a second window. Enter the first line on its own, then paste the definition.
+
+```scheme
+,replace app/model.moi
+(defevent update [count event]
+  (on (increment) => (+ count 10))
+  (on (reset) => 0)
+  (else => count))
+```
+
+The counter stays at **2**. Tap **Add one** to reach **12**. Use **moi: Undo last live edit** or type `,undo`. The next tap takes you to **13**. Undo restores code and leaves the current model in place.
+
+| REPL command | Effect |
+| --- | --- |
+| `,replace FILE` | Read one complete definition for the entry file or an imported project library. Paths are relative to the entry file’s directory. Use `,cancel` to discard incomplete input. |
+| `,edits` | Show temporary definitions for this target, newest first. The session holds up to 32 edits. |
+| `,undo` | Recompile without the newest edit. This leaves files and editor buffers untouched. |
+| `,save` | Write all pending changes in the most recently edited file. Check the original bytes first and refuse a stale write. Edits to other files remain temporary. |
+
+For scripts use `moi repl --target windows --replace app/model.moi --expression '…'` with a complete definition, or use `--edits`, `--undo` or `--save`. Ordinary REPL definitions stay in the REPL. Only try code you trust.
+
+Use the same name, definition kind and accepted argument counts. The editor recognizes top-level `defn`, `defevent`, `defview` and `defmemo` forms. The terminal also accepts Scheme procedure definitions such as `(define (bump n) (+ n 10))` in Scheme files. Each definition can contain up to 262,144 characters and the UTF-8 file can occupy up to 4 MiB. For a signature change, edit the definition and callers together on disk.
+
+The watcher recompiles the project, including callers, against the cached framework. A successful replacement or undo switches code between frames, resets scratch REPL bindings and preserves compatible state, timers, focus and scroll position. Keep the same UI keys and roles. Library and program initializers run again. Put one-time effects in `start`, which does not replay. Compilation, migration or view validation errors leave the last accepted code and edit history in place. Errors in later events follow the [runtime error policy](runtime.md).
+
+Save an edited buffer normally to keep all its changes. A successful disk reload, a restart or ending the development session discards **all** temporary edits. Check `,edits` first. Use `,save` for terminal edits on files without unsaved editor changes. For an incompatible model, save the project and [restart](#what-survives-a-save). Native dependencies and assets require a new `moi dev` run.
+
 ## What survives a save
 
 - Chez loads compiled project code into the running application. Each edit evaluates library and program initializers again. Keep one-time work in the `start` event. Use the model for persistent UI state.

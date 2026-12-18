@@ -37,6 +37,8 @@ A view can be evaluated more than once. Start a timer, write a file or play a so
 
 A desktop build targets the host OS. Android cross-compilation creates a native boot image for one ABI per artifact. A development session also includes [live tooling](../tools/live/) for reload, inspection and evaluation. Release builds use the saved program and omit the live compiler and session.
 
+For [live function replacement](development.md#try-one-function), the watcher keeps temporary source for edited project files. Both editor actions and REPL commands use the same local session. The compiler substitutes those files during dependency resolution and recompiles callers against the cached framework. The running app validates a separate candidate between frames before switching its handlers. Only an explicit save writes temporary definitions to the project.
+
 ## Platform and package boundaries
 
 - [`scheme/moi/`](../scheme/moi/) holds public libraries. `private/` contains implementation details. Use [`.moi`](language.md) for apps and ordinary Chez libraries for framework code.

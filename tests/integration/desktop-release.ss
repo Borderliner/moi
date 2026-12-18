@@ -21,7 +21,7 @@
   (let* ([program (tmp "unpacked/Archive.exe")] [pe (bytes program)])
     (expect (u16 pe (+ (u32 pe 60) 24 68)) => 2)
     (for-each (lambda (f)
-      (ensure (not (or (member (leaf f) '("moi.exe" "scheme.boot" "initial.so"))
+      (ensure (not (or (member (leaf f) '("moi.exe" "scheme.boot" "initial.so" "trial.so" "update.so" "overlay.scm" "sources.scm"))
                        (member (path-extension f) '("ss" "sls" "pdb")))) "Development file ~a" f)) (entries zip))
     (smoke app program)
     (must-exist (path app "frame-2.png"))))

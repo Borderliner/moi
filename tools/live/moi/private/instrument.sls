@@ -36,12 +36,19 @@
           result)))
   (meta define (span x)
     (let ([a (syntax->annotation x)]) (and (annotation? a) (annotation-source a))))
+  ;; A temporary definition is compiled from a private copy. Report its
+  ;; editor path, with coordinates in the temporarily edited text.
+  (meta define live-paths
+    (let ([s (getenv "MOI_LIVE_SOURCES")])
+      (if (and s (not (string=? s ""))) (read (open-input-string s)) '())))
   (meta define (location source kind name)
     (and source
       (call-with-values
         (lambda () (locate-source-object-source source #t #t))
         (case-lambda
-          [(file line col) (list file line col (symbol->string kind) name)]
+          [(file line col)
+           (let ([p (find (lambda (p) (equal? file (cdr p))) live-paths)])
+             (list (if p (car p) file) line col (symbol->string kind) name))]
           [() #f]))))
   ;; For an introduced identifier, Chez attaches the invocation to the
   ;; enclosing form and the macro template to the identifier itself.

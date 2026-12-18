@@ -16,7 +16,8 @@
   (contains (cat "lib/" abi "/libmain.so"))
   (for-each (lambda (entry)
     (ensure (not (exists (lambda (suffix) (ends? (car entry) suffix))
-      '("initial.so" "scheme.boot" ".jks" ".p12" "moi.json" ".moi" ".sls"))) "Leaked ~a" (car entry))) index)
+      '("initial.so" "trial.so" "update.so" "overlay.scm" "sources.scm" "scheme.boot"
+        ".jks" ".p12" "moi.json" ".moi" ".sls"))) "Leaked ~a" (car entry))) index)
   (when (equal? prefix "")
     (for-each (lambda (name)
       (let ([pos (cdr (contains name))])

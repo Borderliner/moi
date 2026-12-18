@@ -29,20 +29,30 @@
         [(starts? r "Result: ") (drop r 8)]
         [else (fail "Invalid REPL response ~s" r)]))
 (define (repl!)
-  (define (evaluate s)
-    (let ([r (control (cat (if (option 'scheme) "scheme\n" "eval\n") s))])
-      (if (equal? r "Incomplete") #f (begin (printf "~a\n" (repl-result r)) #t))))
-  (if (option 'expression)
-      (ensure (evaluate (option 'expression)) "Incomplete Scheme expression.")
-      (begin
-        (printf "moi REPL (~a). Use model, dispatch! and (ui-tree). Type ,quit to leave the app running.\n" target)
-        (let loop ([buffer ""])
-          (display (if (equal? buffer "") "moi> " "... ") (current-error-port)) (flush-output-port (current-error-port))
-          (let ([line (get-line (current-input-port))])
-            (cond [(or (eof-object? line) (equal? (trim line) ",quit")) (void)]
-                  [(equal? (trim line) ",cancel") (loop "")]
-                  [else (let ([s (cat buffer line "\n")])
-                    (loop (if (guard (e [else (display-condition e) (newline) #t]) (evaluate s)) "" s)))]))))))
+  (define (send s) (printf "~a\n" (control s)) #t)
+  (define (evaluate file s)
+    (if file
+        (guard (e [(find-at (with-output-to-string (lambda () (display-condition e))) "unexpected end-of-file") #f])
+          (and (pair? (definition-forms file s))
+               (send (cat "replace\n" (json:stringify (vector file s))))))
+        (let ([r (control (cat (if (option 'scheme) "scheme\n" "eval\n") s))])
+          (if (equal? r "Incomplete") #f (begin (printf "~a\n" (repl-result r)) #t)))))
+  (cond [(find option '(undo save edits)) => (lambda (k) (send (symbol->string k)))]
+        [(option 'expression) => (lambda (s) (ensure (evaluate (option 'replace) s) "Incomplete Scheme expression."))]
+        [else
+         (printf "moi REPL (~a). Use model, dispatch! and (ui-tree). Type ,replace FILE, ,edits, ,undo, ,save or ,quit.\n" target)
+         (let loop ([file #f] [buffer ""])
+           (display (if (or file (nonempty? buffer)) "... " "moi> ") (current-error-port)) (flush-output-port (current-error-port))
+           (let* ([line (get-line (current-input-port))] [cmd (and (string? line) (trim line))])
+             (cond [(or (not cmd) (equal? cmd ",quit")) (void)]
+                   [(equal? cmd ",cancel") (loop #f "")]
+                   [(and (not file) (equal? buffer "") (starts? cmd ",replace ")) (loop (trim (drop cmd 9)) "")]
+                   [else
+                    (let* ([s (cat buffer line "\n")]
+                           [done? (guard (e [else (display-condition e) (newline) #t])
+                                    (if (and (not file) (equal? buffer "") (member cmd '(",edits" ",undo" ",save")))
+                                        (send (drop cmd 1)) (evaluate file s)))])
+                      (if done? (loop #f "") (loop file s)))])))]))
 (define (goto!)
   (let loop ([start (real-time)])
     (let ([selection (json:parse (control "selection"))])

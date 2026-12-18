@@ -9,10 +9,10 @@
   '(service runs app baseline candidate metric percentile max-ratio pattern hertz budget))
 (define flags
   (append suite-flags '(check dry-run cache dev json release host-only pick reset disabled selected from-054 from-055 offline write-lock no-shrink
-                        restore scheme checkout publish warm-framework legacy prepare-only headless with-examples)))
+                        restore scheme checkout publish warm-framework legacy prepare-only headless with-examples undo save edits)))
 (define values-needed
   (append suite-values '(suite registry kind project sha256 format target renderer seconds output serial name site flavor filter
-                         editor expression speed width height theme radius font-size id source repository version)))
+                         editor expression replace speed width height theme radius font-size id source repository version)))
 (define (key-name name)
   (define k (string->symbol (string-downcase name)))
   (case k [(prepareonly) 'prepare-only] [(hostonly) 'host-only] [(dryrun) 'dry-run] [(fontsize) 'font-size]
@@ -60,6 +60,11 @@
     (ensure (and (real? n) (<= lo n hi) (or (not integer?) (fixnum? n))) "~a must be between ~a and ~a" k lo hi)
     n))
 (define (validate-options)
+  (when (exists option '(replace undo save edits))
+    (ensure (and (eq? action 'repl) (not input) (not (option 'scheme))
+                 (= 1 (length (filter option '(replace undo save edits))))
+                 (if (option 'replace) (option 'expression) (not (option 'expression))))
+            "Use moi repl with --replace FILE --expression FORM, --undo, --save or --edits."))
   (when (option 'no-shrink)
     (ensure (and (memq action '(build package)) release? (not desktop?)
                  (not (equal? package-format "library")) (not (option 'write-lock)))

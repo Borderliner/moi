@@ -1,0 +1,30 @@
+;; Shared by the terminal client and the language server. Commands carry
+;; the session ID observed by the user, including editor code actions.
+(define (send-live-command dir session-id command)
+  (define (file n) (string-append dir "/" n))
+  (define key (string-downcase (format "~8,'0x~16,'0x~8,'0x" (get-process-id)
+                                       (time-second (current-time)) (random #x100000000))))
+  (define request (file (string-append key ".request")))
+  (define reply (file (string-append key ".reply")))
+  (define tmp (string-append request ".tmp"))
+  (define start (real-time))
+  (define (discard path) (when (file-regular? path) (delete-file path)))
+  (dynamic-wind void
+    (lambda ()
+      (call-with-port (open-file-output-port tmp)
+        (lambda (p)
+          (put-bytevector p (string->utf8 (json:stringify (vector session-id command))))))
+      (rename-file tmp request)
+      (let loop ()
+        (let ([s (and (file-regular? reply)
+                      (guard (e [(i/o-error? e) #f])
+                        (let ([b (call-with-port (open-file-input-port reply) get-bytevector-all)])
+                          (delete-file reply)
+                          (if (eof-object? b) "" (utf8->string b)))))])
+          (cond [s (when (and (>= (string-length s) 6) (string=? "Error:" (substring s 0 6)))
+                     (error 'moi s))
+                   s]
+                [(or (not (file-regular? (file "ready"))) (> (- (real-time) start) 30000))
+                 (error 'moi "Development session disconnected.")]
+                [else (sleep (make-time 'time-duration 30000000 0)) (loop)]))))
+    (lambda () (discard tmp) (discard request) (discard reply))))

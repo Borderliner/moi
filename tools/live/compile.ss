@@ -10,6 +10,26 @@
 (define target (list-ref args 4))
 (define (file leaf) (string-append work "/" leaf))
 (include "tools/language.ss")
+;; Intercept the compiler's actual dependency walk. Do not copy the whole
+;; project, change library search order, or edit the watched files.
+(define (compile-project)
+  (define original (compile-library-handler))
+  (define used '())
+  (define changes
+    (if (file-exists? (file "overlay.scm"))
+        (call-with-input-file (file "overlay.scm") read) '()))
+  (define (input src)
+    (let* ([name (list->string (map (lambda (c) (if (char=? c #\\) #\/ c)) (string->list src)))]
+           [override (assoc name changes)])
+      (set! used (cons name used))
+      (if override (cdr override) src)))
+  (unless (null? changes) (putenv "MOI_LIVE_SOURCES" (format "~s" changes)))
+  (parameterize ([compile-library-handler (lambda (src obj) (original (input src) obj))])
+    (compile-program (application-entry (input source) work) (file "entry.so")))
+  (for-each (lambda (pair)
+              (unless (member (car pair) used)
+                (error 'replace "file is outside the running import graph" (car pair)))) changes)
+  (call-with-output-file (file "sources.scm") (lambda (p) (write used p))))
 (define (objects root entry)
   ;; Load dependencies before their consumers, independent of library-list order.
   (define seen (make-hashtable equal-hash equal?))
@@ -36,8 +56,7 @@
                        (let ([libs (getenv "MOI_LIBRARY_ROOT")])
                          (append (list cache (cons (path-parent source) (file "app")))
                            (if (and libs (not (string=? libs ""))) (list (cons libs (file "app"))) '())))])
-        (with-application-libraries work
-          (lambda () (compile-program (application-entry source work) (file "entry.so"))))
+        (with-application-libraries work compile-project)
         (call-with-output-file (file "plugins.txt") write-plugin-imports)
         (when (member '(moi private network) (library-list))
           (call-with-output-file (file "network") (lambda (_) (void))))
