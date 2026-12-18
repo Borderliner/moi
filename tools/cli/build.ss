@@ -20,7 +20,6 @@
   (set! config (flavored-config project config flavor
                  (if (memq action '(check test deps)) requested target)
                  (if release? "release" "debug")))
-  (putenv "MOI_BUILD_SETTINGS" (json:stringify (cfg "distribution")))
   (set! variant (take (hash-strings (list project (json:stringify config))) 20))
   (set! output-name (path "variants" variant output-name))
   (set! work (under build output-name))
@@ -95,6 +94,9 @@
   (when project (set! config (read-config project)))
   (set! distributions (cfg "flavors" empty))
   (if flavor (select-distribution!) (set! config (without config "flavors")))
+  (let* ([settings (with (cfg "distribution" empty) "sdkVersion" (sdk-version root))]
+         [settings (if (cfg "version") (with settings "appVersion" (cfg "version")) settings)])
+    (putenv "MOI_BUILD_SETTINGS" (json:stringify settings)))
   (set! source (app-entry src))
   (when (and release? (not (eq? action 'prepare)))
     (ensure project "Use a project directory for a release build.")

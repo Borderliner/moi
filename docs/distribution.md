@@ -99,3 +99,16 @@ In `.moi`, import `moi/diagnostics`. In Scheme, import `(prefix (moi diagnostics
 Only one report is retained in local application storage, keyed by application ID. It contains the callback phase, condition category, build metadata and UTC timestamp. It excludes event payloads, user text and exception messages. Storage failure leaves the normal error callback available. The framework sends no report over the network. The optional error handler still receives the original condition so your own logging policy matters.
 
 The callback report cannot capture process termination, failures before the event loop starts or native crashes. For those, use the matching Windows PDB with a native dump or Android symbol files with the crash stack.
+
+## Show the app and SDK versions
+
+Import `moi/build` and use `(build/app-version)` for the explicit SemVer string from the selected project or flavor. Use `(build/sdk-version)` for the SDK that compiled the app. A missing version returns `#f`. Neither value depends on an environment variable at application startup. The Android version code remains a separate integer.
+
+```scheme
+(import moi/build)
+
+(defn about []
+  (format "Version ~a · moi ~a"
+    (or (build/app-version) "unversioned")
+    (or (build/sdk-version) "unknown")))
+```

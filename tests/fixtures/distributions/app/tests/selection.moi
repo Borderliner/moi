@@ -3,6 +3,8 @@
   moi/build)
 
 (test "selection"
+  (expect (build/app-version) => "0.1.0")
+  (expect (string? (build/sdk-version)))
   (if (build/flavor)
     (expect (build/setting "client") => "simulation")
     (expect (not (build/setting "client")))))

@@ -55,7 +55,7 @@
           "tools/plan.ss" "tools/compile-settings.ss" "tools/compile.ss" "tools/gui.ss"
           "tools/package-imports.ss" "tools/language.ss" "scheme/moi/private/vocabulary.ss")
           (opt windows? (path bin "csv1041.dll")) (opt (not (equal? patch "host")) patch)))))))
-  (define project-key (hash-strings (list source (env "MOI_NATIVE_NAMES" "") (env "MOI_ASSET_NAMES" "")
+  (define project-key (hash-strings (list source (env "MOI_NATIVE_NAMES" "") (env "MOI_ASSET_NAMES" "") (env "MOI_BUILD_SETTINGS" "")
                                          (json:stringify config))))
   (define entry (hash-file source))
   (define (parse-node p)
@@ -66,7 +66,9 @@
       (make-node id s (append (list out (cat (stem out) ".wpo"))
                              (opt (not (equal? patch "host")) (cat (stem out) "." machine-name)))
                  (array p "deps") sha
-                 (hash-strings (list (force profile-id) (if local? project-key "framework") id sha)))))
+                 (hash-strings (list (force profile-id) (cond [local? project-key]
+                         [(equal? s (path root "scheme/moi/build.sls")) (env "MOI_BUILD_SETTINGS" "")]
+                         [else "framework"]) id sha)))))
   (define built (make-hashtable string-hash string=?))
   (define (key n)
     (let ([deps (map (lambda (k) (hashtable-ref built k #f)) (node-deps n))])

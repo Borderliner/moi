@@ -1,6 +1,10 @@
 (document! "build"
  '((flavor (()) "Read the distribution selected by --flavor when this application was compiled."
     "A string, or #f for a base build." "(@)")
+   (app-version (()) "Read the project version after flavor selection. Independent of Android versionCode."
+    "A SemVer string or #f without an explicit project version." "(@)")
+   (sdk-version (()) "Read the version of moi used to compile this application, including an SDK pin."
+    "The SDK version string or #f outside a CLI build." "(@)")
    (setting (("name")) "Look up a public client setting by string name. Values ship with the application."
     "The configured string or #f if absent." "(@ \"channel\")")))
 
