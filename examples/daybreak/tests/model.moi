@@ -2,8 +2,8 @@
   (open moi/test)
   (open day/model)
   (open day/store)
-  moi/test/screen
-  moi/view/tree)
+  (open day/editor)
+  moi/test/screen)
 
 (test "Daybreak tasks, filters, recovery and scrolling"
   (def now (day-key 2024 2 29))
@@ -42,7 +42,9 @@
   (send '(filter done))
   (expect (map Task-id (visible-tasks s)) => '(1))
   (send '(filter open))
-  (def save-button (screen/mount (tree/button :save "Save changes" '(save)) 320 56))
+  (def save-button (screen/mount (save-action #f) 320 56))
+  (expect (screen/accessible-name save-button :save) => "Create task")
+  (expect (screen/text (screen/mount (save-action #t) 320 56) :save) => "Save changes")
   (send '(stars) '(add) (screen/tap! save-button :save))
   (expect s.error => "Give your task a name")
   (send (list 'title (make-string 181 #\x)))

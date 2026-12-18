@@ -2,9 +2,9 @@
   (export sheets)
   (import
     moi/layout
-    moi/state
     (open day/model)
     (open day/art)
+    (open day/editor)
     moi/canvas
     moi/view
     moi/motion)
@@ -87,8 +87,7 @@
                       (center (half w) (half h) str 12 bold fg)))))))))
       (apply view/stack 'editor 'start 'start
         (at 17 0 (- w 76) row
-          (view/autofocus (view/on-submit '(save)
-              (view/field 'title "Task name" draft.title (state/event-fn :title)))))
+          (title-field draft.title))
         (at (- w 60) 0 44 row
           (view/animate 'star (if draft.starred? 1 0) pop
             (view/selected draft.starred?
@@ -105,8 +104,7 @@
                 (text 33 y (fit-text date 13 medium (- w 57)) 13 medium (ink n))
                 (chevron (- w 16) y 0 3.4 (ink n))))))
         (at (- w 145) step 128 row
-          (view/on-submit '(save)
-            (view/field 'time "Time (HH:MM)" s.clock (state/event-fn :clock))))
+          (time-field s.clock))
         (at 18 (+ (* step 3) 18) (if edit? 51 0) row
           (if edit?
             (tap 'remove "Delete task" '(delete)
@@ -116,11 +114,10 @@
                   (trash (half w) (half h) (tag-ink 0 n) bg))))
             (view/spacer 'remove)))
         (at (if edit? 80 20) (+ (* step 3) 18) (- w (if edit? 100 40)) row
-          (let ([str (if edit? "Save changes" "Create task")])
-            (tap 'save str '(save)
-              (fn [tree node w h n]
-                (tile 0 1 w (- h 2) (half h) (feedback tree node (action n) (inverse n)))
-                (center (half w) (half h) str 16 bold (inverse n))))))
+          (widget (fn [tree node w h n]
+              (tile 0 1 w (- h 2) (half h) (feedback tree node (action n) (inverse n)))
+              (center (half w) (half h) (view/node-name node) 16 bold (inverse n)))
+            (save-action edit?)))
         (at 20 (- (* step 3) 3) (- w 40) 20
           (layer 'message (fn [tree node w h n]
               (when err (center (half w) 9 err 13 medium (tag-ink 0 n))))))

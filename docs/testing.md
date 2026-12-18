@@ -41,6 +41,10 @@ The SDK includes `moi/test` for assertions and `moi/test/screen` for headless vi
   (expect (screen/text page :add) => "1"))
 ```
 
+Use `screen/mount-at` and `screen/render-at!` with a `layout/bounds` rectangle to exercise an offset viewport. For example, `(screen/mount-at form (layout/bounds 429 0 360 640))` places a pane beside a sidebar. Use `screen/focused?`, `screen/role` and `screen/accessible-name` with the tree and a unique key. All three report missing and ambiguous keys. A role or label checks the model of the control. Use `tree/semantics` to also check whether assistive technology can reach it.
+
+See [Daybreak's editor controls](../examples/daybreak/day/editor.moi) and [tests](../examples/daybreak/tests/model.moi) for sharing real actions between a painted app and a headless test. Import `moi/view/tree` for controls you want to test without a native renderer.
+
 Run `moi test .` or `moi test . --filter increment`. The filter matches a case-insensitive substring of a test name including the row number, such as `Increment [2]`. Each file runs in its own Chez process. Imports and top-level setup still run, so put side effects inside named tests. A row’s expressions run only when selected. A failed named test leaves the remaining cases runnable. Failures, unmatched filters and file errors produce a nonzero exit status. Uncaught errors outside tests stop the run.
 
 | Form | Contract |
@@ -258,9 +262,9 @@ Only run this section on an explicit request for example builds. The Stability, 
 Use a clean checkout at the release commit. Keep credentials and the distribution directory outside tracked files. Use the same Android demo keystore across releases. On Windows set `ANDROID_USER_HOME` to the directory containing the established demo `debug.keystore`. The builds use the release profile with a test certificate. Check the certificate against the last release before uploading.
 
 ```powershell
-.\moi.cmd tools package-examples --target windows --output dist/v0.61.0
-.\moi.cmd tools package-examples --target arm64-v8a --output dist/v0.61.0
-.\moi.cmd tools package-examples --target x86_64 --output dist/v0.61.0
+.\moi.cmd tools package-examples --target windows --output dist/v0.62.0
+.\moi.cmd tools package-examples --target arm64-v8a --output dist/v0.62.0
+.\moi.cmd tools package-examples --target x86_64 --output dist/v0.62.0
 ```
 
 Dispatch **Linux desktop** and **macOS desktop** at the same commit with the `examples` input enabled. Download the three artifacts whose names end in `-examples` after confirming the run commit and result. Put their contents directly into the same distribution directory. To reproduce locally use `./moi tools package-examples --target linux` under a desktop session, or `./moi tools package-examples --target macos` on each Mac architecture. The default destination is `build/distribution`.
@@ -272,9 +276,9 @@ The tool builds each top-level `.moi` file and each project containing `moi.json
 For a regular SDK release, run the following from the tested commit. For an explicitly requested release with apps, stage all six collections, standalone demos and both legacy demo upgrades alongside the SDK files and add `--with-examples` to `release-guide`.
 
 ```powershell
-.\moi.cmd tools release-guide --source dist/v0.61.0 --output build/release-notes.md
-gpg --armor --detach-sign dist/v0.61.0/SHA256SUMS.txt
-gpg --verify dist/v0.61.0/SHA256SUMS.txt.asc dist/v0.61.0/SHA256SUMS.txt
+.\moi.cmd tools release-guide --source dist/v0.62.0 --output build/release-notes.md
+gpg --armor --detach-sign dist/v0.62.0/SHA256SUMS.txt
+gpg --verify dist/v0.62.0/SHA256SUMS.txt.asc dist/v0.62.0/SHA256SUMS.txt
 ```
 
 The command checks the exact file list and versioned notes. With `--with-examples`, it also verifies the [app download table](../tools/cli/release-guide.md), all six inventories and archived READMEs before writing `SHA256SUMS.txt` and the guide. Keep the notes outside the upload directory. Use the generated Markdown as the draft body, compare every uploaded file and SHA-256 digest with the local directory, then publish. Never reuse a released version.
@@ -288,14 +292,14 @@ The packaging script stages the mascot as a project and runs the same `--release
 .\moi.cmd tools verify-demo --source build/distribution
 ```
 
-For the older signing key, use `moi tools verify-apks --source dist/v0.61.0 --legacy` with the two downloaded legacy APKs. Packaging and APK verification require no Python.
+For the older signing key, use `moi tools verify-apks --source dist/v0.62.0 --legacy` with the two downloaded legacy APKs. Packaging and APK verification require no Python.
 
 Stage the Windows ZIP and both APKs from `build/distribution/`. Other Windows builds can overwrite the convenience copy in `build/`. Pass `--source build/distribution` to `moi test --suite android` or `moi test --suite stability` to run the exact distribution builds. Android may reject a downgrade or an upgrade signed with another key. Use a fresh test AVD for incompatible installations.
 
-To verify a downloaded release, place `moi-windows-x64.zip`, `moi-arm64-v8a.apk` and `moi-x86_64.apk` together in a directory such as `dist/v0.61.0`. Run this from the matching checkout after preparing the two Android targets.
+To verify a downloaded release, place `moi-windows-x64.zip`, `moi-arm64-v8a.apk` and `moi-x86_64.apk` together in a directory such as `dist/v0.62.0`. Run this from the matching checkout after preparing the two Android targets.
 
 ```powershell
-moi tools verify-demo --source dist/v0.61.0
+moi tools verify-demo --source dist/v0.62.0
 ```
 
 This check compares the packaged boot images with fresh development builds. It decompresses the records without executing the downloaded Scheme code. On Windows, every probe must also match a development build converted to Chez's native VFASL format. The check verifies that the mascot excludes the reload service, REPL compiler, picker, preview controls, frame tracing, native test fixtures, optional SQLite and media backends, and Android camera permission. Use the [release notes](../CHANGELOG.md) to choose between the two Android signing keys for demo upgrades. The demo keys are for testing. Use your own signing configuration for store distribution.

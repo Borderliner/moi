@@ -1,16 +1,24 @@
 (library (moi test screen)
-  (export mount render! node send! tap!
+  (export mount render! mount-at render-at! node
+          focused? accessible-name role send! tap!
           text advance! pixel-differences)
   (import (chezscheme) (prefix (moi view tree) u:) (prefix (moi layout) l:))
-  (define (render! tree component width height)
-    (u:reconcile! tree component (l:bounds 0 0 width height))
+  (define (render-at! tree component bounds)
+    (u:reconcile! tree component bounds)
     tree)
+  (define (mount-at component bounds)
+    (render-at! (u:make-tree) component bounds))
+  (define (render! tree component width height)
+    (render-at! tree component (l:bounds 0 0 width height)))
   (define (mount component width height)
     (render! (u:make-tree) component width height))
   (define (node tree key)
     (let ([matches (filter (lambda (item) (equal? key (u:node-key item))) (u:nodes tree))])
       (unless (= (length matches) 1) (error 'node "expected a unique node" key (length matches)))
       (car matches)))
+  (define (focused? tree key) (eq? (node tree key) (u:focused tree)))
+  (define (accessible-name tree key) (u:node-accessible-name (node tree key)))
+  (define (role tree key) (u:node-role (node tree key)))
   (define send! u:input!)
   (define tap!
     (case-lambda

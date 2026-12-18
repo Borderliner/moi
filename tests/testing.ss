@@ -1,5 +1,5 @@
 (import (chezscheme) (moi test) (moi private test-runner)
-        (prefix (moi test screen) screen/) (prefix (moi view tree) tree/))
+        (prefix (moi layout) layout/) (prefix (moi test screen) screen/) (prefix (moi view tree) tree/))
 
 (test "Expectations evaluate left to right, exactly once"
   (let ([actual 1] [wanted 2] [calls '()])
@@ -61,3 +61,19 @@
     (expect (screen/pixel-differences a b 1 1 0) => 1)
     (expect (screen/pixel-differences a b 1 1 1) => 0)
     (expect-raises error? (screen/pixel-differences a b 2 1 1))))
+
+(test "Offset screens keep field focus and expose the clear action"
+  (define (field text)
+    (tree/field-content #f (and (not (string=? text "")) (tree/button 'clear "Clear search" '(clear)))
+      (tree/field 'query "Search" text (lambda (value) (list 'query value)))))
+  (define bounds (layout/bounds 429 60 220 44))
+  (define page (screen/mount-at (field "text") bounds))
+  (expect (screen/role page 'clear) => 'button)
+  (expect (screen/accessible-name page 'clear) => "Clear search")
+  (screen/tap! page 'query)
+  (expect (screen/focused? page 'query))
+  (expect (screen/tap! page 'clear 1) => '(clear))
+  (expect (eq? page (screen/render-at! page (field "") bounds)))
+  (expect (screen/focused? page 'query))
+  (expect (screen/send! page '(text "A")) => '(query "A"))
+  (expect-raises error? (screen/role page 'clear)))

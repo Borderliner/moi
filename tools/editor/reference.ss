@@ -33,6 +33,16 @@
     "The release event's result." "(@ tree :save)")
    (advance! (("tree" "seconds")) "Advance mounted animations by a finite nonnegative interval. Does not wait for wall time."
     "The result of the tree animation step." "(@ tree .016)")
+   (mount-at "Mount a fresh headless screen inside a layout/bounds rectangle, including its nonzero origin."
+    "The mounted tree." "(@ page (layout/bounds 32 8 360 640))")
+   (render-at! "Reconcile a mounted tree at the supplied logical bounds. Preserves keyed state."
+    "The same tree after layout." "(@ tree page (layout/bounds 32 8 360 640))")
+   (focused? "Check whether the unique keyed node owns input focus. Missing or duplicate keys raise."
+    "A boolean, independent of the focus ring." "(@ tree :search)")
+   (accessible-name "Read the accessibility label for a unique key, including explicit overrides."
+    "The node's accessible name." "(@ tree :save)")
+   (role "Inspect the semantic role of the unique keyed node. This does not query a native screen reader."
+    "The role symbol." "(@ tree :save)")
    (pixel-differences "Count different pixels in packed RGBA8 frames. Each channel has an inclusive tolerance of 0–255. Supply decoded pixels."
     "The number of pixels with at least one channel outside tolerance." "(@ expected actual 400 800 2)")))
 

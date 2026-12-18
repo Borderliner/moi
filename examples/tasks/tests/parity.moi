@@ -1,20 +1,20 @@
 (import
   (open moi/test)
   (open tasks/card)
+  moi/test/screen
   moi/view/tree
   moi/layout)
 
 (test "Task model parity"
   (defn exercise-card [build task]
-    (let ([tree (tree/make-tree)])
-      (tree/reconcile! tree (build task) (layout/bounds 0 0 360 84))
+    (let ([tree (screen/mount (build task) 360 84)])
       (let* ([nodes (tree/semantics tree)]
           [describe (fn [n]
               (let ([b (tree/node-bounds n)])
                 (list (tree/node-key n) (tree/node-role n) (tree/node-accessible-name n)
                   (tree/node-enabled? n) (tree/node-value n) (tree/node-selected? n)
                   (layout/x b) (layout/y b) (layout/width b) (layout/height b))))]
-          [send (fn [event] (tree/input! tree event))]
+          [send (fn [event] (screen/send! tree event))]
           [activate (fn [n] (send (list :activate (tree/node-id n))))])
         (expect (map tree/node-role nodes) => '(checkbox label button))
         (expect (map tree/node-accessible-name nodes) => '("Complete Read" "Read" "Favorite Read"))

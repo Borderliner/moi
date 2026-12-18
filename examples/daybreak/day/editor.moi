@@ -1,0 +1,19 @@
+(library (day editor)
+  (export save-action title-field time-field)
+  (import
+    moi/view/tree
+    moi/state)
+
+  ;;; Construct the editor's submit action. **Example**  `(save-action #t)`
+  (defview save-action [edit?]
+    (tree/button 'save (if edit? "Save changes" "Create task") '(save)))
+
+  ;;; Focus the title on opening the form. **Example**  `(title-field "Walk")`
+  (defview title-field [value]
+    (tree/autofocus (tree/on-submit '(save)
+        (tree/field 'title "Task name" value (state/event-fn :title)))))
+
+  ;;; Submit the same action from the clock. **Example**  `(time-field "09:00")`
+  (defview time-field [value]
+    (tree/on-submit '(save)
+      (tree/field 'time "Time (HH:MM)" value (state/event-fn :clock)))))

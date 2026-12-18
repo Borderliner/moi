@@ -5,5 +5,7 @@
 
 (test "Tap save"
   (def page (screen/mount (tree/button :save "Save" '(save)) 320 480))
+  (expect (screen/role page :save) => :button)
+  (expect (screen/accessible-name page :save) => "Save")
   (expect (screen/text page :save) => "Save")
   (expect (screen/tap! page :save) => '(save)))
