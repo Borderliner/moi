@@ -275,7 +275,7 @@ function inspect(data) {
   function element(n) {
     const title = el("h2",n.name || n.key);
     title.append(el("small","#" + n.id + " · " + n.role));
-    $("detail").append(title,el("p",[n.key,...n.flags].join(" · ")));
+    $("detail").append(title,el("p",[(n.automaticKey ? "Automatic key " : "Key ") + n.key,...n.flags].join(" · ")));
     const summary = el("div",undefined,"facts");
     function fact(title, value) {
       const field = el("div");

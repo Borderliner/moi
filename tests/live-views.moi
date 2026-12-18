@@ -32,6 +32,8 @@
 
 (defview view [state]
   (ui/column (options (animate :spring))
+    (ui/text "Title")
+    (ui/text "Subtitle")
     (ui/each [id (case revision [(0) '(1 2)] [(1) '(3 2 1)] [else '(2 1)])]
       (key id)
       (if (= id 1) (editor) (ui/text (number->string id))))))

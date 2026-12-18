@@ -92,6 +92,8 @@ The development host used by `dev` and `profile` includes the Chez compiler and 
 
 Start `moi dev` and use a second terminal. Omit `--target windows` for an ARM64 phone. The editor always opens on the development computer.
 
+The inspector marks [automatic keys](views.md#keep-identity-stable) in the selected element's details. JSON snapshots include `automaticKey` alongside the readable `key`. Use the mounted node's `id` to track it across snapshots. A display name such as `text#0` can appear in more than one group.
+
 ```powershell
 moi inspect --target windows --pick --editor zed
 moi inspect --target windows --site definition --editor code

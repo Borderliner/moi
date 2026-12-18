@@ -192,7 +192,12 @@
   (define editor (text "tests/live-views.moi"))
   (save main-file editor)
   (let* ([id (caddr (split (paint "Editor 0 " " #t t 0") " "))]
-         [field (where (array (inspect) "nodes") "id" (string->number id))])
+         [nodes (array (inspect) "nodes")]
+         [field (where nodes "id" (string->number id))]
+         [subtitle (where nodes "key" "text#1")])
+    (expect (ref subtitle "automaticKey"))
+    (expect (not (ref field "automaticKey")))
+    (source-at (ref subtitle "definition") "ui/text")
     (expect (ref field "component") => "editor")
     (expect (format "~a" (car (reverse (array field "path")))) => "1")
     (for-each (lambda (k s) (source-at (ref field k) s))
@@ -202,7 +207,11 @@
         (save main-file (replace editor "def revision 0" (format "def revision ~a" n)))
         (eventually 14000 label (lambda ()
           (let* ([s (report)] [v (and (starts? s label) (string->number (drop s (len label))))])
-            (and v (< previous v 30000) v)))))) 100 '(1 2))))
+            (and v (< previous v 30000)
+                 (begin
+                   (expect (ref (where (array (inspect) "nodes") "key" "text#1") "id")
+                           => (ref subtitle "id"))
+                   v))))))) 100 '(1 2))))
 (define (exercise log)
   (unless desktop
     ((if (option 'network) has lacks) (shell "dumpsys" "package" dev-package) "android.permission.INTERNET"))

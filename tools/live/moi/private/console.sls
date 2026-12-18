@@ -49,6 +49,7 @@
   (define (ui-tree)
     (define (describe node)
       `((id . ,(tree:node-id node)) (key . ,(tree:node-key node))
+        (automatic-key? . ,(automatic-key? (tree:node-key node)))
         (role . ,(tree:node-role node)) (name . ,(tree:node-name node))
         (bounds . ,(bounds node)) (flags . ,(flags node))
         (children . ,(map describe (tree:node-children node)))))
@@ -56,8 +57,8 @@
   (define (inspect-tree)
     (define (walk node depth)
       (display (make-string (* 2 depth) #\space))
-      (printf "#~a ~a ~s ~s [~{~a~^ ~}]~{ ~a~}~%"
-        (tree:node-id node) (tree:node-role node) (tree:node-key node)
+      (printf "#~a ~a ~a ~s [~{~a~^ ~}]~{ ~a~}~%"
+        (tree:node-id node) (tree:node-role node) (key-label (tree:node-key node))
         (tree:node-name node) (bounds node) (flags node))
       (for-each (lambda (child) (walk child (+ depth 1))) (tree:node-children node)))
     (if (root)
@@ -65,7 +66,7 @@
           (walk (root) 0)
           (let* ([n (selected-node)] [sites (if n (node-sites n) '())])
             (when n
-              (printf "Picked #~a ~a [~s]~%" selection (or (site-component sites) (tree:node-role n)) (tree:node-key n))
+              (printf "Picked #~a ~a [~a]~%" selection (or (site-component sites) (tree:node-role n)) (key-label (tree:node-key n)))
               (when selected-region (printf "  Region ~a~%" selected-region))
               (for-each (lambda (s)
                           (printf "  ~a ~a  ~a:~a:~a~%" (list-ref s 3) (list-ref s 4) (car s) (cadr s) (caddr s)))

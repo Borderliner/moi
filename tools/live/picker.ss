@@ -1,4 +1,10 @@
 ;; Included by the live console. Store identity, never an old node or model.
+(define (automatic-key? key)
+  (and (gensym? key)
+       (let ([uid (gensym->unique-string key)])
+         (and (>= (string-length uid) 7) (string=? (substring uid 0 7) "moi.ui.")))))
+(define (key-label key)
+  (if (automatic-key? key) (format "auto ~a" key) (format "~s" key)))
 (define picking? #f)
 (define selection #f)
 (define selected-region #f)
@@ -74,7 +80,7 @@
       (let* ([safe (c:safe-area)] [x (+ (l:x safe) 8)] [y (+ (l:y safe) 8)]
              [label (if picking? "Pick a control"
                         (format "#~a  ~a [~a]~a" selection
-                          (or (site-component (node-sites node)) (tree:node-role node)) (tree:node-key node)
+                          (or (site-component (node-sites node)) (tree:node-role node)) (key-label (tree:node-key node))
                           (if (picked-region node) (string-append " / " selected-region) "")))]
              [w (min (max 0 (- (l:width safe) 16)) (+ 24 (l:width (c:measure-text 14 label))))])
         (c:rounded-rect (l:bounds x y w 34) 9 #x11332f)
@@ -115,7 +121,9 @@
   (let ([dims (node-limits n)] [sites (node-sites n)])
     (json:object
       (cons "id" (tree:node-id n)) (cons "depth" depth)
-      (cons "key" (format "~a" (tree:node-key n))) (cons "role" (symbol->string (tree:node-role n)))
+      (cons "key" (format "~a" (tree:node-key n)))
+      (cons "automaticKey" (automatic-key? (tree:node-key n)))
+      (cons "role" (symbol->string (tree:node-role n)))
       (cons "name" (tree:node-name n)) (cons "flags" (list->vector (map symbol->string (flags n))))
       (cons "bounds" (geometry (tree:node-bounds n)))
       (cons "visible" (geometry (tree:node-visible-bounds n)))
