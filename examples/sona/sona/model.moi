@@ -43,14 +43,17 @@
 
   ;; Keep the inner and outer arcs concentric. The decoder clips the
   ;; picture itself, so the border never has to hide square corners.
+  ;;; Corner radius of the windowed picture in logical units. **Example**  `(+ video-radius pad)`
   (def video-radius 14)
   ;;; Center the outer controls on the end caps. At very small widths
   ;;; reserve four distinct touch targets before allocating the timeline.
+  ;;; Return inset, button size and spacing. **Example**  `(toolbar-buttons 360 54)`
   (defn toolbar-buttons [width height]
     (let* ([step (min 48 (/ (- width height) 3))]
         [size (min 44 step)] [inset (/ (- height size) 2)])
       (values inset size step)))
   ;;; Windowed video owns F only. Text entry and modal controls keep their keys.
+  ;;; Return #t for fullscreen, 'windowed for F or #f to disable. **Example**  `(player-key-mode player)`
   (defn player-key-mode [d]
     (and d.playing-video (not d.panel) (not d.picker)
       (memq d.status '(playing paused ended))

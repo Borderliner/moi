@@ -318,6 +318,7 @@
     (unless (starts? file (path+ scheme-root "moi/private/"))
       (check-help sdk-root file)))
   (source-files scheme-root '("sls")))
+(define missing-hover '())
 ;; Example and starter libraries are opened directly by the editor. Check
 ;; their export tokens too, including aliases and generated accessors.
 (for-each
@@ -328,10 +329,12 @@
           (lambda (token)
             (let ([info (hover-text b (start token))])
               (unless (and info (contains-text? info "**Example**"))
-                (error 'help "missing example library hover" path (id token)))))
+                (set! missing-hover (cons (list path (id token)) missing-hover)))))
           (cdr (children (nth (children lib) 2)))))))
   (append (source-files (path+ sdk-root "examples") '("moi"))
           (source-files (path+ sdk-root "tools/starter") '("moi"))))
+(unless (null? missing-hover)
+  (error 'help "missing example library hover" (reverse missing-hover)))
 ;; Exercise the real Sona pin even on a checkout without downloaded packages.
 (let* ([root (path+ sdk-root "examples/sona")]
        [path (path+ (package-root root "moi-mpv") "moi-mpv.sls")]

@@ -18,10 +18,13 @@
   ;; The root outlives the menu, including reversals and the retained exit.
   (def opening (theme/derive theme/night (list 'motion 'move (motion/tween .20 'ease-out))))
   (def closing (theme/derive theme/night (list 'motion 'move (motion/tween .15 'ease-in-out))))
+  ;;; Read the modal opacity from 0 to 1. **Example**  `(dialog-progress tree)`
   (defn dialog-progress [tree] (tree/root-animation tree 'dialog-visibility))
 
   ;; Resize the viewport with the card. Rows stay in the list's local
   ;; coordinates instead of animating independently between menu pages.
+  ;;; Clip content to the moving body of a menu sized w by h.
+  ;;; **Example**  `(dialog-viewport 330 280 rows)`
   (defview dialog-viewport [w h content]
     (tree/transition 'move
       (tree/clip-children

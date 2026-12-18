@@ -22,6 +22,8 @@
     (view/selected selected
       (button key name event (icon-painter kind scale col selected))))
 
+  ;;; Return a local painter for the given icon, size multiplier, RGB tint and selected state.
+  ;;; **Example**  `(icon-painter 'close .93 (ink player) #f)`
   (defn icon-painter [kind scale col selected]
     (fn [tree node w h]
       (let* ([x (* w .5)] [y (* h .5)] [r (min x y 23)]
