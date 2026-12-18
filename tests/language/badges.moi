@@ -1,0 +1,16 @@
+(library (badges)
+  (export badge pair-of-badges named)
+  (import
+    moi/ui
+    shop)
+
+  (defview badge [{shop/Product price} [color :primary]]
+    (ui/text (number->string price) (color color)))
+
+  (defview pair-of-badges [a b]
+    (ui/row (options (gap :md))
+      (badge a)
+      (badge b :primary)))
+
+  (defview named [id]
+    (ui/text "Name" (key id))))

@@ -11,7 +11,7 @@
       (let* ([nodes (tree/semantics tree)]
           [describe (fn [n]
               (let ([b (tree/node-bounds n)])
-                (list (tree/node-key n) (tree/node-role n) (tree/node-accessible-name n)
+                (list (tree/node-role n) (tree/node-accessible-name n)
                   (tree/node-enabled? n) (tree/node-value n) (tree/node-selected? n)
                   (layout/x b) (layout/y b) (layout/width b) (layout/height b))))]
           [send (fn [event] (screen/send! tree event))]

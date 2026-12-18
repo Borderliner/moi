@@ -4,6 +4,10 @@
   (only sample make-point twice)
   (open consumer)
   moi/reactive
+  moi/ui
+  moi/test/screen
+  moi/view/tree
+  (rename (only badges badge pair-of-badges named) (badge price-tag))
   shop
   shop:products)
 (expect (eq? shop/current products/current))
@@ -114,3 +118,26 @@
 (expect (eq? :when (match :ok [:ok => :when] [else => #f])))
 (expect (eq? :fallthrough (match '(ok 1 . 2) [(:ok n) => n] [else => :fallthrough])))
 (display "PASS moi vocabulary, field access, imports, aliases, data and events\n")
+
+;; The expander must recognize static views across a compiled library
+;; boundary while leaving first-class calls and user keys intact.
+(def cards
+  (screen/mount
+    (ui/column
+      (price-tag store/sample)
+      (price-tag store/sample :primary)
+      (pair-of-badges store/sample store/sample)
+      (pair-of-badges store/sample store/sample)
+      (named :first)
+      (named :last))
+    400 600))
+(def card-keys (map tree/node-key (tree/node-children (car (tree/nodes cards)))))
+(expect (length card-keys) => 6)
+(expect (list-tail card-keys 4) => '(first last))
+(expect (not (eq? (car card-keys) (cadr card-keys))))
+(expect (procedure? price-tag))
+(expect (= 1 (length (tree/nodes (screen/mount (apply price-tag (list store/sample)) 160 60)))))
+(defview forward [ui/text] (ui/text "Shadow"))
+(def forwarded (screen/mount (forward (fn [s] (tree/label :custom s))) 160 60))
+(expect (tree/node-key (car (tree/nodes forwarded))) => :custom)
+(display "PASS imported, renamed, destructured and first-class static views\n")

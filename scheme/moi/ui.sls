@@ -36,39 +36,67 @@
            (values items '()))]
       [else (values '() items)]))
 
-  ;; Compare bindings, not spellings. Prefixes and renamed imports work,
-  ;; and an unrelated procedure called text remains an ordinary child.
-  (meta define (kind child)
-    (syntax-case child ()
-      [(op . _)
-       (identifier? #'op)
-       (let ([match (find (lambda (id) (free-identifier=? #'op id))
-                          (list #'card #'row #'column #'text #'button #'icon-button
-                                #'field #'checkbox #'spacer #'each))])
-         (and match (syntax->datum match)))]
-      [_ #f]))
-  (meta define (children who form constructor key gap align parts)
-    (let ([used '()] [dynamic? #f])
-      (define (check child)
-        (let ([tag (kind child)])
-          (cond
-            [(eq? tag 'each) (set! dynamic? #t)]
-            [tag
-             (let-values ([(pos props) (split tag child (args tag child))])
-               (unless (exists (lambda (p)
-                                 (syntax-case p ()
-                                   [(name _) (eq? 'key (syntax->datum #'name))]
-                                   [_ #f])) props)
-                 (when (memq tag used)
-                   (syntax-violation who "ambiguous sibling identity, supply (key id)" form child))
-                 (set! used (cons tag used))))])))
-      (for-each check parts)
-      (if dynamic?
-          (let ([lists (map (lambda (child)
-                              (if (eq? 'each (kind child)) child #`(list #,child)))
-                            parts)])
-            #`(apply #,constructor #,key #,gap #,align (append #,@lists)))
-          #`(#,constructor #,key #,gap #,align #,@parts))))
+  ;; Keep the common literals on the macro side. Slot counts are per
+  ;; expansion, never process state. A standalone root has its own scope
+  ;; so a forwarded root cannot take the first direct child's slot.
+  (meta define (literal tag index)
+    (let* ([text (symbol->string tag)]
+           [name (if index (string-append text "#" (number->string index)) text)]
+           [uid (string-append (if index "moi.ui.slot/v1/" "moi.ui.root/v1/") name)])
+      (datum->syntax #'literal (list 'quote (gensym name uid)))))
+  ;; Bounded expansion-only cache of quoted constants. A miss produces
+  ;; the very same symbol, regardless of compilation order or process.
+  (meta define defaults
+    (map (lambda (tag) (cons tag (make-vector 256 #f)))
+         '(card row column checkbox text spacer button icon-button field)))
+  (meta define (automatic tag index)
+    (let* ([entry (assq tag defaults)] [offset (if index (+ index 1) 0)])
+      (if (and entry (< offset (vector-length (cdr entry))))
+          (or (vector-ref (cdr entry) offset)
+              (let ([expr (literal tag index)])
+                (vector-set! (cdr entry) offset expr)
+                expr))
+          (literal tag index))))
+
+  ;; Resolve the binding, so a renamed text is still a label and an
+  ;; unrelated procedure named text is never rewritten. Slots are local
+  ;; to one group and count only unkeyed occurrences of the same kind.
+  (meta define (children constructor key gap align parts lookup build)
+    (define counters (make-eq-hashtable 4))
+    (define dynamic? #f)
+    (define (allocate tag)
+      (let ([index (hashtable-ref counters tag 0)])
+        (hashtable-set! counters tag (+ index 1))
+        (automatic tag index)))
+    (define (child part)
+      (syntax-case part (if)
+        [(if test yes no)
+         (let* ([a (child #'yes)] [b (child #'no)])
+           #`(if test #,a #,b))]
+        [(op . args)
+         (identifier? #'op)
+         (let ([tag (lookup #'op #'u:define-component)])
+           (cond
+             [(not tag) part]
+             [(pair? tag)
+              (preserve-form part #`(#,(cdr tag) #,(allocate (car tag)) . args))]
+             [else (build tag part lookup allocate child)]))]
+        [_ part]))
+    ;; Use a specified order for counters. An each is a splice rather
+    ;; than one static child and consumes no slot, even for an empty list.
+    (define items
+      (let loop ([xs parts] [out '()])
+        (if (null? xs) (reverse out)
+            (let* ([part (car xs)]
+                   [splice? (syntax-case part (each) [(each . _) #t] [_ #f])])
+              (when splice? (set! dynamic? #t))
+              (loop (cdr xs) (cons (if splice? part (child part)) out))))))
+    (if dynamic?
+        (let ([lists (map (lambda (item)
+                            (syntax-case item (each) [(each . _) item] [_ #`(list #,item)]))
+                          items)])
+          #`(apply #,constructor #,key #,gap #,align (append #,@lists)))
+        #`(#,constructor #,key #,gap #,align #,@items)))
 
   (define-syntax each
     (lambda (form)
@@ -83,7 +111,7 @@
     (syntax-case v (quote)
       [(quote token) (eq? 'spring (syntax->datum #'token)) #''bounce]
       [_ #`(curve #,v)]))
-  (meta define (build who form)
+  (meta define (build who form lookup allocate child)
     (define allowed
       (case who
         [(card) '(padding corner-radius finish)]
@@ -101,13 +129,14 @@
         (cond [(assq k props) => cdr]
               [(pair? default) (car default)]
               [else (syntax-violation who (format "missing required property ~a" k) form)]))
-      (define key (get 'key #`(quote #,(datum->syntax #'build who))))
+      (define key (if (or (eq? who 'component) (assq 'key props))
+                      (get 'key #f) (allocate who)))
       (define base
         (case who
           [(card) #`(u:surface #,key #,(get 'finish #''solid) #,(get 'padding #''lg) #,(car pos))]
           [(row column)
-           (children who form (if (eq? who 'row) #'u:row #'u:column)
-                     key (get 'gap #''sm) (get 'align #''center) pos)]
+           (children (if (eq? who 'row) #'u:row #'u:column)
+                     key (get 'gap #''sm) (get 'align #''center) pos lookup build)]
           [(checkbox)
            #`(u:checkmark #,key #,(get 'name #'"Complete task") #,(get 'checked) #,(get 'on-change))]
           [(text)
@@ -124,7 +153,7 @@
              (if (or (assq 'leading props) (assq 'trailing props))
                  #`(u:field-content #,(get 'leading #'#f) #,(get 'trailing #'#f) #,input)
                  input))]
-          [(component) (if (assq 'key props) #`(u:keyed #,key #,(car pos)) (car pos))]))
+          [(component) (if (assq 'key props) #`(u:keyed #,key #,(car pos)) (child (car pos)))]))
       (define (wrap tag op child)
         (if (assq tag props) #`(#,op #,(get tag) #,child) child))
       (let ([el (wrap 'disabled #'u:disabled
@@ -135,13 +164,24 @@
               #`(u:transition #,(motion-value (get 'animate)) #,el)
               el)))))
 
-  (define-syntax card (lambda (form) (build 'card form)))
-  (define-syntax row (lambda (form) (build 'row form)))
-  (define-syntax column (lambda (form) (build 'column form)))
-  (define-syntax text (lambda (form) (build 'text form)))
-  (define-syntax checkbox (lambda (form) (build 'checkbox form)))
-  (define-syntax icon-button (lambda (form) (build 'icon-button form)))
-  (define-syntax field (lambda (form) (build 'field form)))
-  (define-syntax button (lambda (form) (build 'button form)))
-  (define-syntax spacer (lambda (form) (build 'spacer form)))
-  (define-syntax component (lambda (form) (build 'component form))))
+  (meta define (transform tag)
+    (lambda (form)
+      (lambda (lookup)
+        (build tag form lookup (lambda (kind) (automatic kind #f)) values))))
+  (define-syntax card (transform 'card))
+  (define-syntax row (transform 'row))
+  (define-syntax column (transform 'column))
+  (define-syntax text (transform 'text))
+  (define-syntax checkbox (transform 'checkbox))
+  (define-syntax icon-button (transform 'icon-button))
+  (define-syntax field (transform 'field))
+  (define-syntax button (transform 'button))
+  (define-syntax spacer (transform 'spacer))
+  (define-syntax component (transform 'component))
+
+  ;; The same lexical property carries a built-in's kind or the
+  ;; slot-aware entry point of a directly rooted defview.
+  (define-syntax register
+    (syntax-rules ()
+      [(_ id ...) (begin (define-property id u:define-component 'id) ...)]))
+  (register card row column text checkbox icon-button field button spacer component))

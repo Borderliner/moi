@@ -28,10 +28,10 @@ available to existing apps and pinned packages. In Scheme libraries use
 (defview view [count]
   (view/inset :page 16
     (ui/column (options (gap :md))
-      (ui/spacer (key :above))
+      (ui/spacer)
       (ui/text (format "Count ~a" count) (font-size :title) (color :primary))
       (ui/button "Add one" (on-click '(add)))
-      (ui/spacer (key :below)))))
+      (ui/spacer))))
 
 (view/run 0 update view)
 ```
@@ -69,12 +69,30 @@ See [themes](themes.md) and [native text](canvas.md).
 
 ## Keep identity stable
 
-Static elements use their constructor name as the default key. Adding a
-spacer before a text label keeps the label's identity. For two labels in one
-row, give them distinct keys such as `:title` and `:price`. The expander
-recognizes prefixed and renamed constructors. Two direct siblings relying on
-the same implicit key cause an expansion error. Computed keys and children
-returned by other functions are checked for collisions during layout.
+In moi 0.67 and later, omit keys for static children of `ui/row` and
+`ui/column`. The compiler counts unkeyed occurrences of each constructor
+within that parent. Renamed imports work too. Each key becomes a private
+symbol constant. No ID generator runs while drawing a frame.
+
+```scheme
+(ui/row
+  (ui/text "Subtotal")
+  (ui/spacer)
+  (ui/text amount))
+```
+
+Changing the amount or inserting a button leaves both labels in their
+original slots. Each branch of a direct `if` has its own slots, so switching
+branches cannot move focus into a different control. Explicitly keyed
+siblings and `ui/each` consume no slots. An ordinary symbol or string such
+as `"text#0"` stays distinct from a generated key with the same display name.
+
+**Give an element an explicit key when its identity must follow data.**
+Inserting another unkeyed label before the amount changes its occurrence.
+If that matters, use `(ui/text amount (key :amount))`. The same rule applies
+to fields that should keep focus when moved. Use explicit keys for test
+selectors and persistent item IDs for collections. Duplicate explicit keys
+among siblings are errors, including collisions between a list and a static child.
 
 ```scheme
 (defview task-list [tasks move?]
@@ -86,9 +104,20 @@ returned by other functions are checked for collisions during layout.
 
 `ui/each` in a row or column splices a list of children. It requires a key
 expression and assigns that key to the root returned for each item. Use a
-persistent item ID. A list index changes meaning when an item moves. A
-reusable `defview` keeps the key of its returned element until you supply a
-new one. Keep the parent and element kind stable to preserve mounted state.
+persistent item ID. A list index changes meaning when an item moves.
+
+A `defview` whose body is one unkeyed `ui/` constructor can also repeat
+directly in a row or column. Its name identifies the kind of child.
+`ui/component` forwards the child's identity unless you override it.
+Helpers that return an arbitrary element, memoized views and positional
+`view/` constructors keep their own keys. If two such results share a
+key, override one with `(ui/component (badge task) (key :preview))`.
+Keep the parent and element kind stable to preserve mounted state.
+
+**Upgrading from 0.66 or earlier.** If a test or handler used a constructor
+symbol such as `:button` to find an unnamed node, add `(key :button)` to
+that control. Treat automatic keys returned by `view/node-key` as opaque.
+The [inspector](development.md) displays their origin and readable names.
 
 `:spring` selects the theme's `:bounce` curve. You can also pass a motion
 token, a [curve](motion.md) or `#f` to turn the transition off. Retargeting
@@ -97,9 +126,9 @@ starts from the current position. Reduced motion settles immediately.
 ## What Chez compiles
 
 ```scheme
-(ui/text task.title (font-size 16) (font-weight :medium))
+(ui/text task.title (key :title) (font-size 16) (font-weight :medium))
 ;; Equivalent with moi/view/tree
-(tree/typography 16 :medium #f (tree/label :text task.title))
+(tree/typography 16 :medium #f (tree/label :title task.title))
 ```
 
 Named properties keep the title next to its style and give the omitted

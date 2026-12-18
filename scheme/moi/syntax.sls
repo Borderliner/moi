@@ -50,6 +50,52 @@
   (define-syntax defstruct
     (syntax-rules ()
       [(_ name spec ...) (define-struct name spec ...)]))
+  ;; A view with one statically known, unkeyed UI root can accept a slot
+  ;; directly in its constructor. Keep the public procedure and its arity.
+  ;; Never override an explicit key, a forwarded element or a memo cache.
+  (define-syntax static-view
+    (lambda (form)
+      (lambda (lookup)
+        (syntax-case form ()
+          [(_ name (param ...) (input ...) (binding ...) fallback (op arg ...))
+           (and (identifier? #'op)
+                (not (exists (lambda (id) (bound-identifier=? #'op id))
+                             (syntax->list #'(input ...)))))
+           (let* ([tag (lookup #'op #'define-component)]
+                  [group? (memq tag '(row column))]
+                  [positional? (memq tag '(card text button icon-button field))]
+                  [args (syntax->list #'(arg ...))]
+                  [options (and group? (pair? args)
+                             (syntax-case (car args) ()
+                               [(id . props) (eq? (syntax->datum #'id) 'options) #'props]
+                               [_ #f]))]
+                  [props (cond [group? (if options (syntax->list options) '())]
+                               [positional? (and (pair? args) (cdr args))]
+                               [else args])])
+             (define (key? p)
+               (syntax-case p ()
+                 [(id _) (eq? (syntax->datum #'id) 'key)]
+                 [_ #f]))
+             (if (or (not (symbol? tag)) (eq? tag 'component) (not props) (exists key? props))
+                 #'(define-component (name param ...) fallback)
+                 (let* ([label (string-append "view/" (symbol->string (syntax->datum #'name)))]
+                        [root (datum->syntax #'name (gensym label (string-append "moi.ui.root/v1/" label)))]
+                        [slot (car (generate-temporaries '(slot)))]
+                        [expr (if group?
+                                  #`(op (options (key #,slot) #,@props) #,@(if options (cdr args) args))
+                                  #`(op arg ... (key #,slot)))])
+                   (with-syntax ([worker (datum->syntax #'static-view (syntax->datum #'name))]
+                                 [kind (datum->syntax #'name (string->symbol label))]
+                                 [key slot] [default root]
+                                 [body expr])
+                     #'(begin
+                         (define-component (worker key param ...)
+                           (bind-patterns (binding ...) body))
+                         (define-component (name param ...) (worker 'default input ...))
+                         (define-property name define-component (cons 'kind #'worker)))))))]
+          [(_ name params inputs bindings fallback . rest)
+           #'(define-component (name . params) fallback)]))))
+
   ;; Keep the original argument as a memo input, then destructure it
   ;; inside the builder. Optional parameters retain component semantics.
   (define-syntax component-form
@@ -82,7 +128,7 @@
                          (define identity (gensym))
                          (define-component (name param ...)
                            (memo 'name (list identity input ...) (lambda () render))))
-                     #'(define-component (name param ...) render))))))]
+                     #'(static-view name (param ...) (input ...) (binding ...) render body more ...))))))]
         [_ (syntax-violation 'defview "expected a name, parameters and a view body" form)])))
   (define-syntax defview
     (syntax-rules ()

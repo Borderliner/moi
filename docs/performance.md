@@ -2,6 +2,31 @@
 
 Use the [profiling guide](profile.md) to collect a new trace. The tables below describe individual runs and their configurations. Compare results with the same app, release profile, ABI, renderer and workload. A translated Android run, a desktop software renderer and a physical phone answer different questions.
 
+## Automatic UI keys
+
+Run `moi test --suite identity` to compare a mixed row and 128 labels with
+explicit or automatic keys. The [Chez benchmark](../tests/identity-bench.ss)
+uses release bindings with inspector information disabled. It runs on the
+host without SDL, a GPU or a display. It measures the first expansion after
+loading the libraries, then reports medians of seven warmed batches for
+expansion, compilation including expansion, building the element tree and
+building plus reconciliation. The allocation counts use cumulative Chez
+statistics, including allocations reclaimed by the collector.
+
+To compare an older checkout, run the same script with its Scheme libraries
+and pass `baseline` to skip the repeated unkeyed labels that 0.66 rejects.
+With Chez on PATH, use `scheme --libdirs "tests/mocks;scheme" --script
+tests/identity-bench.ss baseline` from the older checkout, substituting
+the path to the new script. On Unix, separate the library directories with
+`:`. Alternate versions on the same host and compare several fresh processes.
+
+The [expansion check](../tests/views.ss) verifies that automatic keys compile
+to literals. The macro caches a bounded number of common literals during
+expansion. Wider groups use the same deterministic rule on a cache miss.
+The benchmark reports host timings separately from correctness tests so
+another workload on a CI runner cannot turn a timing fluctuation into a
+failed identity test.
+
 ## Release workloads
 
 ### Automated release checks

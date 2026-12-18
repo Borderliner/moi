@@ -1,4 +1,5 @@
 (import (chezscheme) (only (moi test) expect expect-raises) (prefix (moi view tree) u:) (prefix (moi ui) v/)
+        (prefix (rename (only (moi ui) text) (text title)) renamed/)
         (prefix (moi layout) l:) (prefix (moi theme) t:) (prefix (moi canvas) canvas/))
 
 ;; Standalone builds erase both marker expressions, preserving body values.
@@ -26,7 +27,15 @@
        (v/spacer)
        (v/icon-button 'star (selected #f) (on-click '(favorite 9))))
      (padding 16) (corner-radius 20) (animate 'spring)))
-(expect (expand explicit env) => (expand shorthand env))
+(define (expected-literal kind)
+  (let* ([root? (memq kind '(card row))]
+         [name (string-append (symbol->string kind) (if root? "" "#0"))])
+    (gensym name (string-append (if root? "moi.ui.root/v1/" "moi.ui.slot/v1/") name))))
+(define (with-literals x)
+  (cond [(pair? x) (cons (with-literals (car x)) (with-literals (cdr x)))]
+        [(memq x '(card row checkbox text spacer icon-button)) (expected-literal x)]
+        [else x]))
+(expect (expand (with-literals explicit) env) => (expand shorthand env))
 (display "PASS identical expanded task-card constructors and modifiers\n")
 
 (define tree (u:make-tree))
@@ -42,7 +51,7 @@
     (v/text "Notes")
     (v/each [item (once items)] (key (once item))
       (v/field "Note" (value "hello") (on-change list)))
-    (v/button "Done" (on-click '(ok)))))
+    (v/button "Done" (key 'button) (on-click '(ok)))))
 (show (list-view '(10 20) #t))
 (expect (= 4 calls))
 (define first-id (id 10))
@@ -104,7 +113,7 @@
                 (v/button "Edit" (key 'edit) (on-click #f))))
 (expect (and (node 'done) (node 'edit)))
 (show (u:themed t:day
-        (v/text "Hello" (font-size 24) (font-weight 'bold) (color 'primary))))
+        (v/text "Hello" (key 'text) (font-size 24) (font-weight 'bold) (color 'primary))))
 (expect (= (u:node-text-color (node 'text)) (t:color t:day 'accent)))
 (expect (= (u:node-font-size (node 'text)) 24))
 (expect (eq? 'bold (u:node-font-weight (node 'text))))
@@ -148,3 +157,86 @@
 (u:reconcile! tree (query 'rtl "abc") (l:bounds 8 0 60 56))
 (expect (<= (+ (edge 'clear) (l:width (u:node-bounds (node 'clear)))) (l:x (edit-box))))
 (display "PASS field slots, RTL, selection and focus on pointer and keyboard clear\n")
+
+;; Nested groups own separate namespaces. Renaming a constructor does not
+;; change its slot, and unrelated procedures must keep their returned keys.
+(define (children) (u:node-children (car (u:nodes tree))))
+(define (keys) (map u:node-key (children)))
+(define (ids) (map u:node-id (children)))
+(define (label-pair)
+  (v/row (v/text "A") (renamed/title "B")))
+(show (v/column (label-pair) (v/row (v/text "C") (v/text "D"))))
+(let ([rows (map (lambda (n) (map u:node-key (u:node-children n))) (children))])
+  (expect (car rows) => (cadr rows))
+  (expect (not (eq? (caar rows) (cadar rows)))))
+(define (collisions)
+  (let ([v/text (lambda (s) (u:label 'local s))])
+    (v/row (renamed/title "A") (v/text "B")
+      (renamed/title "C" (key 'text))
+      (renamed/title "D" (key (string->symbol "text#0")))
+      (renamed/title "E" (key "text#0"))
+      (v/each [id '(0 1)] (key id) (renamed/title "item"))
+      (v/component (renamed/title "F") (selected #t)))))
+(show (collisions))
+(expect (length (keys)) => 8)
+(expect (and (gensym? (car (keys))) (gensym? (car (reverse (keys))))))
+(expect (list-head (cdr (keys)) 6) => (list 'local 'text (string->symbol "text#0") "text#0" 0 1))
+(expect-raises condition? (show (v/row (v/text "a" (key 'same)) (v/text "b" (key 'same)))))
+(expect-raises condition? (show (v/row (v/text "a" (key 1))
+                                  (v/each [id '(1)] (key id) (v/text "b")))))
+(display "PASS nested, aliased, shadowed, explicit and dynamic sibling identity\n")
+
+;; Independently expanded render functions mimic a live replacement. A
+;; different kind or an explicit key must not consume an automatic slot.
+(define (fields-form extras)
+  `(lambda (s) (v/column (options (animate 'spring)) ,@extras
+                  (v/field s (value "one") (on-change list))
+                  (v/field "Note" (value "hello") (on-change list)))))
+(define fields-a (eval (fields-form '()) env))
+(define fields-b (eval (fields-form '((v/text "title")
+                                      (v/field "Third" (key 'third) (value "") (on-change list)))) env))
+(show (fields-a "Title"))
+(send '(key tab))
+(send '(key tab))
+(send '(key left shift))
+(let* ([before (ids)] [editor (u:focused tree)] [y (l:y (u:node-bounds editor))])
+  (expect (u:node-id editor) => (cadr before))
+  (show (fields-b "Changed"))
+  (expect (cddr (ids)) => before)
+  (expect (u:node-id (u:focused tree)) => (cadr before))
+  (expect (u:selected-text tree) => "o")
+  (expect (l:y (u:node-bounds (u:focused tree))) => y)
+  (expect (u:advance! tree .04))
+  (show (fields-a "Title"))
+  (expect (ids) => before)
+  (expect (u:selected-text tree) => "o"))
+(define (buttons flag)
+  (v/column
+    (if flag (v/button "A" (on-click 'a)) (v/button "B" (on-click 'b)))
+    (v/button "Stable" (on-click (if flag 'old 'new)))))
+(show (buttons #t))
+(let* ([before (ids)] [box (u:node-bounds (cadr (children)))]
+       [x (+ (l:x box) 3)] [y (+ (l:y box) 3)])
+  (send (list 'down x y 1))
+  (show (buttons #f))
+  (expect (not (= (car before) (car (ids)))))
+  (expect (cadr before) => (cadr (ids)))
+  (expect (send (list 'up x y 1.1)) => 'new))
+(display "PASS re-expansion, selection, motion, conditional branches and captured presses\n")
+
+;; Compile enough static sites to exercise wide layout indexing. Every
+;; identity must survive a fresh expansion and a second reconciliation.
+(define wide `(v/column ,@(make-list 2048 '(v/spacer))))
+(show (eval wide env))
+(let ([before (ids)])
+  (expect (length before) => 2048)
+  (show (eval wide env))
+  (expect (ids) => before))
+(display "PASS 2048 simultaneous automatic sibling keys\n")
+
+(let ([deep (fold-left (lambda (inner _)
+                         `(v/column (v/spacer) ,inner (v/spacer)))
+                       '(v/text "center") (iota 64))])
+  (show (eval deep env))
+  (expect (length (u:nodes tree)) => (+ 1 (* 64 3))))
+(display "PASS independent numbering across 64 nested groups\n")

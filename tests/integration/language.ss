@@ -36,7 +36,7 @@
     ("(v/column (options (gap 2) (gap 3)))" "duplicate property" "(prefix (rename (moi ui) (text title)) v/)")
     ("(v/checkbox (checked #t))" "missing required property on-change" "(prefix (rename (moi ui) (text title)) v/)")
     ("(v/icon-button :star (on-click))" "property value" "(prefix (rename (moi ui) (text title)) v/)")
-    ("(v/row (v/title \"A\") (v/title \"B\"))" "ambiguous sibling identity" "(prefix (rename (moi ui) (text title)) v/)")
+    ("(v/row (v/title \"A\") (v/title \"B\" (key :b) (key :c)))" "duplicate property" "(prefix (rename (moi ui) (text title)) v/)")
     ("(v/column (v/each [x xs] (v/title x)))" "key id" "(prefix (rename (moi ui) (text title)) v/)")
     ("1" "expected a library path" "shop:")
     ("1" "expected a library path" "shop::alias")
