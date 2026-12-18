@@ -10,7 +10,7 @@ The SDK includes these guides. Run `moi docs` for a topic list or `moi docs inde
 2. **Follow one event.** Learn the [application language](language.md) and trace a button press through [state, events and effects](runtime.md). Use [signals and memoized views](reactive.md) when a small part of a screen changes often.
 3. **Build a screen.** Start with [named properties](views.md), then look at the [view tree](ui.md), [controls](controls.md), [responsive layout](layout.md), [navigation](navigation.md) and [themes](themes.md).
 4. **Make changes live.** [Pick a control or use the REPL](development.md), [animate a transition](motion.md) and [profile a frame](profile.md).
-5. **Ship a build.** Check [platform support](capabilities.md), [pin libraries](libraries.md), [test the project](testing.md) and [package a release](distribution.md).
+5. **Ship a build.** Check [platform support](capabilities.md), [pin libraries](libraries.md), [test functions and views](testing.md#testing-an-app) and [package a release](distribution.md).
 
 Examples use the installed `moi` command unless they refer to files in the SDK checkout. To run that checkout’s CLI from its root, use `.\moi.cmd` on Windows or `./moi` on Linux and macOS. An unqualified build targets Android ARM64. Specify `--target windows`, `--target linux` or `--target macos` for the local desktop.
 

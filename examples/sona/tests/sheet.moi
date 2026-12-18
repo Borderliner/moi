@@ -1,128 +1,126 @@
 (import
+  (open moi/test)
   (open sona/sheet)
   moi/view/tree
   moi/layout)
-(def tree (tree/make-tree))
-(defn mount [open?]
-  (tree/reconcile! tree
-    (tree/stack 'root 'start 'start
-      (library-sheet open? 20 24 720 320 672
-        (tree/stack 'shelf 'start 'start (tree/button 'close "Close" '(back)))))
-    (layout/bounds 0 0 360 720)))
-(defn top [] (layout/y (tree/node-bounds (cadr (tree/nodes tree)))))
-(mount #f)
-(assert (> (top) 720))
-(assert (null? (tree/semantics tree)))
-(mount #t)
-(assert (> (top) 720))
-(tree/advance! tree .072)
-(assert (< 360 (top) 400))
-(def halfway (top))
-(mount #f)
-(assert (= halfway (top)))
-(tree/advance! tree .15)
-(assert (> (top) halfway))
-(mount #t)
-(tree/advance! tree .25)
-(assert (= 24 (top)))
-(assert (= 1 (length (tree/semantics tree))))
-(tree/set-reduced-motion! tree #t)
-(mount #f)
-(assert (> (top) 720))
-(display "PASS Sona library slides from below the viewport, reverses and respects reduced motion\n")
 
-(tree/set-reduced-motion! tree #f)
-(defn panel [open?]
-  (tree/reconcile! tree
-    (tree/stack 'dialog 'start 'start
-      (sliding-panel open? 20 450 720 320 60 (tree/button 'controls "Controls" '(play))))
-    (layout/bounds 0 0 360 720)))
-(panel #t)
-(assert (> (top) 720))
-(tree/advance! tree .10)
-(assert (< 450 (top) 720))
-(def midway (top))
-(panel #f)
-(assert (and (= midway (top)) (null? (tree/semantics tree))))
-(tree/advance! tree .18)
-(assert (> (top) 720))
-(panel #t)
-(tree/advance! tree panel-duration)
-(assert (= 450 (top)))
-(tree/set-reduced-motion! tree #t)
-(panel #f)
-(assert (> (top) 720))
-(display "PASS dialog and fullscreen controls animate both ways and hide from input\n")
-
-(defn side [visible]
-  (tree/reconcile! tree
-    (tree/stack 'desktop 'start 'start
-      (side-sheet visible 600 16 1040 424 730
-        (tree/button 'pin "Pin panel" '(pin))))
-    (layout/bounds 0 0 1040 762)))
-(defn left [] (layout/x (tree/node-bounds (cadr (tree/nodes tree)))))
-(tree/set-reduced-motion! tree #f)
-(side #f)
-(side #t)
-(assert (> (left) 1040))
-(tree/advance! tree .1)
-(assert (< 600 (left) 1040))
-(def middle (left))
-(side #f)
-(assert (and (= middle (left)) (null? (tree/semantics tree))))
-(tree/advance! tree .25)
-(assert (> (left) 1040))
-(tree/set-reduced-motion! tree #t)
-(side #t)
-(assert (= 600 (left)))
-(display "PASS wide drawer enters from the right and drops input immediately on close\n")
-
-(defn check-scrim [w h]
-  (defn mount-scrim [active?]
+(test "Sona sheet transitions, input and reduced motion"
+  (def tree (tree/make-tree))
+  (defn mount [open?]
     (tree/reconcile! tree
-      (tree/stack 'main 'start 'start
-        (tree/inert active? (tree/size w h (tree/button 'player "Play" '(play))))
-        (scrim active? w h (fn [t n] (void))))
-      (layout/bounds 0 0 w h)))
-  (defn tap []
-    (tree/input! tree (list 'down 15 (- h 5) 0))
-    (tree/input! tree (list 'up 15 (- h 5) .1)))
-  (mount-scrim #t)
-  (assert (equal? (tap) '(back)))
-  (let ([box (tree/node-bounds (caddr (tree/nodes tree)))])
-    (assert (= w (layout/width box)))
-    (assert (= h (layout/height box))))
-  (assert (= 1 (length (tree/semantics tree))))
-  (mount-scrim #f)
-  (assert (equal? (tap) '(play))))
-(check-scrim 1040 762)
-(check-scrim 360 720)
-(display "PASS drawer scrim covers the full viewport and releases input on close\n")
+      (tree/stack 'root 'start 'start
+        (library-sheet open? 20 24 720 320 672
+          (tree/stack 'shelf 'start 'start (tree/button 'close "Close" '(back)))))
+      (layout/bounds 0 0 360 720)))
+  (defn top [] (layout/y (tree/node-bounds (cadr (tree/nodes tree)))))
+  (mount #f)
+  (expect (> (top) 720))
+  (expect (null? (tree/semantics tree)))
+  (mount #t)
+  (expect (> (top) 720))
+  (tree/advance! tree .072)
+  (expect (< 360 (top) 400))
+  (def halfway (top))
+  (mount #f)
+  (expect (= halfway (top)))
+  (tree/advance! tree .15)
+  (expect (> (top) halfway))
+  (mount #t)
+  (tree/advance! tree .25)
+  (expect (= 24 (top)))
+  (expect (= 1 (length (tree/semantics tree))))
+  (tree/set-reduced-motion! tree #t)
+  (mount #f)
+  (expect (> (top) 720))
 
-(defn check-dialog [w h]
-  (defn mount-dialog [open? dismiss?]
-    (let ([veil (tree/spacer 'veil)]
-        [menu (and open? (tree/at 40 80 220 160
-              (tree/stack 'panel 'start 'start
-                (tree/size 80 44 (tree/button 'choose "Choose" '(choose))))))])
+  (tree/set-reduced-motion! tree #f)
+  (defn panel [open?]
+    (tree/reconcile! tree
+      (tree/stack 'dialog 'start 'start
+        (sliding-panel open? 20 450 720 320 60 (tree/button 'controls "Controls" '(play))))
+      (layout/bounds 0 0 360 720)))
+  (panel #t)
+  (expect (> (top) 720))
+  (tree/advance! tree .10)
+  (expect (< 450 (top) 720))
+  (def midway (top))
+  (panel #f)
+  (expect (and (= midway (top)) (null? (tree/semantics tree))))
+  (tree/advance! tree .18)
+  (expect (> (top) 720))
+  (panel #t)
+  (tree/advance! tree panel-duration)
+  (expect (= 450 (top)))
+  (tree/set-reduced-motion! tree #t)
+  (panel #f)
+  (expect (> (top) 720))
+
+  (defn side [visible]
+    (tree/reconcile! tree
+      (tree/stack 'desktop 'start 'start
+        (side-sheet visible 600 16 1040 424 730
+          (tree/button 'pin "Pin panel" '(pin))))
+      (layout/bounds 0 0 1040 762)))
+  (defn left [] (layout/x (tree/node-bounds (cadr (tree/nodes tree)))))
+  (tree/set-reduced-motion! tree #f)
+  (side #f)
+  (side #t)
+  (expect (> (left) 1040))
+  (tree/advance! tree .1)
+  (expect (< 600 (left) 1040))
+  (def middle (left))
+  (side #f)
+  (expect (and (= middle (left)) (null? (tree/semantics tree))))
+  (tree/advance! tree .25)
+  (expect (> (left) 1040))
+  (tree/set-reduced-motion! tree #t)
+  (side #t)
+  (expect (= 600 (left)))
+
+  (defn check-scrim [w h]
+    (defn mount-scrim [active?]
       (tree/reconcile! tree
-        (tree/stack 'stage 'start 'start
-          (tree/inert open? (tree/size w h (tree/button 'player "Play" '(play))))
-          (if dismiss? (dialog-layer veil menu) (dialog-layer veil menu #f)))
-        (layout/bounds 0 0 w h))))
-  (defn tap [x y]
-    (tree/input! tree (list 'down x y 0))
-    (tree/input! tree (list 'up x y .1)))
-  (mount-dialog #t #t)
-  (assert (equal? (tap 8 8) '(dismiss)))
-  (assert (equal? (tap (- w 2) (- h 2)) '(dismiss)))
-  (assert (not (tap 200 200)))
-  (assert (equal? (tap 60 100) '(choose)))
-  (mount-dialog #t #f)
-  (assert (not (tap 8 8)))
-  (assert (equal? (tap 60 100) '(choose)))
-  (mount-dialog #f #t)
-  (assert (equal? (tap 8 8) '(play))))
-(check-dialog 360 720)
-(check-dialog 1040 762)
-(display "PASS dialog taps respect the backdrop option, panel padding and actions\n")
+        (tree/stack 'main 'start 'start
+          (tree/inert active? (tree/size w h (tree/button 'player "Play" '(play))))
+          (scrim active? w h (fn [t n] (void))))
+        (layout/bounds 0 0 w h)))
+    (defn tap []
+      (tree/input! tree (list 'down 15 (- h 5) 0))
+      (tree/input! tree (list 'up 15 (- h 5) .1)))
+    (mount-scrim #t)
+    (expect (tap) => '(back))
+    (let ([box (tree/node-bounds (caddr (tree/nodes tree)))])
+      (expect (= w (layout/width box)))
+      (expect (= h (layout/height box))))
+    (expect (= 1 (length (tree/semantics tree))))
+    (mount-scrim #f)
+    (expect (tap) => '(play)))
+  (check-scrim 1040 762)
+  (check-scrim 360 720)
+
+  (defn check-dialog [w h]
+    (defn mount-dialog [open? dismiss?]
+      (let ([veil (tree/spacer 'veil)]
+          [menu (and open? (tree/at 40 80 220 160
+                (tree/stack 'panel 'start 'start
+                  (tree/size 80 44 (tree/button 'choose "Choose" '(choose))))))])
+        (tree/reconcile! tree
+          (tree/stack 'stage 'start 'start
+            (tree/inert open? (tree/size w h (tree/button 'player "Play" '(play))))
+            (if dismiss? (dialog-layer veil menu) (dialog-layer veil menu #f)))
+          (layout/bounds 0 0 w h))))
+    (defn tap [x y]
+      (tree/input! tree (list 'down x y 0))
+      (tree/input! tree (list 'up x y .1)))
+    (mount-dialog #t #t)
+    (expect (tap 8 8) => '(dismiss))
+    (expect (tap (- w 2) (- h 2)) => '(dismiss))
+    (expect (not (tap 200 200)))
+    (expect (tap 60 100) => '(choose))
+    (mount-dialog #t #f)
+    (expect (not (tap 8 8)))
+    (expect (tap 60 100) => '(choose))
+    (mount-dialog #f #t)
+    (expect (tap 8 8) => '(play)))
+  (check-dialog 360 720)
+  (check-dialog 1040 762))

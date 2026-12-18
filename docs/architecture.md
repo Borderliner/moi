@@ -52,6 +52,10 @@ Resolve [one distribution](distribution.md#distribution-flavors) before compilin
 
 [Android views](native-views.md) use the existing tree for keys, bounds, clipping and modal state. The SDL thread submits changed geometry and consumes queued events. A separate Android adapter owns child views and callbacks for one activity. This keeps Android classes and lifetimes out of the C ABI. An inline child overlays a rectangle. A dock changes the actual SDL surface allocation so existing navigation and safe-area calculations still work. Texture composition and platform dialogs have different lifetimes and remain separate.
 
+## Host tests
+
+The [project runner](../tools/cli/test.ss) starts a separate Chez process for each test file. [Named cases](../scheme/moi/test.sls) report to that process and the CLI combines their counts. [Screen helpers](../scheme/moi/test/screen.sls) reconcile a real view tree and route synthetic input without opening an SDL window. A test passes the returned event to the model and renders the next view explicitly. Use [target probes](testing.md) for native integration, graphics and platform behavior.
+
 ## Diagnose the right layer
 
 Start with `moi check MyApp` for compilation and `moi test MyApp` for model behavior. Check the target declared by each dependency when a project works on one OS only. For a live UI issue, [pick the node](development.md#pick-a-control). For a performance report, reproduce it in a [release build](performance.md) and record the renderer, target, device and workload.

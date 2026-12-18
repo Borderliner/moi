@@ -1,22 +1,24 @@
 (import
+  (open moi/test)
   (open characters/model)
   (only moi/state after))
-(def decomposed "e\x301;")
-(assert (and (positive? (string-length initial.summary))
-    (positive? (string-length initial.codes))))
-(def result (describe-text decomposed))
-(assert (equal? (caddr result) "U+0065   U+0301"))
-(assert (equal? (cadr (describe-text "👋🏽")) (cadr result)))
-(let*-values ([(editing commands) (update initial (list :edit decomposed))]
-    [(waiting jobs) (update editing '(timer settle .18))]
-    [(ready none) (update editing (list :worker :describe-text :done result))]
-    [(cleared stop) (update ready '(edit ""))]
-    [(stale ignored) (update cleared (list :worker :describe-text :done result))])
-  (assert (and (= 2 (length commands)) (procedure? (cadr commands))))
-  (assert (eq? (record-rtd (car commands)) (record-rtd (after :settle .18))))
-  (assert (and (eq? waiting editing) (= 1 (length jobs)) (procedure? (car jobs))))
-  (assert (and (= 2 (length stop)) (procedure? (cadr stop))))
-  (assert (and ready.ready? (null? none) (equal? ready.codes (caddr result))))
-  (assert (and (not cleared.ready?) (equal? cleared.codes ready.codes)))
-  (assert (and (eq? stale cleared) (null? ignored))))
-(display "PASS character preview, debounce, exit content and stale worker results\n")
+
+(test "Character editor selection and insertion"
+  (def decomposed "e\x301;")
+  (expect (and (positive? (string-length initial.summary))
+      (positive? (string-length initial.codes))))
+  (def result (describe-text decomposed))
+  (expect (caddr result) => "U+0065   U+0301")
+  (expect (cadr (describe-text "👋🏽")) => (cadr result))
+  (let*-values ([(editing commands) (update initial (list :edit decomposed))]
+      [(waiting jobs) (update editing '(timer settle .18))]
+      [(ready none) (update editing (list :worker :describe-text :done result))]
+      [(cleared stop) (update ready '(edit ""))]
+      [(stale ignored) (update cleared (list :worker :describe-text :done result))])
+    (expect (and (= 2 (length commands)) (procedure? (cadr commands))))
+    (expect (eq? (record-rtd (car commands)) (record-rtd (after :settle .18))))
+    (expect (and (eq? waiting editing) (= 1 (length jobs)) (procedure? (car jobs))))
+    (expect (and (= 2 (length stop)) (procedure? (cadr stop))))
+    (expect (and ready.ready? (null? none) (equal? ready.codes (caddr result))))
+    (expect (and (not cleared.ready?) (equal? cleared.codes ready.codes)))
+    (expect (and (eq? stale cleared) (null? ignored)))))

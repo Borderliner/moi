@@ -1,35 +1,36 @@
 (import
+  (open moi/test)
   (open tasks/card)
   moi/view/tree
   moi/layout)
 
-(defn exercise-card [build task]
-  (let ([tree (tree/make-tree)])
-    (tree/reconcile! tree (build task) (layout/bounds 0 0 360 84))
-    (let* ([nodes (tree/semantics tree)]
-        [describe (fn [n]
-            (let ([b (tree/node-bounds n)])
-              (list (tree/node-key n) (tree/node-role n) (tree/node-accessible-name n)
-                (tree/node-enabled? n) (tree/node-value n) (tree/node-selected? n)
-                (layout/x b) (layout/y b) (layout/width b) (layout/height b))))]
-        [send (fn [event] (tree/input! tree event))]
-        [activate (fn [n] (send (list :activate (tree/node-id n))))])
-      (assert (equal? (map tree/node-role nodes) '(checkbox label button)))
-      (assert (equal? (map tree/node-accessible-name nodes) '("Complete Read" "Read" "Favorite Read")))
-      (assert (eq? task.completed? (tree/node-value (car nodes))))
-      (assert (eq? task.favorite? (tree/node-selected? (caddr nodes))))
-      (send '(key tab))
-      (assert (equal? (send '(key space)) '(toggle 42)))
-      (send '(key tab))
-      (assert (equal? (send '(key enter)) '(favorite 42)))
-      (let ([events (map activate (list (car nodes) (caddr nodes)))])
-        (assert (equal? events '((toggle 42) (favorite 42))))
-        (list (map describe nodes) events)))))
+(test "Task model parity"
+  (defn exercise-card [build task]
+    (let ([tree (tree/make-tree)])
+      (tree/reconcile! tree (build task) (layout/bounds 0 0 360 84))
+      (let* ([nodes (tree/semantics tree)]
+          [describe (fn [n]
+              (let ([b (tree/node-bounds n)])
+                (list (tree/node-key n) (tree/node-role n) (tree/node-accessible-name n)
+                  (tree/node-enabled? n) (tree/node-value n) (tree/node-selected? n)
+                  (layout/x b) (layout/y b) (layout/width b) (layout/height b))))]
+          [send (fn [event] (tree/input! tree event))]
+          [activate (fn [n] (send (list :activate (tree/node-id n))))])
+        (expect (map tree/node-role nodes) => '(checkbox label button))
+        (expect (map tree/node-accessible-name nodes) => '("Complete Read" "Read" "Favorite Read"))
+        (expect (eq? task.completed? (tree/node-value (car nodes))))
+        (expect (eq? task.favorite? (tree/node-selected? (caddr nodes))))
+        (send '(key tab))
+        (expect (send '(key space)) => '(toggle 42))
+        (send '(key tab))
+        (expect (send '(key enter)) => '(favorite 42))
+        (let ([events (map activate (list (car nodes) (caddr nodes)))])
+          (expect events => '((toggle 42) (favorite 42)))
+          (list (map describe nodes) events)))))
 
-(def task (Task 42 "Read" #f #f))
-(def changed (-> (list task) (update '(toggle 42)) (update '(favorite 42)) car))
-(assert (and changed.completed? changed.favorite?))
-(assert (not (or task.completed? task.favorite?)))
-(for-each (fn [t] (assert (equal? (exercise-card task-card t) (exercise-card explicit-task-card t))))
-  (list task changed))
-(display "PASS task-card event, keyboard, layout and accessibility parity\n")
+  (def task (Task 42 "Read" #f #f))
+  (def changed (-> (list task) (update '(toggle 42)) (update '(favorite 42)) car))
+  (expect (and changed.completed? changed.favorite?))
+  (expect (not (or task.completed? task.favorite?)))
+  (for-each (fn [t] (expect (exercise-card task-card t) => (exercise-card explicit-task-card t)))
+    (list task changed)))

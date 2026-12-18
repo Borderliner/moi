@@ -6,7 +6,7 @@
 
 **Build native apps with Chez Scheme and SDL3.** Describe a screen, send events to an update function and let moi draw the result. Edit a running app, jump from a control to its source, then package the saved program with the same CLI.
 
-[Install](#installation) · [First project](#create-a-project) · [Documentation](docs/README.md) · [Packages](https://moi-meta.github.io/moi-registry/) · [Downloads](https://github.com/moi-meta/moi/releases/latest) · [Release notes for 0.60.1](CHANGELOG.md)
+[Install](#installation) · [First project](#create-a-project) · [Documentation](docs/README.md) · [Packages](https://moi-meta.github.io/moi-registry/) · [Downloads](https://github.com/moi-meta/moi/releases/latest) · [Release notes for 0.61.0](CHANGELOG.md)
 
 <p align="center">
   <img src="docs/daybreak.png" width="240" alt="Daybreak task list at sunrise with a hot air balloon above the mountains">
@@ -121,6 +121,24 @@ See [records and matching](docs/language.md#immutable-records) and the [0.55 mig
 
 Keep durable app state in the model. For a value with a small set of readers, [signals and computed values](docs/reactive.md) can update just the relevant subtree. In the [signal counter](examples/signals.moi), `defsignal` owns the count, `defcomputed` derives the caption and `defmemo` tracks the button’s reads.
 
+## Test functions and views
+
+New projects include [a model test](tools/starter/tests/model.moi). Run `moi test Counter` or narrow the run with `moi test Counter --filter counter`. A single file can test a function and the screen that uses it.
+
+```scheme
+(import
+  (open moi/test)
+  moi/test/screen
+  moi/view/tree
+  (open app/model))
+
+(test "Increment from a tap"
+  (def page (screen/mount (tree/button :add "Add" '(increment)) 240 60))
+  (expect (update initial (screen/tap! page :add)) => 1))
+```
+
+See [testing an app](docs/testing.md#testing-an-app) for table-driven cases, fixtures, error checks and rendering updated state.
+
 ## Edit a running app
 
 Run `moi dev Counter --target windows`, replacing `windows` with your desktop target. For a phone, use `moi dev Counter --serial DEVICE_ID`. Leave the watcher running.
@@ -202,7 +220,7 @@ Third-party code, fonts and other assets retain their own licenses. See the [pac
 
 ## Versioning
 
-moi follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html), starting with `0.1.0`. Git tags use a `v` prefix, as in `v0.60.1`.
+moi follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html), starting with `0.1.0`. Git tags use a `v` prefix, as in `v0.61.0`.
 
 - **Before 1.0.0**, compatible fixes increment the patch number. Features, deprecations and breaking changes increment the minor number and reset the patch to zero. The [release notes](CHANGELOG.md) identify breaking changes.
 - **From 1.0.0**, incompatible changes require a major release, compatible features and deprecations require a minor release, and compatible fixes require a patch release.

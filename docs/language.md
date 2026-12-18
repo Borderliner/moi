@@ -6,7 +6,7 @@ For example, `(import moi/ui moi/view)` brings in `ui/button` and `view/run`. Th
 
 Use `moi check main.moi` to compile a program without launching it. In a project
 with `moi.json`, run `moi build .` or `moi test .`. The latter runs files
-ending in `.moi` and `.ss` under `tests/`. Give each library one source file.
+ending in `.moi` and `.ss` under `tests/`. Import `(open moi/test)` for [named tests and assertions](testing.md#testing-an-app). Give each library one source file.
 If you keep both entry files during migration, pass `main.moi` or `main.ss`
 explicitly to select one.
 
