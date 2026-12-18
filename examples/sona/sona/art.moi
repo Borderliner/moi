@@ -127,8 +127,7 @@
   ;;; **Example**  `(glass-surface #f width height 28 0.8)`
   (defn glass-surface [day? w h r darkness]
     (let ([b (bounds 1 1 (- w 2) (- h 2))])
-      (unless day?
-        (canvas/with ([opacity .34]) (canvas/shadow (bounds 2 6 (- w 4) (- h 4)) r 22 #x020608)))
+      ;; The view clips to the panel bounds. An outer shadow here leaves square corners.
       (veil .4 0 0 w h r
         (canvas/linear-gradient 'vertical '((0 #xffffff .64) (.48 #xffffff .22) (1 #xffffff .36))))
       (if (view/transparency?)
