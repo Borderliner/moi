@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.63.0 · Build isolation and runtime stability
+
+- Release builds use separate staging directories per application. Concurrent writers to the same destination wait their turn. The CLI checks the compiled program before publishing and replaces each finished artifact atomically.
+- The [event loop](https://github.com/moi-meta/moi/blob/v0.63.0/docs/runtime.md) stops draining subscriptions while suspended. Dispatch returns false when its 1,024 pending slots are full. Producers should bound their own buffers.
+- [Folio](https://github.com/moi-meta/moi/tree/v0.63.0/examples/folio) uses [async/flush](https://github.com/moi-meta/moi/blob/v0.63.0/docs/async.md) to finish a final write during an orderly shutdown. VS Code and Zed 0.38.0 include help for the new effect.
+- Native plugins can request a redraw from a worker thread. [moi-mpv 3.1.1](https://github.com/moi-meta/moi-mpv/releases/tag/v3.1.1) uses this to wake the renderer when video frames arrive. Existing polling callbacks remain supported.
+- [Sona 0.9.1](https://github.com/moi-meta/moi/tree/v0.63.0/examples/sona) plays a shuffled queue without replacement and stops at the end when repeat is off.
+- Registering an upgraded Windows app removes obsolete associations it owns. An older Linux installation can no longer unregister the active copy.
+
 ## 0.62.0 · File handling, screen tests and Sona
 
 - Declare [file types](https://github.com/moi-meta/moi/blob/v0.62.0/docs/projects.md#open-files-from-the-operating-system) in `moi.json` and handle `open-file` at launch or after resume. Windows and Linux registration is opt-in. Android and macOS packages declare supported documents.
