@@ -16,8 +16,8 @@
     (moi "package" d "--format" "library" "--output" temp)
     (moi "add" (tmp (cat n "-" v ".zip")) "--project" app "--target" name)))
 (define (entry imports)
-  (save (path app "main.ss") (cat "(import (chezscheme) (probe) (calculator) " imports ")\n"
-                                   "(run-probe (lambda () (assert (= 42 (answer)))))\n")))
+  (save (path app "main.ss") (cat "(import (chezscheme) (moi test) (probe) (calculator) " imports ")\n"
+                                   "(run-probe (lambda () (expect (answer) => 42)))\n")))
 (define (compile!) (moi "build" app "--target" name))
 (when mobile? (check-avd))
 (write-json (path app "moi.json") (obj (cons "id" id) '("name" . "Contracts")))

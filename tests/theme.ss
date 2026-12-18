@@ -1,5 +1,4 @@
-(import (chezscheme) (only (moi test) expect) (prefix (moi theme) t:) (prefix (moi motion) m:))
-(define (fails? action) (guard (e [else #t]) (action) #f))
+(import (chezscheme) (only (moi test) expect expect-raises) (prefix (moi theme) t:) (prefix (moi motion) m:))
 (expect (= 21 (t:contrast-ratio #xffffff 0)))
 (expect (= 1 (t:contrast-ratio #x888888 #x888888)))
 (for-each
@@ -26,7 +25,7 @@
 (expect (= 21 (t:type-size custom 'body)))
 (expect (= 24 (t:space custom 'lg)))
 (expect (= 0 (t:radius custom 'control)))
-(for-each (lambda (bad) (expect (fails? (lambda () (t:derive t:night bad)))))
+(for-each (lambda (bad) (expect-raises condition? (t:derive t:night bad)))
           '((color typo 0) (color text -1) (color text 16777216) (type title +inf.0)
             (type title 0) (space sm -1) (space field 10) (radius panel -1)
             (font family "../x") (motion quick .1) (surface opacity 2) (color)))

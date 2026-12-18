@@ -16,6 +16,7 @@
   (define modules (if optional? (append '(gamepad database)
     (cond [mac? '(camera)] [mobile? '(session)] [else '()])) '()))
   (format "(import
+  (open moi/test)
   moi
   moi/container
   probe/contracts~a)
@@ -28,14 +29,14 @@
       (cond [mac? "\n  moi/camera"] [mobile? "\n  moi/media-session"] [else ""])) "")
   os modules rows
   (if optional?
-    "(assert (list? (gamepad/devices)))
+    "(expect (list? (gamepad/devices)))
 (let ([root (files/open-root \"moi-contract-test\")]
       [file (format \"probe-~x-~x.db\" (get-process-id) (random 999999))])
   (database/with-database root file '()
-    (fn [db] (assert (equal? (database/query db \"SELECT ?\" 42) (list (vector 42))))))
+    (fn [db] (expect (database/query db \"SELECT ?\" 42) => (list (vector 42)))))
   (files/remove-file! root file))" "")
   (if (and mobile? optional?)
-      "\n(assert (media-session/available?))\n(assert (media-session/end!))\n(assert (media-session/end!))" "")
+      "\n(expect (media-session/available?))\n(expect (media-session/end!))\n(expect (media-session/end!))" "")
   os optional?))
 
 (define (inspect data optional?)

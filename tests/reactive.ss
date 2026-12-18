@@ -1,4 +1,4 @@
-(import (chezscheme) (only (moi test) expect) (prefix (moi reactive) r:))
+(import (chezscheme) (only (moi test) expect expect-raises) (prefix (moi reactive) r:))
 (define (fails? proc) (guard (e [else #t]) (proc) #f))
 (define (runs c) (cdr (assq 'runs (r:describe c))))
 (define a (r:signal 1 'a))
@@ -53,13 +53,13 @@
 (expect (= (r:get sampled) 13))
 (expect (r:dependencies sampled) => (list b))
 (define retry (r:computed (lambda () (if (r:get use-a?) 9 (error 'test "later")))))
-(expect (fails? (lambda () (r:get retry))))
+(expect-raises condition? (r:get retry))
 (r:set-value! use-a? #t)
 (expect (= (r:get retry) 9))
 (define cycle (r:computed (lambda () (r:get cycle))))
-(expect (fails? (lambda () (r:get cycle))))
-(expect (fails? (lambda () (r:set-value! total 3))))
-(expect (fails? (lambda () (r:get (r:computed (lambda () (r:set-value! a 8)))))))
+(expect-raises condition? (r:get cycle))
+(expect-raises condition? (r:set-value! total 3))
+(expect-raises condition? (r:get (r:computed (lambda () (r:set-value! a 8)))))
 (expect (= (r:peek a) 5))
 
 (define other #f)
@@ -81,7 +81,7 @@
 ;; One failed observer cannot leave later observers stale.
 (let* ([fail (r:watch! a (lambda args (error 'watcher "test")))]
        [record (r:watch! a (lambda (new old) (set! seen new)))])
-  (expect (fails? (lambda () (r:update! a add1))))
+  (expect-raises condition? (r:update! a add1))
   (expect (= seen 7))
   (fail)
   (r:update! a add1)

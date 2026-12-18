@@ -1,5 +1,4 @@
-(import (chezscheme) (only (moi test) expect) (prefix (moi json) j:))
-(define (fails? action) (guard (e [else #t]) (action) #f))
+(import (chezscheme) (only (moi test) expect expect-raises) (prefix (moi json) j:))
 (define source " \t{ \"name\" : \"سلام \\uD83d\\ude00\", \"items\":[null,true,false,-120,0.25,1.3e+2], \"data\":{} }\n")
 (define obj (j:parse source))
 (expect (j:object? obj))
@@ -16,14 +15,14 @@
         (list->string (map integer->char (iota 32)))))
 (expect (string=? (j:stringify obj) (j:stringify (j:parse (j:stringify obj)))))
 (for-each
-  (lambda (s) (expect (fails? (lambda () (j:parse s)))))
+  (lambda (s) (expect-raises condition? (j:parse s)))
   '("" "nil" "True" "null true" "(1)" "NaN" "1/+2" "01" "-01" "+1" ".1" "1." "1e" "1E-" "1e4000"
     "[1,]" "[,]" "[1 2]" "{\"z\":1,}" "{\"k\":0,\"\\u006b\":1}" "{a:[2]}" "\"\n\""
     "\"\\x00\"" "\"\\udc00\"" "\"\\ud800x\"" "\"\\ud800\\u0000\"" "\"\\u01k0\"" "\"unterminated"))
-(expect (fails? (lambda () (j:parse (make-string 129 #\[)))))
-(expect (fails? (lambda () (j:parse (make-string 1025 #\1)))))
+(expect-raises condition? (j:parse (make-string 129 #\[)))
+(expect-raises condition? (j:parse (make-string 1025 #\1)))
 (define cycle (vector #f))
 (vector-set! cycle 0 cycle)
-(for-each (lambda (v) (expect (fails? (lambda () (j:stringify v)))))
+(for-each (lambda (v) (expect-raises condition? (j:stringify v)))
           (list +inf.0 +nan.0 1/2 1+2i 'symbol '(42) cycle))
 (display "PASS JSON grammar, escaping, numbers, Unicode pairs and malformed inputs\n")

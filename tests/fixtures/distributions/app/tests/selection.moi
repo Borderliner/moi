@@ -2,7 +2,7 @@
   (open moi/test)
   moi/build)
 
-(if (build/flavor)
-  (expect (build/setting "client") => "simulation")
-  (expect (not (build/setting "client"))))
-(display "PASS selection\n")
+(test "selection"
+  (if (build/flavor)
+    (expect (build/setting "client") => "simulation")
+    (expect (not (build/setting "client")))))

@@ -1,7 +1,7 @@
 (library (probe contracts)
   (export check-platform)
   (import
-  (open moi/test)
+    (open moi/test)
     moi
     moi/system
     moi/permissions
@@ -14,9 +14,6 @@
     moi/window
     moi/layout
     moi/display)
-
-  (defn rejects? [thunk]
-    (guard (condition [else #t]) (thunk) #f))
 
   (defn check-matrix [platform modules rows]
     (expect (eq? (system/platform) platform))
@@ -80,13 +77,13 @@
       (expect (eq? (window/watch-drops! #t) (system/supports? 'drag-and-drop)))
       (window/watch-drops! #f))
     ;; No prompts, real clipboard writes or dependence on a desktop shell.
-    (expect (rejects? (fn [] (menus/popup! '()))))
-    (expect (rejects? (fn [] (share/text! "" "test"))))
-    (expect (rejects? (fn [] (clipboard/write-text! (string #\nul)))))
+    (expect-raises condition? (menus/popup! '()))
+    (expect-raises condition? (share/text! "" "test"))
+    (expect-raises condition? (clipboard/write-text! (string #\nul)))
     (expect (not (documents/selection)))
     (let ([root (files/open-root "moi-contract-test")]
           [name (format "report-~x-~x.txt" (get-process-id) (random 999999))])
-      (expect (rejects? (fn [] (files/resolve root "../outside"))))
+      (expect-raises condition? (files/resolve root "../outside"))
       (files/write-text! root name "moi · سلام")
       (expect (files/read-text root name) => "moi · سلام")
       (files/remove-file! root name)
