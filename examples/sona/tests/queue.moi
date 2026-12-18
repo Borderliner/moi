@@ -30,3 +30,21 @@
   (expect (= (seek-offset video :right) 10))
   (let ([adjusted (adjust-video video :left .2 :drag)])
     (expect (= adjusted.light .7))))
+
+(test "Shuffle exhausts the queue before repeating"
+  (defn start [paths]
+    (deck-update (add-sources (deck-new) paths) [shuffle #t] [loop :off]))
+  (def pair (start '("A.mp3" "B.mp3")))
+  (def final (sequence-step pair 1 #t))
+  (expect (deck-id final) => "B.mp3")
+  (expect (not (sequence-step final 1 #t)))
+  (expect (deck-id (sequence-step final -1)) => "A.mp3")
+  (expect (deck-id (sequence-step (deck-update final [loop :all]) 1 #t)) => "A.mp3")
+  (expect (deck-id (sequence-step (deck-update final [loop :one]) 1 #t)) => "B.mp3")
+  (def tracks (map (fn [i] (format "Track ~a.mp3" i)) (iota 432)))
+  (let walk ([d (start tracks)] [left tracks])
+    (if d
+      (begin
+        (expect (member (deck-id d) left))
+        (walk (sequence-step d 1 #t) (remove (deck-id d) left)))
+      (expect (null? left)))))

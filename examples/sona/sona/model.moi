@@ -16,9 +16,10 @@
     deck-items deck-id deck-likes deck-filter deck-shuffle
     deck-loop deck-rate deck-gain deck-muted deck-sheet
     deck-full deck-status deck-position deck-duration deck-auto
-    deck-notice deck-history deck-playing-video deck-folder-label deck-scrub
-    deck-seek-until display-position Track-new Track-update deck-frame
-    deck-maximized video-zone tap-action keep-display-awake? toolbar-top)
+    deck-notice deck-history deck-remaining deck-playing-video deck-folder-label
+    deck-scrub deck-seek-until display-position Track-new Track-update
+    deck-frame deck-maximized video-zone tap-action keep-display-awake?
+    toolbar-top)
   (import moi/layout)
 
   (defstruct Track source title artist [art #f] [video? #f] [seconds 0] [bundled? #f] [album "Unknown album"])
@@ -33,7 +34,7 @@
     [audio-list '()] [sub-list '()] [audio -1] [sub -1] [results '()]
     [language "en"] [configured #f] [request "en"] [attached #f]
     [picker #f] [panel #f] [message #f]
-    [history '()] [playing-video #f] [sleeve #f] [scrub #f] [seek-until 0]
+    [history '()] [remaining #f] [playing-video #f] [sleeve #f] [scrub #f] [seek-until 0]
     [frame #f] [maximized #f])
 
   ;;; Return the scrub preview position when dragging, otherwise the playback position in seconds.
@@ -144,7 +145,7 @@
     (deck-update d [id source] [position 0] [duration seconds] [scrub #f] [seek-until 0]
       [sleeve (and (equal? d.id source) d.sleeve)]
       [playing-video video?] [auto auto?] [status 'loading]
-      [panel #f] [message #f] [results '()] [attached #f]
+      [remaining #f] [panel #f] [message #f] [results '()] [attached #f]
       [tap #f] [drag #f] [chrome #t] [hud #f]
       [sheet d.pinned] [notice #f] [full (and d.full video?)]))
   ;;; Return a deck updated with the current media duration in seconds and detected video flag.
@@ -176,23 +177,37 @@
 **Example**  `(sequence-step player 1 #t)`" case
     [(d direction) (sequence-step d direction #f)]
     [(d direction automatic?)
-      (let* ([item (current d)] [items d.items]
-          [others (remq item items)] [history d.history]
+      (let* ([item (current d)] [items d.items] [history d.history]
+          [repeat? (and automatic? (eq? d.loop 'one))]
           [previous? (and (< direction 0) d.shuffle (pair? history))]
+          ;; Source IDs survive metadata refreshes. An empty list ends this pass.
+          [others (and d.shuffle (map Track-source (remq item items)))]
+          [pending (and d.shuffle (or d.remaining others))]
+          [restart? (and d.shuffle (null? pending)
+              (or (not automatic?) (eq? d.loop 'all)))]
+          [choices (if restart? others pending)]
+          [pick (and d.shuffle (not repeat?) (not previous?) (pair? choices)
+              (list-ref choices (random (length choices))))]
           [next (cond
-              [(and automatic? (eq? d.loop 'one)) item]
-              [previous? (find (fn [t] (equal? t.source (car history))) d.items)]
-              [(and d.shuffle (pair? others)) (list-ref others (random (length others)))]
+              [(not item) #f]
+              [repeat? item]
+              [previous? (find (fn [t] (equal? t.source (car history))) items)]
+              [pick (find (fn [t] (equal? t.source pick)) items)]
+              [d.shuffle (and restart? item)]
               [(and automatic? (eq? d.loop 'off) (eq? item (car (last-pair items)))) #f]
               [else (adjacent d direction)])])
         (and next
-          (show-item
-            (deck-update d [history
-                (cond [previous? (cdr history)]
-                  [(and d.shuffle (not (eq? item next)))
-                    (cons item.source (list-head history (min 63 (length history))))]
-                  [else history])])
-            next #t)))])
+          (deck-update (show-item d next #t)
+            [remaining (cond
+                [(not d.shuffle) #f]
+                [repeat? pending]
+                [previous? (cons item.source (remove next.source pending))]
+                [else (remove next.source (if restart? (map Track-source items) choices))])]
+            [history (cond [previous? (cdr history)]
+                [(and d.shuffle (not (eq? item next)))
+                  (cons item.source (list-head history (min 63 (length history))))]
+                [else history])])))])
+
 
   (defn decode [path]
     (guard (e [else path])

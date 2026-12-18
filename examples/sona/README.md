@@ -6,11 +6,13 @@ A local music and video player for Windows, Linux, macOS and Android, built with
 
 ## Open media from another app
 
-Sona 0.9.0 declares its [audio and video formats](moi.json) through the SDK's [file handling](../../docs/projects.md#open-files-from-the-operating-system). To add it to **Open with**, first unpack the release into a permanent location. Run `.\Sona.exe --register` on Windows or `./Sona --register` on Linux. Choose Sona as the default in Windows Settings or your desktop's file properties. Use `--unregister` before moving the folder. On macOS, install Sona.app and choose it in Finder. On Android, select Sona when opening a supported content URI from a file manager. The default choice stays with you.
+Sona 0.9.1 declares its [audio and video formats](moi.json) through the SDK's [file handling](../../docs/projects.md#open-files-from-the-operating-system). To add it to **Open with**, first unpack the release into a permanent location. Run `.\Sona.exe --register` on Windows or `./Sona --register` on Linux. Choose Sona as the default in Windows Settings or your desktop's file properties. Use `--unregister` before moving the folder. On macOS, install Sona.app and choose it in Finder. On Android, select Sona when opening a supported content URI from a file manager. The default choice stays with you.
 
 Opening a file starts it at the front of the queue. Dropping files onto the window appends them. Sona requests an awake display during foreground video playback and releases it on pause, exit or a switch to music.
 
 ## Playback
+
+Shuffle visits each queued track once. Repeat Off stops at the end, Repeat All starts a new pass, and Repeat One stays on the current track. Previous retraces recent selections.
 
 Sona publishes audio to [Android's system media controls](../../docs/media-session.md). Start a song, press Home or lock the screen, then use the system panel or headset to pause, resume, seek or change tracks. The same queue, repeat and shuffle settings apply. Android receives the current title, artist, album and available artwork. Video pauses when Sona leaves the foreground. Back closes a sheet or dialog first and minimizes an active music player from the root screen. Removing the task ends playback. Sona does not restore a killed player from the lock screen.
 
@@ -113,7 +115,7 @@ Downloads use the account’s quota. Sona stores downloaded subtitles locally an
 
 Start at [main.moi](main.moi). The [model](sona/model.moi) uses `defstruct` for tracks and the queue and playback state. Follow `defevent` handlers in [app.moi](sona/app.moi) and `defview` components in [view.moi](sona/view.moi) to see how [the application language](../../docs/language.md) connects input to the screen.
 
-The [application](sona/app.moi) controls [native playback](../../docs/services.md#audio-and-video) and resolves Android document names on a worker. Sona requests SDL_GPU on Windows, Linux and Android, with the [standard renderer fallback](../../docs/renderer.md) if unavailable. Sona pins the [moi-mpv 3.1.0 playback provider](https://github.com/moi-meta/moi-mpv/tree/v3.1.0) for media, including MKV with DTS audio. The first build fetches the provider and its verified libmpv runtime for the selected target. Sona uses the filename and requests the file’s cover or video thumbnail in the background. The library stores small thumbnails. Only the current item needs a large sleeve and a reduced image for the glass backdrop. A music or video symbol identifies files without usable artwork.
+The [application](sona/app.moi) controls [native playback](../../docs/services.md#audio-and-video) and resolves Android document names on a worker. Sona requests SDL_GPU on Windows, Linux and Android, with the [standard renderer fallback](../../docs/renderer.md) if unavailable. Sona pins the [moi-mpv 3.1.1 playback provider](https://github.com/moi-meta/moi-mpv/tree/v3.1.1) for media, including MKV with DTS audio. The first build fetches the provider and its verified libmpv runtime for the selected target. Sona uses the filename and requests the file’s cover or video thumbnail in the background. The library stores small thumbnails. Only the current item needs a large sleeve and a reduced image for the glass backdrop. A music or video symbol identifies files without usable artwork.
 
 The update uses [`extend-effects`](../../docs/runtime.md#composing-updates) to preserve commands from playback and file selection while scheduling dialog and keyboard timers. [`perform-when`](../../docs/async.md#conditional-work) replaces the cover request on a track switch and cancels it when no artwork is needed. Dismissing the playlist dialog cancels any pending import.
 

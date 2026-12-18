@@ -179,7 +179,8 @@
   ;;; **Example**  `(queue-add player tracks)`
   (defn queue-add [d tracks]
     (let* ([items (append-unique d.items tracks)]
-        [next (deck-update d [items items])])
+        [next (deck-update d [items items]
+            [remaining (and d.remaining (append d.remaining (map Track-source (list-tail items (length d.items)))))])])
       (if (or d.id (null? items)) next
         (deck-update (show-item next (car items) #f) [sheet d.sheet]))))
   ;;; Return a deck ready to play this track, inserting it after the selection if needed.
@@ -205,7 +206,8 @@
   ;;; **Example**  `(queue-remove player item)`
   (defn queue-remove [d item]
     (let* ([track (in-queue d item)] [rest (remq track d.items)]
-        [next (deck-update d [items rest] [history (remove item.source d.history)])])
+        [next (deck-update d [items rest] [remaining (and d.remaining (remove item.source d.remaining))]
+            [history (remove item.source d.history)])])
       (cond [(not (equal? item.source d.id)) next]
         [(null? rest) (deck-update next [id #f] [status 'empty] [auto #f]
             [position 0] [duration 0] [sleeve #f] [playing-video #f] [notice #f])]
