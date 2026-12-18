@@ -30,3 +30,23 @@
 (expect-raises condition? (l:flex 1 4 2))
 (expect (not (l:hit-test (l:row b 0 'start) 5 0)))
 (display "PASS responsive layout, constraints, hit tests and identity\n")
+
+;; Shrink through the point where capped gaps consume the entire axis.
+(for-each
+  (lambda (direction)
+    (for-each
+      (lambda (span)
+        (let* ([items (map (lambda (k) (l:item k #f #f)) (iota 32))]
+               [wide (apply l:grid (l:bounds 0 0 320.0 span) 4 16 direction items)]
+               [tall (apply l:grid (l:bounds 0 0 span 320.0) 8 16 direction items)])
+          (do ([i 0 (+ i 1)]) ((= i 32))
+            (expect (zero? (l:height (l:bounds-of wide i))))
+            (expect (zero? (l:width (l:bounds-of tall i)))))))
+      '(58 58.0 0.0 0.1 112.0)))
+  '(ltr rtl))
+(do ([n 2 (+ n 1)]) ((> n 16))
+  (do ([p 1 (+ p 1)]) ((> p 2400))
+    (let ([box (l:bounds-of (l:grid (l:bounds 0 0 (/ p 10.0) 300.0) n 16 'ltr c) 'c)])
+      (expect (>= (l:width box) 0)))))
+(expect-raises condition? (l:bounds 0 0 -0.01 1))
+(display "PASS fractional grid gap limits in both directions and on both axes\n")

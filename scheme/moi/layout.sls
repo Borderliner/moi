@@ -138,8 +138,10 @@
     (let* ([rows (max 1 (div (+ (length children) columns -1) columns))]
            [dx (min gap (/ (width b) (max 1 (- columns 1))))]
            [dy (min gap (/ (height b) (max 1 (- rows 1))))]
-           [w (/ (- (width b) (* dx (- columns 1))) columns)]
-           [h (/ (- (height b) (* dy (- rows 1))) rows)])
+           ;; Multiplying the capped inexact gap back out can exceed
+           ;; the available span by an ulp on either axis.
+           [w (/ (max 0 (- (width b) (* dx (- columns 1)))) columns)]
+           [h (/ (max 0 (- (height b) (* dy (- rows 1)))) rows)])
       (place children
         (map (lambda (item i)
                (let* ([j (mod i columns)] [col (if (eq? direction 'rtl) (- columns 1 j) j)]
