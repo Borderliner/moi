@@ -96,6 +96,12 @@ async function run() {
     check("(match task [{Task title} => title] [else => #f])",
           [["match", "keyword.control", "keyword"], ["Task", "entity.name.type", "type"]]);
     const marker = ["=>", "keyword.operator", "operator"];
+    check('(test "totals" (expect (+ 1 2) => 3))',
+          [["test", "keyword.control", "keyword"], ["expect", "keyword.control", "keyword"], marker]);
+    check('(test-each "scale" [n] [[2]] (expect-near (* n .5) => 1 .01))',
+          [["test-each", "keyword.control", "keyword"], ["expect-near", "keyword.control", "keyword"], marker]);
+    check('(with-fixture [p (open) (close p)] (expect-raises error? (fail)))',
+          [["with-fixture", "keyword.control", "keyword"], ["expect-raises", "keyword.control", "keyword"]]);
     const guard = ["when", "keyword.control", "keyword"];
     const fallback = ["else", "keyword.control", "keyword"];
     check("(defevent update [count event]\n  (on (add n)\n    when (positive? n)\n    => (+ count n))\n  (else => count))",

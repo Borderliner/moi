@@ -2,11 +2,11 @@
 ;; project's libraries, run its macro transformers or invoke application code.
 (include "scheme/moi/private/vocabulary.ss")
 
-(define (view-import? spec)
+(define (trusted-macro-import? spec)
   (and (list? spec) (pair? spec)
-       (or (equal? spec '(moi ui))
+       (or (member spec '((moi ui) (moi test)))
            (and (memq (car spec) '(prefix rename only except))
-                (pair? (cdr spec)) (view-import? (cadr spec))))))
+                (pair? (cdr spec)) (trusted-macro-import? (cadr spec))))))
 
 (define (editor-environment b)
   (define header (raw (imports b)))
@@ -19,7 +19,7 @@
              and or when unless set! do guard parameterize)
       '(only (moi private language) moi-form)
       '(moi syntax)
-      (filter view-import? sets)) #t))
+      (filter trusted-macro-import? sets)) #t))
 
 (define (expand-source a env)
   (expand (list 'moi-form a) env))

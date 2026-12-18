@@ -19,6 +19,9 @@
       "include": "#event"
     },
     {
+      "include": "#expectation"
+    },
+    {
       "include": "#match"
     },
     {
@@ -94,7 +97,7 @@
     },
     {
       "name": "keyword.control.moi",
-      "match": "(?<=\\()\\s*(?:import|open|library|export|rename|only|prefix|except|if|let\\*?|cond|when|match|case|unless|bind|fields|if-let|when-let|->>?|as->)(?=$|[\\s()\\[\\]{}\";])"
+      "match": "(?<=\\()\\s*(?:import|open|library|export|rename|only|prefix|except|if|let\\*?|cond|when|match|case|unless|bind|fields|if-let|when-let|test|test-each|expect|expect-near|expect-raises|with-fixture|->>?|as->)(?=$|[\\s()\\[\\]{}\";])"
     },
     {
       "name": "entity.name.function.call.moi",
@@ -329,6 +332,27 @@
       "begin": "\\(",
       "end": "\\)",
       "patterns": [
+        {
+          "include": "$self"
+        }
+      ]
+    },
+    "expectation": {
+      "begin": "\\(\\s*(expect|expect-near)(?=$|[\\s()\\[\\]{}\";])",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.moi"
+        }
+      },
+      "end": "\\)",
+      "patterns": [
+        {
+          "name": "keyword.operator.moi",
+          "match": "(?<![^\\s)\\]}])(=>)(?=$|[\\s()\\[\\]{}\";])"
+        },
+        {
+          "include": "#expression"
+        },
         {
           "include": "$self"
         }

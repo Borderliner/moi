@@ -270,6 +270,15 @@
                     [(eq? 'case (raw p)) (clause-locals (cdr (memq p xs)))]
                     [(eq? tag 'defevent) (append (arm (if p (cdr (memq p xs)) '()) #t) (params (children p)))]
                     [else (append (internal xs p) (params (children p)))]))]
+               [(eq? tag 'test) (internal xs second)]
+               [(eq? tag 'test-each)
+                (let ([rows (nth xs 3)])
+                  (if (and rows (> pos (end rows)))
+                      (append (internal xs rows) (params (children third))) '()))]
+               [(eq? tag 'with-fixture)
+                (let ([binding (children second)])
+                  (if (or (inside? (nth binding 2) pos) (and second (> pos (end second))))
+                      (append (internal xs second) (pattern (nth binding 0))) '()))]
                [(eq? tag 'match) (arm (if second (cddr xs) '()) #f)]
                [(memq tag '(if-let when-let))
                 (if (or (inside? third pos) (and (eq? tag 'when-let) second (> pos (end second))))

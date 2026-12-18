@@ -14,7 +14,7 @@
 ((symbol) @constant (#match? @constant "^:"))
 ((symbol) @property (#match? @property "^[^ ]+\\.[^ ]+$"))
 (list "(" . (symbol) @keyword
-  (#match? @keyword "^(library|import|open|export|rename|prefix|only|except|if|let\\*?|cond|when|match|case|unless|bind|fields|if-let|when-let|fn|->>?|as->|def|defsignal|defcomputed|defn|defstruct|defview|defmemo|defevent|define|lambda|define-syntax)$"))
+  (#match? @keyword "^(library|import|open|export|rename|prefix|only|except|if|let\\*?|cond|when|match|case|unless|bind|fields|if-let|when-let|test|test-each|expect|expect-near|expect-raises|with-fixture|fn|->>?|as->|def|defsignal|defcomputed|defn|defstruct|defview|defmemo|defevent|define|lambda|define-syntax)$"))
 (list "(" . (symbol) @_declaration . [(comment) (block_comment)]* . (symbol) @function
   (#match? @_declaration "^(defn|defview|defmemo|defevent)$"))
 (list "(" . (symbol) @_declaration . [(comment) (block_comment)]* . (symbol) @type
@@ -46,4 +46,9 @@
 (list "(" . (symbol) @_owner
   (list (symbol) @operator)
   (#match? @_owner "^(match|defevent)$")
+  (#eq? @operator "=>"))
+
+(list "(" . (symbol) @_assertion
+  (symbol) @operator
+  (#match? @_assertion "^(expect|expect-near)$")
   (#eq? @operator "=>"))
