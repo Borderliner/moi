@@ -50,10 +50,18 @@
       (cell-value-set! c value)
       (cell-version-set! c (+ 1 (cell-version c)))))
   (define (recompute! c)
-    (let ([edges '()] [start (and (measure?) (clock))])
+    (let ([edges '()] [index #f] [count 0] [start (and (measure?) (clock))])
       (define (record! input)
-        (unless (assq input edges)
-          (set! edges (cons (cons input (cell-version input)) edges))))
+        ;; Small computations need only the ordered edge list. For a wide
+        ;; read set, build a temporary identity index once per evaluation.
+        (unless (if index (hashtable-contains? index input) (assq input edges))
+          (set! edges (cons (cons input (cell-version input)) edges))
+          (cond [index (hashtable-set! index input #t)]
+                [else
+                 (set! count (+ count 1))
+                 (when (= count 64)
+                   (set! index (make-eq-hashtable 64))
+                   (for-each (lambda (edge) (hashtable-set! index (car edge) #t)) edges))])))
       ;; Only publish the new dependency set after a successful evaluation.
       (let ([value (parameterize ([collect-edge record!]) ((cell-build c)))])
         (store! c value)

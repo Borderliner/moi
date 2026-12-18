@@ -75,7 +75,7 @@ Use `defview` by default. Choose `defmemo` when a subtree benefits from an indep
 
 Both declarations name the cell after the binding for inspection. For a dynamically created cell, call `(reactive/signal 4 :price)` or `(reactive/computed (fn [] (* @price @quantity)) :total)` directly. Use `reactive/signal?` and `reactive/computed?` to distinguish them.
 
-- `reactive/get` records the inputs a calculation actually reads. Choosing a different branch replaces the previous dependencies. `reactive/peek` reads the current value without subscribing to it.
+- `reactive/get` records the inputs a calculation actually reads. Repeated reads count once, in first-read order. A successful evaluation replaces the previous dependencies, even when a large branch shrinks to a single input. A failed evaluation leaves the last successful set intact. `reactive/peek` reads the current value without subscribing to it.
 - Computations run on demand. A computation that produces an equal result lets its consumers reuse their previous result. Keep computations free of side effects. Reading a cycle or writing a signal during computation raises a condition.
 - `reactive/set-value!` replaces a signal’s value. `reactive/update!` applies a procedure to the current value. Treat stored data as immutable. Mutating a vector in place bypasses change detection.
 - `reactive/batch` defers notifications through nested updates. Reads inside a batch already see the latest writes. A batch does not roll back changes if its body raises a condition.

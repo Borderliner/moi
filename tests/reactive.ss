@@ -105,3 +105,34 @@
 (r:get edges)
 (expect (= (+ 2 prior-runs) (runs edges)))
 (display "PASS typed insets invalidate consumers independently of the safe rectangle\n")
+
+(for-each
+  (lambda (n)
+    (let* ([cells (map r:signal (iota (- n 1)))]
+           [last (car (reverse cells))]
+           [branch (r:signal 'all)]
+           [sum (r:computed
+                  (lambda ()
+                    (case (r:get branch)
+                      [(one) (r:get (car cells))]
+                      [(fail) (for-each r:get (reverse cells)) (error 'sum "failed evaluation")]
+                      [else
+                       (let ([v (fold-left (lambda (s x) (+ s (r:get x))) 0 cells)])
+                         (for-each r:get (reverse cells))
+                         v)])))])
+      (define (ordered?) (for-all eq? (r:dependencies sum) (cons branch cells)))
+      (let ([initial (r:get sum)])
+        (expect (ordered?))
+        (r:update! last add1)
+        (expect (= (r:get sum) (+ initial 1)))
+        (r:set-value! branch 'fail)
+        (expect (fails? (lambda () (r:get sum))))
+        (expect (ordered?))
+        (r:set-value! branch 'one)
+        (expect (= (r:get sum) 0))
+        (expect (for-all eq? (r:dependencies sum) (list branch (car cells))))
+        (r:update! last add1)
+        (expect (= (r:get sum) 0))
+        (expect (= (runs sum) 3)))))
+  '(63 64 65 4000))
+(display "PASS distinct ordered dependencies across the index threshold, failures and shrinking branches\n")
