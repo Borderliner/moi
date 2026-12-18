@@ -1,6 +1,8 @@
 ;; Accept both documented GNU spellings and existing -Target/-HostOnly clients.
 (define commands '(help docs tools emulator setup doctor prepare clean new migrate fmt lint lsp publish search info check
-                  build package deps add update remove run test dev profile restart stop inspect preview repl))
+                  build package deps add update remove run test dev profile restart stop inspect preview repl history))
+(define history-flags '(pause back forward resume branch clear))
+(define history-actions (append history-flags '(record rewind)))
 (define suite-flags
   '(build build-only signed require-gpu measure-paint fields viewport scroll studio expect-keyboard
     background application library cinema network workloads compare-renderers battery sync-probe
@@ -8,10 +10,10 @@
 (define suite-values
   '(service runs app baseline candidate metric percentile max-ratio pattern hertz budget))
 (define flags
-  (append suite-flags '(check dry-run cache dev json release host-only pick reset disabled selected from-054 from-055 offline write-lock no-shrink
+  (append history-flags suite-flags '(check dry-run cache dev json release host-only pick reset disabled selected from-054 from-055 offline write-lock no-shrink
                         restore scheme checkout publish warm-framework legacy prepare-only headless with-examples undo save edits)))
 (define values-needed
-  (append suite-values '(suite registry kind project sha256 format target renderer seconds output serial name site flavor filter
+  (append suite-values '(record rewind exclude suite registry kind project sha256 format target renderer seconds output serial name site flavor filter
                          editor expression replace speed width height theme radius font-size id source repository version)))
 (define (key-name name)
   (define k (string->symbol (string-downcase name)))
@@ -60,6 +62,12 @@
     (ensure (and (real? n) (<= lo n hi) (or (not integer?) (fixnum? n))) "~a must be between ~a and ~a" k lo hi)
     n))
 (define (validate-options)
+  (when (or (eq? action 'history) (exists option (cons 'exclude history-actions)))
+    (ensure (and (eq? action 'history) (not input)
+                 (for-all (lambda (item) (memq (car item) (append '(action input target json exclude) history-actions))) opts)
+                 (<= (length (filter option history-actions)) 1)
+                 (or (not (option 'exclude)) (option 'record)))
+            "Use one history operation. --exclude requires --record."))
   (when (exists option '(replace undo save edits))
     (ensure (and (eq? action 'repl) (not input) (not (option 'scheme))
                  (= 1 (length (filter option '(replace undo save edits))))
@@ -93,7 +101,7 @@
       (ensure (memq action (cdr rule)) "Use --~a with ~a." (car rule) (cdr rule))))
     '((write-lock build) (offline check deps build run package test)
       (flavor check build run test deps package add update remove) (suite test) (from-054 migrate) (from-055 migrate) (headless emulator) (prepare-only emulator) (check fmt lint) (scheme repl) (dev add) (kind new) (name new) (id new)
-      (json inspect search info) (registry search info add update test) (sha256 add update)
+      (json history inspect search info) (registry search info add update test) (sha256 add update)
       (project add remove update tools) (source tools test) (repository tools) (version tools) (publish tools) (checkout tools) (legacy tools) (warm-framework tools) (format package) (host-only setup doctor prepare) (release build prepare package)))
   (when (option 'write-lock) (ensure (and input (not desktop?)) "Use --write-lock with an Android project build"))
   (when flavor

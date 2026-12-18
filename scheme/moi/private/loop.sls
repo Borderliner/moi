@@ -81,7 +81,7 @@
 
     (define (apply-effect effect)
       (cond [(timer? effect) (set! alarms (schedule alarms now effect))]
-            [(procedure? effect) (effect send!)]
+            [(procedure? effect) (effect (session:guard-send send!))]
             [else (error 'with-effects "expected a timer command or procedure" effect)]))
 
     (define (commit! next)
@@ -138,12 +138,7 @@
                 (append fields (list ((foreign-procedure "moi_drop_data" () string))))
                 fields))))
 
-    (define (frame code)
-      (session:poll! model send!
-        (lambda (replacement) (set! model replacement) (set! dirty? #t))
-        (lambda () (stop!) (set! stopped? #f)))
-      (trace:begin-frame!)
-      (let ([time (seconds)])
+    (define (deliver! code time)
         (when previous (set! now (+ now (max 0 (- time previous)))))
         (set! previous time)
         (set! phase 'permission)
@@ -161,7 +156,20 @@
         (let ([full? (= queued capacity)])
           (unless full? (poll-producers! #f))
           (tick)
-          (drain full?))
+          (drain full?)))
+
+    (define (frame code)
+      (session:poll! model send!
+        (lambda (replacement) (set! model replacement) (set! dirty? #t))
+        (lambda () (stop!) (set! stopped? #f))
+        (lambda ()
+          (set! front '()) (set! back '()) (set! queued 0) (set! alarms '())
+          (set! overflow? #f) (set! previous #f)))
+      (trace:begin-frame!)
+      (let ([time (seconds)])
+        ;; Keep the live head intact. Historical views never enter update,
+        ;; deliver a producer result or advance the application's clock.
+        (if (session:paused?) (set! previous #f) (deliver! code time))
         (unless (= (epoch) last-change)
           (set! last-change (epoch))
           (set! dirty? #t))
@@ -171,13 +179,14 @@
            (cond
              [legacy? (set! redraw (+ now (trace:measure 'draw (view time))))]
              [input
-              (let ([interval (view model now)])
+              (let ([interval (view (session:visible model) now)])
                 (set! redraw (if interval (+ now interval) +inf.0)))]
-             [else (trace:measure 'draw (view model) (void))])
+             [else (trace:measure 'draw (view (session:visible model)) (void))])
            (set! phase 'present)
            (trace:measure 'present (present))
            (trace:finish-frame!)
            (set! dirty? #f)]
+          [(session:paused?) (wait-event 40)]
           [(and (null? front) (null? back))
            ;; SDL wakes on input. Mailboxes and permissions are polled,
            ;; while timers and requested frames have their own deadlines.
@@ -200,14 +209,17 @@
           (case code
             [(1) (stop!) (log-line "stopped") 0]
             [(3) (set! paused? #t) (set! previous #f)
-                 (when input (route code))
-                 (handle '(pause)) (close-sensor) (log-line "paused") (loop)]
+                 (unless (session:paused?)
+                   (when input (route code))
+                   (handle '(pause)))
+                 (close-sensor) (log-line "paused") (loop)]
             [else
              (when (= code 4)
                (set! paused? #f) (set! dirty? #t)
-               (handle '(resume)) (log-line "resumed"))
-             (if (or paused? (zero? (active)))
-                 (begin
+               (unless (session:paused?) (handle '(resume))) (log-line "resumed"))
+             (cond
+               [(or paused? (zero? (active)))
+                 (unless (session:paused?)
                    ;; A pause can race the native poll. Copy a delivered
                    ;; payload before the next poll reuses its buffer.
                    (when (memv code '(7 8 9 11)) (send! (host-message code)))
@@ -219,8 +231,9 @@
                    (poll-producers! #t)
                    (when (media:listening?)
                      (let ([event (media:media-event (seconds) #t)]) (when event (handle event))))
-                   (set! previous #f) (delay-ms 50))
-                 (frame code))
+                   (set! previous #f))
+                 (delay-ms 50)]
+               [else (frame code)])
              (loop)])))))
 
   (define (run-ui initial update view on-error input)

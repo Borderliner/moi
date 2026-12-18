@@ -25,6 +25,8 @@ Follow the [starter view](../tools/starter/main.moi) and [model](../tools/starte
 
 A view can be evaluated more than once. Start a timer, write a file or play a sound from an event or effect. When replacing work, cancel the previous operation and reject stale results. A producer may already have queued a message before it observed cancellation.
 
+The [development history](development.md#inspect-and-rewind-state) stores a bounded copy of the model after each successful reducer call when enabled. The [recorder](../tools/live/moi/private/history.sls) supplies a separate model to the view while the loop suspends event delivery. A branch discards the old queue and timers, cancels workers and invalidates their dispatch callbacks. Ordinary builds compile away the session hooks.
+
 ## From source to a release
 
 | Stage | What happens | Source |

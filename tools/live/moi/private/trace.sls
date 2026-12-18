@@ -1,6 +1,7 @@
 (library (moi private trace)
   (export begin-frame! measure built finish-frame! snapshot timeline trace-update reset-activity!)
-  (import (chezscheme) (prefix (moi private changes) changes:) (prefix (moi json) json:))
+  (import (chezscheme) (prefix (moi private changes) changes:) (prefix (moi json) json:)
+          (prefix (moi private history) history:))
   ;; Retain a fixed window of numeric data. Keep model and input values out.
   (define native (foreign-procedure "moi_trace" (int) unsigned-64))
   (define (clock) (native 0))
@@ -19,6 +20,7 @@
         (lambda (next . effects)
           (set! updating (+ updating (- (clock) start)))
           (changes:changed! model next event)
+          (history:record! (car event) next)
           (apply values next effects)))))
   (define count 0)
   (define first #f)

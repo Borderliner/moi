@@ -28,6 +28,39 @@
   (cond [(equal? r "Result:") ""]
         [(starts? r "Result: ") (drop r 8)]
         [else (fail "Invalid REPL response ~s" r)]))
+(define (history-command op args)
+  (define (number)
+    (let ([n (and (pair? args) (string->number (car args)))])
+      (ensure (and (fixnum? n) (> n 0)) "Expected a positive history size or snapshot ID.")
+      n))
+  (define request
+    (cond
+      [(equal? op "record")
+       (let ([n (number)])
+         (ensure (and (<= n 256) (<= (length args) 2)) "Use record N [field,field] with 1 to 256 snapshots.")
+         (vector op n (if (null? (cdr args)) '#() (list->vector (map trim (split (cadr args) ","))))))]
+      [(equal? op "rewind")
+       (ensure (= (length args) 1) "Use rewind ID.")
+       (vector op (number))]
+      [else
+       (ensure (and (null? args) (member op (cons "show" (map symbol->string history-flags))))
+               "Use ,history, ,record N [fields], ,pause, ,rewind ID, ,back, ,forward, ,resume, ,branch or ,clear.")
+       (vector op)]))
+  (let ([s (control (cat "history\n" (json:stringify request)))])
+    (if (option 'json) (printf "~a\n" s)
+        (let* ([data (json:parse s)] [selected (ref data "selected")] [rows (array data "entries")])
+          (cond
+            [(not selected)
+             (printf "History off. ~a\n" (ref data "reason"))]
+            [else
+             (printf "~a | ~a/~a snapshots\n" (if (ref data "paused") "Paused" "Recording")
+                     (length rows) (ref data "limit"))
+             (for-each
+               (lambda (row)
+                 (printf "~a #~a ~a  ~a\n" (if (= selected (ref row "id")) ">" " ")
+                   (ref row "id") (ref row "event") (join (array row "fields") ", "))) rows)
+             (printf "Model #~a  ~a\n" selected (ref data "model"))]))))
+  #t)
 (define (repl!)
   (define (send s) (printf "~a\n" (control s)) #t)
   (define (evaluate file s)
@@ -40,7 +73,7 @@
   (cond [(find option '(undo save edits)) => (lambda (k) (send (symbol->string k)))]
         [(option 'expression) => (lambda (s) (ensure (evaluate (option 'replace) s) "Incomplete Scheme expression."))]
         [else
-         (printf "moi REPL (~a). Use model, dispatch! and (ui-tree). Type ,replace FILE, ,edits, ,undo, ,save or ,quit.\n" target)
+         (printf "moi REPL (~a). Use model, dispatch! and (ui-tree). Type ,record 60, ,history, ,replace FILE, ,edits, ,undo, ,save or ,quit.\n" target)
          (let loop ([file #f] [buffer ""])
            (display (if (or file (nonempty? buffer)) "... " "moi> ") (current-error-port)) (flush-output-port (current-error-port))
            (let* ([line (get-line (current-input-port))] [cmd (and (string? line) (trim line))])
@@ -50,8 +83,15 @@
                    [else
                     (let* ([s (cat buffer line "\n")]
                            [done? (guard (e [else (display-condition e) (newline) #t])
-                                    (if (and (not file) (equal? buffer "") (member cmd '(",edits" ",undo" ",save")))
-                                        (send (drop cmd 1)) (evaluate file s)))])
+                                    (cond
+                                      [(and (not file) (equal? buffer "") (member cmd '(",edits" ",undo" ",save")))
+                                       (send (drop cmd 1))]
+                                      [(and (not file) (equal? buffer "") (starts? cmd ","))
+                                       (let ([args (filter nonempty? (split (drop cmd 1) " "))])
+                                         (history-command (if (or (null? args) (equal? (car args) "history"))
+                                                              "show" (car args))
+                                                          (if (pair? args) (cdr args) '())))]
+                                      [else (evaluate file s)]))])
                       (if done? (loop #f "") (loop file s)))])))]))
 (define (goto!)
   (let loop ([start (real-time)])
@@ -80,6 +120,10 @@
 (define (inspect-command)
   (define (send s) (printf "~a\n" (control s)))
   (cond [(eq? action 'repl) (repl!)]
+        [(eq? action 'history)
+         (let ([op (find option history-actions)])
+           (history-command (if op (symbol->string op) "show")
+                            (filter string? (list (and op (option op)) (option 'exclude)))))]
         [(eq? action 'profile) (write-profile (control "profile"))]
         [(eq? action 'preview) (send (if (option 'reset) "close-preview" (preview-command)))]
         [(not (eq? action 'inspect)) (send (symbol->string action))]

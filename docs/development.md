@@ -64,6 +64,48 @@ The watcher recompiles the project, including callers, against the cached framew
 
 Save an edited buffer normally to keep all its changes. A successful disk reload, a restart or ending the development session discards **all** temporary edits. Check `,edits` first. Use `,save` for terminal edits on files without unsaved editor changes. For an incompatible model, save the project and [restart](#what-survives-a-save). Native dependencies and assets require a new `moi dev` run.
 
+## Inspect and rewind state
+
+Run `moi dev Counter --target windows`. In a second terminal, start recording, then tap **Add one** twice.
+
+```sh
+moi history --target windows --record 60
+moi history --target windows
+moi history --target windows --back
+```
+
+The counter shows **1**. The report marks the selected snapshot with `>`. Each row gives the snapshot ID, the event tag and the top-level fields that changed. A number or other non-record model has one value called `model`. An empty change list means the recorded values stayed equal. The first row is the baseline if it still fits in the history.
+
+| Action | CLI option | REPL command |
+| --- | --- | --- |
+| Begin a fresh recording, including the current model | `--record 60` | `,record 60` |
+| Inspect the timeline and selected model | No option, or `--json` for scripts | `,history` |
+| Pause on the latest model | `--pause` | `,pause` |
+| Step through recorded events | `--back` or `--forward` | `,back` or `,forward` |
+| Display a particular snapshot | `--rewind 3` | `,rewind 3` |
+| Continue at the latest live state | `--resume` | `,resume` |
+| Continue from the selected snapshot and discard its future | `--branch` | `,branch` |
+| Return to live state, erase snapshots and stop recording | `--clear` | `,clear` |
+
+Use the same target as the watcher. In the counter, `--resume` returns to **2**. If you choose `--branch` while viewing **1**, the next tap takes you to **2** on a new path. IDs increase even after a branch. Use IDs from the current session. An evicted ID or a failed view check leaves the previous selection in place. In [VS Code or Zed](editors.md#step-through-events), use Code Actions inside a `defevent`.
+
+### What gets recorded
+
+Recording starts only on request in `moi dev`. The recorder keeps **event tags and detached model snapshots** in memory. It never saves event arguments or a history file. A history report includes a bounded preview of the selected model. Like other development commands, the report crosses the local session mailbox. Treat terminal output, REPL evaluation and screenshots as sensitive.
+
+Exclude top-level record fields **before** recording. For a model with fields `user`, `password` and `token`, run `moi history --target windows --record 60 --exclude password,token` or enter `,record 60 password,token` in the REPL. Each name must match a field exactly. A bad name rejects the request. Excluded slots take their **current live values** when rendering or branching. The history report marks them `<excluded>`. This keeps those slots out of the recording. It cannot hide copies elsewhere, values rendered by your own view or access through the privileged REPL. For nested secrets, exclude the containing top-level field.
+
+Choose 1–256 entries, including the baseline. Independent per-model and total size budgets can evict older entries early. Use acyclic data made of ordinary records without inheritance, pairs, vectors, strings, bytevectors, symbols, characters, booleans and numbers. An unsupported or oversized initial model rejects recording. If a later model cannot be copied, moi stops recording, clears the snapshots and explains why in `moi history`. The app keeps running. Copying is synchronous, so use a short recording with representative data when debugging. Turn recording off for performance measurements.
+
+### What happens to effects
+
+Rewind renders a detached copy. It does **not** call earlier reducers, repeat effects or undo writes, commits or network requests. Recorded worker results are visible through the models they produced. Keep views pure, since validating and painting a snapshot calls view code. Signals, native resources, animation state and text selection live outside the recorded model.
+
+- **Paused** — Ordinary input is ignored, the app clock stops and queued events wait. In-flight workers may finish. Their timeouts still use wall time. The REPL’s `model` refers to the displayed state. Resume or branch before calling `dispatch!`. Keep the app in the foreground for development commands. Closing it still runs shutdown against the live model.
+- **Resume** — Restore the live model and its timer deadlines. Retained events and worker results are eligible for delivery again. Background time spent inspecting history produces no catch-up ticks.
+- **Branch** — Start with a fresh copy of the selection. Drop later snapshots, queued events and timers. Cancel existing workers cooperatively, dispose subscriptions and reject dispatch from old effects. Already running operations can still have external effects. Native callbacks outside moi’s dispatch mechanism remain the app’s responsibility. Select a stable point before a pending save or after its result. A pending flag in the model does not restart the job.
+- **Reload** — A successful reload, function replacement or undo returns to live state and starts a fresh baseline with the same exclusions. Restarting or closing the session clears history and disables recording.
+
 ## What survives a save
 
 - Chez loads compiled project code into the running application. Each edit evaluates library and program initializers again. Keep one-time work in the `start` event. Use the model for persistent UI state.

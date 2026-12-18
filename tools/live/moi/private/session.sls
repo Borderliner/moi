@@ -1,7 +1,11 @@
 ;; Only tools/live/compile.ss puts this library ahead of the empty hooks.
 (library (moi private session)
-  (export attach poll! refreshed? serve observe! capture? pick-event! sync-capture! paint! motion-time)
+  (export attach poll! refreshed? serve observe! capture? pick-event! sync-capture! paint! motion-time
+          paused? visible guard-send)
   (import (chezscheme) (prefix (moi json) json:) (prefix (moi private trace) trace:) (prefix (moi private reactive) r:) (moi private migrate) (moi private console)
+          (only (moi private history) paused? visible guard-send)
+          (prefix (moi private history) history:)
+          (only (moi private workers) abandon-workers!)
           (only (moi private native) seconds log-line))
 
   (define-record-type application (fields start initial update view on-error mode))
@@ -40,6 +44,7 @@
         (reset-console!)
         (set! active app)
         (set! changed #t)
+        (history:rebase! replacement)
         (accept replacement)
         "Reloaded")))
   ;; On Windows a request can be visible while the rename handle still
@@ -52,7 +57,7 @@
              (let ([text (call-with-input-file file get-string-all)])
                (delete-file file #t)
                text)))))
-  (define (poll! model send! accept finish)
+  (define (poll! model send! accept finish abandon!)
     (let ([now (seconds)])
       (when (>= now next-check)
         (set! next-check (+ now .04))
@@ -62,6 +67,16 @@
               (let* ([input (open-input-string text)]
                      [command (get-line input)])
                 (cond
+                  [(equal? command "history")
+                   (reply
+                     (history:command! (json:parse (get-line input)) model
+                       (lambda (candidate)
+                         (validate (application-mode active) (application-view active) candidate))
+                       (lambda (next) (set! changed #t) (accept next))
+                       (lambda ()
+                         (abandon!)
+                         (guard (e [else (log-line "History branch subscription cleanup failed")])
+                           (abandon-workers!)))))]
                   [(equal? command "reload") (reply (reload "update.so" model accept))]
                   [(equal? command "replace") (reply (reload "trial.so" model accept))]
                   [(equal? command "profile") (reply (trace:snapshot))]
@@ -79,8 +94,11 @@
                      (accept model) (reply message))]
                   [(equal? command "close-preview")
                    (reset-preview!) (accept model) (reply "Preview closed.")]
-                  [(equal? command "eval") (reply (evaluate input model send! #f))]
-                  [(equal? command "application") (reply (evaluate input model send! #t))]
+                  [(member command '("eval" "application"))
+                   (reply (evaluate input (visible model)
+                            (if (paused?) (lambda (_) (error 'dispatch! "Resume or branch first."))
+                                (guard-send send!))
+                            (equal? command "application")))]
                   [(equal? command "restart")
                    (let ([app (load-app "update.so")])
                      (finish)
@@ -96,6 +114,7 @@
       (lambda args
         (guard (e [else (log-line (explain e)) (reply (explain e)) 1])
           (let loop ([app (load-app "initial.so")] [message "Ready"])
+            (history:reset!)
             (reset-console!)
             (set! active app)
             (set! changed #t)

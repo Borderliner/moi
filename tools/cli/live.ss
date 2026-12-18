@@ -105,6 +105,20 @@
 (define (watch initial)
   (define ready (path mailbox "ready"))
   (define id (fresh))
+  ;; Code-action queries read only the mode and selected number. Never
+  ;; persist event payloads, field values or an application's model here.
+  (define marker (path mailbox "history"))
+  (define (track! result)
+    (guard (e [else (void)])
+      (cond
+        [(equal? result "Restarted") (remove-file marker)]
+        [(and (equal? result "Reloaded") (file? marker)) (publish-message marker "running")]
+        [(starts? result "{")
+         (let ([state (json:parse result)])
+           (if (ref state "selected")
+               (publish-message marker (if (ref state "paused") (number->string (ref state "selected")) "running"))
+               (remove-file marker)))]))
+    result)
   (define last-check (real-time))
   (define previous initial)
   (define compiled initial)
@@ -118,12 +132,13 @@
     (on-disk!)
     (live-update #f next)
     (on-disk!)
-    (let ([reply (request! "replace")])
+    (let ([reply (track! (request! "replace"))])
       (if (equal? reply "Reloaded")
           (begin (set! trials next) message)
           reply)))
   (define (edit! msg)
     (cond
+      [(starts? msg "history\n") (track! (request! msg))]
       [(starts? msg "replace\n")
        (let* ([data (json:parse (drop msg 8))]
               [item (prepare-trial (vector-ref data 0) (vector-ref data 1))])
@@ -154,7 +169,7 @@
          (set! pending-sources (live-update #f))
          (set! pending compiled)
          (set! saved-since-compile? #f))
-       (let ([s (request! "restart")])
+       (let ([s (track! (request! "restart"))])
          (when (equal? s "Restarted")
            (set! compiled pending) (set! live-sources pending-sources) (set! trials '()))
          s)]
@@ -170,7 +185,7 @@
             (publish-message (path mailbox (cat (stem n) ".reply")) answer)
             (when (equal? answer "Stopped") (stop #t)))))))
   (dynamic-wind
-    (lambda () (publish-message (path mailbox "project") (parent source)) (publish-message ready id))
+    (lambda () (remove-file marker) (publish-message (path mailbox "project") (parent source)) (publish-message ready id))
     (lambda ()
       (printf "Ready. Watching ~a on ~a. Use moi restart --target ~a or moi stop --target ~a.\n" (parent source) target target target)
       (flush-output-port)
@@ -195,14 +210,14 @@
                              (set! pending-sources files)
                              (set! saved-since-compile? #f)
                              (when (equal? next (revision))
-                               (let ([s (request! "reload")])
+                               (let ([s (track! (request! "reload"))])
                                  (when (equal? s "Reloaded")
                                    (set! trials '()) (set! compiled next) (set! live-sources files))
                                  (printf "~a\n" s) (flush-output-port)))))
                          (set! previous next)
                          (loop))
                        (loop))]))))))
-    (lambda () (remove-file ready))))
+    (lambda () (remove-file ready) (remove-file marker))))
 (define (launch-live)
   (define initial (revision))
   (scratch work compile-project)

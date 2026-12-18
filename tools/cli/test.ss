@@ -27,6 +27,7 @@
     '(testing services capabilities runtime syntax bindings layout motion theme ui views scroll unicode editor editor-tools
       navigation async json reactive components controls changes picker))
   (run scheme "--libdirs" "scheme" "--script" "tests/toolchain.ss")
+  (run-suite "tests/history.ss" '("tools/live" "scheme" "examples/folio"))
   (run-suite "tests/language/main.moi" '("scheme" "tests/language"))
   (when (option 'with-examples)
     (run-suite "tests/demo.ss" '("tests/mocks" "scheme" "examples"))

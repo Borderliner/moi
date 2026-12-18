@@ -1,5 +1,5 @@
 (library (moi private workers)
-  (export perform cancel watch with-workers poll-workers! workers-pending? flush closing?)
+  (export perform cancel watch with-workers poll-workers! workers-pending? flush closing? abandon-workers!)
   (import (chezscheme))
 
   ;; Scheduling is single-threaded. Workers only publish to their own
@@ -146,6 +146,13 @@
       (deliver j result)
       (not finished?)))
   (define (workers-pending?) (pair? (pool-jobs (owner))))
+  ;; A new development branch keeps the pool and its lane ordering. In-flight
+  ;; jobs must retain their slots until they finish, even after cancellation.
+  (define (abandon-workers!)
+    (let* ([p (owner)] [sources (pool-sources p)])
+      (pool-sources-set! p '())
+      (for-each cancel-job! (pool-jobs p))
+      (dispose-all! sources)))
   (define poll-workers!
     (case-lambda
       [() (poll-workers! #f 1024)]
