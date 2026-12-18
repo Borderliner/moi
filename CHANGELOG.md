@@ -1,5 +1,11 @@
 # Release notes
 
+## 0.68.0 · Live function replacement
+
+- [Try one function](https://github.com/moi-meta/moi/blob/v0.68.0/docs/development.md#try-one-function) in a running `moi dev` app. In VS Code or Zed 0.41.0, open **Code Actions** inside an unsaved definition and choose **moi: Try … in running app**.
+- In `moi repl`, use `,replace FILE` followed by a definition. Review temporary changes with `,edits`, undo the latest with `,undo` or write pending changes in the most recently edited file with `,save`.
+- Changes recompile project callers and switch between frames. Compatible state, focus, scrolling and timers survive. Failed compilation or view validation leaves the previous code running. The `start` event runs only at startup or restart. Keep one-time effects out of library initializers, which run again.
+
 ## 0.67.0 · Automatic UI identity
 
 - Repeat static controls and simple views in `ui/row` and `ui/column` without writing keys. The compiler assigns private constants by child kind and occurrence. [See how keys work](https://github.com/moi-meta/moi/blob/v0.67.0/docs/views.md#keep-identity-stable).

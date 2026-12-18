@@ -1,6 +1,6 @@
 # moi roadmap
 
-[SDK 0.67.0](https://github.com/moi-meta/moi/releases/tag/v0.67.0) gives static UI children [automatic keys](docs/views.md#keep-identity-stable). Windows and Android are the primary targets. [Linux](docs/linux.md) and [macOS](docs/macos.md) are desktop previews. [Next up](#0680--redefine-a-function-in-a-running-app) is replacing a function while an app is running. See the [changelog](CHANGELOG.md) for shipped behavior and the [guides](docs/) for current commands.
+[SDK 0.68.0](https://github.com/moi-meta/moi/releases/tag/v0.68.0) lets you [try a function in a running app](docs/development.md#try-one-function). Windows and Android are the primary targets. [Linux](docs/linux.md) and [macOS](docs/macos.md) are desktop previews. [Next up](#0690--inspect-and-rewind-application-state) is inspecting and rewinding application state. See the [changelog](CHANGELOG.md) for shipped behavior and the [guides](docs/) for current commands.
 
 ## Original prototype
 
@@ -546,9 +546,9 @@ The [distribution guide](docs/distribution.md#distribution-flavors) and [native 
 
 ### 0.68.0 · Redefine a function in a running app
 
-- [ ] Extend [hot reload and the REPL](docs/development.md) so an editor selection or REPL definition can replace a function used by the running app. Recompile affected callers when necessary and explain when a restart is required.
-- [ ] Apply compatible changes between frames. Preserve the model, focus, scroll position and timers. Keep the last working definition on failure and let the developer undo a change or save it to source.
-- [ ] Change a reducer, a view and a helper imported from another library on Windows and Android. Verify the next event uses the new behavior in the same process without repeating startup effects.
+- [x] [Replace a function](docs/development.md#try-one-function) from VS Code, Zed or the REPL. Recompile project callers and explain when to reload or restart.
+- [x] Switch compatible code between frames. Preserve the model, focus, scroll position and timers. Keep the last accepted definition on compilation or validation failure. Support undo and explicit save.
+- [x] Change a reducer, a view and an imported helper on Windows and the Android x86_64 emulator. Verify the next event uses the new behavior in the same process without repeating the startup event.
 
 ### 0.69.0 · Inspect and rewind application state
 

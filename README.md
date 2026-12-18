@@ -6,7 +6,7 @@
 
 **Build native apps with Chez Scheme and SDL3.** Describe a screen, send events to an update function and let moi draw the result. Edit a running app, jump from a control to its source, then package the saved program with the same CLI.
 
-[Install](#installation) · [First project](#create-a-project) · [Documentation](docs/README.md) · [Packages](https://moi-meta.github.io/moi-registry/) · [Downloads](https://github.com/moi-meta/moi/releases/latest) · [Release notes for 0.67.0](CHANGELOG.md)
+[Install](#installation) · [First project](#create-a-project) · [Documentation](docs/README.md) · [Packages](https://moi-meta.github.io/moi-registry/) · [Downloads](https://github.com/moi-meta/moi/releases/latest) · [Release notes for 0.68.0](CHANGELOG.md)
 
 <p align="center">
   <img src="docs/daybreak.png" width="240" alt="Daybreak task list at sunrise with a hot air balloon above the mountains">
@@ -149,6 +149,8 @@ Run `moi dev Counter --target windows`, replacing `windows` with your desktop ta
 2. Change **Add one** to **Add ten** in `Counter/main.moi` and `(+ count 1)` to `(+ count 10)` in `Counter/app/model.moi`. Save both files.
 3. The count stays at **2**. Tap **Add ten** to reach **12**. [Update the test](docs/development.md#try-a-live-edit) if you keep the edit.
 
+To [try just one function](docs/development.md#try-one-function), leave the change unsaved and open **Code Actions** inside `update` in VS Code or Zed. Choose **moi: Try update in running app**. Undo it without resetting the count, or save the file to keep it. The REPL offers the same workflow with `,replace` and `,undo`.
+
 ### Find the code behind a control
 
 Run these commands from a second terminal, using the same target. Click the button after starting the picker. Substitute `code` for `zed` to open VS Code.
@@ -222,7 +224,7 @@ Third-party code, fonts and other assets retain their own licenses. See the [pac
 
 ## Versioning
 
-moi follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html), starting with `0.1.0`. Git tags use a `v` prefix, as in `v0.67.0`.
+moi follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html), starting with `0.1.0`. Git tags use a `v` prefix, as in `v0.68.0`.
 
 - **Before 1.0.0**, compatible fixes increment the patch number. Features, deprecations and breaking changes increment the minor number and reset the patch to zero. The [release notes](CHANGELOG.md) identify breaking changes.
 - **From 1.0.0**, incompatible changes require a major release, compatible features and deprecations require a minor release, and compatible fixes require a patch release.
