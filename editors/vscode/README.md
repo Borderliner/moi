@@ -1,10 +1,12 @@
 # moi for VS Code
 
-Install the [moi SDK](https://github.com/moi-meta/moi#installation) and download [moi-language-0.36.0.vsix](https://github.com/moi-meta/moi/releases/download/v0.61.0/moi-language-0.36.0.vsix) from SDK 0.61.0. Choose **Extensions → Install from VSIX…** or run `code --install-extension moi-language-0.36.0.vsix`. Open a trusted project with a `.moi` file.
+Hover over `screen/mount-at`, `screen/render-at!`, `screen/focused?`, `screen/role` or `screen/accessible-name` in a test importing `moi/test/screen`. Each entry describes its arguments, result and a usage example.
 
-Write named tests with (open moi/test) and import moi/test/screen for headless views. Hover over expect for both forms, or jump from a row argument to its declaration in test-each. See the [testing guide](https://github.com/moi-meta/moi/blob/v0.61.0/docs/testing.md#testing-an-app).
+Install the [moi SDK](https://github.com/moi-meta/moi#installation) and download [moi-language-0.37.0.vsix](https://github.com/moi-meta/moi/releases/download/v0.62.0/moi-language-0.37.0.vsix) from SDK 0.62.0. Choose **Extensions → Install from VSIX…** or run `code --install-extension moi-language-0.37.0.vsix`. Open a trusted project with a `.moi` file.
 
-Use `on`, `when` and `=>` in event handlers. Hover over each marker for help, then use Go to Definition on a payload name in a guard or result. See the [event and matching guide](https://github.com/moi-meta/moi/blob/v0.61.0/docs/language.md#match-a-value).
+Write named tests with (open moi/test) and import moi/test/screen for headless views. Hover over expect for both forms, or jump from a row argument to its declaration in test-each. See the [testing guide](https://github.com/moi-meta/moi/blob/v0.62.0/docs/testing.md#testing-an-app).
+
+Use `on`, `when` and `=>` in event handlers. Hover over each marker for help, then use Go to Definition on a payload name in a guard or result. See the [event and matching guide](https://github.com/moi-meta/moi/blob/v0.62.0/docs/language.md#match-a-value).
 
 Run `moi deps` in the project folder before navigating into a package. Hover over a procedure for its arguments and examples. Ctrl+click a module path in `import` to open its library.
 

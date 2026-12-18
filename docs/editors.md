@@ -1,8 +1,10 @@
 # Editing moi applications
 
+Hover over `screen/mount-at`, `screen/render-at!`, `screen/focused?`, `screen/role` or `screen/accessible-name` in a test importing `moi/test/screen`. Each entry describes its arguments, result and a usage example.
+
 Starting with moi 0.60.0, both clients use the same hover entries for `moi/build` settings and [native view elements](native-views.md). For a [distribution](distribution.md#distribution-flavors), run `moi deps . --flavor ocean`, set `MOI_EDITOR_FLAVOR=ocean` in the editor environment and restart the language server. Set `MOI_EDITOR_MODE=release` for release pins. The default is debug. Omit the flavor for shared pins only.
 
-Install the [moi SDK](../README.md#installation) and run `moi help` in a new terminal. Download `moi-language-0.36.0.vsix` for VS Code or `moi-zed-0.36.0.zip` for Zed from the [SDK 0.61.0 release](https://github.com/moi-meta/moi/releases/tag/v0.61.0). Editor clients have their own version. Both use the installed SDK’s local language server. An Android device is optional.
+Install the [moi SDK](../README.md#installation) and run `moi help` in a new terminal. Download `moi-language-0.37.0.vsix` for VS Code or `moi-zed-0.37.0.zip` for Zed from the [SDK 0.62.0 release](https://github.com/moi-meta/moi/releases/tag/v0.62.0). Editor clients have their own version. Both use the installed SDK’s local language server. An Android device is optional.
 
 ## Editing tests
 
@@ -19,7 +21,7 @@ Open [the counter](../examples/minimal.moi) and check the language mode is
 chooses the colors. The same rules apply to `defn` and `defview`, even when
 the name and parameter list are on different lines.
 
-With SDK 0.61.0 and clients 0.36.0, try this reducer in either editor.
+With SDK 0.62.0 and clients 0.37.0, try this reducer in either editor.
 
 ```scheme
 (import)
@@ -40,17 +42,17 @@ to see how the button caption is calculated.
 
 ## VS Code
 
-Download [moi-language-0.36.0.vsix](https://github.com/moi-meta/moi/releases/download/v0.61.0/moi-language-0.36.0.vsix). Choose **Extensions → … → Install from VSIX…**, or run the following command.
+Download [moi-language-0.37.0.vsix](https://github.com/moi-meta/moi/releases/download/v0.62.0/moi-language-0.37.0.vsix). Choose **Extensions → … → Install from VSIX…**, or run the following command.
 
 ```sh
-code --install-extension moi-language-0.36.0.vsix
+code --install-extension moi-language-0.37.0.vsix
 ```
 
 Open a trusted folder containing a `.moi` file. To inspect generated code, put the cursor on a macro and run **moi: Show Macro Expansion**. VS Code opens it in a second editor. To change the launcher, set the user setting `moi.server.path` to an absolute path to the executable such as `C:/src/moi/moi.cmd` or `/opt/moi/moi`. Restart VS Code after changing PATH or the setting.
 
 ## Zed
 
-Download and extract [moi-zed-0.36.0.zip](https://github.com/moi-meta/moi/releases/download/v0.61.0/moi-zed-0.36.0.zip) into a directory you can keep. Install [Rust via rustup](https://rustup.rs/). In the command palette, run **zed: install dev extension** and select the inner directory containing `extension.toml`. In a checkout, select [editors/zed](../editors/zed) directly.
+Download and extract [moi-zed-0.37.0.zip](https://github.com/moi-meta/moi/releases/download/v0.62.0/moi-zed-0.37.0.zip) into a directory you can keep. Install [Rust via rustup](https://rustup.rs/). In the command palette, run **zed: install dev extension** and select the inner directory containing `extension.toml`. In a checkout, select [editors/zed](../editors/zed) directly.
 
 Zed builds a WebAssembly adapter and the pinned Tree-sitter Scheme grammar. The first build needs internet access. See [Zed's extension setup](https://zed.dev/docs/extensions/developing-extensions) for the Rust target and WASI SDK. Open a trusted project and choose a `.moi` file. The status bar should show **moi**. The extension also recognizes `.sls` dependencies.
 
