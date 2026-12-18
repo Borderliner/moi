@@ -16,3 +16,9 @@ Run `moi docs plugins` for the authoring guide and `moi docs libraries` for reso
 1. Run the package's own tests. Build a local archive with `moi package . --format library`.
 2. In a separate scratch app created with `moi new Probe`, run `moi add PATH_TO_ZIP`. Import the library, exercise its exports and run `moi check .` and `moi test .` in the app. For native code, run the app on the relevant targets as well.
 3. Document target limitations, permissions, examples and license terms. Leave licensing and release decisions to the maintainer. Keep published versions and checksums immutable.
+
+## Run the generated tests
+
+New Scheme and UI packages include `tests/check.ss`. Run `scheme --libdirs "src;../moi/scheme" --script tests/check.ss` from a package beside an SDK checkout. Use a colon between directories on Unix. The UI starter uses `moi/view/tree` so the test needs no native window.
+
+Native packages include `tests/probe/main.moi`. Run `moi test --suite package-probe --source ../package-name` from the SDK checkout. This builds and runs a temporary release against the package ZIP. Test all advertised targets before publishing.

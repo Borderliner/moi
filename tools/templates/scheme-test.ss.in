@@ -1,0 +1,4 @@
+(import (chezscheme) (moi test) (prefix (@name) subject/))
+
+(test "Greeting includes the name"
+  (expect (subject/greeting "Ada") => "Hello, Ada!"))

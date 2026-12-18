@@ -136,7 +136,7 @@ For a decoder, require `moi-playback` 0.1.0, import `(moi-playback)` and
 include [moi_playback.h](../native/include/moi_playback.h). Declare
 `"provides": {"moi.playback": 1}` and `"needs": {"moi.playback.host": 1}` in
 `native`. Export a static `MoiPlaybackV1` through `MOI_PROVIDER` and look up
-`moi.playback.host` with `sizeof(MoiPlaybackHostV1)`. See [moi-mpv](https://github.com/moi-meta/moi-mpv/blob/v3.0.0/native/cinema.c).
+`moi.playback.host` with `sizeof(MoiPlaybackHostV1)`. See [moi-mpv](https://github.com/moi-meta/moi-mpv/blob/v3.1.0/native/cinema.c).
 The [playback package](https://github.com/moi-meta/moi-playback) owns the player, platform engines and window callbacks.
 The [metadata package](https://github.com/moi-meta/moi-metadata) exposes `moi.metadata` independently.
 
@@ -193,3 +193,9 @@ moi add https://example.org/releases/host-info-0.1.0.zip --sha256 <digest>
 Use one installation command. The GitHub form checks the manifest identity and resolves to the corresponding HTTPS release asset. For a monorepo or different tag convention use the direct HTTPS URL. No central account or package server is required.
 
 The publisher includes the manifest, license, README and allowlisted source files. It sorts names ordinally and normalizes ZIP metadata. Identical input bytes produce a reproducible ZIP. Keep source line endings consistent, for example with `* text eol=lf` in a source-only package. The SHA-256 covers the entire ZIP. Inspect dependencies before trusting their code.
+
+## Run the generated tests
+
+New Scheme and UI packages include `tests/check.ss`. Run `scheme --libdirs "src;../moi/scheme" --script tests/check.ss` from a package beside an SDK checkout. Use a colon between directories on Unix. The UI starter uses `moi/view/tree` so the test needs no native window.
+
+Native packages include `tests/probe/main.moi`. Run `moi test --suite package-probe --source ../package-name` from the SDK checkout. This builds and runs a temporary release against the package ZIP. Test all advertised targets before publishing.

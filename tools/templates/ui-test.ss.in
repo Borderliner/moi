@@ -1,0 +1,7 @@
+(import (chezscheme) (moi test) (prefix (moi test screen) screen/)
+        (prefix (@name) subject/))
+
+(test "Greeting is accessible"
+  (define page (screen/mount (subject/greeting 'hello "Ada") 320 60))
+  (expect (screen/role page 'hello) => 'label)
+  (expect (screen/accessible-name page 'hello) => "Hello, Ada!"))

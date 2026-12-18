@@ -1,0 +1,10 @@
+(import
+  moi
+  (open moi/test)
+  @name:subject)
+
+(test "The native host identifies itself"
+  (expect (positive? (string-length (subject/platform-name)))))
+
+(moi/log-line "PASS package probe")
+(moi/run 0 (fn [model event] model) (fn [model] (moi/clear #x202629)))
