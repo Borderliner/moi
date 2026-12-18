@@ -7,6 +7,7 @@
 
 extern int add_two(int);
 static void start(SDL_Window *window) {
+    for (int i = 0; i < 10000; ++i) moi_plugin_request_redraw();
     if (window) moi_plugin_bind("test_plugin_answer", (void *)add_two);
 }
 const MoiPluginV1 moi_test_plugin_plugin = { .init = start };

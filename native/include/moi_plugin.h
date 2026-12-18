@@ -33,6 +33,10 @@ extern "C" {
 // All tables are available before init. Lookup returns NULL for missing,
 // incompatible or undersized tables. Call providers on their documented thread.
 const void *moi_provider_find(const char *name, Uint32 version, size_t minimum_size);
+// Call from a producer thread after publishing a frame. Calls coalesce.
+// Omit the redraw callback to let the host sleep when no events are pending.
+#define MOI_PLUGIN_REDRAW_WAKE 1
+void moi_plugin_request_redraw(void);
 // Publish a foreign procedure during init. Prefix names with your package.
 void moi_plugin_bind(const char *name, void *function);
 // Resolve a validated relative asset name. Release the result with SDL_free.

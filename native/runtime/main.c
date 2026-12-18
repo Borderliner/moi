@@ -184,9 +184,12 @@ static void moi_wait(int ms) {
 #ifdef MOI_LINUX
     if (moi_menu_pump() || moi_access_pump()) ms = SDL_min(ms, 40);
 #endif
-#if defined(MOI_DEVELOPMENT) || defined(MOI_PLUGINS)
+#ifdef MOI_DEVELOPMENT
     ms = SDL_min(ms, 12);
-#elif defined(MOI_GAMEPAD)
+#elif defined(MOI_PLUGINS)
+    if (moi_plugins_polling()) ms = SDL_min(ms, 12);
+#endif
+#ifdef MOI_GAMEPAD
     ms = SDL_min(ms, 100);
 #endif
 #ifdef __ANDROID__

@@ -98,7 +98,7 @@ In `src/host-info.sls`, use `(define platform-name (foreign-procedure "host_info
 | `init(window)` | Runs on the SDL thread before the Scheme app starts. Register functions and initialize resources. |
 | `active(foreground)` | Suspend or resume work with the app. |
 | `event(event)` | Return true to consume an SDL event. Let unhandled input reach the framework. |
-| `redraw()` | Request another frame when data changes. Avoid busy polling. |
+| `redraw()` | Optional polling callback. Installing one keeps a 12 ms maximum sleep for compatibility. Prefer the wake API below. |
 | `draw(renderer)` | Render before presentation. Restore renderer state and keep the renderer borrowed. |
 | `reset()` | Discard dependent textures and caches. Recreate them when next used. |
 | `close()` | Stop workers and release resources in reverse plugin order. |
@@ -136,7 +136,7 @@ For a decoder, require `moi-playback` 0.1.0, import `(moi-playback)` and
 include [moi_playback.h](../native/include/moi_playback.h). Declare
 `"provides": {"moi.playback": 1}` and `"needs": {"moi.playback.host": 1}` in
 `native`. Export a static `MoiPlaybackV1` through `MOI_PROVIDER` and look up
-`moi.playback.host` with `sizeof(MoiPlaybackHostV1)`. See [moi-mpv](https://github.com/moi-meta/moi-mpv/blob/v3.1.0/native/cinema.c).
+`moi.playback.host` with `sizeof(MoiPlaybackHostV1)`. See [moi-mpv](https://github.com/moi-meta/moi-mpv/blob/v3.1.1/native/cinema.c).
 The [playback package](https://github.com/moi-meta/moi-playback) owns the player, platform engines and window callbacks.
 The [metadata package](https://github.com/moi-meta/moi-metadata) exposes `moi.metadata` independently.
 
@@ -199,3 +199,7 @@ The publisher includes the manifest, license, README and allowlisted source file
 New Scheme and UI packages include `tests/check.ss`. Run `scheme --libdirs "src;../moi/scheme" --script tests/check.ss` from a package beside an SDK checkout. Use a colon between directories on Unix. The UI starter uses `moi/view/tree` so the test needs no native window.
 
 Native packages include `tests/probe/main.moi`. Run `moi test --suite package-probe --source ../package-name` from the SDK checkout. This builds and runs a temporary release against the package ZIP. Test all advertised targets before publishing.
+
+## Waking the renderer
+
+From moi 0.63.0, publish frame data under your own synchronization, release your lock and call `moi_plugin_request_redraw()`. The call is thread-safe. Repeated requests coalesce until SDL checks for a frame. It never calls Scheme from the producer thread. Omit the descriptor's `redraw` callback to allow idle sleep. Stop and join producers in `close`. A package supporting older SDKs can test `#ifdef MOI_PLUGIN_REDRAW_WAKE` and keep its existing polling callback in the fallback branch. Both plugin ABIs keep the same layout.

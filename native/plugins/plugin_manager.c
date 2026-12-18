@@ -1,5 +1,6 @@
 #include <scheme.h>
 #include "plugin_manager.h"
+#include "../runtime/events.h"
 
 // The generated file contains only validated package identities, contract
 // names and versions. Normalize old callbacks without casting struct layouts.
@@ -22,6 +23,14 @@ static bool declares(const MoiPluginV2 *plugin, const char *name, Uint32 version
 
 static bool ready;
 static size_t active;
+static bool polling;
+static SDL_AtomicInt repaint;
+
+void moi_plugin_request_redraw(void) {
+    if (SDL_CompareAndSwapAtomicInt(&repaint, 0, 1)) moi_wake();
+}
+
+bool moi_plugins_polling(void) { return polling; }
 
 bool moi_plugins_prepare(void) {
     const char *invalid = load_plugins();
@@ -53,6 +62,7 @@ void moi_plugin_bind(const char *name, void *function) {
 void moi_plugins_init(SDL_Window *window) {
     moi_plugin_bind("moi_provider_find", (void *)moi_provider_find);
     for (size_t i = 0; i < SDL_arraysize(plugins); ++i) {
+        if (plugins[i].redraw) polling = true;
         if (plugins[i].init) plugins[i].init(window);
         ++active;
     }
@@ -70,9 +80,10 @@ bool moi_plugins_event(const SDL_Event *event) {
 }
 
 bool moi_plugins_redraw(void) {
+    bool requested = SDL_SetAtomicInt(&repaint, 0) != 0;
     for (size_t i = 0; i < active; ++i)
-        if (plugins[i].redraw && plugins[i].redraw()) return true;
-    return false;
+        if (plugins[i].redraw && plugins[i].redraw()) requested = true;
+    return requested;
 }
 
 void moi_plugins_draw(SDL_Renderer *renderer) {
@@ -90,5 +101,7 @@ void moi_plugins_close(void) {
         const MoiPluginV2 *plugin = &plugins[--active];
         if (plugin->close) plugin->close();
     }
+    polling = false;
+    SDL_SetAtomicInt(&repaint, 0);
     ready = false;
 }
