@@ -22,7 +22,7 @@
   (document-package! "moi-playback" '("0.1.0" "0.2.0") playback)
   (document-package! "moi-metadata" '("0.1.0" "0.2.0") metadata))
 
-(document-package! "moi-mpv" '("3.0.0" "3.1.0")
+(document-package! "moi-mpv" '("3.0.0" "3.1.0" "3.1.1")
  '((player-keys! "Enable mpv keyboard input during fullscreen playback. Disable it when returning to app shortcuts."
     "No useful value." "(@ #t)")
    (player-action "Poll the next player action that the application should handle."
