@@ -10,6 +10,10 @@ exports.run = async function () {
     assert.equal(doc.languageId, "moi");
     const ext = vscode.extensions.getExtension("Borderliner.moi-language");
     await ext.activate();
+    const commands = await vscode.commands.getCommands(true);
+    for (const id of ["moi.replaceLive", "moi.undoLive"]) {
+        assert.ok(commands.includes(id), "live code action registered: " + id);
+    }
     const run = vscode.commands.executeCommand;
     const at = (d, s, n) => d.positionAt(d.getText().indexOf(s) + n);
     const defs = await run("vscode.executeDefinitionProvider", doc.uri, at(doc, "view/run", 6));

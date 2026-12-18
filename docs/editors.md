@@ -4,9 +4,17 @@ Hover over `screen/mount-at`, `screen/render-at!`, `screen/focused?`, `screen/ro
 
 Starting with moi 0.60.0, both clients use the same hover entries for `moi/build` settings and [native view elements](native-views.md). For a [distribution](distribution.md#distribution-flavors), run `moi deps . --flavor ocean`, set `MOI_EDITOR_FLAVOR=ocean` in the editor environment and restart the language server. Set `MOI_EDITOR_MODE=release` for release pins. The default is debug. Omit the flavor for shared pins only.
 
-Install the [moi SDK](../README.md#installation) and run `moi help` in a new terminal. Download `moi-language-0.40.0.vsix` for VS Code or `moi-zed-0.40.0.zip` for Zed from the [SDK 0.67.0 release](https://github.com/moi-meta/moi/releases/tag/v0.67.0). Editor clients have their own version. Both use the installed SDK’s local language server. An Android device is optional.
+Install the [moi SDK](../README.md#installation) and run `moi help` in a new terminal. Download `moi-language-0.41.0.vsix` for VS Code or `moi-zed-0.41.0.zip` for Zed from the [SDK 0.68.0 release](https://github.com/moi-meta/moi/releases/tag/v0.68.0). Editor clients have their own version. Both use the installed SDK’s local language server. An Android device is optional.
 
-In SDK 0.67.0, hover over `ui/row`, `ui/column` or `ui/spacer` to see how [automatic keys](views.md#keep-identity-stable) work. Hover over `key` in a `ui/each` form for item identity.
+### Try a definition before saving
+
+Run `moi dev Counter --target windows`. In the same SDK installation, open `Counter/app/model.moi` and change the increment amount without saving. Put the cursor in `update` and open **Code Actions**. Choose **moi: Try update in running app (windows)**. You can also select a complete top-level `defn`, `defview`, `defevent` or `defmemo`. Each running target has its own action.
+
+**moi: Undo last live edit** restores the previous behavior while keeping the current model and editor buffer. Saving a buffer reloads the project from disk and clears temporary definitions on success. If the action is missing, check that the file parses, the watcher is ready, and your editor and terminal use the same SDK. See [the full walkthrough](development.md#try-one-function).
+
+### Explore the API
+
+Hover over `ui/row`, `ui/column` or `ui/spacer` to see how [automatic keys](views.md#keep-identity-stable) work. Hover over `key` in a `ui/each` form for item identity.
 
 Hover over `async/flush` for shutdown ordering, `async/watch` for polling under load and `view/field` for how to reject an edit. In [Sona](../examples/sona/sona/), hover over exported helpers or follow them to their declarations.
 
@@ -27,7 +35,7 @@ the name and parameter list are on different lines.
 
 Import `moi/async` to complete `async/flush` and inspect its stop-only contract, deadline and error handling. Both clients use the SDK language server.
 
-With SDK 0.67.0 and clients 0.40.0, try this reducer in either editor.
+With SDK 0.68.0 and clients 0.41.0, try this reducer in either editor.
 
 ```scheme
 (import)
@@ -48,17 +56,17 @@ to see how the button caption is calculated.
 
 ## VS Code
 
-Download [moi-language-0.40.0.vsix](https://github.com/moi-meta/moi/releases/download/v0.67.0/moi-language-0.40.0.vsix). Choose **Extensions → … → Install from VSIX…**, or run the following command.
+Download [moi-language-0.41.0.vsix](https://github.com/moi-meta/moi/releases/download/v0.68.0/moi-language-0.41.0.vsix). Choose **Extensions → … → Install from VSIX…**, or run the following command.
 
 ```sh
-code --install-extension moi-language-0.40.0.vsix
+code --install-extension moi-language-0.41.0.vsix
 ```
 
 Open a trusted folder containing a `.moi` file. To inspect generated code, put the cursor on a macro and run **moi: Show Macro Expansion**. VS Code opens it in a second editor. To change the launcher, set the user setting `moi.server.path` to an absolute path to the executable such as `C:/src/moi/moi.cmd` or `/opt/moi/moi`. Restart VS Code after changing PATH or the setting.
 
 ## Zed
 
-Download and extract [moi-zed-0.40.0.zip](https://github.com/moi-meta/moi/releases/download/v0.67.0/moi-zed-0.40.0.zip) into a directory you can keep. Install [Rust via rustup](https://rustup.rs/). In the command palette, run **zed: install dev extension** and select the inner directory containing `extension.toml`. In a checkout, select [editors/zed](../editors/zed) directly.
+Download and extract [moi-zed-0.41.0.zip](https://github.com/moi-meta/moi/releases/download/v0.68.0/moi-zed-0.41.0.zip) into a directory you can keep. Install [Rust via rustup](https://rustup.rs/). In the command palette, run **zed: install dev extension** and select the inner directory containing `extension.toml`. In a checkout, select [editors/zed](../editors/zed) directly.
 
 Zed builds a WebAssembly adapter and the pinned Tree-sitter Scheme grammar. The first build needs internet access. See [Zed's extension setup](https://zed.dev/docs/extensions/developing-extensions) for the Rust target and WASI SDK. Open a trusted project and choose a `.moi` file. The status bar should show **moi**. The extension also recognizes `.sls` dependencies.
 
