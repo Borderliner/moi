@@ -1,5 +1,11 @@
 # Release notes
 
+## 0.61.0 · Unified testing and package cleanup
+
+- Test a function and its view in the same file with [moi/test and moi/test/screen](https://github.com/moi-meta/moi/blob/v0.61.0/docs/testing.md#testing-an-app). Use named cases, table rows, assertions and fixtures without installing a package. Run a subset with `moi test . --filter name`.
+- New projects, example tests and SDK suites use the toolkit. VS Code and Zed 0.36.0 highlight the test forms and support hover help and navigation in test bodies.
+- **Breaking package changes.** Remove `moi-test` and replace `mpv`, `swatches` and `spectrum` with their `moi-` names. The CLI no longer accepts `sdk:` package sources. See the [migration guide](https://github.com/moi-meta/moi/blob/v0.61.0/docs/libraries.md) before upgrading. The [registry](https://moi-meta.github.io/moi-registry/) now groups versions on each package’s page.
+
 ## 0.60.1 · Android package compatibility
 
 - SDK downloads now include the framework source, Windows toolchain, editor packages, catalog and signed checksums. Example apps and the robot demo are built and published on explicit request. Run `moi test --with-examples` to include the example suites.
