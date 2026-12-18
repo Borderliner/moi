@@ -1,9 +1,10 @@
 (library (sona sheet)
   (export
     sheet-motion library-sheet sliding-panel panel-duration side-sheet
-    scrim dialog-layer)
+    scrim dialog-layer dialog-progress dialog-viewport)
   (import
     moi/view/tree
+    moi/theme
     moi/motion)
 
   ;;; The easing curve used for the library and side sheets.
@@ -13,12 +14,28 @@
   ;;; **Example**  `(motion/tween panel-duration)`
   (def panel-duration .14)
 
+  ;; The same clock drives the modal frame, scrim and every menu painter.
+  ;; The root outlives the menu, including reversals and the retained exit.
+  (def opening (theme/derive theme/night (list 'motion 'move (motion/tween .20 'ease-out))))
+  (def closing (theme/derive theme/night (list 'motion 'move (motion/tween .15 'ease-in-out))))
+  (defn dialog-progress [tree] (tree/root-animation tree 'dialog-visibility))
+
+  ;; Resize the viewport with the card. Rows stay in the list's local
+  ;; coordinates instead of animating independently between menu pages.
+  (defview dialog-viewport [w h content]
+    (tree/transition 'move
+      (tree/clip-children
+        (tree/at 14 96 (- w 28) (max 1 (- h 116))
+          (tree/stack 'menu-body 'start 'start (tree/transition #f content))))))
+
   ;;; Block the player through exit and restore its keyboard focus after dismissal.
   ;;; **Example**  `(dialog-layer player (and open? menu) #f)` requires explicit dismissal.
   (defn dialog-layer case
     [(base panel) (dialog-layer base panel #t)]
     [(base panel dismiss-on-outside?)
-      (tree/modal-layer 'dialog-layer base panel '(dismiss) 'dialog dismiss-on-outside?)])
+      (tree/themed (if panel opening closing)
+        (tree/animate 'dialog-visibility (if panel 1 0) 'move
+          (tree/modal-layer 'dialog-layer base panel '(dismiss) 'dialog dismiss-on-outside?)))])
 
   ;;; Return a panel that slides in from the bottom and retains its content during exit.
   ;;; **Example**  `(sliding-panel open? x y bottom width height content)`

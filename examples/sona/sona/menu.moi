@@ -8,7 +8,8 @@
     (open sona/model)
     (open sona/catalog)
     (open sona/art)
-    (open sona/icons))
+    (open sona/icons)
+    (open sona/sheet))
   (def android? (playback/document-provider?))
   (defn option [title action selected?]
     (list title action selected?))
@@ -78,17 +79,25 @@
             (list 'download id) #f))
         (if (equal? d.message "Downloading…") '() d.results))))
   (defn entry-key [(list _ action _)] (format "~s" action))
+  ;; The root keeps ticking after the reducer clears the panel.
+  (defn dialog-painter [draw]
+    (fn [tree node w h]
+      (let ([level (dialog-progress tree)])
+        (when (positive? level)
+          (canvas/with ([opacity level]) (draw tree node w h))))))
+
   (defview row [d entry]
     (bind ([(list title action on?) entry])
       (view/selected on?
         (view/size #f 52
           (button (entry-key entry) title action
-            (fn [tree node w h]
-              (let ([col (if on? (tint d) (ink d))])
-                (veil (+ (if on? .16 .055) (active? tree node)) 0 2 w (- h 4) 15 (if on? (tint d) (ink d)))
-                (label 16 (/ h 2) (fit title 15 medium (- w 60)) 15 medium col)
-                (if on? (disk (- w 22) (/ h 2) 4 (tint d))
-                  (center (- w 22) (/ h 2) "›" 21 medium (soft d))))))))))
+            (dialog-painter
+              (fn [tree node w h]
+                (let ([col (if on? (tint d) (ink d))])
+                  (veil (+ (if on? .16 .055) (active? tree node)) 0 2 w (- h 4) 15 (if on? (tint d) (ink d)))
+                  (label 16 (/ h 2) (fit title 15 medium (- w 60)) 15 medium col)
+                  (if on? (disk (- w 22) (/ h 2) 4 (tint d))
+                    (center (- w 22) (/ h 2) "›" 21 medium (soft d)))))))))))
   ;;; Build the active player options panel inside the safe area.
   ;;; **Example**  `(menu player screen safe)`
   (defview menu [d screen safe]
@@ -123,12 +132,16 @@
         [height (min (max 120 (- (layout/height screen) (* 2 vertical))) (+ 122 (* 52 (length items))))])
       (view/size width height
         (view/stack 'options 'start 'start
-          (layer 'base
-            (fn [t n w h]
-              (glass d w h 27 .79)
-              (label 22 36 (fit title 24 strong (- w 83)) 24 strong (ink d))
-              (label 22 72 (fit note 14 regular (- w 44)) 14 regular (if d.message (tint d) (soft d)))))
-          (at (- width 60) 14 44 44 (icon-button 'close "Close" '(dismiss) 'close .93 (ink d) #f))
-          (at 14 96 (- width 28) (max 1 (- height 116))
+          (view/transition 'move
+            (layer 'base
+              (dialog-painter
+                (fn [t n w h]
+                  (glass d w h 27 .79)
+                  (label 22 36 (fit title 24 strong (- w 83)) 24 strong (ink d))
+                  (label 22 72 (fit note 14 regular (- w 44)) 14 regular (if d.message (tint d) (soft d)))))))
+          (at (- width 60) 14 44 44
+            (button 'close "Close" '(dismiss)
+              (dialog-painter (icon-painter 'close .93 (ink d) #f))))
+          (dialog-viewport width height
             (if (null? items) (view/spacer 'empty-options)
               (view/lazy-column section items entry-key (fn [entry] (row d entry)) 52))))))))
