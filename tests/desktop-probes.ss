@@ -1,3 +1,4 @@
+(import (only (moi test) expect expect-raises))
 ;; Native plugin and loopback probes use the same commands as an application.
 (define (plugin-fixture dir provider?)
   (let* ([pkg (path dir "fixture")] [n (if provider? "test-provider" "test-plugin")]
