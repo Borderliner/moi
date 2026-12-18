@@ -1,6 +1,6 @@
 # moi roadmap
 
-[SDK 0.69.0](https://github.com/moi-meta/moi/releases/tag/v0.69.0) lets you [inspect and rewind application state](docs/development.md#inspect-and-rewind-state). Windows and Android are the primary targets. [Linux](docs/linux.md) and [macOS](docs/macos.md) are desktop previews. [Next up](#0700--experiment-with-animations-through-the-repl) is experimenting with animations through the REPL. See the [changelog](CHANGELOG.md) for shipped behavior and the [guides](docs/) for current commands.
+[SDK 0.70.0](https://github.com/moi-meta/moi/releases/tag/v0.70.0) lets you [tune live animations](docs/motion.md#tune-a-running-animation). Windows and Android are the primary targets. [Linux](docs/linux.md) and [macOS](docs/macos.md) are desktop previews. [Next up](#0710--author-declarative-language-extensions) is authoring declarative language extensions. See the [changelog](CHANGELOG.md) for shipped behavior and the [guides](docs/) for current commands.
 
 ## Original prototype
 
@@ -558,9 +558,9 @@ The [distribution guide](docs/distribution.md#distribution-flavors) and [native 
 
 ### 0.70.0 · Experiment with animations through the REPL
 
-- [ ] Select a live animation by component and key. Inspect its value, target, velocity and curve, then change spring parameters, easing or duration from the [REPL](docs/development.md#repl-and-inspector).
-- [ ] Pause, step, scrub, replay and retarget motion without restarting the app. Let developers reset temporary overrides or copy the resulting [motion settings](docs/motion.md) into application source.
-- [ ] Tune Daybreak's calendar while it opens, reverse it midway and check continuity. Verify reduced motion and compare the saved result with the live preview.
+- [x] Select a live axis or named channel by component and key or by node ID. Inspect its value, target, velocity and curve, then change spring parameters, easing or duration from the [REPL](docs/development.md#tune-one-animation).
+- [x] Pause, step, scrub, replay and retarget motion without restarting the app. Reset temporary overrides or copy the resulting [motion settings](docs/motion.md#tune-a-running-animation) into application source. Offer playback controls in both editors.
+- [x] [Test Daybreak’s calendar transitions](tests/motion-lab.ss) headlessly. Tune the opening spring, reverse it midway, check continuity and reduced motion, then compare the copied curve with the live preview on a second tree.
 
 ### 0.71.0 · Author declarative language extensions
 

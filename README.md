@@ -6,7 +6,7 @@
 
 **Build native apps with Chez Scheme and SDL3.** Describe a screen, send events to an update function and let moi draw the result. Edit a running app, jump from a control to its source, then package the saved program with the same CLI.
 
-[Install](#installation) · [First project](#create-a-project) · [Documentation](docs/README.md) · [Packages](https://moi-meta.github.io/moi-registry/) · [Downloads](https://github.com/moi-meta/moi/releases/latest) · [Release notes for 0.69.0](CHANGELOG.md)
+[Install](#installation) · [First project](#create-a-project) · [Documentation](docs/README.md) · [Packages](https://moi-meta.github.io/moi-registry/) · [Downloads](https://github.com/moi-meta/moi/releases/latest) · [Release notes for 0.70.0](CHANGELOG.md)
 
 <p align="center">
   <img src="docs/daybreak.png" width="240" alt="Daybreak task list at sunrise with a hot air balloon above the mountains">
@@ -155,6 +155,10 @@ To [try just one function](docs/development.md#try-one-function), leave the chan
 
 Run `moi history --target windows --record 60` in another terminal. Tap the button twice, then run `moi history --target windows --back`. The running app shows the model after the first tap. Use `--resume` to return to the latest state or `--branch` to continue from the earlier one. [See how to exclude private fields and handle pending work](docs/development.md#inspect-and-rewind-state).
 
+### Tune a transition
+
+In a running project with a transition, open `moi repl --target windows` and type `,motion`. Select a track, scrub to a particular time and try a different spring. [Tune Daybreak’s calendar](docs/motion.md#tune-a-running-animation) and copy the result into your view. VS Code and Zed offer playback controls in **Code Actions**.
+
 ### Find the code behind a control
 
 Run these commands from a second terminal, using the same target. Click the button after starting the picker. Substitute `code` for `zed` to open VS Code.
@@ -228,7 +232,7 @@ Third-party code, fonts and other assets retain their own licenses. See the [pac
 
 ## Versioning
 
-moi follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html), starting with `0.1.0`. Git tags use a `v` prefix, as in `v0.69.0`.
+moi follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html), starting with `0.1.0`. Git tags use a `v` prefix, as in `v0.70.0`.
 
 - **Before 1.0.0**, compatible fixes increment the patch number. Features, deprecations and breaking changes increment the minor number and reset the patch to zero. The [release notes](CHANGELOG.md) identify breaking changes.
 - **From 1.0.0**, incompatible changes require a major release, compatible features and deprecations require a minor release, and compatible fixes require a patch release.

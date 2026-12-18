@@ -1,5 +1,11 @@
 # Release notes
 
+## 0.70.0 · Tune animations in the running app
+
+- Enter `,motion` in a development REPL to [inspect and tune a transition](https://github.com/moi-meta/moi/blob/v0.70.0/docs/motion.md#tune-a-running-animation). Select a layout axis or named channel by component and key or by node ID. See its value, target, velocity and curve.
+- Pause, step, scrub, replay and retarget a track. Try a spring or tween, print the curve with `,motion copy` or reset the preview. Reduced motion takes precedence. Scripts can use `moi motion --json`.
+- VS Code and Zed 0.43.0 add inspection and playback Code Actions in `defview` and `defmemo`.
+
 ## 0.69.0 · Inspect and rewind application state
 
 - Start [model history](https://github.com/moi-meta/moi/blob/v0.69.0/docs/development.md#inspect-and-rewind-state) with `moi history --target windows --record 60` in a running development session. See event tags and changed fields, or use `--json` for scripts. Recording is off by default. Use `--exclude password,token` to omit sensitive top-level fields.
