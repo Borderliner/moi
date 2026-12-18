@@ -22,6 +22,7 @@
           (prefix (moi private session) session:) (prefix (moi private trace) trace:)
           (prefix (moi private reactive) r:)
           (prefix (moi private embedded) embedded:)
+          (only (moi private editor) reject-pending!)
           (prefix (moi private field) f:) (prefix (moi clipboard) clip:)
           (only (moi private native) clear pointer-x pointer-y)
           (prefix (moi layout) l:) (prefix (moi canvas) c:) (prefix (moi theme) t:))
@@ -391,13 +392,16 @@
                     [else (view model)])))
               'view))
           (set! current model))
-        (when (or changed? resized? (not (= revision (r:epoch))))
+        (cond [(or changed? resized? (not (= revision (r:epoch))))
           (let ([description (trace:measure 'view (r:peek view-cell))])
             (trace:measure 'layout
               (reconcile! tree description (if (eq? mode 'viewport) screen safe))))
           (set! revision (r:epoch))
           (session:observe! tree view-cell)
-          (set! area dimensions))
+          (set! area dimensions)]
+          ;; A reducer can veto an edit by returning the identical model.
+          ;; Settle it before keyboard sync and paint even on a cached frame.
+          [else (reject-pending! (tree-editor tree))])
         ;; A retiring modal changes Back ownership on its final frame even
         ;; when the app model has not changed.
         (unless (eq? published-nodes (nodes tree))

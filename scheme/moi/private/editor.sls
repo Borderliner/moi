@@ -1,5 +1,5 @@
 (library (moi private editor)
-  (export make-editor sync! cursor anchor composition selection selected-text
+  (export make-editor sync! reject-pending! cursor anchor composition selection selected-text
           select! command! display-text displayed-index secret? multiline? value)
   (import (chezscheme) (moi text))
 
@@ -7,14 +7,14 @@
   ;; value. An external replacement invalidates history on the next sync.
   (define-record-type (editor make-state editor?)
     (fields (mutable value) (mutable cursor) (mutable anchor) (mutable composition)
-            (mutable past) (mutable future) (mutable secret?) (mutable multiline?)))
+            (mutable pending) (mutable past) (mutable future) (mutable secret?) (mutable multiline?)))
   (define cursor editor-cursor)
   (define anchor editor-anchor)
   (define composition editor-composition)
   (define secret? editor-secret?)
   (define multiline? editor-multiline?)
   (define value editor-value)
-  (define (make-editor) (make-state "" 0 0 "" '() '() #f #f))
+  (define (make-editor) (make-state "" 0 0 "" #f '() '() #f #f))
   (define (snap text i)
     (if (zero? i) 0 (next-grapheme text (- i 1))))
   (define (select! e a b)
@@ -25,7 +25,25 @@
       (editor-cursor-set! e (snap s b))
       (editor-composition-set! e "")
       #f))
+  ;; Keep just the pre-edit state until the next model is presented.
+  ;; This covers undo/redo too and never puts a password into history.
+  (define (propose! e)
+    (editor-pending-set! e
+      (vector (value e) (anchor e) (cursor e) (editor-past e) (editor-future e))))
+  (define (reject-pending! e)
+    (let ([p (editor-pending e)])
+      (when p
+        (editor-pending-set! e #f)
+        (editor-value-set! e (vector-ref p 0))
+        (editor-past-set! e (vector-ref p 3))
+        (editor-future-set! e (vector-ref p 4))
+        (select! e (vector-ref p 1) (vector-ref p 2)))))
   (define (sync! e text hidden? multi? new?)
+    (let ([p (editor-pending e)])
+      (when p
+        (if (and (not new?) (string=? text (vector-ref p 0)))
+            (reject-pending! e)
+            (editor-pending-set! e #f))))
     (when (or new? (not (string=? text (value e)))
               (not (eq? hidden? (secret? e))) (not (eq? multi? (multiline? e))))
       (editor-secret?-set! e hidden?)
@@ -61,6 +79,7 @@
     (let ([stack ((if redo? editor-future editor-past) e)])
       (and (pair? stack)
            (let* ([frame (car stack)] [s (vector-ref frame 0)])
+             (propose! e)
              (if redo?
                  (begin (editor-past-set! e (remember e (editor-past e)))
                         (editor-future-set! e (cdr stack)))
@@ -87,6 +106,7 @@
            [p (+ a (string-length insert))])
       (if (string=? next s) (select! e p p)
           (begin
+            (propose! e)
             (editor-past-set! e (remember e (editor-past e)))
             (editor-future-set! e '())
             (editor-value-set! e next)
