@@ -146,16 +146,17 @@ Windows targets can specify `"exports": {"example.dll": ["example_init"]}` to li
 
 ## Android purchases and banners
 
-The 0.64.0 catalog includes four optional packages for arm64-v8a and x86_64. Each sample has a complete `moi.json` and `main.moi`. Use the matching store flavor from that sample. To install just one feature, run only its command.
+The [live catalog](https://moi-meta.github.io/moi-registry/) offers five optional Android packages for arm64-v8a and x86_64. On the released 0.64.0 SDK, append `--registry https://moi-meta.github.io/moi-registry/registry-v1.json` to install Adivery. Each sample has a complete `moi.json` and `main.moi`. Use the matching store flavor from that sample. To install just one feature, run only its command.
 
 | Package and sample | Install in the sample | Import | Purpose |
 | --- | --- | --- | --- |
 | [Google Play Billing](https://github.com/moi-meta/moi-google-billing/tree/v0.1.2/example) | `moi add moi-google-billing@0.1.2 --flavor play` | `moi-google-billing:billing` | One-time purchases, restoration and acknowledgement |
 | [AdMob](https://github.com/moi-meta/moi-google-ads/tree/v0.1.1/example) | `moi add moi-google-ads@0.1.1 --flavor play` | `moi-google-ads:ads` | Fixed-size banners and Google UMP privacy options |
 | [Myket Billing](https://github.com/moi-meta/moi-myket-billing/tree/v0.1.2/example) | `moi add moi-myket-billing@0.1.2 --flavor myket` | `moi-myket-billing:billing` | One-time purchases and inventory restoration |
+| [Adivery](https://github.com/moi-meta/moi-adivery/tree/v0.1.0/example) | `moi add moi-adivery@0.1.0 --flavor myket` | `moi-adivery:ads` | Inline and docked banners with separate application and placement IDs |
 | [Tapsell](https://github.com/moi-meta/moi-tapsell/tree/v0.1.1/example) | `moi add moi-tapsell@0.1.1 --flavor myket` | `moi-tapsell:ads` | Inline and docked mediation banners |
 
-Make sure each selected build can resolve its imports. Keep Android-only libraries out of shared desktop code. Myket needs an explicit `androidRepositories` entry for `ir.myket` at `https://maven.myket.ir`. Its billing SDK includes an advertising ID dependency even without Tapsell. Review the [dependency locks](distribution.md#android-dependency-locks) and merged permissions for each release.
+Make sure each selected build can resolve its imports. Keep Android-only libraries out of shared desktop code. Myket needs an explicit `androidRepositories` entry for `ir.myket` at `https://maven.myket.ir`. Its billing SDK includes an advertising ID dependency even without a banner provider. Review the [dependency locks](distribution.md#android-dependency-locks) and merged permissions for each release.
 
 Both billing packages use a keyed `billing/session` in a root stack. Send numbered requests from user actions and handle [native view events](native-views.md) in the reducer. Treat events as notifications and verify transactions independently before granting access. Use test accounts, test placements and vendor-specific consent flows when evaluating the samples.
 
