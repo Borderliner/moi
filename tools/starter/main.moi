@@ -10,12 +10,12 @@
 (defview view [count]
   (view/themed appearance
     (view/inset 'page :xl
-      (ui/column (options (key :counter) (gap :md) (align :center))
-        (ui/spacer (key :top))
-        (ui/text "Hello, moi!" (key :hello) (font-size :title))
-        (ui/text (format "Taps  ~a" count) (key :count))
-        (ui/button "Add one" (key :add) (selected #t) (on-click '(increment)))
-        (ui/button "Reset" (key :reset) (disabled (zero? count)) (on-click '(reset)))
-        (ui/spacer (key :bottom))))))
+      (ui/column (options (gap :md) (align :center))
+        (ui/spacer)
+        (ui/text "Hello, moi!" (font-size :title))
+        (ui/text (format "Taps  ~a" count))
+        (ui/button "Add one" (selected #t) (on-click '(increment)))
+        (ui/button "Reset" (disabled (zero? count)) (on-click '(reset)))
+        (ui/spacer)))))
 
 (view/run model/initial model/update view)

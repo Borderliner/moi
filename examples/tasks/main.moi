@@ -14,9 +14,9 @@
     (view/inset :page :lg
       (view/scroll-view :tasks
         (ui/column (options (gap :md))
-          (ui/text "Today" (key :title) (font-size :display) (font-weight :bold))
+          (ui/text "Today" (font-size :display) (font-weight :bold))
           (ui/text (format "~a of ~a complete" done (length tasks))
-            (key :progress) (color :primary))
+            (color :primary))
           (ui/each [task tasks] (key task.id)
             (view/size (layout/flex 1 0 520) #f (task-card task)))
           (view/size 190 52

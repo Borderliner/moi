@@ -9,13 +9,13 @@ moi compiles `.moi` applications with Chez Scheme. SDL3 handles windows, input a
 3. In `app/model.moi`, `defevent` matches the tag and payload. Return the next model, or the unchanged model in `(else => count)`. Add a case to `tests/model.moi` when changing behavior.
 4. The view describes the new screen. Keep rendering free of writes, network calls and timers. Return effects from the update function. Run blocking work through `moi/async` and deliver results as events.
 
-For example, to add ten, put `(ui/button "Add ten" (key :add-ten) (on-click '(add 10)))` in the column, add `(on (add amount) => (+ count amount))` before `else` in the reducer, and test `(expect (update 2 '(add 10)) => 12)`.
+For example, to add ten, put `(ui/button "Add ten" (on-click '(add 10)))` in the column, add `(on (add amount) => (+ count amount))` before `else` in the reducer, and test `(expect (update 2 '(add 10)) => 12)`.
 
 ## Write idiomatic moi
 
 - Start an entry file with `(import ...)`. Put one import per line. `moi/ui` gives `ui/`, `moi/view` gives `view/`, and `app/model` resolves to `app/model.moi` with the header `(library (app model) ...)`. Use `(open app/model)` for unqualified exports or `app/model:counter` for `counter/`.
 - In `.moi` use `def`, `defn`, `fn`, `defstruct`, `match`, `defevent` and `defview`. Write `(defstruct Task id [done? #f])`, `(Task-new [id 1])` and `(Task-update task [done? #t])`. Use `{Task id}` for typed destructuring. Match events with `(on (timer :refresh dt) when (positive? dt) => next)` and values with `(match reply [(:ok n) => n] [else => 0])`. Omit `when test` for an unconditional clause. Put guarded clauses before their fallbacks. Use `[arguments]` and `task.title` for field access. Chez declarations like `define` and `lambda` belong in Scheme libraries and scripts. Check the exact syntax with `moi docs language`.
-- Use `moi/ui` for named properties and `moi/view` for runners and positional constructors. Give siblings stable keys based on identity, especially when reordering lists. Preserve keyboard focus, accessible names, theme contrast and reduced motion.
+- Use `moi/ui` for named properties and `moi/view` for runners and positional constructors. Static UI siblings get automatic keys. Use persistent IDs with `ui/each` and explicit keys for reorderable controls and test selectors. Preserve keyboard focus, accessible names, theme contrast and reduced motion.
 - Keep durable state in the model and persist it explicitly. For frequent local updates use `defsignal`, `@name` to read a signal, `defcomputed` for derived values and `defmemo` for a view that updates when the signals it reads change. See `moi docs reactive`.
 
 ## Look up capabilities before inventing APIs

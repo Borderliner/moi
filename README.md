@@ -6,7 +6,7 @@
 
 **Build native apps with Chez Scheme and SDL3.** Describe a screen, send events to an update function and let moi draw the result. Edit a running app, jump from a control to its source, then package the saved program with the same CLI.
 
-[Install](#installation) · [First project](#create-a-project) · [Documentation](docs/README.md) · [Packages](https://moi-meta.github.io/moi-registry/) · [Downloads](https://github.com/moi-meta/moi/releases/latest) · [Release notes for 0.66.0](CHANGELOG.md)
+[Install](#installation) · [First project](#create-a-project) · [Documentation](docs/README.md) · [Packages](https://moi-meta.github.io/moi-registry/) · [Downloads](https://github.com/moi-meta/moi/releases/latest) · [Release notes for 0.67.0](CHANGELOG.md)
 
 <p align="center">
   <img src="docs/daybreak.png" width="240" alt="Daybreak task list at sunrise with a hot air balloon above the mountains">
@@ -87,15 +87,17 @@ This [complete single-file app](examples/minimal.moi) keeps the model as one num
 (defview view [count]
   (view/inset :page 20
     (ui/column (options (gap :md))
-      (ui/spacer (key :top))
+      (ui/spacer)
       (ui/text (format "Count  ~a" count))
       (ui/button "Add one" (on-click '(increment)))
-      (ui/spacer (key :bottom)))))
+      (ui/spacer))))
 
 (view/run 0 update view)
 ```
 
-Save the snippet as `Count.moi` and run `moi check Count.moi`. In a `.moi` import, `moi/ui` supplies the `ui/` prefix. A library can use a readable alias such as `moi-sound:sound`. See the [application language](docs/language.md) for models, field access and destructuring.
+Save the snippet as `Count.moi` and run `moi check Count.moi`. The two spacers get distinct [automatic keys](docs/views.md#keep-identity-stable) at compile time. For a list that can change order, use `(ui/each [task tasks] (key task.id) (ui/text task.title))` so identity follows each task.
+
+In a `.moi` import, `moi/ui` supplies the `ui/` prefix. A library can use a readable alias such as `moi-sound:sound`. See the [application language](docs/language.md) for models, field access and destructuring.
 
 ### Work with records and messages
 
@@ -220,7 +222,7 @@ Third-party code, fonts and other assets retain their own licenses. See the [pac
 
 ## Versioning
 
-moi follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html), starting with `0.1.0`. Git tags use a `v` prefix, as in `v0.66.0`.
+moi follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html), starting with `0.1.0`. Git tags use a `v` prefix, as in `v0.67.0`.
 
 - **Before 1.0.0**, compatible fixes increment the patch number. Features, deprecations and breaking changes increment the minor number and reset the patch to zero. The [release notes](CHANGELOG.md) identify breaking changes.
 - **From 1.0.0**, incompatible changes require a major release, compatible features and deprecations require a minor release, and compatible fixes require a patch release.

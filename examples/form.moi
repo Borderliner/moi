@@ -17,16 +17,15 @@
 (defview view [model]
   (let ([empty? (string=? model.name "")])
     (view/inset :page 20
-      (ui/column (options (key :form) (gap 10))
-        (ui/spacer (key :top))
+      (ui/column (options (gap 10))
+        (ui/spacer)
         (ui/text (format "Hello, ~a~a" (if empty? "moi" model.name)
-            (if model.excited? "!" "."))
-          (key :hello))
+            (if model.excited? "!" ".")))
         (ui/field "Your name" (key :name) (value model.name)
           (on-change (state/event-fn :rename)))
         (view/checkbox :excited "Add excitement" model.excited? '(toggle))
-        (ui/button "Reset" (key :reset) (disabled (and empty? (not model.excited?)))
+        (ui/button "Reset" (disabled (and empty? (not model.excited?)))
           (on-click '(reset)))
-        (ui/spacer (key :bottom))))))
+        (ui/spacer)))))
 
 (view/run (Form-new) update view)
