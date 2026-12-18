@@ -52,20 +52,25 @@
       (error 'item "use a symbol, string or exact integer key" key))
     (make-child key (dimension w) (dimension h)))
 
-  (define-record-type layout (fields entries))
+  ;; Keep drawing order separate from key lookup. Reuse the duplicate
+  ;; check for wide layouts so resolving each sibling stays linear overall.
+  (define-record-type layout (fields entries index))
   (define (place children boxes)
-    (let ([seen (make-hashtable equal-hash equal?)])
-      (make-layout
-        (map (lambda (child box)
-               (let ([key (child-key child)])
-                 (when (hashtable-contains? seen key)
-                   (error 'layout "duplicate sibling key" key))
-                 (hashtable-set! seen key #t)
-                 (cons key box)))
-             children boxes))))
+    (let* ([seen (make-hashtable equal-hash equal?)]
+           [entries
+            (map (lambda (child box)
+                   (let ([key (child-key child)])
+                     (when (hashtable-contains? seen key)
+                       (error 'layout "duplicate sibling key" key))
+                     (hashtable-set! seen key box)
+                     (cons key box)))
+                 children boxes)])
+      (make-layout entries (and (> (hashtable-size seen) 16) seen))))
   (define (bounds-of layout key)
-    (let ([entry (assoc key (layout-entries layout))])
-      (and entry (cdr entry))))
+    (let ([index (layout-index layout)])
+      (if index (hashtable-ref index key #f)
+          (let ([entry (assoc key (layout-entries layout))])
+            (and entry (cdr entry))))))
   (define (hit-test layout px py)
     (fold-left (lambda (key pair)
                  (if (contains? (cdr pair) px py) (car pair) key))
@@ -156,14 +161,18 @@
     (define (mix a b) (+ a (* (- b a) t)))
     (unless (and (number-in-range? t) (<= 0 t 1))
       (error 'interpolate "expected progress in [0,1]" t))
-    (make-layout
-      (map (lambda (entry)
-             (let* ([key (car entry)] [b (cdr entry)] [a (bounds-of from key)])
-               (if a
-                   (cons key (bounds (mix (x a) (x b)) (mix (y a) (y b))
-                                     (mix (width a) (width b)) (mix (height a) (height b))))
-                   entry)))
-           (layout-entries to))))
+    (let ([index (and (layout-index to) (make-hashtable equal-hash equal?))])
+      (make-layout
+        (map (lambda (entry)
+               (let* ([key (car entry)] [b (cdr entry)] [a (bounds-of from key)]
+                      [box (if a
+                               (bounds (mix (x a) (x b)) (mix (y a) (y b))
+                                       (mix (width a) (width b)) (mix (height a) (height b)))
+                               b)])
+                 (when index (hashtable-set! index key box))
+                 (if a (cons key box) entry)))
+             (layout-entries to))
+        index)))
 
   (bind-layout!
     (lambda (item)

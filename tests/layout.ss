@@ -50,3 +50,21 @@
       (expect (>= (l:width box) 0)))))
 (expect-raises condition? (l:bounds 0 0 -0.01 1))
 (display "PASS fractional grid gap limits in both directions and on both axes\n")
+
+(for-each
+  (lambda (n)
+    (let* ([keys (append (list 'a (string-copy "title") (expt 2 80)) (iota (- n 3)))]
+           [children (map (lambda (k) (l:item k #f #f)) keys)]
+           [from (apply l:stack b 'start 'start children)]
+           [to (apply l:stack (l:bounds 30 40 100 60) 'start 'start
+                 (cons (l:item 'new #f #f) (cdr children)))]
+           [mid (l:interpolate from to 1/2)])
+      (check (l:bounds-of mid (string-copy "title")) '(20 30 100 60))
+      (check (l:bounds-of mid (expt 2 80)) '(20 30 100 60))
+      (check (l:bounds-of mid 'new) '(30 40 100 60))
+      (expect (not (l:bounds-of mid 'a)))
+      (expect (= (l:hit-test mid 50 50) (- n 4)))
+      (expect-raises condition?
+        (apply l:stack b 'start 'start (cons (l:item "title" 1 1) children)))))
+  '(16 17 3200))
+(display "PASS indexed placement and interpolation preserve key equality and hit order\n")
