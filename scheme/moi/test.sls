@@ -25,7 +25,8 @@
       (define (declaration? x)
         (syntax-case x ()
           [(head . tail)
-           (memq (syntax->datum #'head) '(def defn defevent defview defstruct define define-values define-syntax define-record-type))]
+           (memq (syntax->datum #'head) '(def defn defevent defview defstruct defsignal defcomputed defmemo
+                                     define define-values define-syntax define-record-type))]
           [_ #f]))
       (define (body forms started?)
         (cond
@@ -61,7 +62,7 @@
              rows)
            (with-syntax ([((arg ...) ...) rows]
                          [(index ...) (datum->syntax #'k (map add1 (iota (length rows))))])
-             #'(let ([name label] [body (lambda (id ids ...) (test-body first rest ...))])
+             #'(let ([name (checked-test-name label)] [body (lambda (id ids ...) (test-body first rest ...))])
                  (run-case (format "~a [~a]" name index) (lambda () (body arg ...))) ...)))]
         [_ (syntax-violation 'test-each "expected name, parameters, one or more rows and a body" form)])))
 

@@ -36,6 +36,10 @@
     (expect n => 1)
     (expect (positive? (string-length (get-output-string err))))))
 
+(test "Table labels must be nonempty before appending row numbers"
+  (expect-raises error? (test-each "" [n] [[1]] (void)))
+  (expect-raises error? (test-each #f [n] [[1]] (void))))
+
 (test "Bad test syntax fails at expansion"
   (for-each (lambda (form)
       (expect-raises syntax-violation? (expand form (environment '(chezscheme) '(moi test)))))

@@ -13,4 +13,11 @@
   (bad "No named tests matched" "test" app "--filter" "missing")
   (let ([log (bad "FAIL Wrong result" "test" app)])
     (has log "model.moi:5:4" "state.value" "Expected 8, received 4" "PASS Later" "3 passed, 1 failed")
-    (lacks log "field-ref")))
+    (lacks log "field-ref"))
+  (save file "(import (open moi/test))
+(test \"Declarations after expectations\"
+  (expect #t)
+  (defsignal quantity 2)
+  (defcomputed total 6)
+  (expect (and quantity total)))")
+  (has (moi "test" app) "PASS Declarations after expectations" "2 passed, 0 failed"))

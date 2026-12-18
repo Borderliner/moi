@@ -1,14 +1,16 @@
 (library (moi private test-runner)
-  (export run-case run-file mismatch)
+  (export checked-test-name run-case run-file mismatch)
   (import (chezscheme))
 
   ;; Outside the CLI, including an ordinary Chez script, failures propagate.
   (define dispatch (make-parameter
     (lambda (name body) (body) (printf "PASS ~a\n" name))))
-  (define (run-case name body)
+  (define (checked-test-name name)
     (unless (and (string? name) (positive? (string-length name)))
       (error 'test "expected a nonempty test name" name))
-    ((dispatch) name body))
+    name)
+  (define (run-case name body)
+    ((dispatch) (checked-test-name name) body))
 
   (define (source-line file line column)
     (guard (e [else #f])
