@@ -1,6 +1,6 @@
 # moi roadmap
 
-[SDK 0.66.0](https://github.com/moi-meta/moi/releases/tag/v0.66.0) adds [Android optimization settings](docs/distribution.md#shrinking-and-crash-reports) to projects and store flavors. Windows and Android are the primary targets. [Linux](docs/linux.md) and [macOS](docs/macos.md) are desktop previews. [Next up](#0670--redefine-a-function-in-a-running-app) is replacing a function while an app is running. See the [changelog](CHANGELOG.md) for shipped behavior and the [guides](docs/) for current commands.
+[SDK 0.67.0](https://github.com/moi-meta/moi/releases/tag/v0.67.0) gives static UI children [automatic keys](docs/views.md#keep-identity-stable). Windows and Android are the primary targets. [Linux](docs/linux.md) and [macOS](docs/macos.md) are desktop previews. [Next up](#0680--redefine-a-function-in-a-running-app) is replacing a function while an app is running. See the [changelog](CHANGELOG.md) for shipped behavior and the [guides](docs/) for current commands.
 
 ## Original prototype
 
@@ -538,31 +538,37 @@ The [distribution guide](docs/distribution.md#distribution-flavors) and [native 
 - [x] Merge project, flavor and release settings by field. Validate booleans and catch misspellings before invoking Gradle. Preserve the one-build `--no-shrink` override.
 - [x] Exercise APK and bundle output, mapping retention, cached rebuilds and store isolation in [regression tests](docs/testing.md). Check a private Myket app with real assets and a dedicated release certificate.
 
-### 0.67.0 · Redefine a function in a running app
+### 0.67.0 · Automatic UI identity
+
+- [x] Generate stable private keys for static children by kind and occurrence during macro expansion. Preserve explicit IDs and require an item key in `ui/each`.
+- [x] Show automatic keys in the live inspector. Update the [starter](tools/starter/), examples, [guides](docs/views.md) and shared help for VS Code and Zed.
+- [x] Test repeated and nested controls, aliases, collisions, live reload, selection, captured presses and motion. [Benchmark](tests/identity-bench.ss) compilation, allocation and reconciliation against 0.66.0.
+
+### 0.68.0 · Redefine a function in a running app
 
 - [ ] Extend [hot reload and the REPL](docs/development.md) so an editor selection or REPL definition can replace a function used by the running app. Recompile affected callers when necessary and explain when a restart is required.
 - [ ] Apply compatible changes between frames. Preserve the model, focus, scroll position and timers. Keep the last working definition on failure and let the developer undo a change or save it to source.
 - [ ] Change a reducer, a view and a helper imported from another library on Windows and Android. Verify the next event uses the new behavior in the same process without repeating startup effects.
 
-### 0.68.0 · Inspect and rewind application state
+### 0.69.0 · Inspect and rewind application state
 
 - [ ] Record a bounded, opt-in history of events and model snapshots. Show what changed after each event and let developers exclude sensitive fields.
 - [ ] Pause event delivery, inspect an earlier model and render its view. Resume from the latest state or branch from a selected snapshot. Define how timers, pending work and late results behave on each path.
 - [ ] Keep replay from repeating external effects. Use recorded or simulated results and make clear that rewinding a model cannot undo file writes, database commits or network requests. Test a [Folio](examples/folio) edit and an asynchronous save without writing twice.
 
-### 0.69.0 · Experiment with animations through the REPL
+### 0.70.0 · Experiment with animations through the REPL
 
 - [ ] Select a live animation by component and key. Inspect its value, target, velocity and curve, then change spring parameters, easing or duration from the [REPL](docs/development.md#repl-and-inspector).
 - [ ] Pause, step, scrub, replay and retarget motion without restarting the app. Let developers reset temporary overrides or copy the resulting [motion settings](docs/motion.md) into application source.
 - [ ] Tune Daybreak's calendar while it opens, reverse it midway and check continuity. Verify reduced motion and compare the saved result with the live preview.
 
-### 0.70.0 · Author declarative language extensions
+### 0.71.0 · Author declarative language extensions
 
 - [ ] Document how to build and share a small declarative language using hygienic Chez macros, ordinary libraries and the moi frontend. Keep extensions opt-in and preserve the application's vocabulary and reader rules.
 - [ ] Let extension authors describe their forms for completion, formatting and diagnostics. Preserve the user's source location through expansion so the inspector can navigate to the original form.
 - [ ] Publish an example extension as a [package](docs/plugins.md) and use it in two apps without changing the SDK. Test malformed forms, hygiene, single evaluation and equivalent behavior with ordinary Scheme.
 
-### 0.71.0 · From a live session to a standalone native app
+### 0.72.0 · From a live session to a standalone native app
 
 - [ ] Build on the existing [native release process](docs/distribution.md). Show which live function and animation edits are temporary. Let developers review and save the changes they want to ship.
 - [ ] Compile the saved moi program and its Scheme dependencies from a clean checkout using pinned versions. Package the runtime, assets, native libraries and notices needed on each target. Exclude the development compiler, REPL, inspector, session data and recorded history.

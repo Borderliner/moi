@@ -1,5 +1,11 @@
 # Release notes
 
+## 0.67.0 · Automatic UI identity
+
+- Repeat static controls and simple views in `ui/row` and `ui/column` without writing keys. The compiler assigns private constants by child kind and occurrence. [See how keys work](https://github.com/moi-meta/moi/blob/v0.67.0/docs/views.md#keep-identity-stable).
+- Keep explicit keys for moving controls and test selectors. If code looked up a previously unnamed button by `:button`, add `(key :button)` to it. `ui/each` still requires a persistent item key.
+- The live inspector identifies automatic keys. VS Code and Zed 0.40.0 explain when to supply keys. The starter and counter examples use the shorter syntax.
+
 ## 0.66.0 · Persistent Android optimization settings
 
 - Configure Android release builds in [`moi.json`](https://github.com/moi-meta/moi/blob/v0.66.0/docs/distribution.md#shrinking-and-crash-reports) with the optional `androidOptimization` object. Existing projects keep all four optimizations enabled. Debug, live and desktop builds are unchanged.
