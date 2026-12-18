@@ -20,8 +20,23 @@
   ;; Each invocation owns its model, queue and timers. Effects may enqueue
   ;; messages, but only the SDL thread enters update and view.
   (define (drive args initial update view on-error legacy? input)
-    (with-workers (lambda () (drive* args initial update view on-error legacy? input)) wake-event))
-  (define (drive* args initial update view on-error legacy? input)
+    (define failed? #f)
+    (define (fail! issue)
+      (set! failed? #t)
+      (report issue)
+      (when on-error
+        (guard (e [else (report (make-failure 'on-error (failure-event issue) e))])
+          (on-error issue)))
+      1)
+    ;; Pool teardown runs after the loop's guard. Preserve a primary
+    ;; failure even if disposing a subscription also raises.
+    (guard (e [else
+               (if failed?
+                   (begin (log-line (format "Secondary cleanup failure: ~a"
+                                      (with-output-to-string (lambda () (display-condition e))))) 1)
+                   (fail! (make-failure 'cleanup '(stop) e)))])
+      (with-workers (lambda () (drive* args initial update view fail! legacy? input)) wake-event)))
+  (define (drive* args initial update view fail! legacy? input)
     (define model initial)
     (define dirty? #t)
     (define last-change (epoch))
@@ -173,12 +188,7 @@
             [else
              (set! stopped? #t)
              (close-sensor)
-             (let ([issue (make-failure phase current condition)])
-               (report issue)
-               (when on-error
-                 (guard (e [else (report (make-failure 'on-error current e))])
-                   (on-error issue))))
-             1])
+             (fail! (make-failure phase current condition))])
       (when (member "--smoke" args) (smoke-check))
       (handle '(start))
       (let loop ()

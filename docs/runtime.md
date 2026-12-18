@@ -130,7 +130,7 @@ Each stage runs once and can return a model alone or a model and a list of effec
 
 ## Failures
 
-An optional fourth argument to `moi/run` receives a failure record when a callback raises. Inspect it with `moi/failure?`, `moi/failure-phase`, `moi/failure-event` and `moi/failure-condition`. Phases include `update`, `effect`, `view`, `permission`, `poll` and `present`. The event is the most recently handled message. The runtime logs the error, closes the sensors and exits with status 1. The hook is for reporting. It cannot safely resume a partially completed frame.
+An optional fourth argument to `moi/run` receives a failure record when a callback raises. Inspect it with `moi/failure?`, `moi/failure-phase`, `moi/failure-event` and `moi/failure-condition`. Phases include `update`, `effect`, `view`, `permission`, `poll` and `present`. The event is the most recently handled message. The runtime logs the error, closes the sensors and exits with status 1. When a subscription cleanup raises at shutdown, the loop finishes cleanup and reports the `cleanup` phase with the `stop` event. If another callback already failed, that first failure stays primary and cleanup errors are logged separately. The hook is for reporting. It cannot safely resume a partially completed frame.
 
 ## Local files
 

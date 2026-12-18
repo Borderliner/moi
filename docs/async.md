@@ -53,7 +53,7 @@ Return `(async/flush key seconds)` from `stop` after the final write, or use it 
        (async/flush :draft 2)))
 ```
 
-Here `write-draft` returns a worker effect keyed by `:draft`. The app thread waits for that job, including any earlier work in the same lane. No further updates run. If no job remains, the effect returns immediately. A worker exception or elapsed budget triggers an effect failure. Choose a positive timeout in seconds up to 30. Expiry requests cancellation. Final thread joins still require cooperative workers and finite I/O timeouts.
+Here `write-draft` returns a worker effect keyed by `:draft`. The app thread waits for that job, including any earlier work in the same lane. No further updates run. If no job remains, the effect returns immediately. Flush each essential key explicitly. Waiting for one key preserves the result of other keys, including failures. Waiting does not start unrelated queued jobs or later jobs on the same lane. A worker exception or elapsed budget triggers an effect failure and ends the remaining stop effects. Choose a positive timeout in seconds up to 30. Expiry requests cancellation. Final thread joins still require cooperative workers and finite I/O timeouts.
 
 ## Conditional work
 

@@ -89,18 +89,24 @@
                       (cons 'done (and (not (stopped?)) ((job-work j) progress! stopped?))))])
               (with-mutex (job-lock j)
                 (job-result-set! j (if (expired? j) '(timeout . #f) result)))))))))
-  (define (schedule! p)
+  (define closing? (make-thread-parameter #f))
+  ;; During stop, keep completed jobs addressable by key until all flush
+  ;; effects have run. Only the target and its lane predecessors may start.
+  (define (schedule! p target)
     (let* ([running (filter job-thread (pool-jobs p))]
-           [count (length running)] [busy (map job-lane running)])
-      (for-each
-        (lambda (j)
-          (let ([lane (job-lane j)])
-            (when (and (< count 4) (not (job-thread j)) (not (job-cancelled? j))
-                       (not (expired? j)) (or (not lane) (not (member lane busy))))
-              (launch! j)
-              (set! count (+ count 1))
-              (set! busy (cons lane busy)))))
-        (pool-jobs p))))
+           [lane-key (and target (job-lane target))])
+      (let loop ([jobs (pool-jobs p)] [count (length running)] [busy (map job-lane running)])
+        (unless (or (null? jobs) (>= count 4))
+          (let* ([j (car jobs)] [lane (job-lane j)]
+                 [start? (and (or (not target) (eq? j target) (and lane-key (equal? lane lane-key)))
+                              (not (job-thread j)) (not (job-result j))
+                              (not (job-cancelled? j)) (not (expired? j))
+                              (or (not lane) (not (member lane busy))))])
+            (when start? (launch! j))
+            (unless (eq? j target)
+              (if start?
+                  (loop (cdr jobs) (+ count 1) (cons lane busy))
+                  (loop (cdr jobs) count busy))))))))
   (define perform
     (case-lambda
       [(key work) (perform key work #f #f)]
@@ -118,7 +124,7 @@
                                (pool-jobs p))])
              (when (>= (length jobs) 64) (error 'perform "the worker queue is full"))
              (pool-jobs-set! p (append jobs (list j))))
-           (schedule! p)))]))
+           (schedule! p (and (closing?) j))))]))
   (define (deliver j entry)
     (when entry ((job-send j) (list 'worker (job-key j) (car entry) (cdr entry)))))
   (define (retain? j paused?)
@@ -146,10 +152,16 @@
           (for-each (lambda (s) (poll-source! p s limit)) (pool-sources p))))
       (unless (null? (pool-jobs p))
         (pool-jobs-set! p (filter (lambda (j) (retain? j paused?)) (pool-jobs p)))
-        (schedule! p))))
+        (schedule! p #f))))
   ;; A stop effect can wait for an existing lane writer or a final snapshot.
   ;; Never re-enter update or consume a subscription while closing.
-  (define closing? (make-thread-parameter #f))
+  (define (reap-writes! p)
+    (for-each
+      (lambda (j)
+        (when (and (job-thread j) (with-mutex (job-lock j) (job-result j)))
+          (thread-join (job-thread j))
+          (job-thread-set! j #f)))
+      (pool-jobs p)))
   (define (flush key seconds)
     (unless (and (real? seconds) (finite? seconds) (< 0 seconds) (<= seconds 30))
       (error 'flush "expected a positive shutdown budget of at most 30 seconds" seconds))
@@ -160,14 +172,15 @@
                            (pool-jobs p))])
         (when target
           (let wait ()
-            (poll-workers! #t)
+            (reap-writes! p)
             (let ([result (with-mutex (job-lock target) (job-result target))])
               (cond [(and result (eq? (car result) 'done)) (void)]
                     [(and result (eq? (car result) 'failed)) (raise (cdr result))]
-                    [(or result (job-cancelled? target) (>= (real-time) end))
+                    [(or result (job-cancelled? target) (expired? target) (>= (real-time) end))
                      (cancel-job! target)
                      (error 'flush "shutdown deadline elapsed" key)]
-                    [else (sleep (make-time 'time-duration 2000000 0)) (wait)])))))))
+                    [else (schedule! p target)
+                          (sleep (make-time 'time-duration 2000000 0)) (wait)])))))))
   (define with-workers
     (case-lambda
       [(thunk) (with-workers thunk void)]
