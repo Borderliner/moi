@@ -1,17 +1,17 @@
 {
   "name": "Sona",
   "id": "org.moi.sona",
-  "version": "0.9.1",
-  "versionCode": 19,
+  "version": "0.9.2",
+  "versionCode": 20,
   "executable": "Sona",
   "renderer": "gpu",
   "androidIcon": "icon.png",
   "windowsIcon": "icon.ico",
   "dependencies": {
     "moi-mpv": {
-      "version": "3.1.1",
-      "source": "https://github.com/moi-meta/moi-mpv/releases/download/v3.1.1/moi-mpv-3.1.1.zip",
-      "sha256": "5a0cf6c431352f5a5d2e5017060ea1a8e16ff16cf8dc357a412966e3c8f7771f",
+      "version": "3.2.0",
+      "source": "https://github.com/moi-meta/moi-mpv/releases/download/v3.2.0/moi-mpv-3.2.0.zip",
+      "sha256": "c905a772cd1b08792db33aa37b73962d1d75980a392c3f5c5186b2f65233e36a",
       "constraints": {
         "sdk": {
           "min": "0.54.0",

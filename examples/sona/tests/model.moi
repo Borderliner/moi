@@ -82,8 +82,8 @@
       (expect (and (>= x pad) (>= y pad)))
       (expect (and (= (+ x x width) w) (= (+ y y height) h)))
       (expect (= (* width vh) (* height vw)))
-      (when (positive? pad)
-        (expect (<= (* 2 (- 16 pad) (- 16 pad)) (* 16 16))))))
+      (expect pad => (if (< (min w h) 36) 0 2))
+      (when (positive? pad) (expect (+ pad video-radius) => 16))))
   (check-frame 1040 540 1920 1080)
   (check-frame 320 450 720 1280)
   (check-frame 360 202 1280 720)
@@ -92,6 +92,24 @@
 (test-each "Video thirds use the picture midpoint" [x zone]
   [[70 :left] [299 :left] [300 :center] [499 :center] [500 :right] [701 :right]]
   (expect (video-zone x 400 600) => zone))
+
+(test "Windowed F and fullscreen bindings yield to dialogs and typing"
+  (def video (deck-new [playing-video #t] [status :playing]))
+  (expect (player-key-mode video) => :windowed)
+  (expect (player-key-mode (deck-update video [status :paused])) => :windowed)
+  (expect (player-key-mode (deck-update video [full #t])) => #t)
+  (expect (not (player-key-mode (deck-update video [playing-video #f]))))
+  (expect (not (player-key-mode (deck-update video [sheet #t]))))
+  (expect (not (player-key-mode (deck-update video [picker :subtitle]))))
+  (expect (not (player-key-mode (deck-update video [full #t] [panel :audio-tracks])))))
+
+(test-each "Toolbar keeps Play centered in its end cap" [width height]
+  [[182 54] [292 54] [600 54] [1536 54] [265 48]]
+  (let-values ([(inset size step) (toolbar-buttons width height)])
+    (expect (= (+ inset (* .5 size)) (* .5 height)))
+    (expect (>= inset (if (= height 54) 5 2)))
+    (expect (>= step size))
+    (expect (<= (+ (* 2 inset) size (* 3 step)) width))))
 
 (test "Taps, safe toolbar and display ownership"
   (def video (deck-new [playing-video #t] [status :playing]))

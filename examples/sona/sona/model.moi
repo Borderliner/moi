@@ -19,7 +19,7 @@
     deck-notice deck-history deck-remaining deck-playing-video deck-folder-label
     deck-scrub deck-seek-until display-position Track-new Track-update
     deck-frame deck-maximized video-zone tap-action keep-display-awake?
-    toolbar-top)
+    toolbar-top toolbar-buttons player-key-mode video-radius)
   (import moi/layout)
 
   (defstruct Track source title artist [art #f] [video? #f] [seconds 0] [bundled? #f] [album "Unknown album"])
@@ -41,12 +41,25 @@
   ;;; **Example**  `(display-position player)`
   (defn display-position [d] (or d.scrub d.position))
 
-  ;; The rectangular decoder output stays entirely inside a 16-unit
-  ;; rounded frame. Six units clear the diagonal even at fractional DPI.
+  ;; Keep the inner and outer arcs concentric. The decoder clips the
+  ;; picture itself, so the border never has to hide square corners.
+  (def video-radius 14)
+  ;;; Center the outer controls on the end caps. At very small widths
+  ;;; reserve four distinct touch targets before allocating the timeline.
+  (defn toolbar-buttons [width height]
+    (let* ([step (min 48 (/ (- width height) 3))]
+        [size (min 44 step)] [inset (/ (- height size) 2)])
+      (values inset size step)))
+  ;;; Windowed video owns F only. Text entry and modal controls keep their keys.
+  (defn player-key-mode [d]
+    (and d.playing-video (not d.panel) (not d.picker)
+      (memq d.status '(playing paused ended))
+      (cond [d.full #t] [(and d.sheet (not d.pinned)) #f] [else :windowed])))
+
   ;;; Fit video inside the available space. Return x, y, width, height and padding as five values.
   ;;; **Example**  `(video-frame 800 600 1920 1080)`
   (defn video-frame [w h vw vh]
-    (let* ([pad (if (< (min w h) 36) 0 6)]
+    (let* ([pad (if (< (min w h) 36) 0 2)]
         [inner-w (- w (* 2 pad))] [inner-h (- h (* 2 pad))]
         [scale (and (positive? vw) (positive? vh) (min (/ inner-w vw) (/ inner-h vh)))]
         [width (if scale (* vw scale) inner-w)] [height (if scale (* vh scale) inner-h)])

@@ -27,12 +27,14 @@
       (deck-update d [panel 'online] [message text]
         [language (preferred-language root)] [configured (and (read-key root) #t)]))
     (match event
+      [(:audio-tracks) => (refresh-tracks (deck-update d [panel 'audio-tracks] [message #f]))]
       [(:tracks) => (refresh-tracks (deck-update d [panel 'tracks] [message #f]))]
       [(:select-track kind id) =>
         (let* ([audio? (eq? :audio kind)]
             [ok ((if audio? mpv/select-audio! mpv/select-subtitle!) id)])
           (values
             (deck-update d [message (if ok "Track selected" "Track unavailable")]
+              [panel (if (and ok audio? (eq? d.panel :audio-tracks)) #f d.panel)]
               [audio (if (and ok audio?) id d.audio)]
               [sub (if (or (not ok) audio?) d.sub id)])
             (cons (moi/after 'refresh-tracks .45) (if audio? '() (list (async/cancel 'captions))))))]

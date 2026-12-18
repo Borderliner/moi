@@ -6,7 +6,7 @@ A local music and video player for Windows, Linux, macOS and Android, built with
 
 ## Open media from another app
 
-Sona 0.9.1 declares its [audio and video formats](moi.json) through the SDK's [file handling](../../docs/projects.md#open-files-from-the-operating-system). To add it to **Open with**, first unpack the release into a permanent location. Run `.\Sona.exe --register` on Windows or `./Sona --register` on Linux. Choose Sona as the default in Windows Settings or your desktop's file properties. Use `--unregister` before moving the folder. On macOS, install Sona.app and choose it in Finder. On Android, select Sona when opening a supported content URI from a file manager. The default choice stays with you.
+Sona 0.9.2 declares its [audio and video formats](moi.json) through the SDK's [file handling](../../docs/projects.md#open-files-from-the-operating-system). To add it to **Open with**, first unpack the release into a permanent location. Run `.\Sona.exe --register` on Windows or `./Sona --register` on Linux. Choose Sona as the default in Windows Settings or your desktop's file properties. Use `--unregister` before moving the folder. On macOS, install Sona.app and choose it in Finder. On Android, select Sona when opening a supported content URI from a file manager. The default choice stays with you.
 
 Opening a file starts it at the front of the queue. Dropping files onto the window appends them. Sona requests an awake display during foreground video playback and releases it on pause, exit or a switch to music.
 
@@ -75,11 +75,13 @@ Extract the entire Windows ZIP and run `Sona.exe`. Android release builds need [
 
 ## Video playback
 
-Windowed video follows the source aspect ratio inside a rounded frame. On wide screens, playback controls share a shallow bar below the picture. The fullscreen view uses the full display without a frame.
+Windowed video follows the source aspect ratio inside a two-unit border. The renderer clips the video and subtitles to the rounded inner edge. On wide screens, playback controls share a shallow bar below the picture. The fullscreen view uses the full display without a frame.
 
 ![Orbit paused in the wide player with the library closed](../../docs/sona-video.png)
 
-### Fullscreen keyboard controls
+### Video keyboard controls
+
+Press **F** on a playing or paused video to enter fullscreen. Press **F** again or **Escape** to leave. Search fields, dialogs and file pickers keep their normal keyboard input.
 
 Sona passes keyboard input to [mpv’s built-in bindings](https://mpv.io/manual/stable/#keyboard-control) while a fullscreen video has focus. Opening a dialog or leaving fullscreen releases held keys. This keeps shortcuts out of the library, file picker and dialogs.
 
@@ -99,7 +101,7 @@ Sona handles the window and queue. **Delete** toggles the controls, **F8** opens
 
 ## Audio and subtitles
 
-Open a local video and select **CC** beside the fullscreen button. The highlighted rows show the active audio and subtitle tracks. Select another track, **Subtitles off** or **Open subtitle file**. In fullscreen, tap once to reveal the controls.
+In fullscreen, tap the video once to show the toolbar. Select the **speaker** beside **CC** to switch embedded audio tracks. The current track is highlighted. Use **CC** to choose subtitles, turn them off or load a file. In windowed mode, **CC** opens the combined audio and subtitle menu.
 
 For automatic local subtitles, put `Film.srt` next to `Film.mkv`. Sona also checks `.ass`, `.ssa`, `.vtt` and `.sub`. Android grants access to individual files by default. Choose **CC → Allow folder access** and select the containing folder through the same document provider to let Sona find neighboring files.
 
@@ -115,7 +117,7 @@ Downloads use the account’s quota. Sona stores downloaded subtitles locally an
 
 Start at [main.moi](main.moi). The [model](sona/model.moi) uses `defstruct` for tracks and the queue and playback state. Follow `defevent` handlers in [app.moi](sona/app.moi) and `defview` components in [view.moi](sona/view.moi) to see how [the application language](../../docs/language.md) connects input to the screen.
 
-The [application](sona/app.moi) controls [native playback](../../docs/services.md#audio-and-video) and resolves Android document names on a worker. Sona requests SDL_GPU on Windows, Linux and Android, with the [standard renderer fallback](../../docs/renderer.md) if unavailable. Sona pins the [moi-mpv 3.1.1 playback provider](https://github.com/moi-meta/moi-mpv/tree/v3.1.1) for media, including MKV with DTS audio. The first build fetches the provider and its verified libmpv runtime for the selected target. Sona uses the filename and requests the file’s cover or video thumbnail in the background. The library stores small thumbnails. Only the current item needs a large sleeve and a reduced image for the glass backdrop. A music or video symbol identifies files without usable artwork.
+The [application](sona/app.moi) controls [native playback](../../docs/services.md#audio-and-video) and resolves Android document names on a worker. Sona requests SDL_GPU on Windows, Linux and Android, with the [standard renderer fallback](../../docs/renderer.md) if unavailable. Sona pins the [moi-mpv 3.2.0 playback provider](https://github.com/moi-meta/moi-mpv/tree/v3.2.0) for media, including MKV with DTS audio. The first build fetches the provider and its verified libmpv runtime for the selected target. Sona uses the filename and requests the file’s cover or video thumbnail in the background. The library stores small thumbnails. Only the current item needs a large sleeve and a reduced image for the glass backdrop. A music or video symbol identifies files without usable artwork.
 
 The update uses [`extend-effects`](../../docs/runtime.md#composing-updates) to preserve commands from playback and file selection while scheduling dialog and keyboard timers. [`perform-when`](../../docs/async.md#conditional-work) replaces the cover request on a track switch and cancels it when no artwork is needed. Dismissing the playlist dialog cancels any pending import.
 

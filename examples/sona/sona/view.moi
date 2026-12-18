@@ -6,6 +6,7 @@
     moi/canvas
     moi/layout
     moi-playback:playback
+    moi-mpv:mpv
     moi/motion
     (open sona/model)
     (open sona/menu)
@@ -65,19 +66,10 @@
             (video-frame (layout/width box) (layout/height box) (layout/width source) (layout/height source))])
         (def x (+ (layout/x box) dx))
         (def y (+ (layout/y box) dy))
-        (defn corner [xx yy angle]
-          (canvas/with ([translate xx yy] [rotate angle])
-            (canvas/svg "icons/corner.svg" (bounds -.5 -.5 11 11) matte)))
-        (tile (- x pad) (- y pad) (+ w pad pad) (+ h pad pad) (if (zero? pad) 0 16) matte)
+        (def radius (if (zero? pad) 0 (min video-radius (* .5 (min w h)))))
+        (tile (- x pad) (- y pad) (+ w pad pad) (+ h pad pad) (+ radius pad) matte)
         (unless notice
-          (playback/video! (bounds x y w h))
-          ;; Trim the picture itself, including pillarboxed and portrait
-          ;; sources. Only four tiny masks are needed, with no frame copy.
-          (when (and (positive? pad) (>= (min w h) 21))
-            (corner x y 0)
-            (corner (+ x w) y 1.570796327)
-            (corner (+ x w) (+ y h) 3.141592654)
-            (corner x (+ y h) -1.570796327))))))
+          (mpv/rounded-video! (bounds x y w h) radius)))))
 
   (defview video [d mid width height]
     (defn side [x] (if (< x mid) 'left 'right))
@@ -89,9 +81,9 @@
       (on (tap x y)
         => (let* ([source (playback/video-size)]
                [sw (layout/width source)] [sh (layout/height source)]
-               [pad (if (or state.full (< (min width height) 36)) 0 6)]
-               [picture (if (and (positive? sw) (positive? sh))
-                   (min (- width (* 2 pad)) (* (- height (* 2 pad)) (/ sw sh))) width)])
+               [picture (if state.full
+                   (if (and (positive? sw) (positive? sh)) (min width (* height (/ sw sh))) width)
+                   (let-values ([(dx dy w h pad) (video-frame width height sw sh)]) w))])
              (list 'video-tap (video-zone x mid picture))))
       (on (cancel)
         => '(cancel-drag))

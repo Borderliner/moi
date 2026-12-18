@@ -42,15 +42,17 @@
           (option "Choose another folder" '(scan) #f)
           (option "Forget this folder" '(forget-folder) #f))
         (list (option "Choose folder" '(scan) #f)))))
+  (defn entries [kind choices id]
+    (map (fn [item i]
+        (option (format "~a ~a   ·   ~a" (if (eq? kind 'audio) "Audio" "CC")
+            (+ i 1) (cdr item))
+          (list 'select-track kind (car item)) (= id (car item))))
+      choices (iota (length choices))))
+  (defn audio-options [d]
+    (entries 'audio d.audio-list d.audio))
   (defn track-options [d]
-    (defn entries [kind choices id]
-      (map (fn [item i]
-          (option (format "~a ~a   ·   ~a" (if (eq? kind 'audio) "Audio" "CC")
-              (+ i 1) (cdr item))
-            (list 'select-track kind (car item)) (= id (car item))))
-        choices (iota (length choices))))
     (append
-      (entries 'audio d.audio-list d.audio)
+      (if d.full '() (audio-options d))
       (list (option "Subtitles off" '(select-track subtitle -1) (= -1 d.sub)))
       (entries 'subtitle d.sub-list d.sub)
       (list (option "Open subtitle file" '(pick subtitle) #f)
@@ -91,14 +93,16 @@
   ;;; **Example**  `(menu player screen safe)`
   (defview menu [d screen safe]
     (let* ([section d.panel]
-        [items (case section [(tracks) (track-options d)] [(online) (online-options d)]
+        [items (case section [(audio-tracks) (audio-options d)]
+            [(tracks) (track-options d)] [(online) (online-options d)]
             [(item) (item-options d)] [(folders) (folder-options d)]
             [(order) (list (option "Sort by title" '(sort title) #f)
                 (option "Sort by artist" '(sort artists) #f)
                 (option "Sort by album" '(sort albums) #f)
                 (option "Keep only current track" '(keep-current) #f))]
             [(results) (search-options d)] [else (playlist-options d)])]
-        [title (case section [(tracks) "Audio & subtitles"] [(online) "OpenSubtitles"]
+        [title (case section [(audio-tracks) "Audio tracks"]
+            [(tracks) (if d.full "Subtitles" "Audio & subtitles")] [(online) "OpenSubtitles"]
             [(item) (Track-title d.target)] [(order) "Edit queue"] [(folders) "Library folder"]
             [(results) "Choose a subtitle"] [else "Playlists"])]
         [note (or d.message
@@ -106,6 +110,9 @@
               [(folders) (or d.summary d.folder-label "Includes subfolders")]
               [(order) "Sorting turns shuffle off"]
               [(item) (Track-artist d.target)]
+              [(audio-tracks) (cond [(null? items) "No embedded audio tracks"]
+                  [(null? (cdr items)) "One audio track available"]
+                  [else "Choose the audio to play"])]
               [(tracks) "Choose a track or add a file"]
               [(online) (if d.configured "Search shares the title and fingerprint" "Key stays on this device")]
               [(results) "Tap to download and use"]
@@ -123,4 +130,5 @@
               (label 22 72 (fit note 14 regular (- w 44)) 14 regular (if d.message (tint d) (soft d)))))
           (at (- width 60) 14 44 44 (icon-button 'close "Close" '(dismiss) 'close .93 (ink d) #f))
           (at 14 96 (- width 28) (max 1 (- height 116))
-            (view/lazy-column section items entry-key (fn [entry] (row d entry)) 52)))))))
+            (if (null? items) (view/spacer 'empty-options)
+              (view/lazy-column section items entry-key (fn [entry] (row d entry)) 52))))))))

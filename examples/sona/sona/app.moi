@@ -349,10 +349,6 @@
             (async/perform 'load-music (fn [report cancelled?] (load-music (car paths) cancelled?)) 45))]
         [else (import-files d paths #f)])))
 
-  (defn using-keys? [d]
-    (and d.full (not d.panel) (not d.picker)
-      (memq d.status '(playing paused ended)) #t))
-
   (defn handle-player-key [d]
     (case (mpv/player-action)
       [(sync)
@@ -361,6 +357,7 @@
             (watch d (deck-update d [status state] [position (playback/position)] [rate (mpv/player-rate)]
                 [gain (if (and d.muted (zero? level)) d.gain level)]
                 [muted (or (mpv/player-muted?) (zero? level))]))))]
+      [(fullscreen) (if (eq? (player-key-mode d) :windowed) (full d #t) d)]
       [(leave) (full d #f)]
       [(controls) (deck-update d [chrome (not d.chrome)])]
       [(ontop)
@@ -482,7 +479,7 @@
     (on (folder)
       => (choose d 'grant))
     (on (timer :player-keys _)
-      => (if (using-keys? d) (handle-player-key d) d))
+      => (if (player-key-mode d) (handle-player-key d) d))
     (on (timer :refresh-tracks _)
       => (if d.playing-video (refresh-tracks d) d))
     (on (timer :hud _)
@@ -561,14 +558,14 @@
 
   (defn update "Keep decoder, panel and keyboard effects in sync with the next deck." [d event]
     (moi/extend-effects
-      [next (if (memq (car event) '(tracks select-track online search download language paste-key forget-key))
+      [next (if (memq (car event) '(tracks audio-tracks select-track online search download language paste-key forget-key))
           (track-action root d event)
           (step d event))]
       (let* ([leaving (and d.panel (not next.panel))]
           [path next.id]
           [changed? (not (equal? path d.id))]
-          [keys? (using-keys? next)]
-          [keys-changed? (not (eq? keys? (using-keys? d)))]
+          [key-mode (player-key-mode next)]
+          [keys-changed? (not (eq? key-mode (player-key-mode d)))]
           [ready? (and (eq? d.status 'loading)
               (memq next.status '(paused playing))
               next.playing-video (not (Track-bundled? (current next))))])
@@ -577,9 +574,9 @@
         (moi/effects next
           [(and leaving (eq? d.panel 'playlists)) (async/cancel 'load-music)]
           [keys-changed?
-            (fn [send!] (mpv/player-keys! keys?))]
+            (fn [send!] (mpv/player-keys! key-mode))]
           [keys-changed?
-            (if keys? (moi/every 'player-keys .035) (moi/cancel 'player-keys))]
+            (if key-mode (moi/every 'player-keys .035) (moi/cancel 'player-keys))]
           [ready? (discover-action root next)]
           [(and (not ready?) (or changed? (eq? next.status 'loading)))
             (async/cancel 'captions)]

@@ -123,7 +123,7 @@
         (veil (+ .08 (active? tree node)) 0 (- (* h .5) 14) w 28 14 (ink d))
         (center (* w .5) (* .5 h) (format "~a×" d.rate) 13 medium (ink d)))))
   (defview tracks [d]
-    (icon-button 'tracks "Audio and subtitles" '(tracks) 'tracks .96 (ink d) #f))
+    (icon-button 'tracks (if d.full "Subtitles" "Audio and subtitles") '(tracks) 'tracks .96 (ink d) #f))
   (defview volume-row [d w]
     (let* ([volume (if d.muted 0 d.gain)] [video d.playing-video]
         [multi (and video (not (Track-bundled? (current d))))]
@@ -201,19 +201,28 @@
   ;;; Return the fullscreen video controls for the available width.
   ;;; **Example**  `(cinema-controls player width)`
   (defview cinema-controls [d w]
-    (let* ([multi (not (Track-bundled? (current d)))] [shift (if multi 46 0)]
-        [room? (> w 455)])
+    (let-values ([(inset size step) (toolbar-buttons w (if d.full 54 48))])
+      (def multi (not (Track-bundled? (current d))))
+      (def audio? (and multi d.full))
+      (def exit-x (- w inset size))
+      (def right (- exit-x (* step (cond [audio? 2] [multi 1] [else 0]))))
+      (def seek-x (+ inset size 4))
+      (def room? (> (- right seek-x) 310))
+      (def seek-width (- right seek-x (if room? 144 4)))
       (view/stack 'cinema-controls 'start 'center
-        (layer 'bar (fn [tree node w h] (veil .89 0 0 w h 26 (if (daylight? d) #xfffcf6 #x10131c))))
-        (at 0 0 44 44 (play d))
-        (at 50 0 (- w shift (if room? 241 111)) 42 (seek d w #f))
+        (layer 'bar (fn [tree node w h] (veil .89 0 0 w h (* .5 h) (if (daylight? d) #xfffcf6 #x10131c))))
+        (at inset 0 size size (play d))
+        (if (>= seek-width 44) (at seek-x 0 seek-width 42 (seek d w #f)) (view/spacer 'no-seek))
         (if room?
-          (at (- w shift 188) 0 135 42
+          (at (- right 140) 0 135 42
             (layer 'time
               (fn [tree node w h]
                 (center (* w .5) (* .5 h)
                   (format "~a / ~a" (timecode (display-position d)) (timecode (round d.duration)))
                   13 medium (ink d)))))
           (view/spacer 'no-time))
-        (if multi (at (- w 96) 0 44 44 (tracks d)) (view/spacer 'no-tracks))
-        (at (- w 48) 0 44 44 (icon-button 'shrink (if d.full "Exit fullscreen" "Fullscreen") '(expand) (if d.full 'shrink 'expand) 1 (ink d) #f))))))
+        (if audio?
+          (at right 0 size size (icon-button 'audio-tracks "Audio tracks" '(audio-tracks) 'sound .96 (ink d) #f))
+          (view/spacer 'no-audio-tracks))
+        (if multi (at (- exit-x step) 0 size size (tracks d)) (view/spacer 'no-tracks))
+        (at exit-x 0 size size (icon-button 'shrink (if d.full "Exit fullscreen" "Fullscreen") '(expand) (if d.full 'shrink 'expand) 1 (ink d) #f))))))
