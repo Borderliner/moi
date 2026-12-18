@@ -35,7 +35,7 @@
     (invoke "build" dir "--release" "--target" platform)
     (let* ([data (bytes file)] [index (zip-index data)])
       (for-each (lambda (name)
-        (let* ([src (path build (cat "release-" platform) (if desktop "native" "assets") name)]
+        (let* ([src (path (release-work build platform id) (if desktop "native" "assets") name)]
                [entry (assoc (if desktop name (cat "assets/" name)) index)])
           (ensure (and entry (> (size src) 0) (equal? (bytes src) (zip-read data entry (size src))))
                   "Stale or missing ~a for ~a" name platform)))

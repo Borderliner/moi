@@ -26,4 +26,4 @@
     (for-each (lambda (a)
       (let ([entry (find (lambda (s) (ends? s (cat "content/packages/shapes/" a))) assets)])
         (expect (entry-bytes file entry) => (bytes (tmp "shapes/assets" a))))) '("ui/dot.svg" "font.ttf")))
-  (ensure (member "images" (lines (cat "build/release-" dest "/modules.txt"))) "Missing image decoder"))
+  (ensure (member "images" (lines (path (release-work build dest (ref (read-json (path app "moi.json")) "id")) "modules.txt"))) "Missing image decoder"))

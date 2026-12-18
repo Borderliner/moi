@@ -1,0 +1,30 @@
+;; Reproduce two simultaneous Windows releases, including a warm cache.
+;; A successful exit cannot prove that the correct application was shipped.
+(define projects '("Amber" "Pearl"))
+(define (args name)
+  (append cli (list "build" (tmp name) "--target" "windows" "--release")))
+(define (inspect name log)
+  (let* ([file (built log)] [app (entry-bytes file "app.boot")]
+         [exe (entry-bytes file (cat (string-downcase name) ".exe"))])
+    (expect (entry-bytes file "content/identity.txt") => (string->utf8 name))
+    (has (utf8->string exe) name)
+    (digest app)))
+(define (together names)
+  (let* ([logs (map (lambda (_) (tmp (fresh))) names)]
+         [jobs (map (lambda (name out) (spawn (args name) out "" 'hidden 'merged)) names logs)]
+         [codes (map (lambda (job) (wait-job job 1)) jobs)])
+    (map (lambda (name log code)
+           (ensure (zero? code) "Build failed ~a" (text log))
+           (inspect name (text log))) names logs codes)))
+(ensure windows? "Run build-isolation on Windows")
+(for-each (lambda (name)
+  (moi "new" (tmp name) "--name" name "--id" (cat "org.moi.isolation." (string-downcase name)))
+  (save (tmp name "assets/identity.txt") name)
+  (let ([main (tmp name "main.moi")])
+    (save main (replace (text main) "Add one" name)))) projects)
+(define first (together projects))
+(define reference (map (lambda (name) (inspect name (apply ok (args name)))) projects))
+(expect (not (equal? (car reference) (cadr reference))))
+(expect first => reference)
+(expect (together (reverse projects)) => (reverse reference))
+(expect (together '("Amber" "Amber")) => (list (car reference) (car reference)))

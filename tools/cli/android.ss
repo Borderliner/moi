@@ -57,8 +57,8 @@
         (ensure (and (not (find-at info "application-debuggable"))
                      (starts? info (format "package: name='~a' versionCode='~a' versionName='~a'"
                                             (cfg "id") (cfg "versionCode") version))) "Unexpected release APK metadata"))
-      (copy (path outputs "native-debug-symbols/release/native-debug-symbols.zip") (path release-dir (cat label "-symbols.zip"))))
-    (copy artifact dest)
+      (publish-bytes (path release-dir (cat label "-symbols.zip")) (bytes (path outputs "native-debug-symbols/release/native-debug-symbols.zip"))))
+    (publish-bytes dest (bytes artifact))
     (printf "Built ~a\n" dest)))
 (define android-plan #f)
 (define (android-resources!)
@@ -127,6 +127,7 @@
                 "~a has a LOAD segment incompatible with 16 KiB pages" name)))
     (ensure found? "No ELF LOAD segments in ~a" name)))
 (define (verify-android file content)
+  (verify-release-boot (path assets "app.boot"))
   (let* ([b (bytes file)] [index (zip-index b)] [prefix (if bundle? "base/" "")])
     (when bundle? (ensure (and (assoc "BundleConfig.pb" index) (assoc "base/manifest/AndroidManifest.xml" index))
                           "Invalid Android app bundle"))

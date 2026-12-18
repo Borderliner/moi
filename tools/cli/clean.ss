@@ -7,6 +7,18 @@
       (if (< fd 0)
           (unless optional? (fail "Cannot lock ~a. Wait for active builds and cleanup to finish." p))
           (dynamic-wind void proc (lambda () ((foreign-procedure "cli_unlock" (iptr) void) fd)))))))
+;; Independent writers share the cleanup lease. Serialize only mutable
+;; destinations and the short-lived compiler/cache stage for each profile.
+(define (with-writer key proc)
+  (let* ([file (under build (path "locks" (cat (hash-strings (list (string-downcase key))) ".lock")))]
+         [lock (foreign-procedure "cli_lock" (utf-8 int) iptr)]
+         [unlock (foreign-procedure "cli_unlock" (iptr) void)])
+    (mkdirs (parent file))
+    (let retry ([deadline (+ (real-time) 180000)])
+      (let ([fd (lock file 1)])
+        (cond [(>= fd 0) (dynamic-wind void proc (lambda () (unlock fd)))]
+              [(>= (real-time) deadline) (fail "Build destination is busy: ~a" key)]
+              [else (sleep (make-time 'time-duration 50000000 0)) (retry deadline)])))))
 (define (build-dirs)
   (let ([scratch-dir (under root "build/scratch")])
     (append
@@ -15,7 +27,11 @@
           (let ([name (cat prefix t)])
             (cons (path "build" name) (opt (option 'cache) (path "build/cache" name)))))
           '("" "release-" "dev-"))) (if requested (list requested) (cons "host" targets)))
-      (if requested '()
+      (if requested
+          (flat-map (lambda (id)
+            (if (hex? id 20)
+                (map (lambda (prefix) (path "build/variants" id (cat prefix requested))) '("" "release-" "dev-"))
+                '())) (names (under root "build/variants")))
           (append '("build/variants") (opt (option 'cache) "build/cache/variants")
             '("platforms/android/app/build" "platforms/android/app/.cxx" "platforms/android/build"
                     "android/app/build" "android/app/.cxx" "android/build")

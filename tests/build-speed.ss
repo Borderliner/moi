@@ -21,7 +21,7 @@
   (define project (path d "Counter"))
   (define core (path d "core"))
   (define entry (path project "main.moi"))
-  (define dir (path repo "build" (cat "release-" target) "assets"))
+  (define dir (path (release-work (path repo "build") target "org.moi.measure") "assets"))
   (define app (path dir "app.boot"))
   (define petite (path dir "petite.boot"))
   (define cli (list scheme "--script" (path repo "tools/moi.ss")))

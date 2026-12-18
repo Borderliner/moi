@@ -56,7 +56,7 @@
   (when (or (service? "plugin") (service? "provider")) (fixture))
   (apply moi "build" dir "--target" platform-name (if release-build? '("--release") '())))
 (define (check-inputs file)
-  (define plugins (cat "build/release-" platform-name "/plugins"))
+  (define plugins (path (release-work build platform-name id) "plugins"))
   (cond [phone?
          (has (aapt "resources" file) "raw/test_plugin_message")
          (expect (file? (path plugins "test-plugin/platform.cpp")) => #f)

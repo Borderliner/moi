@@ -29,5 +29,5 @@
   '("amount" "tax") '("amount.sls" "tax/total.sls"))
 (moi "test" app)
 (moi "build" app "--release" "--target" dest)
-(has (text (cat "build/release-" dest "/assets/NOTICES.txt")) (text "LICENSE")
+(has (text (path (release-work build dest id) "assets/NOTICES.txt")) (text "LICENSE")
      "fixture license for tax" "fixture license for amount")

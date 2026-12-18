@@ -126,6 +126,12 @@
              (ensure ((foreign-procedure "MoveFileExW" (wstring wstring unsigned) boolean) tmp dest 9)
                      "Cannot replace ~a" dest))
       (rename-file tmp dest)))
+;; Replace only a complete file, on the same filesystem as its destination.
+(define (publish-bytes dest data)
+  (let ([tmp (cat (safe! dest) "." (fresh) ".tmp")])
+    (dynamic-wind void
+      (lambda () (save tmp data) (commit-file tmp dest))
+      (lambda () (when (file? tmp) (remove-file tmp))))))
 (define (copy src dst) (save dst (bytes src)))
 (define (copy-tree src dst) (mkdirs dst)
   (for-each (lambda (n) (copy (path src n) (under dst n))) (walk src)))

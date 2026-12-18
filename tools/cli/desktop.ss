@@ -71,10 +71,10 @@
          [entries (cons (cons (cat exe ".exe") (bytes (path native "moi.exe")))
                         (map (lambda (s) (cons s (bytes (path native s)))) (append files '("SDL3.dll" "csv1041.dll"))))]
          [signature (hash-strings (map (lambda (e) (cat (car e) (digest (cdr e)))) entries))])
-    (when base (copy (path native "moi.pdb") (cat base ".pdb")))
+    (when base (publish-bytes (cat base ".pdb") (bytes (path native "moi.pdb"))))
     (if (and cache? base (file? stamp) (file? zip) (equal? (text stamp) (cat signature (hash-file zip))))
         (trace "Reused verified Windows archive")
-        (begin (save zip (make-zip entries #t)) (save stamp (cat signature (hash-file zip)))))
+        (begin (publish-bytes zip (make-zip entries #t)) (save stamp (cat signature (hash-file zip)))))
     (printf "Built ~a\n" zip)))
 (define (linux-tar exe files)
   (ensure (not (member exe '("content" "lib"))) "Reserved executable name")
@@ -130,6 +130,7 @@
          [title (if release? (cfg "executable" (car (last-pair (split (cfg "id") ".")))) "moi")])
     (for-each (lambda (n) (copy (path assets n) (path native n))) boot-files)
     (unless development?
+      (verify-release-boot (path native "app.boot"))
       (executable! title)
       (cond [windows? (windows-zip title files)] [(and release? mac?) (mac-bundle title files)]
             [release? (linux-tar title files)])
