@@ -6,7 +6,7 @@ A local music and video player for Windows, Linux, macOS and Android, built with
 
 ## Open media from another app
 
-Sona 0.9.3 declares its [audio and video formats](moi.json) through the SDK's [file handling](../../docs/projects.md#open-files-from-the-operating-system). To add it to **Open with**, first unpack the release into a permanent location. Run `.\Sona.exe --register` on Windows or `./Sona --register` on Linux. Choose Sona as the default in Windows Settings or your desktop's file properties. Use `--unregister` before moving the folder. On macOS, install Sona.app and choose it in Finder. On Android, select Sona when opening a supported content URI from a file manager. The default choice stays with you.
+Sona 0.9.4 declares its [audio and video formats](moi.json) through the SDK's [file handling](../../docs/projects.md#open-files-from-the-operating-system). To add it to **Open with**, first unpack the release into a permanent location. Run `.\Sona.exe --register` on Windows or `./Sona --register` on Linux. Choose Sona as the default in Windows Settings or your desktop's file properties. Use `--unregister` before moving the folder. On macOS, install Sona.app and choose it in Finder. On Android, select Sona when opening a supported content URI from a file manager. The default choice stays with you.
 
 Opening a file starts it at the front of the queue. Dropping files onto the window appends them. Sona requests an awake display during foreground video playback and releases it on pause, exit or a switch to music.
 
