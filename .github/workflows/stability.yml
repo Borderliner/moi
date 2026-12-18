@@ -68,6 +68,8 @@ jobs:
           }
       - name: Verify offline Maven resolution, lock integrity and explicit overrides
         run: ./moi.cmd test --suite maven
+      - name: Check release scaling and controlled field rejection
+        run: ./moi.cmd test --suite core-scaling --target windows
       - name: Stress concurrent Windows release packaging
         run: |
           ./moi.cmd test --suite build-isolation
