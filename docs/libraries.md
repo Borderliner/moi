@@ -197,7 +197,7 @@ For Scheme libraries, use `(prefix (moi-playback) playback/)` and `(prefix (moi-
 
 Existing `moi/playback` and `(moi playback)` imports still work. When no explicit pin exists, the CLI stages `moi-playback` and `moi-metadata` from the bundled snapshot. The compatibility versions are 0.2.0 on macOS and 0.1.0 on Windows, Linux and Android. Linux and macOS also require a playback provider. For the six-target configuration, see [Sona’s project manifest](../examples/sona/moi.json). The first build needs network access or the corresponding SHA-256 verified ZIPs in the SDK cache. No registry lookup or project edit is required. Add explicit dependencies when migrating so the lock data travels with your app.
 
-Use `moi add moi-mpv@3.1.1` for the [moi-mpv package](https://github.com/moi-meta/moi-mpv) with moi 0.54.0 or later. Use moi-mpv 3.0.0 on SDKs 0.46–0.53. It depends on moi-playback and works without moi-metadata. Restart the development host after changing native packages.
+Use `moi add moi-mpv@3.2.0` for the [moi-mpv package](https://github.com/moi-meta/moi-mpv) with moi 0.54.0 or later. Use moi-mpv 3.0.0 on SDKs 0.46–0.53. It depends on moi-playback and works without moi-metadata. Restart the development host after changing native packages.
 
 Starting with moi 0.61.0, the registry lists only the current package names. Before upgrading, use your previous SDK to remove old direct pins for `mpv`, `swatches`, `spectrum` and `moi-test`. If you already upgraded, remove those entries and their unused indirect pins from `moi.json` together. Review flavor-specific dependencies too. The CLI no longer resolves `sdk:` sources.
 

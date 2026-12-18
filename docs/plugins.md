@@ -136,7 +136,7 @@ For a decoder, require `moi-playback` 0.1.0, import `(moi-playback)` and
 include [moi_playback.h](../native/include/moi_playback.h). Declare
 `"provides": {"moi.playback": 1}` and `"needs": {"moi.playback.host": 1}` in
 `native`. Export a static `MoiPlaybackV1` through `MOI_PROVIDER` and look up
-`moi.playback.host` with `sizeof(MoiPlaybackHostV1)`. See [moi-mpv](https://github.com/moi-meta/moi-mpv/blob/v3.1.1/native/cinema.c).
+`moi.playback.host` with `sizeof(MoiPlaybackHostV1)`. See [moi-mpv](https://github.com/moi-meta/moi-mpv/blob/v3.2.0/native/cinema.c).
 The [playback package](https://github.com/moi-meta/moi-playback) owns the player, platform engines and window callbacks.
 The [metadata package](https://github.com/moi-meta/moi-metadata) exposes `moi.metadata` independently.
 

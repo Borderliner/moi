@@ -24,8 +24,16 @@
 
 (document-package! "moi-mpv" '("3.0.0" "3.1.0" "3.1.1")
  '((player-keys! "Enable mpv keyboard input during fullscreen playback. Disable it when returning to app shortcuts."
-    "No useful value." "(@ #t)")
-   (player-action "Poll the next player action that the application should handle."
+    "No useful value." "(@ #t)")))
+
+(document-package! "moi-mpv" '("3.2.0")
+ '((rounded-video! "Draw a fitted frame in an absolute viewport box, clipping video and subtitles to a nonnegative corner radius in logical units. Use zero for square corners."
+    "True when a frame was drawn, otherwise false." "(@ picture 14)")
+   (player-keys! "Use #t for mpv bindings, 'windowed for the F shortcut alone or #f for dialogs. Read the fullscreen request with player-action."
+    "No useful value." "(@ 'windowed)")))
+
+(document-package! "moi-mpv" '("3.0.0" "3.1.0" "3.1.1" "3.2.0")
+ '((player-action "Poll the next player action that the application should handle."
     "An action symbol, or #f when none is queued." "(if-let [action (@)] (handle action) model)")
    (player-level "Read the current player volume after keyboard or app changes."
     "A numeric gain level." "(@)")
