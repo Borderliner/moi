@@ -33,7 +33,7 @@
       (lacks s "Unhandled Scheme error" "FATAL EXCEPTION")
       (and (for-all (lambda (m) (find-at s m)) markers) s)))))
 (define (capture-screen file)
-  (same (execute (device "exec-out" "screencap" "-p") file "" #f) 0)
+  (expect (execute (device "exec-out" "screencap" "-p") file "" #f) => 0)
   (must-exist file))
 (define (with-running dir argv proc)
   (define out (tmp (fresh)))

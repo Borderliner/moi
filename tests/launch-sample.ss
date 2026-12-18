@@ -12,13 +12,13 @@
             (measurement (string->number (take v i)) key))))))
 (define (trial)
   (shell "am" "force-stop" package)
-  (same (trim (shell "pidof org.moi.scheme || true")) "")
+  (expect (trim (shell "pidof org.moi.scheme || true")) => "")
   (let* ([launch (shell "log -t MoiBench start; am start -W -n org.moi.scheme/.MoiActivity")]
          [pid (trim (shell "pidof" package))]
          [log (eventually 60000 "demo launch" (lambda ()
            (let ([s (adb! "logcat" "-d" (cat "--pid=" pid) "-v" "epoch" "SDL/APP:V" "*:S")])
              (lacks s "Unhandled Scheme error" "Chez initialization or execution failed")
-             (same (trim (shell "pidof" package)) pid)
+             (expect (trim (shell "pidof" package)) => pid)
              (and (or (find-at s "moi: after GC: 42") (find-at s "moi: first frame")) s))))]
          [start (stamp (adb! "logcat" "-d" "-v" "epoch" "MoiBench:I" "*:S") "MoiBench: start")]
          [init (stamp log "moi: starting Chez")] [heap (stamp log "moi: heap ready")]

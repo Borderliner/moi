@@ -84,7 +84,7 @@
          (cons "gc_count" (total (column part 13))) (cons "gc_max_ms" (/ (apply max (column part 14)) 1000.0))))
   (when archive-bytes
     (ensure (and (fixnum? archive-bytes) (positive? archive-bytes)) "Invalid archive size in ~a" archive))
-  (when (equal? kind "software") (same backend "software"))
+  (when (equal? kind "software") (expect backend => "software"))
   (ensure (and (> launch 0) (> period 0) (<= (at start 0) (at start 1) (at start 2)) (> (at start 3) 0))
           "Invalid startup in ~a" dir)
   (when startup (ensure (<= (at startup 0) (at startup 1) (at startup 2) (at start 0)) "Invalid startup markers"))
@@ -94,7 +94,7 @@
   (ensure (and (pair? frames) (equal? (car (reverse rows)) (format "DONE ~a" (length frames)))) "Incomplete samples")
   (when (pair? sync)
     (ensure (not (option 'budget)) "Serialized frames cannot use normal budgets")
-    (same (length sync) (length frames)))
+    (expect (length sync) => (length frames)))
   (map phase phases))
 (define trials
   (flat-map (lambda (name)

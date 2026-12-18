@@ -19,7 +19,7 @@
 (save (path app "bad.zip") (make-zip (list (cons "src/../../oops.sls" #vu8())) #f))
 (denied (obj (cons "evil" (pin "bad.zip"))) "namespace")
 (configure pins)
-(save (path app "tests/count.ss") "(import (chezscheme) (tax total)) (assert (= total 117))")
+(save (path app "tests/count.ss") "(import (chezscheme) (moi test) (tax total)) (expect total => 117)")
 (save (path app "main.ss") "(import (chezscheme) (tax total) (prefix (moi) m:))
 (assert (= total 117))
 (m:run 0 (lambda (s e) (+ 1 s)) (lambda (s) (m:clear total)))")

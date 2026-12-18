@@ -13,7 +13,7 @@
   (define plugin (binary-text (entry-bytes file (cat prefix "lib/" abi "/libmain.so"))))
   (define resources (if bundle? (join (entries file) " ") (aapt "resources" file)))
   (define (marker name) (if (equal? name "ocean") "Landroidx/startup/" "Lcom/google/gson/"))
-  (same (trim (utf8->string (entry-bytes file asset))) which)
+  (expect (trim (utf8->string (entry-bytes file asset))) => which)
   (let ([files (join (entries file) " ")])
     (lacks files "excluded.txt")
     (if (equal? which "ocean")

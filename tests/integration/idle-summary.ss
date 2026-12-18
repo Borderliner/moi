@@ -1,6 +1,6 @@
 (load "tests/metrics.ss")
 (define rows (csv-data (metric-path 'source)))
-(same (unique (map (lambda (r) (ref r "interval")) rows)) '("0" "1" "2" "3"))
+(expect (unique (map (lambda (r) (ref r "interval")) rows)) => '("0" "1" "2" "3"))
 (define (interval i cap)
   (define (value r k)
     (let ([v (string->number (ref r k))]) (ensure (and (real? v) (finite? v)) "Invalid ~a" k) v))

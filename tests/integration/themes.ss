@@ -7,5 +7,5 @@
                     (0 #x101010 #x87ffe3 #x171717)))
 (frames temp (lambda (frame i)
   (let* ([colors (at palettes i)] [bg (car colors)])
-    (for-each (lambda (x y expected) (same (rgb (at frame 2) x y) expected))
+    (for-each (lambda (x y expected) (expect (rgb (at frame 2) x y) => expected))
       '(2 70 65 65 26 21 21) '(2 27 300 560 376 330 560) (append colors (list #xe2eeeb bg bg))))))

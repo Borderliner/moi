@@ -87,11 +87,11 @@
   (let* ([width (signed rect 8)]
          [scale (/ ((foreign-procedure "GetDpiForWindow" (iptr) unsigned) window) 96)]
          [mid (round (* 31 scale))])
-    (same (hit (round (* 30 scale)) mid) 2) ; HTCAPTION
-    (same (hit (- width (round (* 36 scale))) mid) 1) ; HTCLIENT
-    (same (hit (div width 2) (div (signed rect 12) 2)) 1)
-    (same (hit 1 1) 13) ; HTTOPLEFT
-    (same (hit (- width 2) (- (signed rect 12) 2)) 17))) ; HTBOTTOMRIGHT
+    (expect (hit (round (* 30 scale)) mid) => 2) ; HTCAPTION
+    (expect (hit (- width (round (* 36 scale))) mid) => 1) ; HTCLIENT
+    (expect (hit (div width 2) (div (signed rect 12) 2)) => 1)
+    (expect (hit 1 1) => 13) ; HTTOPLEFT
+    (expect (hit (- width 2) (- (signed rect 12) 2)) => 17))) ; HTBOTTOMRIGHT
 (define (exercise)
   (case (string->symbol sample)
     [(palette)
@@ -268,7 +268,7 @@
       (exercise)
       (when (equal? sample "sona")
         (activate "Close window/")
-        (same (eventually 5000 "Close window" (lambda () (job-result job))) 0)
+        (expect (eventually 5000 "Close window" (lambda () (job-result job))) => 0)
         (set! closed? #t)))
     (lambda ()
       (unless closed?

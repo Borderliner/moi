@@ -26,6 +26,6 @@
   (pause 1000)
   (let ([s (log)])
     (save (path build "stability" (cat serial "-diagnostics.log")) s)
-    (same (length (split s "Unhandled Scheme error")) 2)
+    (expect (length (split s "Unhandled Scheme error")) => 2)
     (has s "moi: heap ready")
     (lacks s "FATAL EXCEPTION" "Fatal signal"))))

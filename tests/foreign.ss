@@ -1,5 +1,5 @@
 ;; Read declarations as data. Never load a plugin or evaluate its source.
-(import (chezscheme))
+(import (chezscheme) (only (moi test) expect))
 (define symbols (make-hashtable string-hash string=?))
 (define count 0)
 (define (foreign! table file symbol args result)
@@ -39,8 +39,8 @@
 (let ([t (make-hashtable string-hash string=?)])
   (foreign! t "in" "copy" '(void* u8* size_t) 'void*)
   (foreign! t "out" "copy" '(u8* void* size_t) 'void*)
-  (assert (guard (e [(error? e) #t]) (foreign! t "bad" "copy" '(int) 'void*) #f))
-  (assert (guard (e [(error? e) #t]) (foreign! t "bad" "copy" '(u8* void* size_t) 'int) #f)))
+  (expect (guard (e [(error? e) #t]) (foreign! t "bad" "copy" '(int) 'void*) #f))
+  (expect (guard (e [(error? e) #t]) (foreign! t "bad" "copy" '(u8* void* size_t) 'int) #f)))
 (for-each scan (append '("scheme" "tools") (command-line-arguments)))
-(assert (positive? count))
+(expect (positive? count))
 (printf "PASS ~a native declarations, ~a distinct symbols\n" count (hashtable-size symbols))

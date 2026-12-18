@@ -1,7 +1,12 @@
-(import (open app/model))
+(import
+  (open moi/test)
+  (open app/model))
 
-(assert (= 1 (update initial '(increment))))
-(assert (= 0 (update initial '(increment unexpected))))
-(assert (= 2 (update 2 '(resume))))
-(assert (= 0 (update 3 '(reset))))
-(display "PASS counter model\n")
+(test "counter model"
+  (expect (update initial '(increment)) => 1)
+  (expect (update 3 '(reset)) => 0))
+
+(test-each "Unrelated events leave the count unchanged" [before event]
+  [[0 '(increment unexpected)]
+    [2 '(resume)]]
+  (expect (update before event) => before))

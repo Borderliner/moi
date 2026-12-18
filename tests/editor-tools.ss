@@ -1,4 +1,4 @@
-(import (chezscheme) (moi private braces) (prefix (moi json) json:))
+(import (chezscheme) (only (moi test) expect) (moi private braces) (prefix (moi json) json:))
 (include "tools/editor/source.ss")
 (include "tools/editor/frontend.ss")
 (include "tools/editor/index.ss")
@@ -11,8 +11,8 @@
   "(import)\r\n(defn  f [x]\r\n (list   \"a   b\"   '[  a  b ]  #\\; #; (def  k   3)  x)) ; trailing\r\n")
 (define expected
   "(import)\r\n(defn f [x]\r\n  (list \"a   b\" '[  a  b ] #\\; #; (def  k   3)  x)) ; trailing\r\n")
-(assert (equal? expected (format-buffer (parse text))))
-(assert (equal? expected (format-buffer (parse expected))))
+(expect expected => (format-buffer (parse text)))
+(expect expected => (format-buffer (parse expected)))
 (define (check-format source wanted)
   (let* ([before (parse source)] [result (format-buffer before)] [after (parse result)])
     (unless (and (null? (buffer-errors before)) (null? (buffer-errors after))
@@ -45,25 +45,23 @@
             "(library (x)\n  (export one)\n  (import))"
             "(import)\n(def data '((import (a) (b)) (export a b)))"
             "(import)\n(def x (list (import a b) (export x y)))"))
-(assert (pair? (issues "(import) (defn x [a)")))
-(assert (pair? (issues "(import) (defsignal missing)")))
-(assert (pair? (issues "(import) (defcomputed bad 1 2)")))
-(assert (pair? (issues "(import) (defmemo item [[x 1] y] y)")))
-(assert (null? (issues "(import) (def x 'define) (defn sum [x] (+ x 1))")))
-(assert (= 10 (issue-from (car (issues "(import) (define bad 1)")))))
-(assert (equal? "unsupported property"
-                (issue-message (car (issues "(import (prefix (moi ui) ui/)) (ui/text 3 (bad 4))")))))
-(assert (pair? (issues "(import (prefix (shop) shop:))")))
-(assert (equal? (application-imports "test" '(moi moi/ui moi/canvas:draw moi-forms:forms
-                                               (open app/model) (only app/tools clamp)))
-                '((prefix (moi) moi/) (prefix (moi ui) ui/) (prefix (moi canvas) draw/)
-                  (prefix (moi-forms) forms/) (app model) (only (app tools) clamp))))
+(expect (pair? (issues "(import) (defn x [a)")))
+(expect (pair? (issues "(import) (defsignal missing)")))
+(expect (pair? (issues "(import) (defcomputed bad 1 2)")))
+(expect (pair? (issues "(import) (defmemo item [[x 1] y] y)")))
+(expect (null? (issues "(import) (def x 'define) (defn sum [x] (+ x 1))")))
+(expect (= 10 (issue-from (car (issues "(import) (define bad 1)")))))
+(expect (issue-message (car (issues "(import (prefix (moi ui) ui/)) (ui/text 3 (bad 4))"))) => "unsupported property")
+(expect (pair? (issues "(import (prefix (shop) shop:))")))
+(expect (application-imports "test" '(moi moi/ui moi/canvas:draw moi-forms:forms
+                                               (open app/model) (only app/tools clamp))) => '((prefix (moi) moi/) (prefix (moi ui) ui/) (prefix (moi canvas) draw/)
+                  (prefix (moi-forms) forms/) (app model) (only (app tools) clamp)))
 (check-format "(import moi/ui moi/canvas:draw (open app/model))"
               "(import\n  moi/ui\n  moi/canvas:draw\n  (open app/model))")
-(assert (pair? (issues "(import moi/ui app/ui)")))
-(assert (pair? (issues "(import moi/ui:widgets) (widgets/text 3 (bad 4))")))
+(expect (pair? (issues "(import moi/ui app/ui)")))
+(expect (pair? (issues "(import moi/ui:widgets) (widgets/text 3 (bad 4))")))
 ;; No app code is evaluated by an editor or lint pass.
-(assert (null? (issues "(import) (error 'test \"must not run\")")))
+(expect (null? (issues "(import) (error 'test \"must not run\")")))
 (for-each
   (lambda (path)
     (let* ([b (read-buffer path (source-text path))]
@@ -86,17 +84,17 @@
 (define (assert-resolved file key expected token)
   (let* ([b (get-buffer (path+ sdk-root file))] [read? (cell-read? b key)]
          [d (resolve (bindings b) (read-name key read?) read?)])
-    (assert d)
-    (assert (equal? (path+ sdk-root expected) (buffer-path (decl-source d))))
-    (assert (equal? token (id (decl-token d))))))
+    (expect d)
+    (expect (path+ sdk-root expected) => (buffer-path (decl-source d)))
+    (expect token => (id (decl-token d)))))
 (assert-resolved "tests/language/main.moi" "store/sample.owner.name" "tests/language/shop.moi" "name")
 (assert-resolved "tests/language/main.moi" "@products/selected.owner.name" "tests/language/shop.moi" "name")
 (assert-resolved "tests/language/main.moi" "twice" "tests/language/sample.sls" "twice")
 (let* ([b (get-buffer (path+ sdk-root "examples/sona/sona/collection.moi"))]
        [at (lookup (bindings b) "at")])
-  (assert (equal? (detail "at" at) "(at x y width height el)"))
-  (assert (equal? (origin at) (path+ sdk-root "examples/sona/sona/art.moi")))
-  (assert (equal? (origin (help-origin at)) (path+ sdk-root "scheme/moi/view/tree.sls"))))
+  (expect (detail "at" at) => "(at x y width height el)")
+  (expect (origin at) => (path+ sdk-root "examples/sona/sona/art.moi"))
+  (expect (origin (help-origin at)) => (path+ sdk-root "scheme/moi/view/tree.sls")))
 ;; A fresh checkout has no downloaded packages. Exercise the same editor
 ;; path with an open Scheme buffer until the verified source is available.
 (let* ([manifest (json:parse (source-text "examples/palette/moi.json"))]
@@ -110,7 +108,7 @@
   (let* ([b (get-buffer (path+ sdk-root "examples/palette/main.moi"))]
          [spec (car (last-pair (children (imports b))))]
          [link (definition-at b (start (cadr (children spec))))])
-    (assert (equal? (get link "uri") (path->uri path))))
+    (expect (get link "uri") => (path->uri path)))
   (hashtable-delete! opened path))
 (assert-resolved "examples/hello.moi" "view/canvas" "scheme/moi/view/tree.sls" "canvas")
 (assert-resolved "examples/hello.moi" "view/paint" "scheme/moi/view/tree.sls" "paint")
@@ -130,15 +128,15 @@
 (let* ([b (get-buffer (path+ sdk-root "examples/daybreak/day/agenda.moi"))]
        [uses (identifier-offsets b "place")]
        [decl (target b (car uses))])
-  (assert (= 4 (length uses)))
-  (assert (not (lookup (bindings b) "place")))
+  (expect (= 4 (length uses)))
+  (expect (not (lookup (bindings b) "place")))
   (for-each
     (lambda (pos)
-      (assert (same-decl? decl (target b pos)))
-      (assert (starts? (hover-text b pos) "```scheme\n(place x width el)\n```\n\nPosition a task control")))
+      (expect (same-decl? decl (target b pos)))
+      (expect (starts? (hover-text b pos) "```scheme\n(place x width el)\n```\n\nPosition a task control")))
     uses)
   (let ([hints (get (signatures b (+ (cadr uses) 6)) "signatures")])
-    (assert (equal? (get (vector-ref hints 0) "label") "(place x width el)"))))
+    (expect (get (vector-ref hints 0) "label") => "(place x width el)")))
 (let* ([b (parse (string-append "(import) (defn helper [outer] outer) "
                                 "(defn f case [[x] (def alias helper)\r\n"
                                 "  ;;; Ignored when a docstring is present.\r\n"
@@ -146,59 +144,55 @@
                                 "[[x y] (helper x)])"))]
        [call (cadr (identifier-offsets b "alias"))]
        [sibling (car (last-pair (identifier-offsets b "helper")))])
-  (assert (equal? (hover-text b call) "```scheme\n(alias inner)\n```\n\nLocal help"))
-  (assert (starts? (hover-text b sibling) "```scheme\n(helper outer)")))
+  (expect (hover-text b call) => "```scheme\n(alias inner)\n```\n\nLocal help")
+  (expect (starts? (hover-text b sibling) "```scheme\n(helper outer)")))
 (let* ([b (repair (parse "(import) (let ()\r\n  ;; Private note\r\n  ;;; First\r\n  ;;; Second\r\n  (defview local [x] x) (local "))]
        [pos (cadr (identifier-offsets b "local"))])
-  (assert (equal? (hover-text b pos) "```scheme\n(local x)\n```\n\nFirst\nSecond")))
+  (expect (hover-text b pos) => "```scheme\n(local x)\n```\n\nFirst\nSecond"))
 (let* ([b (parse "(import) (fn [] (def a b) (def b a) (a))")]
        [pos (car (last-pair (identifier-offsets b "a")))])
-  (assert (equal? (hover-text b pos) "```scheme\na\n```\n\n")))
+  (expect (hover-text b pos) => "```scheme\na\n```\n\n"))
 ;; Check the actual painter calls, including the opening delimiter and the
 ;; namespace separator. Editors should receive one range for the whole name.
 (let* ([b (get-buffer (path+ sdk-root "examples/daybreak/day/agenda.moi"))]
        [uses (identifier-offsets b "canvas/region")])
-  (assert (= 2 (length uses)))
+  (expect (= 2 (length uses)))
   (for-each
     (lambda (pos)
       (let* ([on-slash (hover b (+ pos 6))] [info (get on-slash "contents" "value")])
-        (assert (starts? info "```scheme\n(canvas/region key bounds body ...)"))
-        (assert (equal? info (hover-text b (- pos 1))))
-        (assert (equal? info (hover-text b (+ pos 11))))
-        (assert (= pos (offset-of (buffer-text b) (get on-slash "range" "start"))))
-        (assert (= (+ pos 13) (offset-of (buffer-text b) (get on-slash "range" "end"))))))
+        (expect (starts? info "```scheme\n(canvas/region key bounds body ...)"))
+        (expect info => (hover-text b (- pos 1)))
+        (expect info => (hover-text b (+ pos 11)))
+        (expect (= pos (offset-of (buffer-text b) (get on-slash "range" "start"))))
+        (expect (= (+ pos 13) (offset-of (buffer-text b) (get on-slash "range" "end"))))))
     uses))
 (for-each
   (lambda (suffix)
     (let* ([b (repair (parse (string-append
                 "(library (test) (export) (import moi/canvas:draw) (draw/region 'badge box " suffix)))]
            [pos (car (identifier-offsets b "draw/region"))])
-      (assert (pair? (buffer-errors b)))
-      (assert (starts? (hover-text b pos) "```scheme\n(draw/region key bounds body ...)"))))
+      (expect (pair? (buffer-errors b)))
+      (expect (starts? (hover-text b pos) "```scheme\n(draw/region key bounds body ...)"))))
   '("" "\"typing" "\"typing\\"))
 (let* ([s "(import moi/canvas) '(canvas/region"]
        [b (repair (parse s))])
-  (assert (eq? 'null (hover b (- (string-length s) 14)))))
+  (expect (eq? 'null (hover b (- (string-length s) 14)))))
 (define (check s) (diagnostics (parse s)))
 (check-format "(defn f [{Task   id [owner as {User  name}]}] name)"
               "(defn f [{Task id [owner as {User name}]}] name)")
-(assert (null? (check "(import) (defstruct T id [live? #f]) (T-new [id 1])")))
-(assert (equal? (map issue-message (check "(import) (defstruct T id) (T-new [bad 1])"))
-                '("unknown record field")))
-(assert (equal? (map issue-message (check "(import) (defstruct T id) (T-new)"))
-                '("missing required field id")))
-(assert (equal? (map issue-message (check "(import) (defstruct T id) (T-update x [id 1] [id 2])"))
-                '("duplicate record field")))
-(assert (null? (check "(import) (defstruct Task id) (defn view [task] task.unknown)")))
-(assert (equal? "Task has no field missing"
-         (issue-message (car (check "(import) (defstruct Task [id 1]) (def t (Task-new)) t.missing")))))
+(expect (null? (check "(import) (defstruct T id [live? #f]) (T-new [id 1])")))
+(expect (map issue-message (check "(import) (defstruct T id) (T-new [bad 1])")) => '("unknown record field"))
+(expect (map issue-message (check "(import) (defstruct T id) (T-new)")) => '("missing required field id"))
+(expect (map issue-message (check "(import) (defstruct T id) (T-update x [id 1] [id 2])")) => '("duplicate record field"))
+(expect (null? (check "(import) (defstruct Task id) (defn view [task] task.unknown)")))
+(expect (issue-message (car (check "(import) (defstruct Task [id 1]) (def t (Task-new)) t.missing"))) => "Task has no field missing")
 (let* ([path (path+ sdk-root "examples/tasks/probe.moi")]
        [probe (lambda (field)
                 (diagnostics
                   (read-buffer path
                     (format "(import tasks/card) (defn view [{card/Task ~a}] #t)" field))))])
-  (assert (null? (probe "title")))
-  (assert (equal? "unknown field" (issue-message (car (probe "titl"))))))
+  (expect (null? (probe "title")))
+  (expect (issue-message (car (probe "titl"))) => "unknown field"))
 ;; Validate every exported name through the same re-export and lookup path
 ;; as a client. Examples may refer to a model in scope, so read them without
 ;; running application code. Check procedure call arity against the index.
@@ -208,7 +202,7 @@
       (if rest (list (- (length p) (length rest)) 'rest) (length p))))
   (define (shown-arity p)
     (if (variadic? p) (list (sub1 (length p)) 'rest) (length p)))
-  (assert (pair? entries))
+  (expect (pair? entries))
   (for-each
     (lambda (entry)
       (let* ([name (string-append "sample/" (car entry))]
@@ -274,9 +268,9 @@
     (lambda (item)
       (let* ([pos (car (last-pair (identifier-offsets b (car item))))]
              [info (hover-text b (+ pos (sub1 (string-length (car item)))))])
-        (assert (starts? info (string-append "```scheme\n" (cadr item) "\n")))
-        (assert (contains-text? info "**Returns**"))
-        (assert (contains-text? info "**Example**"))))
+        (expect (starts? info (string-append "```scheme\n" (cadr item) "\n")))
+        (expect (contains-text? info "**Returns**"))
+        (expect (contains-text? info "**Example**"))))
     '(("Task" "(Task id title)") ("Task?" "(Task? value)")
       ("Counter-new" "(Counter-new)") ("Counter?" "(Counter? value)")
       ("Counter-update" "(Counter-update record [field value] ...)")
@@ -284,8 +278,8 @@
 (let* ([b (read-buffer (path+ sdk-root "examples/sona/help.moi")
             "(import (rename (only sona/model deck-update) [deck-update change])) (change d [day #t])")]
        [info (hover-text b (car (identifier-offsets b "change")))])
-  (assert (contains-text? info "(change record [field value] ...)"))
-  (assert (contains-text? info "(change record [catalog new-value])")))
+  (expect (contains-text? info "(change record [field value] ...)"))
+  (expect (contains-text? info "(change record [catalog new-value])")))
 (define (check-hover-import root lib entries scheme?)
   (define syntax? (equal? lib '(moi syntax)))
   (define prefix (cond [scheme? "sample:"] [syntax? ""] [else "sample/"]))
@@ -339,15 +333,15 @@
        [path (path+ (package-root root "moi-mpv") "moi-mpv.sls")]
        [source "(library (moi-mpv) (export audio-tracks) (import (chezscheme)) (define (audio-tracks) '()))"]
        [local (read-buffer (path+ root "moi-mpv.sls") source)])
-  (assert (not (guide-for (lookup (own-bindings local) "audio-tracks"))))
+  (expect (not (guide-for (lookup (own-bindings local) "audio-tracks"))))
   (unless (file-regular? path) (hashtable-set! opened path (read-buffer path source)))
   (reset-index!)
   (let* ([b (get-buffer (path+ root "sona/app.moi"))]
          [token (find (lambda (item) (eq? (raw item) 'moi-mpv:mpv)) (children (imports b)))]
          [d (lookup (bindings b) "mpv/audio-tracks")])
-    (assert (equal? (get (definition-at b (start token)) "uri") (path->uri path)))
-    (assert (equal? (detail "mpv/audio-tracks" d) "(mpv/audio-tracks)"))
-    (assert (guide-for d)))
+    (expect (get (definition-at b (start token)) "uri") => (path->uri path))
+    (expect (detail "mpv/audio-tracks" d) => "(mpv/audio-tracks)")
+    (expect (guide-for d)))
   (hashtable-delete! opened path)
   (reset-index!))
 ;; Require registration for every pin even offline. Check every sublibrary
@@ -363,9 +357,9 @@
   package-catalog)
 (let* ([container (exports-for sdk-root (module-path sdk-root '(moi container)))]
        [tree (lookup container "make-tree")] [direction (lookup container "node-direction")])
-  (assert (equal? (detail "make-tree" tree) "(make-tree)"))
-  (assert (equal? (detail "node-direction" direction) "(node-direction node)"))
-  (assert (not (eq? (guide-for direction) (guide-for (lookup container "direction"))))))
+  (expect (detail "make-tree" tree) => "(make-tree)")
+  (expect (detail "node-direction" direction) => "(node-direction node)")
+  (expect (not (eq? (guide-for direction) (guide-for (lookup container "direction"))))))
 ;; Chez exposes a bit per accepted argument count. Check our public call
 ;; shapes against the runtime without invoking any of the procedures.
 (define (signature-mask args)
@@ -391,20 +385,20 @@
        [lib (read-buffer (path+ sdk-root "test.sls")
               "(library (test) (export) (import (prefix (rename (only (rnrs base (6)) list) (list items)) s:) (except (chezscheme) list)))")]
        [names (bindings lib)])
-  (assert (lookup app "list"))
-  (for-each (lambda (s) (assert (not (lookup app s))))
+  (expect (lookup app "list"))
+  (for-each (lambda (s) (expect (not (lookup app s))))
             '("define" "lambda" "define-syntax" "define-record-type" "prefix"))
-  (assert (not (lookup names "list")))
-  (assert (lookup names "lambda"))
-  (assert (not (lookup names "s:map")))
-  (assert (eq? (guide-for (lookup names "s:items")) (guide-for (lookup app "list"))))
-  (assert (equal? (detail "s:items" (lookup names "s:items")) "(s:items value ...)")))
+  (expect (not (lookup names "list")))
+  (expect (lookup names "lambda"))
+  (expect (not (lookup names "s:map")))
+  (expect (eq? (guide-for (lookup names "s:items")) (guide-for (lookup app "list"))))
+  (expect (detail "s:items" (lookup names "s:items")) => "(s:items value ...)"))
 (for-each
   (lambda (text)
     (let* ([b (read-buffer (path+ sdk-root "scope.moi") text)]
            [token (car (last-pair (children (cadr (buffer-forms b)))))]
            [d (target b (start token))])
-      (assert (and d (eq? (decl-source d) b) (not (guide-for d))))))
+      (expect (and d (eq? (decl-source d) b) (not (guide-for d))))))
   '("(import) (let list ([x 0]) list)"
     "(import) (let-values ([(list) (values 1)]) list)"
     "(import) (fn [list] list)"))

@@ -48,7 +48,7 @@
   ;; The client prints its tree on stderr and the coordinates on the last line.
   (let* ([out (trim (ok client "center" name))]
          [xy (split (car (reverse (split out "\n"))) " ")])
-    (same (length xy) 2)
+    (expect (length xy) => 2)
     (xdotool "mousemove" "--window" win (car xy) (cadr xy) "click" "1")))
 (define (controls name)
   (with-child (list (program name)) name (lambda (pid log)

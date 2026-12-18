@@ -34,6 +34,6 @@
     (lambda ()
       (ensure ((foreign-procedure "WriteFile" (iptr u8* unsigned u8* iptr) boolean)
                handle data (bytevector-length data) written 0) "WriteFile failed")
-      (same (u32 written 0) (bytevector-length data))
+      (expect (u32 written 0) => (bytevector-length data))
       (check))
     (lambda () ((foreign-procedure "CloseHandle" (iptr) boolean) handle))))

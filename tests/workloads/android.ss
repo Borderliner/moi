@@ -14,7 +14,7 @@
                   [last (and (pair? rows) (trim (car (reverse rows))))])
              (and last (not (find-at last ","))
                   (begin (save (path results "idle.log") data)
-                         (same last "Complete")
+                         (expect last => "Complete")
                          (write-lines (path results "idle.csv") (list-head rows (- (length rows) 1)))
                          #t)))))))
 (define (system-trace id name dir)

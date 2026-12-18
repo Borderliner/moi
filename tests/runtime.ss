@@ -1,4 +1,4 @@
-(import (chezscheme) (prefix (moi) moi:) (prefix (moi reactive) r:) (moi private timers)
+(import (chezscheme) (only (moi test) expect expect-raises) (prefix (moi) moi:) (prefix (moi reactive) r:) (moi private timers)
         (only (moi private native) mock!) (only (moi private loop) run-ui))
 
 ;; Equal deadlines preserve insertion order. Late ticks coalesce and still
@@ -6,15 +6,15 @@
 (let* ([alarms (schedule '() 0 (every 'motion 1/10))]
        [alarms (schedule alarms 0 (after 'reset 1/10))])
   (let-values ([(event rest) (pop-due alarms 7/20)])
-    (assert (equal? event '(timer motion 7/20)))
+    (expect event => '(timer motion 7/20))
     (let-values ([(event rest) (pop-due rest 7/20)])
-      (assert (equal? event '(timer reset 7/20)))
-      (assert (= (next-deadline rest) 2/5))
+      (expect event => '(timer reset 7/20))
+      (expect (= (next-deadline rest) 2/5))
       (let ([new (schedule rest 1 (after 'motion 2))])
-        (assert (= (next-deadline new) 3))
-        (assert (null? (schedule new 1 (cancel 'motion))))))))
+        (expect (= (next-deadline new) 3))
+        (expect (null? (schedule new 1 (cancel 'motion))))))))
 (for-each
-  (lambda (n) (assert (guard (e [else #t]) (every 'bad n) #f)))
+  (lambda (n) (expect-raises condition? (every 'bad n)))
   '(0 -1 +inf.0 +nan.0 0.0001))
 
 (define clock 0)
@@ -36,9 +36,9 @@
 (mock! 'pointer-x (lambda () 15))
 (mock! 'pointer-y (lambda () 32))
 (mock! 'log-line record!)
-(mock! 'delay-ms (lambda (n) (assert (<= 0 n 50))))
+(mock! 'delay-ms (lambda (n) (expect (<= 0 n 50))))
 (define waits '())
-(mock! 'wait-event (lambda (n) (assert (<= 1 n 500)) (set! waits (cons n waits))))
+(mock! 'wait-event (lambda (n) (expect (<= 1 n 500)) (set! waits (cons n waits))))
 (mock! 'close-sensor (lambda () (set! closed (+ closed 1))))
 (mock! 'present (lambda () (set! frames (+ frames 1))))
 
@@ -49,20 +49,19 @@
     [(tap) (moi:with-effects (+ model 1)
              (lambda (send!)
                (send! '(a)) (send! '(b))
-               (assert (eq? (caar events) 'tap))))]
+               (expect (eq? (caar events) 'tap))))]
     [(a) (moi:with-effects (+ model 1) (moi:dispatch '(c)))]
     [(b c timer) (+ model 1)]
     [else model]))
 (set! input '((0 0) (0.25 0) (0.5 2) (0.5 3) (20 2) (40 4)
               (40.5 0) (40.75 5) (40.8 1)))
 (moi:run 0 update (lambda (model) (set! views (cons model views))))
-(assert (zero? ((scheme-start))))
-(assert (equal? (reverse events)
-                '((start) (tap 15 32) (a) (b) (c) (pause) (resume)
-                  (timer clock 1.0) (stop))))
-(assert (equal? (reverse views) '(0 4 4 5 5)))
-(assert (= frames 5))
-(assert (= closed 2))
+(expect (zero? ((scheme-start))))
+(expect (reverse events) => '((start) (tap 15 32) (a) (b) (c) (pause) (resume)
+                  (timer clock 1.0) (stop)))
+(expect (reverse views) => '(0 4 4 5 5))
+(expect (= frames 5))
+(expect (= closed 2))
 
 ;; Failures report the phase, originating event and original condition.
 (for-each
@@ -77,12 +76,12 @@
         (moi:with-effects model (lambda (send!) (fail 'effect))))
       (lambda (model) (fail 'view))
       (lambda (failure) (set! issue failure)))
-    (assert (= 1 ((scheme-start))))
-    (assert (= closed (+ 1 before)))
-    (assert (moi:failure? issue))
-    (assert (eq? (moi:failure-phase issue) phase))
-    (assert (equal? (moi:failure-event issue) '(start)))
-    (assert (condition? (moi:failure-condition issue))))
+    (expect (= 1 ((scheme-start))))
+    (expect (= closed (+ 1 before)))
+    (expect (moi:failure? issue))
+    (expect (eq? (moi:failure-phase issue) phase))
+    (expect (moi:failure-event issue) => '(start))
+    (expect (condition? (moi:failure-condition issue))))
   '(update effect view))
 (display "PASS model, event order, timers, lifecycle, redraws and callback errors\n")
 
@@ -97,9 +96,9 @@
     (if (eq? (car event) 'pressed) (+ state 1) state))
   (lambda (state now) (set! views (cons state views)) #f) #f
   (lambda (code now) (values #t (and (= code 2) '(pressed)))))
-(assert (zero? ((scheme-start))))
-(assert (equal? (reverse events) '((start) (pressed) (pause) (resume) (stop))))
-(assert (equal? (reverse views) '(0 0 1 1)))
+(expect (zero? ((scheme-start))))
+(expect (reverse events) => '((start) (pressed) (pause) (resume) (stop)))
+(expect (reverse views) => '(0 0 1 1))
 (display "PASS UI invalidation and message delivery\n")
 
 ;; A view can request more frames without updating the model. Pause must
@@ -111,8 +110,8 @@
     (set! views (cons now views))
     (and (< now .75) .25))
   #f (lambda (code now) (values #f #f)))
-(assert (zero? ((scheme-start))))
-(assert (equal? (reverse views) '(0.0 0.25 0.25 0.75)))
+(expect (zero? ((scheme-start))))
+(expect (reverse views) => '(0.0 0.25 0.25 0.75))
 (display "PASS frame scheduling, background freeze and idle suspension\n")
 
 (set! waits '())
@@ -126,19 +125,18 @@
       [(timer tap) (+ state 1)]
       [else state]))
   (lambda (_) (void)))
-(assert (zero? ((scheme-start))))
-(assert (equal? (reverse waits) '(32 500)))
-(assert (equal? (reverse events) '(start timer tap stop)))
+(expect (zero? ((scheme-start))))
+(expect (reverse waits) => '(32 500))
+(expect (reverse events) => '(start timer tap stop))
 (display "PASS deadline-aware idle waits and input delivery\n")
 
 (set! events '())
 (mock! 'link-url (lambda () "folio://note/32"))
 (set! input '((0 7) (1 3) (5 4) (5 7) (6 1)))
 (moi:run 0 (lambda (m e) (set! events (cons e events)) m) (lambda (_) (void)))
-(assert (zero? ((scheme-start))))
-(assert (equal? (reverse events)
-                '((start) (open-url "folio://note/32") (pause) (resume)
-                  (open-url "folio://note/32") (stop))))
+(expect (zero? ((scheme-start))))
+(expect (reverse events) => '((start) (open-url "folio://note/32") (pause) (resume)
+                  (open-url "folio://note/32") (stop)))
 (display "PASS initial and resumed link events\n")
 
 (define amount (r:signal 0))
@@ -150,6 +148,6 @@
     model)
   (lambda (model now) (set! views (cons (r:get amount) views)) #f) #f
   (lambda (code now) (values #f '(write))))
-(assert (zero? ((scheme-start))))
-(assert (equal? (reverse views) '(0 1)))
+(expect (zero? ((scheme-start))))
+(expect (reverse views) => '(0 1))
 (display "PASS signal writes invalidate an unchanged model and equal writes stay idle\n")

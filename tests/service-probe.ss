@@ -59,13 +59,13 @@
   (define plugins (cat "build/release-" platform-name "/plugins"))
   (cond [phone?
          (has (aapt "resources" file) "raw/test_plugin_message")
-         (same (file? (path plugins "test-plugin/platform.cpp")) #f)
+         (expect (file? (path plugins "test-plugin/platform.cpp")) => #f)
          (ensure (exists (lambda (s)
            (and (starts? s "classes") (ends? s ".dex")
                 (find-at (utf8->string (entry-bytes file s)) "Ldemo/plugin/Bridge;"))) (entries file)) "Missing Java bridge")]
         [windows?
          (must-exist (path plugins "test-plugin/platform.cpp"))
-         (same (file-exists? (path plugins ".platform")) #f)]
+         (expect (file-exists? (path plugins ".platform")) => #f)]
         [else (must-exist (path plugins "test-plugin" (if mac? "platform.m" "platform.c")))]))
 (define (run-android)
   (define permissions (aapt "permissions" apk))
@@ -92,7 +92,7 @@
       (pause 250)
       (let ([s (read-result name)])
         (cond [(nonempty? s) s] [(equal? name "result") #f]
-              [else (same (read-result "result") "") #f])))))
+              [else (expect (read-result "result") => "") #f])))))
   ((if (service? "camera") has lacks) permissions camera)
   ((if (service? "windows") has lacks) permissions "android.permission.POST_NOTIFICATIONS")
   ((if (service? "network") has lacks) permissions "android.permission.INTERNET")
@@ -112,7 +112,7 @@
         (find-at (shell "dumpsys" "window" "windows") "documentsui")))
       (pause 600)
       (input! "keyevent" "KEYCODE_BACK"))
-    (same (wait-result "result") "PASS native services")
+    (expect (wait-result "result") => "PASS native services")
     (when (service? "camera")
       (shell "am" "force-stop" id)
       (shell "pm" "revoke" id camera)
@@ -121,7 +121,7 @@
         (shell "run-as" id "mv" "files/result" "files/deny")
         (shell "am" "start" "-W" "-n" (cat id "/org.moi.scheme.MoiActivity"))
         (when legacy? (dismiss-prompt) (dismiss-prompt)))
-      (same (wait-result "result") "PASS native services")))))
+      (expect (wait-result "result") => "PASS native services")))))
 (define (probe port)
   (let ([log (prepare-probe port)])
     (cond [build-only? (check-inputs (built log))]

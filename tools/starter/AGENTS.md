@@ -9,7 +9,7 @@ moi compiles `.moi` applications with Chez Scheme. SDL3 handles windows, input a
 3. In `app/model.moi`, `defevent` matches the tag and payload. Return the next model, or the unchanged model in `(else => count)`. Add a case to `tests/model.moi` when changing behavior.
 4. The view describes the new screen. Keep rendering free of writes, network calls and timers. Return effects from the update function. Run blocking work through `moi/async` and deliver results as events.
 
-For example, to add ten, put `(ui/button "Add ten" (key :add-ten) (on-click '(add 10)))` in the column, add `(on (add amount) => (+ count amount))` before `else` in the reducer, and test `(assert (= 12 (update 2 '(add 10))))`.
+For example, to add ten, put `(ui/button "Add ten" (key :add-ten) (on-click '(add 10)))` in the column, add `(on (add amount) => (+ count amount))` before `else` in the reducer, and test `(expect (update 2 '(add 10)) => 12)`.
 
 ## Write idiomatic moi
 
@@ -41,5 +41,7 @@ moi lint . --check
 moi check .
 moi test .
 ```
+
+Use `(open moi/test)` for named tests, `expect`, `expect-near`, `expect-raises`, `test-each` and `with-fixture`. Import `moi/test/screen` to simulate input in the same file. Run `moi test . --filter counter` to select cases by name.
 
 Pass `.` explicitly. Bare `moi test` tests the framework. For a live session, run `moi dev . --target windows` on Windows, substituting `linux` or `macos` on those hosts. See `moi docs development` for the REPL, inspector and previews. For a distributable build use `moi build . --release --target TARGET`. Android targets are `arm64-v8a` and `x86_64`. See `moi docs distribution` for signing. Report which targets you actually tested.

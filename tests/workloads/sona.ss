@@ -1,4 +1,4 @@
-(import (chezscheme) (prefix (moi) m:) (prefix (moi container) container/)
+(import (chezscheme) (only (moi test) expect) (prefix (moi) m:) (prefix (moi container) container/)
         (prefix (moi canvas) canvas/)
         (prefix (moi layout) l:) (sona sheet) (sona collection) (sona transport)
         (moi private trace) (sona model) (sona view) (sona app) (tests fixtures catalog))
@@ -29,7 +29,7 @@
     (let ([before (canvas/measure-text size text font weight)])
       (canvas/opacity 0 (lambda () (canvas/label 0 0 size 0 text font weight)))
       (let ([after (canvas/measure-text size text font weight)])
-        (assert (and (= (l:width before) (l:width after))
+        (expect (and (= (l:width before) (l:width after))
                      (= (l:height before) (l:height after)))))))
   (for-each
     (lambda (text)
@@ -59,11 +59,11 @@
            [count (box (if queue? 'queue-count 'library-count))]
            [button (box (if queue? 'order 'queue-all))]
            [row (box 'track)])
-      (define (near x y) (assert (< (abs (- x y)) 1e-5)))
+      (define (near x y) (expect (< (abs (- x y)) 1e-5)))
       (near (l:x count) (+ (l:x surface) pad 5))
       (near (l:y count) (+ (l:y surface) (if queue? 118 164)))
       (near (l:y count) (l:y button))
-      (assert (<= (+ (l:x count) (l:width count)) (l:x button)))
+      (expect (<= (+ (l:x count) (l:width count)) (l:x button)))
       (near (l:x row) (+ (l:x surface) pad))
       (near (l:y row) (+ (l:y surface) (if queue? 165 211)))))
   (mount #f 'library)
@@ -86,8 +86,8 @@
          [painter (container/node-painter (row))])
     (set! playhead .5)
     (mount #t 'library)
-    (assert (find (lambda (n) (equal? (container/node-key n) last-key)) (container/nodes t)))
-    (assert (eq? painter (container/node-painter (row))))))
+    (expect (find (lambda (n) (equal? (container/node-key n) last-key)) (container/nodes t)))
+    (expect (eq? painter (container/node-painter (row))))))
 ;; A drag through the actual music, windowed film and fullscreen controls
 ;; must never issue an intermediate decoder command.
 (define (check-scrub panel w h)
@@ -102,16 +102,16 @@
     (container/input! t (list 'down (+ x 16) y 0))
     (do ([i 1 (+ i 1)]) ((> i 40))
       (let ([reply (container/input! t (list 'move (if (odd? i) (+ x 36) end) y (/ i 120)))])
-        (assert (eq? (car reply) 'preview-seek))
+        (expect (eq? (car reply) 'preview-seek))
         (set! d (deck-update d [scrub (cadr reply)]))
         (mount)))
     (let ([reply (container/input! t (list 'up end y .4))])
-      (assert (and (eq? (car reply) 'seek) (= 100 (cadr reply)))))))
+      (expect (and (eq? (car reply) 'seek) (= 100 (cadr reply)))))))
 (define (list-step d)
   (let* ([nodes (container/nodes mounted)]
          [lane (find (lambda (n) (eq? (container/node-role n) 'lazy-column)) nodes)]
          [count (length (filter (lambda (n) (eq? (container/node-key n) 'track)) nodes))])
-    (assert (and lane (< 0 count 40) (> (container/scroll-limit lane) 20000)))
+    (expect (and lane (< 0 count 40) (> (container/scroll-limit lane) 20000)))
     (when (zero? scrolls)
       (stage! (if (eq? (deck-browser d) 'library) 'titles-scroll 'queue-scroll)))
     (container/scroll-by! mounted lane 38)
@@ -154,8 +154,8 @@
             (m:with-effects (deck-update d [browser 'library]) (m:after 'swipe .4)))]
        [(swipe)
         (let* ([lane (list-lane)] [box (container/node-bounds lane)])
-          (assert (= 0 (container/scroll-position lane)))
-          (assert (= 1 (swipe! (inexact (+ (l:x box) (* .5 (l:width box))))
+          (expect (= 0 (container/scroll-position lane)))
+          (expect (= 1 (swipe! (inexact (+ (l:x box) (* .5 (l:width box))))
                                (inexact (+ (l:y box) (* .85 (l:height box)))))))
           (stage! 'swipe)
           (m:with-effects d (m:after 'done .9)))]
@@ -163,7 +163,7 @@
         (stop!)
         (let ([travel (container/scroll-position (list-lane))])
           (note! (format "SWIPE ~a" (exact (round travel))))
-          (assert (if (container/reduced-motion? mounted) (< (abs (- travel 120)) 1) (> travel 400))))
+          (expect (if (container/reduced-motion? mounted) (< (abs (- travel 120)) 1) (> travel 400))))
         (check-labels)
         (check-shelf #f) (check-shelf #t)
         (check-scrub (lambda (d w) (transport d w 280)) 370 280)

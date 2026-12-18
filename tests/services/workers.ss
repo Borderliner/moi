@@ -1,4 +1,4 @@
-(import (chezscheme) (prefix (moi private workers) w:) (prefix (moi async) a:) (probe))
+(import (chezscheme) (only (moi test) expect) (prefix (moi private workers) w:) (prefix (moi async) a:) (probe))
 
 ;; Exercise code on the owner and three peers while short-lived threads
 ;; release their allocation areas. A sleeping owner can miss this race.
@@ -8,9 +8,9 @@
     (define end (+ (real-time) 18000))
     (define count 0)
     (define (receive e)
-      (assert (= owner (get-thread-id)))
+      (expect (= owner (get-thread-id)))
       (when (eq? (caddr e) 'failed) (raise (cadddr e)))
-      (assert (and (eq? (caddr e) 'done) (= (cadr e) (cadddr e))))
+      (expect (and (eq? (caddr e) 'done) (= (cadr e) (cadddr e))))
       (set! count (+ 1 count)))
     (w:with-workers
       (lambda ()
@@ -19,13 +19,13 @@
             (let ([key (+ (* batch 32) i)])
               ((a:perform key
                  (lambda (report cancelled?)
-                   (assert (not (= owner (get-thread-id))))
+                   (expect (not (= owner (get-thread-id))))
                    (let loop ([n (+ 50000 (* (mod key 4) 10000))])
                      (if (zero? n) key (loop (- n 1))))))
                receive)))
           (let poll ()
             (w:poll-workers!)
             (when (< count (* (+ batch 1) 32))
-              (assert (< (real-time) end))
+              (expect (< (real-time) end))
               (poll))))))
-    (assert (= count 128))))
+    (expect (= count 128))))

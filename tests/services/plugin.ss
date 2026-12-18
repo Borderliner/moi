@@ -1,2 +1,2 @@
-(import (chezscheme) (probe) (test-plugin))
-(run-probe (lambda () (assert (= 42 (answer 40)))))
+(import (chezscheme) (only (moi test) expect) (probe) (test-plugin))
+(run-probe (lambda () (expect (= 42 (answer 40)))))

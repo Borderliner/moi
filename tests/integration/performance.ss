@@ -8,7 +8,7 @@
 (ensure (and requested serial output) "Supply --target, --serial, --source and --output")
 (must-exist demo)
 (has (aapt "badging" demo) "package: name='org.moi.scheme'")
-(same (property "sys.boot_completed") "1")
+(expect (property "sys.boot_completed") => "1")
 (define emulated? (equal? (property "ro.kernel.qemu") "1"))
 (unless emulated? (ensure (option 'physical) "Use --physical to install and restart the demo on a phone"))
 (when emulated? (check-avd))

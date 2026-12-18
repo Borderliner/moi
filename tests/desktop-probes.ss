@@ -43,9 +43,9 @@
           (dynamic-wind void
             (lambda ()
               (run "tar" "-czf" file "-C" d "header.h" "alias.h")
-              (assert (equal? (tar-member file "header.h" 64) (bytes header)))
-              (assert (guard (e [else #t]) (tar-member file "alias.h" 64) #f))
-              (assert (guard (e [else #t]) (tar-member file "header.h" 1) #f)))
+              (expect (tar-member file "header.h" 64) => (bytes header))
+              (expect-raises condition? (tar-member file "alias.h" 64))
+              (expect-raises condition? (tar-member file "header.h" 1)))
             (lambda () (delete-file alias)))
           (printf "PASS bounded tar.gz selection and rejected links\n"))
         (desktop-probe d (drop input 5)))))

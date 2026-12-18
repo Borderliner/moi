@@ -7,7 +7,7 @@
         (and line (eq? expected (and (find-at line id) #t)))))))
 (define (verify log)
   (has log "AWAKE remaining owner" "AWAKE released" "AWAKE orderly stop" "stopped")
-  (same (length (split log "AWAKE orderly stop")) 2))
+  (expect (length (split log "AWAKE orderly stop")) => 2))
 (if serial
     (let ([id (test-id "lifecycle")])
       (check-avd)
@@ -23,7 +23,7 @@
             (input! "keyevent" "HOME")
             (await-log log "paused")
             (held! id #f)
-            (same (launch id) pid)
+            (expect (launch id) => pid)
             (await-log log "resumed")
             (held! id #t)
             (tap)

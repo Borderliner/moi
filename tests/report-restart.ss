@@ -1,4 +1,4 @@
-(import (chezscheme) (prefix (moi) m:) (prefix (moi diagnostics) d:))
+(import (chezscheme) (only (moi test) expect) (prefix (moi) m:) (prefix (moi diagnostics) d:))
 (define previous (d:last-failure))
 (define (update s e)
   (cond [(not previous)
@@ -7,7 +7,7 @@
              (error 'private "message-secret"))]
         [(eq? (car e) 'start)
          (d:clear-failure!)
-         (assert (not (d:last-failure)))
+         (expect (not (d:last-failure)))
          (call-with-output-file "result.txt" (lambda (p) (display previous p)))
          1]
         [else (+ 1 s)]))

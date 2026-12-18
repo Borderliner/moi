@@ -9,7 +9,7 @@
            [items (entries file)]
            [notice (find (lambda (s) (ends? s "NOTICES.txt")) items)])
       (lacks log "Verified moi-test")
-      (same (length (filter (lambda (s) (and (find-at s "content/packages/moi-icons/") (ends? s ".svg"))) items)) 32)
+      (expect (length (filter (lambda (s) (and (find-at s "content/packages/moi-icons/") (ends? s ".svg"))) items)) => 32)
       (let ([names (split (replace (utf8->string (entry-bytes file notice)) "\r" "") "\n")])
         (ensure (and (member "moi-icons" names) (not (member "moi-test" names))) "Wrong release notices"))
       (when (equal? platform "windows")

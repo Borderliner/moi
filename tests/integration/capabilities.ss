@@ -8,7 +8,7 @@
 (define rows
   (map (lambda (line)
          (let ([cells (map trim (split line "|"))])
-           (same (length cells) 8)
+           (expect (length cells) => 8)
            (map string->symbol (list (replace (cadr cells) "`" "") (caddr cells) (list-ref cells column)))))
        (filter (lambda (s) (starts? s "| `")) (lines "docs/capabilities.md"))))
 (copy "tests/services/contracts.moi" (path app "probe/contracts.moi"))

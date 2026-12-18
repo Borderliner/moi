@@ -25,7 +25,7 @@
         (map (lambda (s) (cat "lib/" platform-name "/lib" s ".so"))
           '("mpv" "avcodec" "avdevice" "avfilter" "avformat" "avutil" "swresample" "swscale")))))
   (for-each (lambda (pkg)
-    (same (and (member pkg notices) #t) (and (has? (ref config "dependencies") pkg) #t)))
+    (expect (and (member pkg notices) #t) => (and (has? (ref config "dependencies") pkg) #t)))
     '("moi-spectrum" "moi-swatches" "moi-mpv" "moi-icons"))
   (when windows-artifact?
     (unzip file (tmp name))

@@ -22,8 +22,8 @@
 (container/run 0 (fn [m e] m) (fn [m] (container/label :page caption)))")
   (let* ([file (built (moi "build" app "--release" "--target" dest))]
          [assets (filter (lambda (s) (find-at s "content/packages/")) (entries file))])
-    (same (length assets) 2)
+    (expect (length assets) => 2)
     (for-each (lambda (a)
       (let ([entry (find (lambda (s) (ends? s (cat "content/packages/shapes/" a))) assets)])
-        (same (entry-bytes file entry) (bytes (tmp "shapes/assets" a))))) '("ui/dot.svg" "font.ttf")))
+        (expect (entry-bytes file entry) => (bytes (tmp "shapes/assets" a))))) '("ui/dot.svg" "font.ttf")))
   (ensure (member "images" (lines (cat "build/release-" dest "/modules.txt"))) "Missing image decoder"))
