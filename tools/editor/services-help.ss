@@ -139,7 +139,9 @@
     "The result arrives through the callback." "(@ \"android.permission.CAMERA\" handle-permission)")))
 
 (document! "private/workers"
- '((watch (("key" "start")) "Subscribe to a source without occupying a worker. Setup receives a thread-safe wake procedure and returns two values, a nonblocking poll and cleanup. Poll on the app thread returns an event, #f while idle or an EOF object to finish. Replacing or cancelling the key disposes the source."
+ '((flush (("key" "seconds")) "Wait for the latest job with this key during stop. Use a positive budget up to 30 seconds. A missing job is already finished. Failure and timeout reach the app error handler. Work must cooperate with cancellation."
+    "A shutdown effect. Put it after the final write in moi/with-effects." "(on (stop) => (moi/with-effects state (save state) (@ :save 2)))")
+   (watch (("key" "start")) "Subscribe to a source without occupying a worker. Setup receives a thread-safe wake procedure and returns two values, a nonblocking poll and cleanup. Polling pauses during suspension and queue pressure. Poll on the app thread returns an event, #f while idle or an EOF object to finish. Replacing or cancelling the key disposes the source."
     "An effect to return with the model." "(@ 'inbox (fn [wake!] (values next-event! (attach! wake!))))")
    (perform "Run `work` with a progress reporter and a cancellation predicate on a worker thread. The optional timeout is in seconds. Use a shared lane to serialize work."
     "An effect for `moi/with-effects`. Handle `(worker key status value)` in your update function." "(@ 'scan (fn [report cancelled?] (scan report cancelled?)) 10)")

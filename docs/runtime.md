@@ -53,7 +53,7 @@ The loop calls `(update model event)` on the SDL thread. Dispatch on the first s
 | `(pause)` | The app enters the background. Drawing stops. moi releases the camera, gamepads and sensors. |
 | `(resume)` | Foreground operation resumes with the previous model. Android also repaints when the window is restored, shown or regains focus, even if the model and surface size stayed the same. |
 | `(timer key dt)` | A deadline was reached. The last argument gives elapsed active seconds. |
-| `(stop)` | Normal shutdown. No further frame or queued message will run. |
+| `(stop)` | Normal shutdown. No further frame or queued message will run. Use [async/flush](async.md#finishing-a-write-on-exit) to finish an essential write. |
 
 Process death can skip shutdown. In-memory state starts fresh on the next launch. Save important changes when they happen.
 
@@ -201,3 +201,7 @@ Use [moi/permissions](system.md#request-camera-access) for a portable camera per
 Import `(prefix (moi android) android:)` separately for `(android:request-permission name callback)`. The callback receives `granted`, `denied`, `busy` or `unavailable`. A second request while one is pending reports `busy`. Declare required Android permissions in the app manifest. The [camera module](services.md#camera) handles its own declaration and request. The mascot requires no runtime permissions.
 
 For compatibility, the [compiler](../tools/compile.ss) imports the original unqualified names for scripts without an initial `import`. Use explicit imports when moving a script into a project.
+
+### Dispatch pressure
+
+The application queue holds 1,024 pending events and processes up to 64 per pass. In a custom effect, `send!` returns `#t` when accepted and `#f` on overflow or after stop. A full queue rejects the newest dispatch and logs once per overload. Use a bounded producer buffer and `async/watch` for sustained streams.

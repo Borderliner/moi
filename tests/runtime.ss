@@ -1,4 +1,4 @@
-(import (chezscheme) (only (moi test) expect expect-raises) (prefix (moi) moi:) (prefix (moi reactive) r:) (moi private timers)
+(import (chezscheme) (only (moi test) expect expect-raises) (prefix (moi) moi:) (prefix (moi async) async:) (prefix (moi reactive) r:) (moi private timers)
         (only (moi private native) mock!) (only (moi private loop) run-ui))
 
 ;; Equal deadlines preserve insertion order. Late ticks coalesce and still
@@ -160,3 +160,70 @@
 (expect (zero? ((scheme-start))))
 (expect (reverse views) => '(0 1))
 (display "PASS signal writes invalidate an unchanged model and equal writes stay idle\n")
+
+;; Keep a producer permanently ready through 100 suspension cycles.
+(mock! 'wake-event void)
+(let ([reads 0] [received 0] [disposals 0] [at-pause 0] [resumes 0])
+  (set! input (append (apply append (make-list 100
+    (append '((0 3)) (make-list 200 '(0 0)) '((0 4))))) '((1 1))))
+  (moi:run 0
+    (lambda (m e)
+      (case (car e)
+        [(start) (moi:with-effects m
+                   (async:watch 'stream (lambda (wake!)
+                     (values (lambda () (set! reads (+ reads 1)) '(packet))
+                             (lambda () (set! disposals (+ 1 disposals)))))))]
+        [(pause) (set! at-pause reads) m]
+        [(resume) (expect reads => at-pause) (set! resumes (+ 1 resumes)) m]
+        [(packet) (set! received (+ received 1)) m]
+        [else m]))
+    (lambda (_) (void)))
+  (expect (zero? ((scheme-start))))
+  (expect (list reads received disposals resumes) => '(1600 1600 1 100)))
+(let ([accepted 0] [handled 0])
+  (set! input (append (make-list 30 '(0 0)) '((1 1))))
+  (moi:run 0 (lambda (m e)
+    (case (car e)
+      [(start) (moi:with-effects m (lambda (send!)
+                 (do ([i 0 (+ i 1)]) ((= i 10000))
+                   (when (send! (list 'packet i)) (set! accepted (+ accepted 1))))))]
+      [(packet) (expect handled => (cadr e)) (set! handled (+ handled 1)) m]
+      [else m])) (lambda (_) (void)))
+  (expect (zero? ((scheme-start))))
+  (expect (list accepted handled) => '(1024 1024)))
+(display "PASS bounded dispatch and repeated suspend/resume under subscription flood\n")
+
+;; Stop before the debounced save. Complete the last snapshot on its lane.
+(let ([writes '()] [expired? #f])
+  (define (write-job key)
+    (async:perform key (lambda (progress cancelled?)
+      (sleep (make-time 'time-duration 5000000 0))
+      (set! writes (cons key writes))) #f 'db))
+  (set! input '((0 0) (.1 1)))
+  (moi:run 0 (lambda (m e)
+    (case (car e)
+      [(start) (moi:with-effects m (write-job 'earlier) (moi:after 'draft .35))]
+      [(stop) (moi:with-effects m (write-job 'latest) (async:flush 'latest 2))]
+      [(timer) (set! expired? #t) m]
+      [else m])) (lambda (_) (void)))
+  (expect (zero? ((scheme-start))))
+  (expect (not expired?))
+  (expect writes => '(latest earlier)))
+(for-each (lambda (mode)
+  (let ([error-phase #f] [disposed 0])
+    (set! input '((0 0) (.01 1)))
+    (moi:run 0 (lambda (m e)
+      (case (car e)
+        [(start) (moi:with-effects m (async:watch 'clean (lambda (_)
+                   (values (lambda () #f) (lambda () (set! disposed (+ disposed 1)))))))]
+        [(stop) (moi:with-effects m
+          (async:perform 'pending (lambda (_ cancelled?)
+            (if (eq? mode 'failure) (error 'fixture "failed write")
+              (let loop () (unless (cancelled?) (sleep (make-time 'time-duration 1000000 0)) (loop))))))
+          (async:flush 'pending .05))]
+        [else m])) (lambda (_) (void))
+      (lambda (failure) (set! error-phase (moi:failure-phase failure))))
+    (expect (= 1 ((scheme-start))))
+    (expect error-phase => 'effect)
+    (expect disposed => 1))) '(failure timeout))
+(display "PASS ordered final writes, failure, timeout and cleanup\n")

@@ -22,3 +22,5 @@ Use [Android signing](../../docs/distribution.md#signing) for an installable rel
 Open `moi-folio://note/2` to visit the sample note from Yazd. On Windows, pass `--open moi-folio://note/2` to the built executable. On Android, use `adb shell am start -a android.intent.action.VIEW -d moi-folio://note/2 -p org.moi.folio`. Folio ignores unknown IDs and incoming links while a note is open.
 
 Notes and draft snapshots stay in the application’s local `folio.db`. This example does not encrypt or sync them. For an isolated Windows test, set `FOLIO_STORE` to a fresh application directory name before launching.
+
+Closing the window checkpoints the latest draft even during the 350 ms debounce. An in-flight save takes priority so the old draft cannot overwrite a committed note. Folio gives the worker two seconds to finish on normal shutdown.

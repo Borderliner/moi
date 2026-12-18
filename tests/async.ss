@@ -132,3 +132,21 @@
     (lambda () (set! signals (+ signals 1))))
   (expect (= stops 4)))
 (display "PASS app-thread sources, coalescing, bounded drain, replacement and teardown\n")
+
+(let ([released 0] [stale #f] [signals 0])
+  (w:with-workers
+    (lambda ()
+      (do ([i 0 (+ i 1)]) ((= i 1000))
+        (let ([previous stale])
+          ((a:watch 'replace
+             (lambda (wake!)
+               (set! stale wake!)
+               (values (lambda () #f) (lambda () (set! released (+ released 1))))))
+           send!)
+          (expect (= released i))
+          (when previous
+            (let ([before signals]) (previous) (expect (= signals before)))))))
+    (lambda () (set! signals (+ signals 1))))
+  (expect (= released 1000))
+  (let ([before signals]) (stale) (expect (= signals before))))
+(display "PASS 1000 replaced subscriptions release once and reject late wakeups\n")

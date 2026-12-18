@@ -4,6 +4,7 @@
   moi/navigation
   moi/files
   moi/database
+  moi/async
   (open folio/model)
   (open folio/messages)
   (open folio/view))
@@ -65,6 +66,13 @@
          [else (if m.pending m (fail m (message m.locale :draft-error)))]))
   (on (worker _ _ _)
     => m)
+  (on (stop)
+    => (cond
+         [(eq? m.pending :saving) (moi/with-effects m (async/flush :save 2))]
+         [(or m.pending (not root)) m]
+         [else (moi/with-effects m
+             (job :checkpoint (fn [db] (remember! db m)))
+             (async/flush :checkpoint 2))]))
   (on (pause)
     => (checkpoint m))
   (on (timer :draft _)

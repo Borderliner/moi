@@ -1,5 +1,5 @@
 (library (moi private workers)
-  (export perform cancel watch with-workers poll-workers! workers-pending?)
+  (export perform cancel watch with-workers poll-workers! workers-pending? flush closing?)
   (import (chezscheme))
 
   ;; Scheduling is single-threaded. Workers only publish to their own
@@ -121,15 +121,17 @@
            (schedule! p)))]))
   (define (deliver j entry)
     (when entry ((job-send j) (list 'worker (job-key j) (car entry) (cdr entry)))))
-  (define (retain? j)
+  (define (retain? j paused?)
     (let-values ([(progress result finished?)
                   (with-mutex (job-lock j)
                     (let* ([cancelled? (job-cancelled? j)] [result (job-result j)]
                            [timeout? (and (not result) (expired? j))]
                            [progress (job-progress j)])
-                      (job-progress-set! j #f)
+                      ;; A suspended app keeps just the latest progress in this
+                      ;; mailbox. A terminal result supersedes it.
+                      (unless paused? (job-progress-set! j #f))
                       (when timeout? (job-cancelled?-set! j #t))
-                      (values (and (not cancelled?) (not timeout?) progress)
+                      (values (and (not paused?) (not cancelled?) (not timeout?) progress)
                               (and (not cancelled?) (if timeout? '(timeout . #f) result))
                               (or result (and (not (job-thread j)) (job-cancelled? j))))))])
       (when (and finished? (job-thread j)) (thread-join (job-thread j)))
@@ -137,14 +139,35 @@
       (deliver j result)
       (not finished?)))
   (define (workers-pending?) (pair? (pool-jobs (owner))))
-  (define (poll-workers!)
-    (let ([p (owner)])
-      (unless (null? (pool-sources p))
+  (define (poll-workers! . paused)
+    (let ([p (owner)] [paused? (and (pair? paused) (car paused))])
+      (unless (or paused? (null? (pool-sources p)))
         (let ([limit (max 1 (min 16 (div 32 (length (pool-sources p)))))])
           (for-each (lambda (s) (poll-source! p s limit)) (pool-sources p))))
       (unless (null? (pool-jobs p))
-        (pool-jobs-set! p (filter retain? (pool-jobs p)))
+        (pool-jobs-set! p (filter (lambda (j) (retain? j paused?)) (pool-jobs p)))
         (schedule! p))))
+  ;; A stop effect can wait for an existing lane writer or a final snapshot.
+  ;; Never re-enter update or consume a subscription while closing.
+  (define closing? (make-thread-parameter #f))
+  (define (flush key seconds)
+    (unless (and (real? seconds) (finite? seconds) (< 0 seconds) (<= seconds 30))
+      (error 'flush "expected a positive shutdown budget of at most 30 seconds" seconds))
+    (lambda (send!)
+      (unless (closing?) (error 'flush "return this effect from stop only"))
+      (let* ([p (owner)] [end (+ (real-time) (ceiling (* seconds 1000)))]
+             [target (find (lambda (j) (and (equal? (job-key j) key) (not (job-cancelled? j))))
+                           (pool-jobs p))])
+        (when target
+          (let wait ()
+            (poll-workers! #t)
+            (let ([result (with-mutex (job-lock target) (job-result target))])
+              (cond [(and result (eq? (car result) 'done)) (void)]
+                    [(and result (eq? (car result) 'failed)) (raise (cdr result))]
+                    [(or result (job-cancelled? target) (>= (real-time) end))
+                     (cancel-job! target)
+                     (error 'flush "shutdown deadline elapsed" key)]
+                    [else (sleep (make-time 'time-duration 2000000 0)) (wait)])))))))
   (define with-workers
     (case-lambda
       [(thunk) (with-workers thunk void)]

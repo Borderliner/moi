@@ -42,6 +42,19 @@ Cancellation is cooperative. Check `cancelled?` periodically and use bounded tim
 
 Pass immutable data across threads. Do not call UI, graphics or device functions from a worker. Open thread-owned resources inside the work procedure and release them with `dynamic-wind` or a scoped helper.
 
+## Finishing a write on exit
+
+Return `(async/flush key seconds)` from `stop` after the final write, or use it alone to wait for an existing job. [Folio](../examples/folio/main.moi) does both. A close can arrive without a prior pause. Save regularly too, since an OS can kill the process without delivering either event.
+
+```scheme
+(on (stop)
+  => (moi/with-effects state
+       (write-draft state)
+       (async/flush :draft 2)))
+```
+
+Here `write-draft` returns a worker effect keyed by `:draft`. The app thread waits for that job, including any earlier work in the same lane. No further updates run. If no job remains, the effect returns immediately. A worker exception or elapsed budget triggers an effect failure. Choose a positive timeout in seconds up to 30. Expiry requests cancellation. Final thread joins still require cooperative workers and finite I/O timeouts.
+
 ## Conditional work
 
 When a selection changes, load its preview or cancel the previous request if nothing is selected. Before, both branches needed the same key.
@@ -161,6 +174,6 @@ Return `async/watch` from update when an external source can signal that data is
 
 Here `attach!` and `next-event!` belong to the source. Setup receives a zero-argument `wake!` procedure. Store data in a thread-safe buffer before calling it from any thread. Repeated wakes coalesce. Setup returns two procedures. The first runs on the app thread and must return immediately with one application event, `#f` for now empty, or `(eof-object)` for finished. The second detaches the producer, even on exit or an error. Set up cleanup for partially created resources yourself if setup throws.
 
-The loop checks once on registration and on wakeup. Each pass reads up to 16 events per source and divides the budget among active sources. There can be 64 subscriptions at once. Queued events already accepted by the app keep their order. Key replacement, `async/cancel` and shutdown detach subscriptions and ignore late wakeups. Watches share keys with `async/perform`. A suspended app drains again after resume. Keep a bound on producer buffers and choose an overflow policy.
+The loop checks once on registration and on wakeup. Each pass reads up to 16 events per source and divides the budget among active sources. There can be 64 subscriptions at once. Queued events already accepted by the app keep their order. Key replacement, `async/cancel` and shutdown detach subscriptions and ignore late wakeups. Watches share keys with `async/perform`. A suspended app leaves subscriptions with their producers until resume. Workers can complete in the background. Progress coalesces in the worker mailbox. The runtime pauses producer delivery above 832 queued messages to leave room for a full poll. Keep a bound on producer buffers and choose an overflow policy.
 
 [Relay](../examples/relay) uses the [moi-channels](https://github.com/moi-meta/moi-channels) package to feed two concurrent producers into one event source. Use `moi add moi-channels@0.1.0` and import `moi-channels:channels` plus `moi-channels/app:inbox`. Return `(inbox/listen 'updates port (fn [x] (list 'result x)))` as an effect for a channel named `port`. A closed, drained inbox detaches automatically. Channel timeouts are milliseconds. Worker deadlines in `async/perform` use seconds.

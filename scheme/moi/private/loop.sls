@@ -3,7 +3,7 @@
   (import (chezscheme) (prefix (moi private trace) trace:) (moi private diagnostics) (moi private native) (moi private permissions)
           (prefix (moi private media-events) media:)
           (only (moi private preferences) preferences-changed?)
-          (moi private timers) (only (moi private workers) with-workers poll-workers! workers-pending?)
+          (moi private timers) (only (moi private workers) with-workers poll-workers! workers-pending? closing?)
           (prefix (moi private session) session:) (only (moi private reactive) epoch))
 
   (define-record-type failure (fields phase event condition))
@@ -29,6 +29,8 @@
     (define current '(start))
     (define front '())
     (define back '())
+    (define queued 0)
+    (define overflow? #f)
     (define alarms '())
     (define now 0.0)
     (define previous #f)
@@ -40,7 +42,28 @@
       (unless (and (list? message) (pair? message) (symbol? (car message))
                    (not (memq (car message) '(start stop pause resume tap timer))))
         (error 'dispatch "expected a nonempty list with an application event tag" message))
-      (unless stopped? (set! back (cons message back))))
+      (cond [stopped? #f]
+            [(>= queued 1024)
+             (unless overflow?
+               (set! overflow? #t)
+               (log-line "event queue full, rejected dispatch"))
+             #f]
+            [else
+             (set! queued (+ queued 1))
+             (set! back (cons message back))
+             #t]))
+
+    ;; Leave room for 64 watches and at most two messages per worker.
+    ;; Never pull more data from producers while the consumer is behind.
+    (define (poll-producers! paused?)
+      (when (<= queued 832)
+        (set! overflow? #f)
+        (poll-workers! paused?)))
+
+    (define (stop!)
+      (set! stopped? #t)
+      (parameterize ([closing? #t]) (handle '(stop)))
+      (close-sensor))
 
     (define (apply-effect effect)
       (cond [(timer? effect) (set! alarms (schedule alarms now effect))]
@@ -70,6 +93,7 @@
           (unless (null? front)
             (let ([event (car front)])
               (set! front (cdr front))
+              (set! queued (- queued 1))
               (handle event)
               (loop (- budget 1)))))))
 
@@ -100,7 +124,7 @@
     (define (frame code)
       (session:poll! model send!
         (lambda (replacement) (set! model replacement) (set! dirty? #t))
-        (lambda () (handle '(stop)) (close-sensor)))
+        (lambda () (stop!) (set! stopped? #f)))
       (trace:begin-frame!)
       (let ([time (seconds)])
         (when previous (set! now (+ now (max 0 (- time previous)))))
@@ -117,7 +141,7 @@
               [(= code 2) (handle (list 'tap (pointer-x) (pointer-y)))])
         (let ([event (media:media-event time #f)]) (when event (handle event)))
         (set! phase 'worker)
-        (poll-workers!)
+        (poll-producers! #f)
         (tick)
         (drain)
         (unless (= (epoch) last-change)
@@ -161,8 +185,7 @@
         (set! phase 'poll)
         (let ([code (poll)])
           (case code
-            [(1) (set! stopped? #t) (handle '(stop))
-                 (close-sensor) (log-line "stopped") 0]
+            [(1) (stop!) (log-line "stopped") 0]
             [(3) (set! paused? #t) (set! previous #f)
                  (when input (route code))
                  (handle '(pause)) (close-sensor) (log-line "paused") (loop)]
@@ -180,7 +203,7 @@
                        (when event (send! event))))
                    ;; Retire completed workers and unblock queued operations
                    ;; such as draft writes. Messages wait for the next frame.
-                   (poll-workers!)
+                   (poll-producers! #t)
                    (when (media:listening?)
                      (let ([event (media:media-event (seconds) #t)]) (when event (handle event))))
                    (set! previous #f) (delay-ms 50))
