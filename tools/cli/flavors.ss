@@ -2,10 +2,11 @@
 ;; graph, before opening any package or starting child processes.
 (define flavor-fields
   '("name" "id" "idSuffix" "version" "versionCode" "linkScheme" "fileTypes" "renderer" "executable"
-    "windowsIcon" "macosIcon" "androidIcon" "androidReleaseExclude"
+    "windowsIcon" "macosIcon" "androidIcon" "androidReleaseExclude" "androidOptimization"
     "dependencies" "plugins" "assets" "values" "publicEnv" "signing" "androidRepositories" "androidTargetSdk"))
 (define (validate-flavor! name f)
   (define (layer! layer)
+    (validate-android-optimization! layer)
     (for-each (lambda (k) (ensure (json:object? (ref layer k empty)) "Expected ~a map in ~a" k name))
               '("dependencies" "values" "publicEnv"))
     (for-each package-name! (array layer "plugins"))
@@ -51,6 +52,9 @@
              (fold-left (lambda (obj p)
                (let ([k (car p)] [v (cdr p)])
                  (cond [(equal? k "dependencies") (with obj k (merge-pins (ref obj k empty) v))]
+                       [(equal? k "androidOptimization")
+                        (with obj k (fold-left (lambda (settings pair) (with settings (car pair) (cdr pair)))
+                                               (ref obj k empty) (json:members v)))]
                        [(member k '("values" "publicEnv" "plugins" "assets" "idSuffix" "targets" "debug" "release" "signing")) obj]
                        [else (with obj k v)])))
                acc (json:members layer)))

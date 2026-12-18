@@ -34,9 +34,36 @@ Before distributing an update, check `id`, `version` and `versionCode` in [moi.j
 
 From moi 0.65.0, Android release APKs and app bundles run R8 and remove unused Android resources by default. Debug and live builds keep their development behavior. This step does not compress Chez boot images, strip app assets or remove native libraries. Use `androidReleaseExclude` for unwanted assets.
 
+In moi 0.66.0 or later, set only the options you want to change in `moi.json`. This example keeps Java class and method names readable. The partner edition also retains unused Android resources.
+
+```json
+{
+  "name": "Counter",
+  "id": "com.example.counter",
+  "androidOptimization": {"obfuscate": false},
+  "flavors": {
+    "partner": {
+      "targets": ["arm64-v8a", "x86_64"],
+      "release": {"androidOptimization": {"shrinkResources": false}}
+    }
+  }
+}
+```
+
+All four fields are booleans and default to `true`. For each field, the most specific setting wins, in order from the project to the selected flavor to its `release` block. An empty object inherits every setting. Desktop, live and debug builds ignore these settings. Unknown names and invalid types fail validation even in an unselected flavor.
+
+| Field | Effect of setting it to `false` |
+| --- | --- |
+| `minify` | Disable R8 and resource shrinking together. The other three switches are inactive. The output has an `-unshrunk` suffix and no R8 mapping. |
+| `shrinkResources` | Keep unused Android resources while R8 still shrinks code. |
+| `obfuscate` | Keep Java and Kotlin names. Code can still be removed or inlined. |
+| `optimize` | Disable R8 code optimizations such as inlining. Unused code can still be removed and names can still change. |
+
+Project files under `assets/` are packaged by default, including files read by name at runtime. The CLI checks the packaged bytes against the staged files. Use `androidReleaseExclude` for unwanted files. Libraries with JNI or reflective lookups can declare [plugin keep rules](libraries.md#android-plugin-fields) without turning off optimization across the app.
+
 Save the matching `<name>-apk-mapping.txt` or `<name>-aab-mapping.txt` privately with each artifact and its native symbols before rebuilding the same version. Use Android’s [retrace](https://developer.android.com/tools/retrace) with that mapping for obfuscated Java and Kotlin stack traces. The bundle also embeds its own mapping. Keep mappings separate by ABI, flavor and output format.
 
-To isolate a release-only problem, repeat the same build with `--no-shrink`. For example, `moi build Counter --release --no-shrink` and `moi package Counter --format aab --no-shrink` produce separate `-unshrunk` files without a mapping. The flag disables both R8 optimization and resource shrinking for that invocation. Signing and dependency verification still apply. Use the same lock for both builds.
+To isolate a release-only problem, repeat the same build with `--no-shrink`. The flag takes precedence over all saved settings. For example, `moi build Counter --release --no-shrink` and `moi package Counter --format aab --no-shrink` produce separate `-unshrunk` files without a mapping. The flag disables both R8 optimization and resource shrinking for that invocation. Signing and dependency verification still apply. Use the same lock for both builds.
 
 Test native calls, reflection, store services and resources loaded by name with the optimized build. Review missing-class errors against the dependency graph before adding any [plugin exceptions](libraries.md#android-plugin-fields). Apps using Adivery should upgrade to `moi-adivery@0.2.0` before building with R8.
 
@@ -60,7 +87,7 @@ Select one shared-source distribution with `--flavor` on `add`, `update`, `remov
 
 Run `moi test . --flavor partner` for host tests with debug settings. Run `moi package . --format aab --flavor partner` for release. Select `--target` to validate a particular architecture. Host tests do not load Android code. Set `MOI_EDITOR_FLAVOR` and optionally `MOI_EDITOR_MODE=release` in the environment of either editor, then restart its language server. Run `moi deps . --flavor partner` to populate package sources.
 
-The CLI applies the base, selected flavor and one mode in order. A layer can override the ordinary identity, version, icon, renderer, executable, link scheme and Android exclusion fields. `idSuffix` adds a dotted component. `assets` names a project-relative directory of [package-style files](libraries.md#package-assets) copied over common content. Declare simulation packages only under `debug`. Each layer can add distinct exact `dependencies` pins and a `plugins` array of native roots needed even without a Scheme import. Package editing commands change the named flavor’s shared pins. Mode-specific pins are edited as JSON. Use a single runtime owner for each package name in a selected graph.
+The CLI applies the base, selected flavor and one mode in order. A layer can override the ordinary identity, version, icon, renderer, executable, link scheme and Android exclusion fields. Each [Android optimization setting](#shrinking-and-crash-reports) inherits independently. `idSuffix` adds a dotted component. `assets` names a project-relative directory of [package-style files](libraries.md#package-assets) copied over common content. Declare simulation packages only under `debug`. Each layer can add distinct exact `dependencies` pins and a `plugins` array of native roots needed even without a Scheme import. Package editing commands change the named flavor’s shared pins. Mode-specific pins are edited as JSON. Use a single runtime owner for each package name in a selected graph.
 
 Import `moi/build` for `(build/flavor)` and `(build/setting "channel")`. Both return strings or `#f`. Values and required `MOI_PUBLIC_*` environment bindings are **public**, compiled into the app. Never use secrets. The optional release signing prefix requires the signing variables below with that prefix, for example `PARTNER_MOI_KEYSTORE`. Missing settings fail the selected build. Outputs use `build/release/<id>/<flavor>/`. Intermediate directories and boot caches are separated by project, mode and effective configuration. Live development sessions use the base app.
 

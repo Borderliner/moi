@@ -47,7 +47,7 @@
 ;; Inspect only the staged target, before adding the generated startup class.
 ;; JNI can load any declared Java bridge (including nested classes) by name.
 ;; Generate data from validated paths, never accept a package-supplied rule file.
-(define (android-keep! work plugins selected)
+(define (android-keep! work plugins selected optimization)
   (define base (path plugins ".platform/android"))
   (define bridges (map (lambda (p) (replace (stem p) "/" ".")) (walk (path base "java"))))
   (define extras (flat-map (lambda (a) (array a "keepClasses")) selected))
@@ -55,7 +55,9 @@
   (define resources (map (lambda (p) (cat "@" (stem p))) (walk (path base "res"))))
   (define (rule name) (cat "-keep,allowoptimization class " name " { *; }\n"))
   (save-changed (under work "android-keep.pro")
-    (cat (apply cat (map (lambda (name)
+    (cat (if (ref optimization "obfuscate" #t) "" "-dontobfuscate\n")
+         (if (ref optimization "optimize" #t) "" "-dontoptimize\n")
+         (apply cat (map (lambda (name)
                            (ensure (qualified? name) "Invalid Android bridge class ~a" name)
                            (cat (rule name) (rule (cat name "$**"))))
                          (sorted (unique (append bridges extras)))))

@@ -40,6 +40,27 @@
     (let ([probe (path d "arguments & spaces.ss")] [args '("سلام" "" "x\\\"x" "space \\" "$HOME" "1&2" "%TEMP%")])
       (save probe "(write (command-line-arguments))")
       (expect (read (open-input-string (apply capture scheme "--script" probe args))) => args)))))
+(test "Android optimization validates booleans and merges individual settings across distribution layers"
+  (let* ([project (obj '("id" . "demo.config") '("name" . "Config"))]
+         [setting "androidOptimization"]
+         [shared (obj '("optimize" . #f) '("obfuscate" . #t))]
+         [flavor (obj '("targets" . #("arm64-v8a"))
+                      (cons setting (obj '("obfuscate" . #f) '("shrinkResources" . #f)))
+                      (cons "release" (obj (cons setting (obj '("shrinkResources" . #t))))))]
+         [config (with (with project setting shared) "flavors" (obj (cons "demo" flavor)))]
+         [select (lambda (mode) (ref (flavored-config root config "demo" "arm64-v8a" mode) setting))]
+         [release (select "release")])
+    (validate-project root config)
+    (expect (ref release "optimize") => #f)
+    (expect (ref release "obfuscate") => #f)
+    (expect (ref release "shrinkResources") => #t)
+    (expect (ref (select "debug") "shrinkResources") => #f)
+    (expect (ref shared "obfuscate") => #t)
+    (for-each (lambda (bad)
+      (reject! (lambda () (validate-project root (with project setting bad))))
+      (reject! (lambda () (validate-flavor! "demo" (with flavor "release" (obj (cons setting bad)))))))
+      (append (list #f '#() (obj '("obfuscation" . #t)))
+              (map (lambda (k) (obj (cons k "false"))) '("minify" "shrinkResources" "obfuscate" "optimize"))))))
 (test "distribution selection and isolation"
   (let* ([f (obj '("targets" . #("x86_64")) '("idSuffix" . "preview")
                  (cons "debug" (obj '("idSuffix" . "qa") (cons "values" (obj '("mode" . "stub"))))))]

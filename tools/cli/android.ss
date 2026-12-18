@@ -4,6 +4,9 @@
 (define java (exe (path jdk "bin/java")))
 (define bundle? (equal? package-format "aab"))
 (define outputs (path root "platforms/android/app/build/outputs"))
+;; Resolve after flavor selection. Debug and live builds never enable R8.
+(define (android-minify?)
+  (and release? (not (option 'no-shrink)) (ref (cfg "androidOptimization" empty) "minify" #t)))
 (define (device . args) (append (list adb) (opt (option 'serial) "-s" (option 'serial)) args))
 (define (apk-sign . args)
   (apply run java "-jar" (path tools "lib/apksigner.jar") args))
@@ -47,7 +50,7 @@
     dest))
 (define (package-android file)
   (let* ([extension (if bundle? "aab" "apk")]
-         [label (cat (cfg "id") (flavor-tag) "-" version "-" target (if (option 'no-shrink) "-unshrunk" "") (if signing "" "-unsigned"))]
+         [label (cat (cfg "id") (flavor-tag) "-" version "-" target (if (android-minify?) "" "-unshrunk") (if signing "" "-unsigned"))]
          [dest (path release-dir (cat label "." extension))]
          [artifact (if signing (sign! file extension) file)])
     (unless signing (fprintf (current-error-port) "Unsigned project release. Configure an application signing key before distribution.\n"))
@@ -58,7 +61,7 @@
                      (starts? info (format "package: name='~a' versionCode='~a' versionName='~a'"
                                             (cfg "id") (cfg "versionCode") version))) "Unexpected release APK metadata"))
       (publish-bytes (path release-dir (cat label "-symbols.zip")) (bytes (path outputs "native-debug-symbols/release/native-debug-symbols.zip"))))
-    (unless (option 'no-shrink)
+    (when (android-minify?)
       (let ([mapping (path outputs "mapping/release/mapping.txt")])
         (ensure (and (file? mapping) (positive? (size mapping))) "Missing R8 mapping for ~a" dest)
         (publish-bytes (path release-dir (cat label "-" extension "-mapping.txt")) (bytes mapping))))
@@ -81,8 +84,8 @@
                               (opt (module? "network") "android.permission.INTERNET")
                               (array plan "permissions")
                               (if (file? (path plugins "permissions.txt")) (lines (path plugins "permissions.txt")) '())))
-  (when (and release? (not (option 'no-shrink)))
-    (android-keep! work plugins selected-android))
+  (when (android-minify?)
+    (android-keep! work plugins selected-android (cfg "androidOptimization" empty)))
   (when (pair? selected-android)
     (set! android-plan plan)
     (write-json (under work "android-plugins.json") plan)
@@ -173,7 +176,9 @@
                    (opt development? "-PmoiLive=true") (opt (enabled? "MOI_SERVICE_PROBE") "-PmoiServiceProbe=ON")
                    (opt project "-PmoiProject=true") (opt (file? (path plugins "permissions.txt")) "-PmoiPlugins=true")
                    (opt permissions? "-PmoiPermissions=true") (opt release? "-PmoiProduction=true")
-                   (opt release? (cat "-PmoiNoShrink=" (if (option 'no-shrink) "true" "false")))
+                   (opt release? (cat "-PmoiNoShrink=" (if (android-minify?) "false" "true")))
+                   (opt release? (cat "-PmoiShrinkResources="
+                                      (if (ref (cfg "androidOptimization" empty) "shrinkResources" #t) "true" "false")))
                    (opt android-plan (cat "-PmoiAndroid=" (path work "android-plugins.json")))
                    (opt (option 'offline) "--offline") (opt writing? "-PmoiWriteLock=true")
                    (opt (and release? cache? (not maven?)) "--configuration-cache")

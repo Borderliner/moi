@@ -44,13 +44,21 @@
   (ensure (and (string? id) (find-at id ".")
                (for-all (lambda (x) (and (token? x "_") (letter? (string-ref x 0)))) (split id ".")))
           "Use a dotted Android application ID such as com.example.counter."))
+;; Validate partial overrides independently, including unselected store flavors.
+(define (validate-android-optimization! layer)
+  (let ([settings (ref layer "androidOptimization" empty)])
+    (validate-keys settings '("minify" "shrinkResources" "obfuscate" "optimize") "androidOptimization")
+    (for-each (lambda (k)
+      (ensure (boolean? (ref settings k)) "androidOptimization.~a must be a boolean" k))
+      (keys settings))))
 (define (read-config dir)
   (validate-project dir (read-json (path dir "moi.json"))))
 (define (validate-project dir c)
   (let ([file (path dir "moi.json")])
     (validate-keys c '("name" "id" "androidIcon" "windowsIcon" "macosIcon" "renderer" "linkScheme" "fileTypes"
                        "version" "versionCode" "executable" "dependencies" "androidReleaseExclude" "flavors"
-                       "androidRepositories" "androidTargetSdk") file)
+                       "androidRepositories" "androidTargetSdk" "androidOptimization") file)
+    (validate-android-optimization! c)
     (validate-file-types! (ref c "fileTypes" empty))
     (repositories! (ref c "androidRepositories" empty))
     (ensure (memv (ref c "androidTargetSdk" 35) '(35 36)) "Use androidTargetSdk 35 or 36")
