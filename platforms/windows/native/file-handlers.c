@@ -23,6 +23,35 @@ static bool removed(LSTATUS result) {
     return result == ERROR_SUCCESS || result == ERROR_FILE_NOT_FOUND || result == ERROR_PATH_NOT_FOUND;
 }
 
+// Use the last advertised manifest, including extensions dropped by an
+// upgrade. Only remove this ProgID from a shared OpenWithProgids key.
+static bool reconcile(bool enable) {
+    HKEY associations;
+    LSTATUS opened = RegOpenKeyExW(HKEY_CURRENT_USER, CAPS L"\\FileAssociations",
+                                   0, KEY_QUERY_VALUE | KEY_SET_VALUE, &associations);
+    if (opened != ERROR_SUCCESS) return removed(opened);
+    DWORD i = 0;
+    bool ok = true;
+    for (;;) {
+        wchar_t ext[20], key[100], owner[ARRAYSIZE(PROGID)];
+        DWORD chars = ARRAYSIZE(ext), bytes = sizeof(owner), type;
+        LSTATUS status = RegEnumValueW(associations, i, ext, &chars, NULL, &type,
+                                       (BYTE *)owner, &bytes);
+        if (status == ERROR_NO_MORE_ITEMS) break;
+        if (status == ERROR_MORE_DATA) { ++i; continue; }
+        if (status != ERROR_SUCCESS) { ok = false; break; }
+        if (type != REG_SZ || bytes != sizeof(PROGID) || memcmp(owner, PROGID, bytes) ||
+            chars < 2 || ext[0] != L'.' || wcschr(ext, L'\\')) { ++i; continue; }
+        swprintf(key, ARRAYSIZE(key), L"Software\\Classes\\%ls\\OpenWithProgids", ext);
+        if (!removed(RegDeleteKeyValueW(HKEY_CURRENT_USER, key, PROGID)) ||
+            (enable && !removed(RegDeleteValueW(associations, ext)))) { ok = false; break; }
+        // Removing the current value shifts the next one into this slot.
+        if (!enable) ++i;
+    }
+    RegCloseKey(associations);
+    return ok;
+}
+
 int moi_register_files(bool enable) {
     wchar_t exe[32768], command[32800];
     DWORD length = GetModuleFileNameW(NULL, exe, ARRAYSIZE(exe));
@@ -45,6 +74,7 @@ int moi_register_files(bool enable) {
         if (status != ERROR_SUCCESS) return removed(status) ? 0 : 1;
         if (_wcsicmp(old, command)) return 1; // Another installation owns this entry.
     }
+    if (!reconcile(enable)) return 1;
     wchar_t extensions[] = WIDE(MOI_FILE_EXTENSIONS), *context = NULL;
     for (wchar_t *ext = wcstok_s(extensions, L";", &context); ext; ext = wcstok_s(NULL, L";", &context)) {
         wchar_t suffix[20], key[100];
