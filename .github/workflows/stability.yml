@@ -68,6 +68,11 @@ jobs:
           }
       - name: Verify offline Maven resolution, lock integrity and explicit overrides
         run: ./moi.cmd test --suite maven
+      - name: Stress concurrent Windows release packaging
+        run: |
+          ./moi.cmd test --suite build-isolation
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./moi.cmd test --suite file-handlers
       - name: Verify the generated project on Windows and Android
         run: ./moi.cmd test --suite projects
       - name: Check package discovery, updates, scope changes and conflict rollback
