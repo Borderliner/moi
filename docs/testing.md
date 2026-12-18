@@ -14,6 +14,49 @@ Run `moi test --suite package-assets --target windows` and repeat with `arm64-v8
 
 Run `moi test --suite ecosystem` on Windows to install the six independent packages, run a component test, build all three release targets without an index, inspect packaged SVGs and notices and launch the Windows ZIP. Use `--registry https://moi-meta.github.io/moi-registry/registry-v1.json` for the live directory or `--source path/to/zips` for the same six local ZIPs. The [test project](../tests/ecosystem) includes both preview packages.
 
+## Testing an app
+
+The SDK includes `moi/test` for assertions and `moi/test/screen` for headless views. No package install is required. Put a file such as `tests/counter.moi` in your project. You can exercise functions and interactions in the same file.
+
+```scheme
+(import
+  (open moi/test)
+  moi/test/screen
+  moi/view/tree)
+
+(defevent update [count event]
+  (on (increment) => (+ count 1))
+  (else => count))
+
+(test-each "Increment" [before after]
+  [[0 1] [4 5]]
+  (expect (update before '(increment)) => after))
+
+(test "Tap to increment"
+  (defn counter [n] (tree/button :add (number->string n) '(increment)))
+  (def page (screen/mount (counter 0) 320 60))
+  (def event (screen/tap! page :add))
+  (expect event => '(increment))
+  (screen/render! page (counter (update 0 event)) 320 60)
+  (expect (screen/text page :add) => "1"))
+```
+
+Run `moi test .` or `moi test . --filter increment`. The filter matches a case-insensitive substring of a test name including the row number, such as `Increment [2]`. Each file runs in its own Chez process. Imports and top-level setup still run, so put side effects inside named tests. A row’s expressions run only when selected. A failed named test leaves the remaining cases runnable. Failures, unmatched filters and file errors produce a nonzero exit status. Uncaught errors outside tests stop the run.
+
+| Form | Contract |
+| --- | --- |
+| `(test "name" body ...)` | Use a nonempty name. Local definitions can follow actions. Keep mutable state local to the test. |
+| `(test-each "name" [x y] [[1 2] [2 3]] body ...)` | Run an independent body for each row. Every row must match the argument count. |
+| `(expect actual => expected)` | Evaluate actual then expected once each and compare with `equal?`. Failures report the source location and both values. |
+| `(expect predicate)` | Require a truthy result. Use `(expect (eq? a b))` for identity or `(expect (= a b))` for numeric equality. |
+| `(expect-near actual => expected tolerance)` | Absolute error must be at most the finite, nonnegative tolerance. |
+| `(expect-raises error? expression)` | Require an exception accepted by the predicate. Other exceptions propagate. |
+| `(with-fixture [port (open-input-string "ok") (close-port port)] body ...)` | Bind the resource and run cleanup when the body exits, including on failure. |
+
+Use `screen/node` for unique keys, `screen/send!` for raw input events and `screen/advance!` to advance animations by seconds without sleeping. A tap returns the release message. Apply the reducer and render the next view yourself. `screen/pixel-differences` compares two decoded RGBA8 bytevectors given width, height and channel tolerance (0 through 255). The harness does not capture native windows, decode images or simulate OS services.
+
+Chez scripts can import `(moi test)` and `(prefix (moi test screen) screen/)`. In a standalone script, a failing test raises immediately. Keep these imports in test files so they stay out of app builds.
+
 ## Integration runner
 
 Integration suites can use `(same actual expected)` for structural equality or `(expect = actual expected)` for numerical equality. Both evaluate operands once from left to right and include the expression and values on failure.

@@ -20,6 +20,7 @@ moi • Chez Scheme and SDL3
   moi check [project|entry.moi|entry.ss] [--target ...]
   moi test --suite NAME [--target TARGET] [--serial DEVICE]
   moi test [project]
+  moi test PROJECT --filter TEXT   Run named tests containing TEXT (case-insensitive)
   moi test --with-examples   Include the example test suites
   moi tools release-guide --source DIR --output NOTES [--with-examples]
   moi update [--project MyApp] [--registry file-or-https]

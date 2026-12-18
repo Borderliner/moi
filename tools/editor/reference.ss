@@ -1,3 +1,41 @@
+(document! "test"
+ '((test (("name" "body ..."))
+    "Run a named test. Use a nonempty string and create fresh state inside the body. Project tests can select names with --filter."
+    "Reports a pass or failure. No useful value." "(@ \"initial count\" (expect initial => 0))")
+   (test-each (("name" "[arguments ...]" "[[values ...] ...]" "body ..."))
+    "Run the body independently for each row, numbered from one. Rows must match the parameter count. Filtered rows do not evaluate inputs."
+    "Reports one result per selected row." "(@ \"sum\" [a b n] [[1 2 3] [2 2 4]] (expect (+ a b) => n))")
+   (expect (("predicate") ("actual" "=>" "expected"))
+    "Require a truthy value or compare two values using equal?. Evaluates each operand once, actual first. Use (= x y) for numeric equality or (eq? x y) for identity."
+    "Raises on failure with source context. No useful value on success." "(@ (reverse '(1 2)) => '(2 1))")
+   (expect-near (("actual" "=>" "expected" "tolerance"))
+    "Check that the absolute difference is at most the finite nonnegative tolerance."
+    "Raises on mismatch. No useful value on success." "(@ (+ .1 .2) => .3 1e-8)")
+   (expect-raises (("predicate" "expression"))
+    "Evaluate the expression once and require an exception accepted by the predicate. Unexpected exceptions propagate."
+    "Raises if the expression succeeds. No useful value on success." "(@ error? (error 'input \"invalid\"))")
+   (with-fixture (("[name acquire release]" "body ..."))
+    "Bind the acquired resource for the body and cleanup expression. Cleanup runs on exit even after an exception."
+    "The body’s values on normal exit." "(@ [p (open-input-string \"ok\") (close-port p)] (expect (read p) => 'ok))")))
+
+(document! "test/screen"
+ '((mount "Lay out a component in a fresh headless tree at a logical width and height."
+    "The mounted tree. No native window is created." "(@ page 400 800)")
+   (render! "Reconcile a component into the existing tree with new dimensions. Pass the updated view explicitly."
+    "The same tree after layout." "(@ tree page 400 800)")
+   (node "Look up a mounted node by key. Missing or duplicate keys raise an error."
+    "The matching node." "(@ tree :save)")
+   (text "Read the name of the unique node with this key. This does not inspect rendered pixels."
+    "The node’s name string." "(@ tree :save)")
+   (send! (("tree" "event")) "Route an input event through a headless tree. The test drives the model update."
+    "The resulting message or #f." "(@ tree '(down 20 20 0))")
+   (tap! "Send a press and release at the center of the keyed node. Optional start time in seconds defaults to zero."
+    "The release event's result." "(@ tree :save)")
+   (advance! (("tree" "seconds")) "Advance mounted animations by a finite nonnegative interval. Does not wait for wall time."
+    "The result of the tree animation step." "(@ tree .016)")
+   (pixel-differences "Count different pixels in packed RGBA8 frames. Each channel has an inclusive tolerance of 0–255. Supply decoded pixels."
+    "The number of pixels with at least one channel outside tolerance." "(@ expected actual 400 800 2)")))
+
 ;; Entries are (name [call shapes] description result example). Procedures
 ;; use their declared parameters. Macros supply their public call syntax.
 (document! "ui"
