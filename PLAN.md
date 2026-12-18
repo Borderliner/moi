@@ -1,6 +1,6 @@
 # moi roadmap
 
-[SDK 0.68.0](https://github.com/moi-meta/moi/releases/tag/v0.68.0) lets you [try a function in a running app](docs/development.md#try-one-function). Windows and Android are the primary targets. [Linux](docs/linux.md) and [macOS](docs/macos.md) are desktop previews. [Next up](#0690--inspect-and-rewind-application-state) is inspecting and rewinding application state. See the [changelog](CHANGELOG.md) for shipped behavior and the [guides](docs/) for current commands.
+[SDK 0.69.0](https://github.com/moi-meta/moi/releases/tag/v0.69.0) lets you [inspect and rewind application state](docs/development.md#inspect-and-rewind-state). Windows and Android are the primary targets. [Linux](docs/linux.md) and [macOS](docs/macos.md) are desktop previews. [Next up](#0700--experiment-with-animations-through-the-repl) is experimenting with animations through the REPL. See the [changelog](CHANGELOG.md) for shipped behavior and the [guides](docs/) for current commands.
 
 ## Original prototype
 
@@ -552,9 +552,9 @@ The [distribution guide](docs/distribution.md#distribution-flavors) and [native 
 
 ### 0.69.0 · Inspect and rewind application state
 
-- [ ] Record a bounded, opt-in history of events and model snapshots. Show what changed after each event and let developers exclude sensitive fields.
-- [ ] Pause event delivery, inspect an earlier model and render its view. Resume from the latest state or branch from a selected snapshot. Define how timers, pending work and late results behave on each path.
-- [ ] Keep replay from repeating external effects. Use recorded or simulated results and make clear that rewinding a model cannot undo file writes, database commits or network requests. Test a [Folio](examples/folio) edit and an asynchronous save without writing twice.
+- [x] Record a [bounded, opt-in history](docs/development.md#what-gets-recorded) of event tags and detached snapshots. Show changed fields and support explicit top-level field exclusions.
+- [x] Pause delivery and display a selected model from the CLI, REPL or editor. Resume from the live head or branch with fresh queues. Document [timers, pending work and late results](docs/development.md#what-happens-to-effects).
+- [x] Use recorded models without repeating effects. Explain why rewinding cannot undo file writes, database commits or network requests. [Test a Folio edit and an asynchronous save](tests/history.ss) without writing twice.
 
 ### 0.70.0 · Experiment with animations through the REPL
 

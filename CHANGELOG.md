@@ -1,5 +1,11 @@
 # Release notes
 
+## 0.69.0 · Inspect and rewind application state
+
+- Start [model history](https://github.com/moi-meta/moi/blob/v0.69.0/docs/development.md#inspect-and-rewind-state) with `moi history --target windows --record 60` in a running development session. See event tags and changed fields, or use `--json` for scripts. Recording is off by default. Use `--exclude password,token` to omit sensitive top-level fields.
+- Step back and forward in the running app. Resume with the live model and its timers, or branch from a snapshot and discard later work. Rewind never replays effects and cannot undo external writes.
+- Use `,history` and `,rewind ID` in the REPL. VS Code and Zed 0.42.0 expose recording and navigation through Code Actions in a `defevent`.
+
 ## 0.68.0 · Live function replacement
 
 - [Try one function](https://github.com/moi-meta/moi/blob/v0.68.0/docs/development.md#try-one-function) in a running `moi dev` app. In VS Code or Zed 0.41.0, open **Code Actions** inside an unsaved definition and choose **moi: Try … in running app**.
