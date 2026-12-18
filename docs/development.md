@@ -27,7 +27,7 @@ Use `moi profile --target windows` in a second terminal to capture a running ses
 1. Tap **Add one** twice. The counter shows **2**.
 2. In `Counter/main.moi`, change the caption to **Add ten**. In `Counter/app/model.moi`, change `(+ count 1)` to `(+ count 10)`. Save both files.
 3. The label changes and the count stays at **2**. Tap **Add ten**. The count becomes **12**.
-4. To keep the edit, change the first assertion in `Counter/tests/model.moi` to `(assert (= 10 (update initial '(increment))))` and run `moi test Counter`.
+4. To keep the edit, change the first expectation in `Counter/tests/model.moi` to `(expect (update initial '(increment)) => 10)` and run `moi test Counter --filter counter`.
 
 The watcher recompiles the entry and its imported project libraries when a `.moi`, `.ss`, `.sls`, `.scm` or `.sps` file changes under the entry directory. It ignores build and hidden directories. Stop and rerun `dev` after changing assets, `moi.json`, native code or the framework. Restart it when you add a native package import. For example, `moi-playback:playback` selects the system player on Windows and Android. Adding `moi-mpv:mpv` selects [libmpv](libraries.md#migrating-media-projects), including on Linux and macOS. The development host caches the Scheme modules, but the project’s imports select the native backends. On Android, adding camera or network imports can also require a new APK to declare permissions.
 

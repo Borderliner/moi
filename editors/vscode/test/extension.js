@@ -97,6 +97,11 @@ exports.run = async function () {
     const cells = await run("vscode.executeDefinitionProvider", signals.uri, at(signals, "@clicks", 2));
     assert.ok(cells.some(link => link.uri.fsPath === signals.uri.fsPath &&
         link.range.start.isEqual(at(signals, "defsignal clicks", "defsignal ".length))), "signal read");
+    const cases = await vscode.workspace.openTextDocument(path.resolve(__dirname, "../../../examples/daybreak/tests/model.moi"));
+    await vscode.window.showTextDocument(cases);
+    await checkHover(cases, "screen/tap!", 8, /center of the keyed node/);
+    await checkHover(cases, "with-fixture", 5, /cleanup expression/);
+    await checkHover(cases, "expect-raises", 5, /Unexpected exceptions/);
     if (process.env.MOI_EDITOR_REPORT) {
         require("node:fs").writeFileSync(process.env.MOI_EDITOR_REPORT, "PASS");
     }

@@ -10,8 +10,11 @@ In `.moi`, import `moi/theme`. In Scheme, import `(prefix (moi theme) theme/)`. 
 
 ## Deriving a theme
 
+Save this [host test](testing.md#testing-an-app) in `tests/garden.moi` to check the palette without opening a window. The application only needs the theme and motion imports.
+
 ```scheme
 (import
+  (open moi/test)
   moi/theme
   moi/motion)
 (def garden
@@ -21,7 +24,9 @@ In `.moi`, import `moi/theme`. In Scheme, import `(prefix (moi theme) theme/)`. 
     '(space lg 18)
     '(radius control 8)
     (list 'motion 'move (motion/tween .18))))
-(assert (null? (theme/contrast-issues garden)))
+
+(test "Garden text contrast"
+  (expect (theme/contrast-issues garden) => '()))
 ```
 
 Each override is a list of group, name and value. Later changes take precedence. Unknown names, invalid values and unsafe font paths raise an error. Read tokens with `(theme/color garden 'accent)`, `(theme/type-size garden 'title)`, `(theme/space garden 'lg)`, `(theme/radius garden 'control)`, `(theme/motion garden 'move)` or `(theme/font garden)`.

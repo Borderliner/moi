@@ -13,6 +13,7 @@ These two snippets can live in the same file. Each takes a previous state and a 
 ```scheme
 (import
   (chezscheme)
+  (moi test)
   (prefix (moi state) moi:)
   (moi syntax))
 
@@ -31,8 +32,9 @@ These two snippets can live in the same file. Each takes a previous state and a 
          (Counter-update s [count (+ count n)])))
   (else => s))
 
-(assert (= (counter-count (step (make-counter) '(add 3)))
-           (Counter-count (advance (Counter-new) '(add 3)))))
+(test "Both reducers add the payload"
+  (expect (counter-count (step (make-counter) '(add 3))) => 3)
+  (expect (Counter-count (advance (Counter-new) '(add 3))) => 3))
 ```
 
 Use the same `defstruct` for state and data. `Counter-new` supplies omitted defaults, `Counter` takes every field positionally and `Counter-update` copies an existing value. Ordinary Scheme can still use [define-model](runtime.md#immutable-models). In Scheme files keep `(fields Counter count)` and quote literal symbols in patterns. The equivalent application spelling is `{Counter count}`. See [records and matching](language.md#immutable-records).
