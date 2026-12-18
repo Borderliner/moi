@@ -82,10 +82,9 @@
       (bounds! (ref e "sdk") (array e "targets"))
       (requirements! (ref e "requires"))
       (ensure (and (hex? sha 64) (equal? sha (string-downcase sha))) "Invalid SHA-256 for ~a" n)
-      (cond [(equal? src (cat "sdk:" n)) e]
-            [(and (not remote?) (equal? src (cat n "-" v ".zip"))) (with e "source" (path (parent (absolute loc)) src))]
+      (cond [(and (not remote?) (equal? src (cat n "-" v ".zip"))) (with e "source" (path (parent (absolute loc)) src))]
             [else (ensure (and (string? src) (starts? src "https://"))
-                          "Use HTTPS or a matching SDK source. Local registries can also reference adjacent package ZIPs.")
+                          "Use HTTPS for package sources. Local registries can also reference adjacent package ZIPs.")
                   (https! src) e]))) (array index "packages")))
 (define (core-version v) (car (split v "+")))
 (define (newer? a b)

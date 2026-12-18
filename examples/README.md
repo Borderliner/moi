@@ -39,7 +39,7 @@ Pass a single file to `moi check` or `moi run`. For a distributable build, use a
 | [Characters](characters/) | Debounce edits and cancel a worker when its input changes | SDK libraries |
 | [Tally](tally/) | Open a file, count words and save the report. Try a second window on desktop. | SDK libraries |
 | [Relay](relay/) | Start and cancel two producers, then check the final prime count | `moi-channels` on all six targets |
-| [Daybreak](daybreak/) | Follow task editing, animated sheets, persistence and sound | `moi-forms`, `moi-sound` and the `moi-test` host tests |
+| [Daybreak](daybreak/) | Follow task editing, animated sheets, persistence and sound | `moi-forms`, `moi-sound` and built-in screen tests |
 | [Sona](sona/) | Trace one track from indexing to playback and Android controls | `moi-mpv`, `moi-playback`, `moi-metadata` and `moi-icons`. Supply your own media. |
 | [Palette](palette/) | Follow an accessible swatch down to the native HSV conversion | `moi-swatches` and `moi-spectrum` |
 | [Folio](folio/) | Edit an offline note and switch between English and Persian | `moi-i18n` |

@@ -92,17 +92,6 @@
   (save dest data)
   (when public? (save (cat dest ".sha256") (cat sha "  " name "\n")))
   (printf "Built ~a\nSHA256 ~a\n" dest sha))
-;; sdk: pins predate archive hashes. Only the original 0.24.0 entries
-;; can use them. Check the release archive AND its canonical file index.
-(define legacy-pins
-  '(
-    ("mpv" "19696ff2196913bfc7631577a4f8b66a45c33aa0b4d6a9a294d99fbfae9d69e5"
-       "b54729058b8358be1fb03af25a72112f845c9e4af3fe6e0c96d30342b00f617f")
-    ("spectrum" "875febfb7699816b2bbda2d40e14f1a6cf579e953079759b52e1395cf4e57806"
-       "b744d0be9691654116efddeb91057fab632bc23a25a25ca8141a5643164a19f7")
-    ("swatches" "d59f8a9ae49d39f3e6cb275f83074c34a2f8831ae12e8e9dd7e1abc22689b443"
-       "af1cae1528e9e0925fd8466266ee08b7faf32d19c62aa680526cd231ad5037c6")))
-
 (define (archive-entries dir src sha)
   (define limit (* 9 mib))
   (define b
@@ -119,19 +108,6 @@
              (set! remaining (- remaining (bytevector-length data)))
              (cons (car p) data))) index)))
 
-(define (legacy-entries dir name version sha)
-  (define pin (assoc name legacy-pins))
-  (ensure (and pin (equal? version "1.0.0")) "Unknown legacy SDK package ~a ~a" name version)
-  (ensure (string-ci=? (cadr pin) sha) "Library hash mismatch for sdk:~a ~a" name version)
-  (let* ([url (cat "https://github.com/moi-meta/moi/releases/download/v0.24.0/" name "-1.0.0.zip")]
-         [entries (archive-entries dir url (caddr pin))]
-         ;; Published ZIPs include a README. The SDK file index excluded it.
-         [files (filter (lambda (p) (not (equal? (car p) "README.md"))) entries)]
-         [manifest (apply cat (map (lambda (p) (cat (car p) " " (digest (cdr p)) "\n"))
-                         (list-sort (lambda (a b) (string<? (car a) (car b))) files)))])
-    (ensure (string-ci=? (digest (string->utf8 manifest)) sha) "Library hash mismatch for sdk:~a ~a" name version)
-    files))
-
 (define (package-entries dir pin)
   (define v (ref pin "version"))
   (define src (ref pin "source"))
@@ -145,16 +121,14 @@
       (validate-keys c '("sdk" "targets") "constraints")
       (bounds! (ref c "sdk") (array c "targets"))
       (ensure (supports? c (platform requested)) "Incompatible moi SDK or target for ~a" src)))
-  (if (starts? src "sdk:")
-      (legacy-entries dir (drop src 4) v sha)
-      (archive-entries dir src sha)))
+  (archive-entries dir src sha))
 (define (expand-libraries dir pins dest)
   (for-each (lambda (n)
     (package-name! n)
     (ensure (not (or (file-exists? (path dir n)) (file-exists? (path dir (cat n ".sls")))))
             "Project already defines the ~a namespace" n)
     (let* ([pin (ref pins n)] [entries (package-entries dir pin)] [spec (check-package entries #f)]
-           [v (ref spec "version")] [src (ref pin "source")])
+           [v (ref spec "version")])
       (ensure (and (equal? n (ref spec "name")) (equal? v (ref pin "version"))) "Wrong package version or identity for ~a" n)
       (for-each (lambda (r)
         (ensure (equal? (ref (ref pins (car r) empty) "version") (cdr r)) "~a requires ~a ~a" n (car r) (cdr r)))
@@ -162,11 +136,6 @@
       (for-each (lambda (e)
         (let ([file (under dest (destination n (car e)))])
           (no-clobber file) (save file (cdr e)))) entries)
-      ;; Preserve the pinned archive and keep old names local to this package.
-      (when (and (equal? src "sdk:mpv") (equal? v "1.0.0"))
-        (copy (path root "tools/compat/mpv-1.0.0/playback.h") (path dest ".native/mpv/playback.h")))
-      (when (and (equal? src "sdk:swatches") (equal? v "1.0.0"))
-        (let ([file (path dest "swatches.sls")]) (save file (replace (text file) "(moi ui)" "(moi view)"))))
       (let ([editor (under root (path "build/editor-packages" (string-downcase (ref pin "sha256"))))])
         (unless (dir? editor)
           (scratch (parent editor) (lambda (d)

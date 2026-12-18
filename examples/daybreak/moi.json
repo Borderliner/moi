@@ -43,27 +43,6 @@
           "android-x86_64"
         ]
       }
-    },
-    "moi-test": {
-      "version": "0.2.0",
-      "source": "https://github.com/Borderliner/moi-test/releases/download/v0.2.0/moi-test-0.2.0.zip",
-      "sha256": "1f20a5601c60c069840b91c8503105d6bf8b4e7203521de6ec5de94ccc102a05",
-      "constraints": {
-        "sdk": {
-          "min": "0.34.0",
-          "before": "1.0.0"
-        },
-        "targets": [
-          "windows-x64",
-          "linux-x64",
-          "macos-arm64",
-          "macos-x64",
-          "android-arm64-v8a",
-          "android-x86_64"
-        ]
-      },
-      "dev": true,
-      "testOnly": true
     }
   }
 }

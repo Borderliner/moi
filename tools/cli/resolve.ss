@@ -47,7 +47,7 @@
     (let* ([e (select-release (force catalog) q)] [n (ref e "name")] [src (ref e "source")])
       (set! selected (with selected n e))
       (cons n (obj (cons "version" (ref e "version"))
-                   (cons "source" (if (or (starts? src "sdk:") (starts? src "https://")) src (relative dir src)))
+                   (cons "source" (if (starts? src "https://") src (relative dir src)))
                    (cons "sha256" (ref e "sha256"))
                    (cons "constraints" (obj (cons "sdk" (ref e "sdk")) (cons "targets" (ref e "targets"))))))))
   (define (visit n wanted chain)
@@ -90,7 +90,7 @@
        (let* ([old (ref pins n)] [v (ref old "version")]
               [prior (find (lambda (e) (and (equal? n (ref e "name")) (equal? v (ref e "version")))) (force catalog))])
          (when (and prior (not (has? shared n)) (not (ref old "indirect")) (stable? (core-version v))
-                    (or (ref old "constraints") (string=? (ref old "source") (ref prior "source") (cat "sdk:" n))))
+                    (ref old "constraints"))
            (ensure (string-ci=? (ref prior "sha256") (ref old "sha256")) "Immutable release hash changed for ~a" n)
            (let ([pin (cdr (pick n))]) (when (newer? pin old) (install n pin)))))) (keys pins))
      (when (eq? pins original-pins) (printf "No eligible package updates\n") (exit 0))]

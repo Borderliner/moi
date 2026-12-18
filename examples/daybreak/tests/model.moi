@@ -1,7 +1,7 @@
 (import
   (open day/model)
   (open day/store)
-  moi-test:test
+  moi/test/screen
   moi/view/tree)
 (def now (day-key 2024 2 29))
 (def saved '(daybreak-v1 7 #t plan ((6 "Walk to the park" 20800 #f 2 #t #t #f))))
@@ -39,8 +39,8 @@
 (send '(filter done))
 (assert (equal? '(1) (map Task-id (visible-tasks s))))
 (send '(filter open))
-(def save-button (test/mount (tree/button :save "Save changes" '(save)) 320 56))
-(send '(stars) '(add) (test/tap! save-button :save))
+(def save-button (screen/mount (tree/button :save "Save changes" '(save)) 320 56))
+(send '(stars) '(add) (screen/tap! save-button :save))
 (assert (equal? s.error "Give your task a name"))
 (send (list 'title (make-string 181 #\x)))
 (assert (equal? s.error "Use 180 characters or fewer"))

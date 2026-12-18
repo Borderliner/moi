@@ -21,10 +21,11 @@ Read the [quick start](README.md), [architecture](docs/architecture.md) and [roa
 
 - Write application code and examples in [`.moi`](docs/language.md). Use short slash imports such as `moi/view` or `moi-sound:sound`, readable names and one import per line. Use `(open …)` deliberately. Format exports in groups of up to five. Keep framework libraries in idiomatic Chez Scheme (`.sls`) and tools in `.ss`.
 - Start from the [starter project](tools/starter/) or a relevant [example](examples/). Keep product rules and assets in the app. A reusable primitive needs a clear owner, a documented contract and tests outside its original use case.
+- Write named host tests with `(open moi/test)` and add `moi/test/screen` for view interactions. Use `moi test . --filter TEXT` to isolate a case. Keep test imports in test files.
 - Keep long work off the UI thread. Return results as events. Bound queues, handle cancellation and late results, and release owned resources on replacement and shutdown. Avoid replaying an effect from a view.
 - Public procedures and macros need meaningful hover help including arguments, return values, examples and limitations. Keep macro expansion a separate editor action. Update the [guides](docs/) and examples alongside the API.
 - Preserve the host/target split. Windows builds should not depend on Bash. Unix builds should not depend on PowerShell. Use SDK commands instead of adding Python wrappers. Keep generated files under the SDK build directory. Use `MOI_SDK` for toolchain overrides.
-- The [public registry](https://github.com/moi-meta/moi-registry) and package repositories are independent of this checkout. Never edit a published package pin or archive. Follow the [package guide](docs/plugins.md) and keep old project locks resolvable. A README change alone does not warrant republishing a package.
+- The [public registry](https://github.com/moi-meta/moi-registry) and package repositories are independent of this checkout. Never edit a published package pin or archive. Follow the [package guide](docs/plugins.md) and keep retained versions resolvable. Document removals and migration steps. A README change alone does not warrant republishing a package.
 
 ## Check the work
 

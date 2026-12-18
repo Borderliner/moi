@@ -22,11 +22,7 @@
   (document-package! "moi-playback" '("0.1.0" "0.2.0") playback)
   (document-package! "moi-metadata" '("0.1.0" "0.2.0") metadata))
 
-(define (document-renamed! file versions new-versions rows)
-  (document-package! file versions rows)
-  (document-package! (string-append "moi-" file) new-versions rows))
-
-(document-renamed! "mpv" '("1.0.0" "2.0.0" "2.1.0" "2.2.0") '("3.0.0" "3.1.0")
+(document-package! "moi-mpv" '("3.0.0" "3.1.0")
  '((player-keys! "Enable mpv keyboard input during fullscreen playback. Disable it when returning to app shortcuts."
     "No useful value." "(@ #t)")
    (player-action "Poll the next player action that the application should handle."
@@ -86,11 +82,11 @@
    (pulse "Draw a centered icon with a size pulse. Animate progress from 0 to 1."
     "Draws into the current canvas." "(@ 'heart 32 32 24 #xff7766 progress)")))
 
-(document-renamed! "spectrum" '("1.0.0" "1.0.1") '("2.0.0" "2.1.0")
+(document-package! "moi-spectrum" '("2.0.0" "2.1.0")
  '((hsv->rgb (("hue" "saturation" "value")) "Convert integer hue in degrees and integer saturation and value percentages (0–100) to RGB."
     "A packed RGB integer." "(@ 165 80 90)")))
 
-(document-renamed! "swatches" '("1.0.0" "2.0.0") '("3.0.0" "3.1.0")
+(document-package! "moi-swatches" '("3.0.0" "3.1.0")
  '((ramp "Build five swatches from a hue in degrees."
     "A list of RGB integers, light to dark." "(@ 165)")
    (hex-color "Format a packed RGB color using six uppercase hexadecimal digits."
@@ -131,24 +127,6 @@
     "The chosen value." "(@ 'en total \"item\" \"items\")")
    (number-text (("locale" "integer")) "Format an exact integer with digit grouping and locale-specific digits."
     "A display string." "(@ 'fa 1234)")))
-
-(document-package! "moi-test" '("0.1.0" "0.2.0")
- '((mount "Create a test tree with the component laid out at a given width and height."
-    "The mounted tree." "(@ page 400 800)")
-   (render! "Reconcile the component into an existing test tree at the requested size."
-    "The updated tree." "(@ tree page 400 800)")
-   (node "Look up exactly one mounted node by key. Missing or duplicate keys raise an error."
-    "The matching node." "(@ tree :save)")
-   (send! (("tree" "event")) "Deliver an input event to the mounted tree."
-    "The resulting message or #f." "(@ tree '(down 20 20 0))")
-   (tap! "Simulate a press and release at the center of the keyed node. Optionally supply the start time."
-    "The release event's result." "(@ tree :save)")
-   (assert-text! "Check the name of a unique keyed node against expected text."
-    "Raises on mismatch." "(@ tree :title \"Inbox\")")
-   (pixel-differences "Compare two RGBA8 bytevectors using a per-channel tolerance of 0–255."
-    "The number of pixels with at least one channel outside tolerance." "(@ expected actual 400 800 2)")
-   (assert-screenshot! "Compare RGBA8 frames with the given dimensions and per-channel tolerance."
-    "Raises on any pixel outside tolerance." "(@ expected actual 400 800 2)")))
 
 (document-package! "moi-charts/scale" '("0.1.0-preview.1")
  '((series "Scale nonnegative finite values by their maximum and progress from 0 to 1."
