@@ -289,3 +289,28 @@
      (expect phases => (if primary? '(update) '(cleanup)))))
  '(#f #t))
 (display "PASS disposer failure isolation and primary error precedence\n")
+
+;; A self-replenishing FIFO leaves a constant backlog. Every ready
+;; subscription must still make progress, including at the hard limit.
+(for-each
+ (lambda (depth)
+   (let ([seen (make-vector 5 0)] [handled 0])
+     (define (stream id)
+       (async:watch id (lambda (wake!) (values (lambda () (list 'ready id)) void))))
+     (define (packet send!) (send! '(packet)))
+     (set! input (append '((0 3) (0 0) (0 4)) (make-list 48 '(0 0)) '((1 1))))
+     (moi:run 0 (lambda (m e)
+       (case (car e)
+         [(start) (moi:with-effects m
+           (stream 0) (stream 1) (stream 2) (stream 3) (stream 4)
+           (lambda (send!)
+             (do ([i 0 (+ i 1)]) ((= i depth)) (expect (packet send!)))
+             (when (= depth 1024) (expect (not (packet send!))))))]
+         [(packet) (set! handled (+ handled 1)) (moi:with-effects m packet)]
+         [(ready) (let ([i (cadr e)]) (vector-set! seen i (+ 1 (vector-ref seen i)))) m]
+         [else m])) (lambda (_) (void)))
+     (expect (= 0 ((scheme-start))))
+     (expect (>= handled depth))
+     (expect (for-all positive? (vector->list seen)))))
+ '(832 833 1023 1024))
+(display "PASS sustained dispatch leaves a fair turn for every subscription\n")

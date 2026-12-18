@@ -4,7 +4,7 @@
 
   ;; Scheduling is single-threaded. Workers only publish to their own
   ;; mailbox. No worker calls send!, mutates the model or enters SDL.
-  (define-record-type pool (fields owner signal (mutable jobs) (mutable sources)))
+  (define-record-type pool (fields owner signal (mutable jobs) (mutable sources) (mutable turn)))
   (define-record-type job
     (fields key lane work deadline send lock
             (mutable thread) (mutable progress) (mutable result) (mutable cancelled?)))
@@ -127,7 +127,7 @@
            (schedule! p (and (closing?) j))))]))
   (define (deliver j entry)
     (when entry ((job-send j) (list 'worker (job-key j) (car entry) (cdr entry)))))
-  (define (retain? j paused?)
+  (define (retain? j paused? quota)
     (let-values ([(progress result finished?)
                   (with-mutex (job-lock j)
                     (let* ([cancelled? (job-cancelled? j)] [result (job-result j)]
@@ -141,27 +141,42 @@
                               (and (not cancelled?) (if timeout? '(timeout . #f) result))
                               (or result (and (not (job-thread j)) (job-cancelled? j))))))])
       (when (and finished? (job-thread j)) (thread-join (job-thread j)))
-      (deliver j progress)
+      ;; With a single free slot, completion supersedes coalesced progress.
+      (when (or (not result) (> quota 1)) (deliver j progress))
       (deliver j result)
       (not finished?)))
   (define (workers-pending?) (pair? (pool-jobs (owner))))
-  (define (poll-workers! . paused)
-    (let ([p (owner)] [paused? (and (pair? paused) (car paused))])
-      (unless (or paused? (null? (pool-sources p)))
-        (let ([limit (max 1 (min 16 (div 32 (length (pool-sources p)))))])
-          (for-each (lambda (s) (poll-source! p s limit)) (pool-sources p))))
-      (unless (null? (pool-jobs p))
-        (pool-jobs-set! p (filter (lambda (j) (retain? j paused?)) (pool-jobs p)))
-        (schedule! p #f))))
+  (define poll-workers!
+    (case-lambda
+      [() (poll-workers! #f 1024)]
+      [(paused?) (poll-workers! paused? 1024)]
+      [(paused? room)
+       (let* ([p (owner)] [sources (if paused? '() (pool-sources p))] [jobs (pool-jobs p)]
+              [watches (length sources)] [count (+ watches (length jobs))])
+         (when (positive? count)
+           ;; Divide available slots before pulling from a mailbox. At
+           ;; capacity even one slot rotates across both kinds of producer.
+           (let* ([quota (div room count)] [start (pool-turn p)]
+                  [cursor -1] [limit (max 1 (min 16 (div 32 (max 1 watches)) quota))])
+             (define (admit?)
+               (or (positive? quota)
+                   (begin (set! cursor (+ cursor 1)) (< (mod (- cursor start) count) room))))
+             (when (zero? quota) (pool-turn-set! p (mod (+ start room) count)))
+             (for-each (lambda (s) (when (admit?) (poll-source! p s limit))) sources)
+             (unless (null? jobs)
+               (pool-jobs-set! p
+                 (filter
+                   (lambda (j)
+                     (if (admit?) (retain? j paused? quota)
+                         (begin (reap! j) (or (job-thread j) (not (job-cancelled? j))))))
+                   jobs))
+               (schedule! p #f)))))]))
   ;; A stop effect can wait for an existing lane writer or a final snapshot.
   ;; Never re-enter update or consume a subscription while closing.
-  (define (reap-writes! p)
-    (for-each
-      (lambda (j)
-        (when (and (job-thread j) (with-mutex (job-lock j) (job-result j)))
-          (thread-join (job-thread j))
-          (job-thread-set! j #f)))
-      (pool-jobs p)))
+  (define (reap! j)
+    (when (and (job-thread j) (with-mutex (job-lock j) (job-result j)))
+      (thread-join (job-thread j))
+      (job-thread-set! j #f)))
   (define (flush key seconds)
     (unless (and (real? seconds) (finite? seconds) (< 0 seconds) (<= seconds 30))
       (error 'flush "expected a positive shutdown budget of at most 30 seconds" seconds))
@@ -172,7 +187,7 @@
                            (pool-jobs p))])
         (when target
           (let wait ()
-            (reap-writes! p)
+            (for-each reap! (pool-jobs p))
             (let ([result (with-mutex (job-lock target) (job-result target))])
               (cond [(and result (eq? (car result) 'done)) (void)]
                     [(and result (eq? (car result) 'failed)) (raise (cdr result))]
@@ -185,7 +200,7 @@
     (case-lambda
       [(thunk) (with-workers thunk void)]
       [(thunk signal)
-       (let ([p (make-pool (get-thread-id) signal '() '())])
+       (let ([p (make-pool (get-thread-id) signal '() '() 0)])
          (parameterize ([scope p])
            (dynamic-wind void thunk
              (lambda ()

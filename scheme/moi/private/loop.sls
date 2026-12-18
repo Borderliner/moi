@@ -44,6 +44,7 @@
     (define current '(start))
     (define front '())
     (define back '())
+    (define capacity 1024)
     (define queued 0)
     (define overflow? #f)
     (define alarms '())
@@ -58,7 +59,7 @@
                    (not (memq (car message) '(start stop pause resume tap timer))))
         (error 'dispatch "expected a nonempty list with an application event tag" message))
       (cond [stopped? #f]
-            [(>= queued 1024)
+            [(>= queued capacity)
              (unless overflow?
                (set! overflow? #t)
                (log-line "event queue full, rejected dispatch"))
@@ -68,12 +69,10 @@
              (set! back (cons message back))
              #t]))
 
-    ;; Leave room for 64 watches and at most two messages per worker.
-    ;; Never pull more data from producers while the consumer is behind.
     (define (poll-producers! paused?)
-      (when (<= queued 832)
-        (set! overflow? #f)
-        (poll-workers! paused?)))
+      ;; Reset the warning only after a batch worth of space is available.
+      (when (<= queued (- capacity 64)) (set! overflow? #f))
+      (poll-workers! paused? (- capacity queued)))
 
     (define (stop!)
       (set! stopped? #t)
@@ -101,7 +100,7 @@
            (for-each apply-effect effects)])))
 
     ;; Bound each batch so a self-dispatching app cannot starve quit or input.
-    (define (drain)
+    (define (drain full?)
       (let loop ([budget 64])
         (unless (zero? budget)
           (when (null? front) (set! front (reverse back)) (set! back '()))
@@ -109,6 +108,9 @@
             (let ([event (car front)])
               (set! front (cdr front))
               (set! queued (- queued 1))
+              ;; Reserve the first freed slot before the handler can
+              ;; replenish a completely full queue. Preserve FIFO order.
+              (when full? (set! full? #f) (poll-producers! #f))
               (handle event)
               (loop (- budget 1)))))))
 
@@ -156,9 +158,10 @@
               [(= code 2) (handle (list 'tap (pointer-x) (pointer-y)))])
         (let ([event (media:media-event time #f)]) (when event (handle event)))
         (set! phase 'worker)
-        (poll-producers! #f)
-        (tick)
-        (drain)
+        (let ([full? (= queued capacity)])
+          (unless full? (poll-producers! #f))
+          (tick)
+          (drain full?))
         (unless (= (epoch) last-change)
           (set! last-change (epoch))
           (set! dirty? #t))

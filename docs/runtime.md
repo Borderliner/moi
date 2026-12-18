@@ -204,4 +204,4 @@ For compatibility, the [compiler](../tools/compile.ss) imports the original unqu
 
 ### Dispatch pressure
 
-The application queue holds 1,024 pending events and processes up to 64 per pass. In a custom effect, `send!` returns `#t` when accepted and `#f` on overflow or after stop. A full queue rejects the newest dispatch and logs once per overload. Use a bounded producer buffer and `async/watch` for sustained streams.
+The application queue holds 1,024 pending events and processes up to 64 per pass. In a custom effect, `send!` returns `#t` when accepted and `#f` on overflow or after stop. A full queue rejects the newest dispatch and logs once per overload. At capacity, the first slot freed in a pass goes to a rotating producer before the next handler can refill it. Accepted events retain FIFO order. Use a bounded producer buffer and `async/watch` for sustained streams.
