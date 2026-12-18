@@ -146,7 +146,7 @@ Windows targets can specify `"exports": {"example.dll": ["example_init"]}` to li
 
 ## Android purchases and banners
 
-The 0.63.0 catalog includes four optional packages for arm64-v8a and x86_64. Each sample has a complete `moi.json` and `main.moi`. Use the matching store flavor from that sample. To install just one feature, run only its command.
+The 0.64.0 catalog includes four optional packages for arm64-v8a and x86_64. Each sample has a complete `moi.json` and `main.moi`. Use the matching store flavor from that sample. To install just one feature, run only its command.
 
 | Package and sample | Install in the sample | Import | Purpose |
 | --- | --- | --- | --- |

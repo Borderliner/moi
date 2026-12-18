@@ -48,8 +48,8 @@ android {
         }
         minSdk plan?.minSdk ?: 26
         targetSdk metadata?.androidTargetSdk ?: 35
-        versionCode 68
-        versionName '0.63.0'
+        versionCode 69
+        versionName '0.64.0'
         if (metadata?.version) versionName metadata.version
         if (metadata?.versionCode) versionCode metadata.versionCode
         ndk { abiFilters targetAbi }

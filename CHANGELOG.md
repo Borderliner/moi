@@ -1,5 +1,13 @@
 # Release notes
 
+## 0.64.0 · Runtime correctness and scaling
+
+- [Shutdown writes](https://github.com/moi-meta/moi/blob/v0.64.0/docs/async.md#finishing-a-write-on-exit) retain independent results. Waiting for one key preserves failures from other keys and leaves unrelated queued work alone. All subscriptions get a cleanup attempt, even if one raises an exception.
+- A busy dispatch queue shares available space among subscriptions and workers. A single free slot favors a completed job’s result over its progress update.
+- Controlled text fields restore the accepted value, selection and undo history when a reducer rejects an edit. Responsive grids handle fractional sizes even when gaps consume the entire width or height.
+- Large layouts reuse key indexes and wide computed values index distinct inputs during evaluation. A [release regression suite](https://github.com/moi-meta/moi/blob/v0.64.0/docs/testing.md) checks growth and verifies the focused editor on the next paint.
+- VS Code and Zed 0.39.0 use the updated hover help. The example check reports every missing export together. [Sona 0.9.3](https://github.com/moi-meta/moi/tree/v0.64.0/examples/sona) includes the video frame, fullscreen controls, dialog motion and glass corner fixes in source.
+
 ## 0.63.0 · Build isolation and runtime stability
 
 - Release builds use separate staging directories per application. Concurrent writers to the same destination wait their turn. The CLI checks the compiled program before publishing and replaces each finished artifact atomically.
