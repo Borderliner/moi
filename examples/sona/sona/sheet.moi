@@ -11,29 +11,21 @@
   (def sheet-motion (motion/tween .246 'ease-out))
   ;;; Duration of the sliding panel transition in seconds.
   ;;; **Example**  `(motion/tween panel-duration)`
-  (def panel-duration .22)
+  (def panel-duration .14)
 
-  ;;; Overlay an animated menu. Only taps outside the moving panel dismiss it.
-  ;;; **Example**  `(dialog-layer veil (and open? menu) #f)` requires explicit dismissal.
+  ;;; Block the player through exit and restore its keyboard focus after dismissal.
+  ;;; **Example**  `(dialog-layer player (and open? menu) #f)` requires explicit dismissal.
   (defn dialog-layer case
-    [(veil panel) (dialog-layer veil panel #t)]
-    [(veil panel dismiss-on-outside?)
-      (tree/stack 'dialog-layer 'start 'start
-        (if (and panel dismiss-on-outside?)
-          (tree/gestures (fn [event] (and (eq? (car event) :tap) '(dismiss))) veil)
-          veil)
-        (tree/presence 'menu panel
-          (tree/slide-in 'bottom (motion/tween panel-duration 'ease-out))
-          (tree/slide-out 'bottom (motion/tween .17 'ease-in))
-          ;; The header and empty padding also belong to the panel.
-          (tree/gestures (fn [event] #f) panel)))])
+    [(base panel) (dialog-layer base panel #t)]
+    [(base panel dismiss-on-outside?)
+      (tree/modal-layer 'dialog-layer base panel '(dismiss) 'dialog dismiss-on-outside?)])
 
   ;;; Return a panel that slides in from the bottom and retains its content during exit.
   ;;; **Example**  `(sliding-panel open? x y bottom width height content)`
   (defview sliding-panel [open? x y bottom w h content]
     (tree/slide open?
       [x y (motion/tween panel-duration 'ease-out)]
-      [x (+ bottom 12) (motion/tween .17 'ease-in)]
+      [x (+ bottom 1) (motion/tween .11 'ease-out)]
       (tree/size w h content)))
 
   ;; A plain button gets the theme's control height. Give the backdrop

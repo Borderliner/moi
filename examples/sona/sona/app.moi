@@ -29,6 +29,11 @@
   (def background? #f)
   (def dropped '())
   (def announced? #f)
+  (def awake? #f)
+  (defn sync-display [wanted?]
+    (unless (eq? awake? wanted?)
+      (when (system/keep-awake! 'sona-video wanted?)
+        (set! awake? wanted?))))
   (defn end-session []
     (when announced?
       (set! announced? #f)
@@ -247,6 +252,14 @@
         (moi/with-effects next (moi/cancel 'clock) (moi/after 'settle .22))]
       [else next]))
 
+  (defn local-media? [path]
+    (and (not (and (>= (string-length path) 2)
+          (member (substring path 0 2) '("//" "\\\\"))))
+      (member (extension path) '("mp3" "m4a" "aac" "wav" "flac" "ogg" "opus"
+              "wma" "aiff" "aif" "ape" "alac" "ac3" "dts" "mp4" "mov" "webm"
+              "mkv" "avi" "m4v" "wmv"))
+      (guard (e [else #f]) (file-regular? path))))
+
   (defn import-files [d paths replace?]
     (let* ([state (deck-update d [items (if replace? '() d.items)]
             [panel #f] [picker #f] [message #f])]
@@ -413,16 +426,16 @@
                  (moi/with-effects (deck-update next [scanning #t] [summary "Loading library…"])
                    (library-job root next.folder #t))]
                [else next]))))
+    (on (open-file locator)
+      => (if (or d.picker
+             (and (not (content? locator)) (not (local-media? locator))))
+           d
+           (import-files (deck-update d [sheet d.pinned]) (list locator) #f)))
     (on (drop window-id kind data)
       => (case kind
            [(begin) (set! dropped '()) d]
            [(file)
-             (when (and (not (and (>= (string-length data) 2)
-                     (member (substring data 0 2) '("//" "\\\\"))))
-                 (member (extension data) '("mp3" "m4a" "aac" "wav" "flac" "ogg" "opus"
-                         "wma" "aiff" "ape" "alac" "ac3" "dts" "mp4" "mov" "webm"
-                         "mkv" "avi" "m4v" "wmv"))
-                 (guard (e [else #f]) (file-regular? data)))
+             (when (local-media? data)
                (set! dropped (cons data dropped)))
              d]
            [(complete)
@@ -444,18 +457,22 @@
       => (moi/with-effects (deck-update d [scanning #f] [summary #f] [panel #f]) (async/cancel 'catalog)))
     (on (video-tap side)
       => (let ([now (moi/seconds)])
-           (if (double-tap? d.tap side now)
-             (let* ([next (act d (list 'seek (seek-offset d side)))]
-                 [hint (if (eq? side 'left) "−10 s" "+10 s")])
-               (moi/with-effects (deck-update next [tap #f] [hud hint])
-                 (moi/cancel 'tap) (moi/after 'hud .7) (moi/after 'settle .22)))
-             (moi/with-effects (deck-update d [tap (cons side now)]) (moi/after 'tap .33)))))
+           (case (tap-action d side now)
+             [(expand) (full (deck-update d [tap #f]) (not d.full))]
+             [(seek)
+               (let* ([next (act d (list 'seek (seek-offset d side)))]
+                   [hint (if (eq? side 'left) "−10 s" "+10 s")])
+                 (moi/with-effects
+                   (deck-update next [tap #f] [hud hint] [chrome (if d.full (not d.chrome) d.chrome)])
+                   (moi/after 'hud .7) (moi/after 'settle .22)))]
+             [else
+               (deck-update d [tap (cons side now)] [chrome (if d.full (not d.chrome) d.chrome)])])))
     (on (cancel-drag)
       => (deck-update d [drag #f] [tap #f]))
     (on (adjust side delta kind)
       => (let ([next (adjust-video d side delta kind)])
            (if (eq? side 'left) (playback/brightness! next.light) (volume next))
-           (moi/with-effects next (moi/cancel 'tap) (moi/after 'hud .75))))
+           (moi/with-effects next (moi/after 'hud .75))))
     (on (add-files)
       => (choose d 'append))
     (on (open)
@@ -468,11 +485,6 @@
       => (if (using-keys? d) (handle-player-key d) d))
     (on (timer :refresh-tracks _)
       => (if d.playing-video (refresh-tracks d) d))
-    (on (timer :tap _)
-      => (if (and d.tap d.full)
-           (moi/with-effects (deck-update d [tap #f] [chrome (not d.chrome)])
-             (moi/after :hide 3.2))
-           (deck-update d [tap #f])))
     (on (timer :hud _)
       => (deck-update d [hud #f]))
     (on (timer :hide _)
@@ -561,6 +573,7 @@
               (memq next.status '(paused playing))
               next.playing-video (not (Track-bundled? (current next))))])
         (system-player d next event)
+        (sync-display (and (not (eq? (car event) :stop)) (keep-display-awake? next background?)))
         (moi/effects next
           [(and leaving (eq? d.panel 'playlists)) (async/cancel 'load-music)]
           [keys-changed?
@@ -570,10 +583,13 @@
           [ready? (discover-action root next)]
           [(and (not ready?) (or changed? (eq? next.status 'loading)))
             (async/cancel 'captions)]
-          [(and next.full next.chrome
-              (or (not d.full) leaving (memq (car event) '(play seek speed expand))
+          [(and next.full next.chrome (playing? next) (not next.panel)
+              (or (not d.full) (not d.chrome) (not (playing? d)) leaving
+                (memq (car event) '(play seek speed expand video-tap))
                 (and d.scrub (not next.scrub))))
-            (moi/after 'hide 3.2)]
+            (moi/after 'hide 1.8)]
+          [(and d.full d.chrome (or (not next.full) (not next.chrome) next.panel))
+            (moi/cancel 'hide)]
           ;; Only a newly selected local track needs a large texture.
           [(or changed? (and (eq? (car event) 'resume) (not next.sleeve)))
             (async/perform-when (and (not background?) path (not (Track-bundled? (current next)))) ['sleeve 12] (report cancelled?)

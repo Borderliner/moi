@@ -18,7 +18,7 @@
     deck-full deck-status deck-position deck-duration deck-auto
     deck-notice deck-history deck-playing-video deck-folder-label deck-scrub
     deck-seek-until display-position Track-new Track-update deck-frame
-    deck-maximized)
+    deck-maximized video-zone tap-action keep-display-awake? toolbar-top)
   (import moi/layout)
 
   (defstruct Track source title artist [art #f] [video? #f] [seconds 0] [bundled? #f] [album "Unknown album"])
@@ -59,6 +59,26 @@
         [size (max 1 (min (/ (- w 12) (+ .845 .467)) (- h 34)))]
         [x (* .5 (- w (* size (+ reach .467))))])
       (values size x (+ x (* size reach)) (* size .467))))
+
+  ;;; Split the visible picture into thirds around its midpoint. **Example**  `(video-zone 400 400 600)`
+  (defn video-zone [x mid width]
+    (cond [(< x (- mid (/ width 6))) :left]
+      [(>= x (+ mid (/ width 6))) :right]
+      [else :center]))
+
+  ;;; Select the immediate action for this tap. **Example**  `(tap-action player :center 1.2)`
+  (defn tap-action [d zone now]
+    (if (double-tap? d.tap zone now)
+      (if (eq? zone :center) :expand :seek)
+      :controls))
+
+  ;;; Keep the display on only for foreground video. **Example**  `(keep-display-awake? d #f)`
+  (defn keep-display-awake? [d background?]
+    (and (not background?) d.playing-video (eq? d.status :playing)))
+
+  ;;; Anchor a 54-unit toolbar above the safe bottom. **Example**  `(toolbar-top 720 0 720)`
+  (defn toolbar-top [height top available]
+    (max top (- (min (- height 4) (+ top available)) 54)))
 
   ;;; Check for a previous tap on the same side within 0.32 seconds.
   ;;; **Example**  `(double-tap? previous 'left now)`

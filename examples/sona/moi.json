@@ -1,8 +1,8 @@
 {
   "name": "Sona",
   "id": "org.moi.sona",
-  "version": "0.8.1",
-  "versionCode": 17,
+  "version": "0.9.0",
+  "versionCode": 18,
   "executable": "Sona",
   "renderer": "gpu",
   "androidIcon": "icon.png",
@@ -84,5 +84,74 @@
         ]
       }
     }
+  },
+  "fileTypes": {
+    "audio/mpeg": [
+      "mp3"
+    ],
+    "audio/mp4": [
+      "m4a",
+      "alac"
+    ],
+    "audio/x-m4a": [
+      "m4a"
+    ],
+    "audio/flac": [
+      "flac"
+    ],
+    "audio/x-flac": [
+      "flac"
+    ],
+    "audio/aac": [
+      "aac"
+    ],
+    "audio/ogg": [
+      "ogg",
+      "opus"
+    ],
+    "audio/opus": [
+      "opus"
+    ],
+    "audio/wav": [
+      "wav"
+    ],
+    "audio/x-wav": [
+      "wav"
+    ],
+    "audio/x-ms-wma": [
+      "wma"
+    ],
+    "audio/x-aiff": [
+      "aiff",
+      "aif"
+    ],
+    "audio/x-ape": [
+      "ape"
+    ],
+    "audio/ac3": [
+      "ac3"
+    ],
+    "audio/vnd.dts": [
+      "dts"
+    ],
+    "video/mp4": [
+      "mp4",
+      "m4v"
+    ],
+    "video/quicktime": [
+      "mov"
+    ],
+    "video/webm": [
+      "webm"
+    ],
+    "video/x-matroska": [
+      "mkv"
+    ],
+    "video/x-msvideo": [
+      "avi"
+    ],
+    "video/x-ms-wmv": [
+      "wmv"
+    ]
   }
 }

@@ -178,14 +178,15 @@
   (defview library-tools [d w]
     (let ([room (- w 96)] [end (- w (if d.folder 161 115))])
       (view/stack 'tools 'start 'start
-        (at 0 0 (if (equal? d.query "") room (- room 41)) 44
+        (at 0 0 room 44
           (view/themed (theme/derive (if d.day theme/day theme/night) (list 'font 'family regular)
               '(type control 14) (list 'color 'control (if d.day #xfffcf6 #x243338))
               (list 'color 'outline (if d.day #xc4cec9 #x607579)) (list 'color 'focus (tint d)))
-            (view/field 'query "Search library" d.query (state/event-fn :query))))
-        (if (equal? d.query "") (view/spacer 'no-clear)
-          (at (- room 41) 0 42 44
-            (icon-button 'clear "Clear search" '(query "") 'close .60 (ink d) #f)))
+            (view/field-content #f
+              (and (not (equal? d.query ""))
+                (view/size 42 44
+                  (icon-button 'clear "Clear search" '(query "") 'close .60 (ink d) #f)))
+              (view/field 'query "Search library" d.query (state/event-fn :query)))))
         (at (- w 90) 0 44 44
           (icon-button 'liked "Liked" '(favorites) (if d.favorites 'filled 'heart) .85
             (if d.favorites #xff9e89 (ink d)) d.favorites))

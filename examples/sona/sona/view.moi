@@ -79,7 +79,7 @@
             (corner (+ x w) (+ y h) 3.141592654)
             (corner x (+ y h) -1.570796327))))))
 
-  (defview video [d mid height]
+  (defview video [d mid width height]
     (defn side [x] (if (< x mid) 'left 'right))
     (defn adjust [state kind x dx dy]
       (and state.full
@@ -87,7 +87,12 @@
         (list 'adjust (side (- x dx)) (/ (- dy) (* .72 height)) kind)))
     (defevent gesture [state ev]
       (on (tap x y)
-        => (list 'video-tap (side x)))
+        => (let* ([source (playback/video-size)]
+               [sw (layout/width source)] [sh (layout/height source)]
+               [pad (if (or state.full (< (min width height) 36)) 0 6)]
+               [picture (if (and (positive? sw) (positive? sh))
+                   (min (- width (* 2 pad)) (* (- height (* 2 pad)) (/ sw sh))) width)])
+             (list 'video-tap (video-zone x mid picture))))
       (on (cancel)
         => '(cancel-drag))
       (on (drag x y dx dy)
@@ -134,11 +139,11 @@
             (at 0 head w (- h head)
               (view/stack 'compact 'start 'start
                 (at 0 0 w (- h head 68)
-                  (if d.playing-video (video d mid (- h head 68)) (hero d)))
+                  (if d.playing-video (video d mid w (- h head 68)) (hero d)))
                 (at 0 (- h head 62) w 62 (mini d w))))]
           [else
             (view/stack 'deck 'start 'start
-              (at 0 (+ head 6) w space (if d.playing-video (video d mid space) (hero d)))
+              (at 0 (+ head 6) w space (if d.playing-video (video d mid w space) (hero d)))
               (at sx (- h controls) tw controls
                 (if wide? (film-controls d tw) (transport d tw controls))))]))))
 
@@ -166,23 +171,20 @@
                 (and (not (zero? dy))
                   (list 'adjust (if (< px (* .5 (layout/width screen))) 'left 'right)
                     (* .05 dy) 'wheel))))]
-          [view/animate 'dialog (if panel 1 0) (motion/tween .18 'ease-out)]
           [view/animate 'sheet (if (and d.sheet (not d.pinned)) 1 0) sheet-motion]
           [view/animate 'playhead d.position #f]
           [view/animate 'start (if (playing? d) 1 0) (motion/spring 2.4 .79)]
           [view/animate 'favorite (if (and item (liked? d item)) 1 0) (motion/spring 3.8 .48)]
           [view/animate 'browser (if (eq? d.browser 'queue) 1 0) (motion/tween .17 'ease-out)]
           [view/animate 'tab tab (motion/spring 3.9 .96)])
-        (view/stack 'stage 'start 'start
-          (view/inert panel (player-view d screen content))
-          (dialog-layer
-            (layer 'night
-              (fn [t n w h] (veil (* .68 (track t 'dialog)) 0 0 w h 0 #x060911)))
-            (and panel (menu d screen content)))
-          (if (and d.frame (not d.full))
-            (let ([w (layout/width screen)])
-              (at 0 0 w frame-height (titlebar d w)))
-            (view/spacer 'no-titlebar))))))
+        (dialog-layer
+          (view/stack 'stage 'start 'start
+            (player-view d screen content)
+            (if (and d.frame (not d.full))
+              (let ([w (layout/width screen)])
+                (at 0 0 w frame-height (titlebar d w)))
+              (view/spacer 'no-titlebar)))
+          (and panel (menu d screen content))))))
   (defview player-view [d screen safe]
     (let* ([sw (layout/width screen)] [sh (layout/height screen)]
         [left (max 0 (- (layout/x safe) 12))]
@@ -204,8 +206,8 @@
       (if d.full
         (view/stack 'cinema 'start 'start
           (layer 'black (fn [tree node w h] (tile 0 0 w h 0 0)))
-          (at 0 0 sw sh (video d (* .5 sw) sh))
-          (sliding-panel d.chrome (+ left 14) (+ top h -64) sh (- w 28) 54
+          (at 0 0 sw sh (video d (* .5 sw) sw sh))
+          (sliding-panel d.chrome (+ left 14) (toolbar-top sh top h) sh (- w 28) 54
             (cinema-controls d (- w 28)))
           (feedback d sw sh))
         (view/stack 'main 'start 'start
@@ -221,7 +223,7 @@
           (cond [split?
               (if (> bar 70)
                 (view/stack 'preview 'start 'start
-                  (at px (+ top inset) pw (- bar 8) (video d (+ px (* .5 pw)) bar))
+                  (at px (+ top inset) pw (- bar 8) (video d (+ px (* .5 pw)) pw (- bar 8)))
                   (at (+ px 6) (+ top bar -52) (- pw 12) 48 (cinema-controls d (- pw 12))))
                 (at px (+ top inset) pw 62 (mini d pw)))]
             [else

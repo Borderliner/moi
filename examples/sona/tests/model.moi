@@ -88,3 +88,24 @@
   (check-frame 320 450 720 1280)
   (check-frame 360 202 1280 720)
   (check-frame 145 22 640 480))
+
+(test-each "Video thirds use the picture midpoint" [x zone]
+  [[70 :left] [299 :left] [300 :center] [499 :center] [500 :right] [701 :right]]
+  (expect (video-zone x 400 600) => zone))
+
+(test "Taps, safe toolbar and display ownership"
+  (def video (deck-new [playing-video #t] [status :playing]))
+  (expect (tap-action video :center 1) => :controls)
+  (for-each
+    (fn [full?]
+      (def tapped (deck-update video [full full?] [tap '(center . 1.0)]))
+      (expect (tap-action tapped :center 1.1) => :expand)
+      (expect (tap-action tapped :right 1.1) => :controls)
+      (expect (tap-action (deck-update tapped [tap '(left . 1.0)]) :left 1.2) => :seek))
+    '(#f #t))
+  (expect (toolbar-top 720 0 720) => 662)
+  (expect (toolbar-top 720 12 680) => 638)
+  (expect (keep-display-awake? video #f))
+  (expect (not (keep-display-awake? video #t)))
+  (expect (not (keep-display-awake? (deck-update video [status :paused]) #f)))
+  (expect (not (keep-display-awake? (deck-update video [playing-video #f]) #f))))

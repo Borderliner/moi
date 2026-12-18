@@ -4,6 +4,14 @@ A local music and video player for Windows, Linux, macOS and Android, built with
 
 ![Sona’s draggable title bar above Afterglow and the pinned library](../../docs/sona-windows.png)
 
+## Open media from another app
+
+Sona 0.9.0 declares its [audio and video formats](moi.json) through the SDK's [file handling](../../docs/projects.md#open-files-from-the-operating-system). To add it to **Open with**, first unpack the release into a permanent location. Run `.\Sona.exe --register` on Windows or `./Sona --register` on Linux. Choose Sona as the default in Windows Settings or your desktop's file properties. Use `--unregister` before moving the folder. On macOS, install Sona.app and choose it in Finder. On Android, select Sona when opening a supported content URI from a file manager. The default choice stays with you.
+
+Opening a file starts it at the front of the queue. Dropping files onto the window appends them. Sona requests an awake display during foreground video playback and releases it on pause, exit or a switch to music.
+
+## Playback
+
 Sona publishes audio to [Android's system media controls](../../docs/media-session.md). Start a song, press Home or lock the screen, then use the system panel or headset to pause, resume, seek or change tracks. The same queue, repeat and shuffle settings apply. Android receives the current title, artist, album and available artwork. Video pauses when Sona leaves the foreground. Back closes a sheet or dialog first and minimizes an active music player from the root screen. Removing the task ends playback. Sona does not restore a killed player from the lock screen.
 
 Tap or click outside a Sona menu to close it. The panel header and padding stay inside the menu. In code, pass `#f` as the third argument to `dialog-layer` to require an explicit close action.
@@ -60,7 +68,7 @@ Extract the entire Windows ZIP and run `Sona.exe`. Android release builds need [
 - Both tabs share a panel that slides in from the right on desktop and up from the bottom on phones. Pin it to browse alongside the player, or close it for the full player area. A paused video keeps its frame behind the moving sheet. Fullscreen hides even a pinned panel.
 - On compact Android screens Sona prepares the first visible controls over several frames after launch. This uses the rows already mounted by the lazy list and does no extra folder scan. When the sheet stops moving, Sona reuses the glass background as the rows scroll. See the [release measurements](../../docs/performance.md#sona-052-on-the-galaxy-a34).
 - Next follows the queue even when the library is filtered. Previous restarts a playing track after three seconds. Shuffle remembers the last 64 selections. Repeat cycles through off, all and one.
-- Drag the waveform or seek bar to preview a time while playback continues. Releasing sends one seek to the player. Taps and keyboard seeks still act immediately. Tap the speed to cycle between 1×, 1.25×, 1.5×, 2× and 0.75×. Double-tap either half of a video to skip back or forward ten seconds. The expand button enters fullscreen. Tap once there to toggle controls. Swipe vertically or scroll on the left to change brightness, or on the right to adjust volume. Escape or Android Back returns to the player.
+- Drag the waveform or seek bar to preview a time while playback continues. Releasing sends one seek to the player. Taps and keyboard seeks still act immediately. Tap the speed to cycle between 1×, 1.25×, 1.5×, 2× and 0.75×. Double-click or double-tap the middle third of a video to enter or exit fullscreen. Use the left or right third to skip back or forward ten seconds. A single tap toggles the fullscreen toolbar immediately. It hides after 1.8 seconds of playback. Swipe vertically or scroll on the left to change brightness, or on the right to adjust volume. Escape or Android Back returns to the player.
 - The sun and moon button switches between dark and light glass. Sona blurs each cover once in the background and fits the result to the window without stretching the artwork. Fullscreen video keeps dark controls in both themes. The player remembers the theme, panel pin, folder, volume and favorite IDs in local app storage. An ID can be a path or a document URI. Selected files stay in place and the imported queue lasts for the session. Reopen a file to see its favorite again. Playback pauses when the app is suspended.
 
 ## Video playback
@@ -109,7 +117,7 @@ The [application](sona/app.moi) controls [native playback](../../docs/services.m
 
 The update uses [`extend-effects`](../../docs/runtime.md#composing-updates) to preserve commands from playback and file selection while scheduling dialog and keyboard timers. [`perform-when`](../../docs/async.md#conditional-work) replaces the cover request on a track switch and cancels it when no artwork is needed. Dismissing the playlist dialog cancels any pending import.
 
-The [library sheet](sona/sheet.moi) uses `view/slide` to preserve scroll position. [Dialogs](sona/view.moi) use [`view/presence`](../../docs/motion.md#sliding-a-panel) to unmount after dismissal. Gesture handlers use `defevent` for named coordinates and deltas. The player chooses which side controls volume and how far a double tap seeks.
+The [library sheet](sona/sheet.moi) uses `view/slide` to preserve scroll position. [Dialogs](sona/view.moi) use the SDK modal layer to trap focus through the exit animation and restore it to the player. Gesture handlers use `defevent` for named coordinates and deltas. The player chooses which side controls volume and how far a double tap seeks.
 
 The [Library and Queue](sona/collection.moi) share a sliding surface. Each tab owns its toolbar and lazy column. The panel reuses its row descriptions between playback ticks, while the current track’s bars read the playhead at paint time. The [release workload](../../docs/performance.md#reproduce-the-comparison) exercises both tabs with 432 tracks and checks their positions during interrupted slides.
 
