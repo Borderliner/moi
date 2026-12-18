@@ -1,6 +1,6 @@
 # moi roadmap
 
-[SDK 0.61.0](https://github.com/moi-meta/moi/releases/tag/v0.61.0) includes [host tests for functions and views](docs/testing.md#testing-an-app) and a [smaller package catalog](docs/libraries.md). Windows and Android are the primary targets. [Linux](docs/linux.md) and [macOS](docs/macos.md) are desktop previews. [Next up](#0620--redefine-a-function-in-a-running-app) is live function replacement. See the [changelog](CHANGELOG.md) for shipped behavior and the [guides](docs/) for current commands.
+[SDK 0.62.0](https://github.com/moi-meta/moi/releases/tag/v0.62.0) adds [file handlers](docs/projects.md#open-files-from-the-operating-system), [screen tests](docs/testing.md#testing-an-app) and updated [Sona playback](examples/sona). Windows and Android are the primary targets. [Linux](docs/linux.md) and [macOS](docs/macos.md) are desktop previews. [Next up](#0630--redefine-a-function-in-a-running-app) is live function replacement. See the [changelog](CHANGELOG.md) for shipped behavior and the [guides](docs/) for current commands.
 
 ## Original prototype
 
@@ -502,31 +502,38 @@ The [distribution guide](docs/distribution.md#distribution-flavors) and [native 
 - [x] Migrate the framework suites, example tests and generated starter. Document the workflow and teach the shared language server, VS Code and Zed about the test forms.
 - [x] Remove the old SDK package source and superseded package names from the CLI and catalog. Document [migration](docs/libraries.md), keep retained pins intact and group releases under one page per package.
 
-### 0.62.0 · Redefine a function in a running app
+### 0.62.0 · Ecosystem modernization and file handling
+
+- [x] Support user-selected [file handlers](docs/projects.md#open-files-from-the-operating-system) on desktop and Android. Preserve deep links and deliver file opens after resume.
+- [x] Update [Sona](examples/sona) with immediate fullscreen controls, three tap zones, video display ownership, embedded search actions and accessible modal dialogs.
+- [x] Add offset viewports, focus and accessibility queries to [screen tests](docs/testing.md#testing-an-app). Use production controls in tests and include Palette, Tally and package test starters.
+- [x] Expose build versions for About screens, update both editor clients, migrate active packages to current view imports and detect retired application imports.
+
+### 0.63.0 · Redefine a function in a running app
 
 - [ ] Extend [hot reload and the REPL](docs/development.md) so an editor selection or REPL definition can replace a function used by the running app. Recompile affected callers when necessary and explain when a restart is required.
 - [ ] Apply compatible changes between frames. Preserve the model, focus, scroll position and timers. Keep the last working definition on failure and let the developer undo a change or save it to source.
 - [ ] Change a reducer, a view and a helper imported from another library on Windows and Android. Verify the next event uses the new behavior in the same process without repeating startup effects.
 
-### 0.63.0 · Inspect and rewind application state
+### 0.64.0 · Inspect and rewind application state
 
 - [ ] Record a bounded, opt-in history of events and model snapshots. Show what changed after each event and let developers exclude sensitive fields.
 - [ ] Pause event delivery, inspect an earlier model and render its view. Resume from the latest state or branch from a selected snapshot. Define how timers, pending work and late results behave on each path.
 - [ ] Keep replay from repeating external effects. Use recorded or simulated results and make clear that rewinding a model cannot undo file writes, database commits or network requests. Test a [Folio](examples/folio) edit and an asynchronous save without writing twice.
 
-### 0.64.0 · Experiment with animations through the REPL
+### 0.65.0 · Experiment with animations through the REPL
 
 - [ ] Select a live animation by component and key. Inspect its value, target, velocity and curve, then change spring parameters, easing or duration from the [REPL](docs/development.md#repl-and-inspector).
 - [ ] Pause, step, scrub, replay and retarget motion without restarting the app. Let developers reset temporary overrides or copy the resulting [motion settings](docs/motion.md) into application source.
 - [ ] Tune Daybreak's calendar while it opens, reverse it midway and check continuity. Verify reduced motion and compare the saved result with the live preview.
 
-### 0.65.0 · Author declarative language extensions
+### 0.66.0 · Author declarative language extensions
 
 - [ ] Document how to build and share a small declarative language using hygienic Chez macros, ordinary libraries and the moi frontend. Keep extensions opt-in and preserve the application's vocabulary and reader rules.
 - [ ] Let extension authors describe their forms for completion, formatting and diagnostics. Preserve the user's source location through expansion so the inspector can navigate to the original form.
 - [ ] Publish an example extension as a [package](docs/plugins.md) and use it in two apps without changing the SDK. Test malformed forms, hygiene, single evaluation and equivalent behavior with ordinary Scheme.
 
-### 0.66.0 · From a live session to a standalone native app
+### 0.67.0 · From a live session to a standalone native app
 
 - [ ] Build on the existing [native release process](docs/distribution.md). Show which live function and animation edits are temporary. Let developers review and save the changes they want to ship.
 - [ ] Compile the saved moi program and its Scheme dependencies from a clean checkout using pinned versions. Package the runtime, assets, native libraries and notices needed on each target. Exclude the development compiler, REPL, inspector, session data and recorded history.

@@ -1,5 +1,13 @@
 # Release notes
 
+## 0.62.0 · File handling, screen tests and Sona
+
+- Declare [file types](https://github.com/moi-meta/moi/blob/v0.62.0/docs/projects.md#open-files-from-the-operating-system) in `moi.json` and handle `open-file` at launch or after resume. Windows and Linux registration is opt-in. Android and macOS packages declare supported documents.
+- [Sona 0.9.0](https://github.com/moi-meta/moi/tree/v0.62.0/examples/sona) opens local media, switches fullscreen on a center double tap and seeks ten seconds on the sides. The toolbar responds on the first tap. Playback, search focus and modal handling use the shared framework APIs.
+- [Test offset screens](https://github.com/moi-meta/moi/blob/v0.62.0/docs/testing.md#testing-an-app), input focus, roles and accessible names. New packages include starter tests. Palette and Tally now include host tests.
+- Read app and SDK versions from `moi/build`. VS Code and Zed 0.37.0 include updated help and flag retired application imports with their replacements.
+- The [registry](https://moi-meta.github.io/moi-registry/) adds Swatches 4.0.0 and Markdown 0.1.0-preview.2. Their view imports require moi 0.38.0 or later. Existing pinned releases remain available.
+
 ## 0.61.0 · Unified testing and package cleanup
 
 - Test a function and its view in the same file with [moi/test and moi/test/screen](https://github.com/moi-meta/moi/blob/v0.61.0/docs/testing.md#testing-an-app). Use named cases, table rows, assertions and fixtures without installing a package. Run a subset with `moi test . --filter name`.
