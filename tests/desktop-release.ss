@@ -6,6 +6,9 @@
   (moi "setup" "--target" host)
   (moi "doctor" "--target" host)
   (apply moi "new" counter "--id" "org.moi.counter" (if mac? '("--name" "Count & Learn") '()))
+  (let ([config (path counter "moi.json")])
+    (write-json config (with (read-json config) "fileTypes"
+      (obj '("text/plain" . #("txt"))))))
   (moi "check" counter "--target" host)
   (moi "new" fonts "--id" "test.moi.fonts")
   (save (path fonts "main.moi")
@@ -56,6 +59,16 @@
     (ok "test" "-x" (program name))
     (must-exist (path res "app.boot") (path res "petite.boot") (path res "NOTICES.txt"))
     (when mac? (verify-bundle name id version))
+    (when (equal? id "org.moi.counter")
+      (if mac?
+          (has (text (path dir (cat name ".app/Contents/Info.plist")))
+               "CFBundleDocumentTypes" "Viewer" "text/plain" "<string>txt</string>")
+          (let* ([home (tmp "xdg")] [env (cat "XDG_DATA_HOME=" home)]
+                 [entry (path home "applications/org.moi.counter.desktop")])
+            (ok "env" env (program name) "--register")
+            (has (text entry) "MimeType=text/plain;" "--open-file %f" (program name))
+            (ok "env" env (program name) "--unregister")
+            (expect (not (file? entry))))))
     (for-each (lambda (entry)
       (ensure (not (exists (lambda (ext) (ends? entry ext)) '(".ss" ".sls" ".moi" ".o" ".ninja" ".so")))
               "Unexpected file in release ~a" entry))

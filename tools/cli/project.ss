@@ -48,9 +48,10 @@
   (validate-project dir (read-json (path dir "moi.json"))))
 (define (validate-project dir c)
   (let ([file (path dir "moi.json")])
-    (validate-keys c '("name" "id" "androidIcon" "windowsIcon" "macosIcon" "renderer" "linkScheme"
+    (validate-keys c '("name" "id" "androidIcon" "windowsIcon" "macosIcon" "renderer" "linkScheme" "fileTypes"
                        "version" "versionCode" "executable" "dependencies" "androidReleaseExclude" "flavors"
                        "androidRepositories" "androidTargetSdk") file)
+    (validate-file-types! (ref c "fileTypes" empty))
     (repositories! (ref c "androidRepositories" empty))
     (ensure (memv (ref c "androidTargetSdk" 35) '(35 36)) "Use androidTargetSdk 35 or 36")
     (for-each (lambda (p) (validate-flavor! (car p) (cdr p))) (json:members (ref c "flavors" empty)))

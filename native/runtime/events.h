@@ -8,6 +8,7 @@ void moi_events_start(void);
 void moi_wake(void);
 void moi_events_stop(void);
 void moi_queue_link(const char *uri);
+void moi_queue_document(const char *locator);
 const char *moi_link(void);
 bool moi_events_pending(void);
 int moi_events_next(char *action);

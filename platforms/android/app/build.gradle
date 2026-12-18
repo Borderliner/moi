@@ -39,6 +39,7 @@ android {
         manifestPlaceholders = [moiName: custom ? metadata.name : 'moi',
                                 moiIcon: metadata?.customIcon ? '@mipmap/moi_project' : '@mipmap/moi']
         resValue 'string', 'moi_link_scheme', metadata?.linkScheme ?: ''
+        resValue 'string', 'moi_file_types', metadata?.fileTypes?.keySet()?.join(',') ?: ''
         if (plan) {
             manifestPlaceholders.putAll(plan.placeholders)
             plan.metadata.keySet().sort().eachWithIndex { key, i ->
@@ -93,7 +94,7 @@ android {
     } else {
         sourceSets.main.assets.srcDir assetsDir
     }
-    if (metadata?.linkScheme) sourceSets.main.manifest.srcFile new File(resourcesDir, 'AndroidManifest.xml')
+    if (metadata?.linkScheme || metadata?.fileTypes) sourceSets.main.manifest.srcFile new File(resourcesDir, 'AndroidManifest.xml')
     // Both Chez boot images are already compressed by the Scheme compiler.
     // Let Android read them directly instead of inflating a second ZIP layer.
     androidResources.noCompress += ['boot']

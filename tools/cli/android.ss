@@ -92,8 +92,11 @@
     (when (cfg "androidIcon")
       (copy (project-icon "androidIcon" #f) (under resources "res/mipmap/moi_project.png")))
     (write-json (path resources "app.json")
-      (with (apply obj (filter (lambda (p) (member (car p) '("id" "name" "version" "versionCode" "linkScheme" "renderer" "androidTargetSdk")))
+      (with (apply obj (filter (lambda (p) (member (car p) '("id" "name" "version" "versionCode" "linkScheme" "fileTypes" "renderer" "androidTargetSdk")))
                                (json:members config))) "customIcon" (and (cfg "androidIcon") #t)))
+    (when (cfg "fileTypes")
+      (set! manifest (replace manifest "        </activity>"
+        (cat (file-intent (cfg "fileTypes")) "        </activity>"))))
     (when (cfg "linkScheme")
       (set! manifest (replace manifest "        </activity>"
         (cat "            <intent-filter>\n"
@@ -101,7 +104,8 @@
              "                <category android:name=\"android.intent.category.DEFAULT\" />\n"
              "                <category android:name=\"android.intent.category.BROWSABLE\" />\n"
              "                <data android:scheme=\"" (cfg "linkScheme") "\" />\n"
-             "            </intent-filter>\n        </activity>")))
+             "            </intent-filter>\n        </activity>"))))
+    (when (or (cfg "linkScheme") (cfg "fileTypes"))
       (save-changed (path resources "AndroidManifest.xml") manifest)))
   (when (or android-plan (pair? permissions))
     (save-changed (path work "network-manifest.xml")

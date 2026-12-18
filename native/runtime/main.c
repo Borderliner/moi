@@ -22,6 +22,9 @@
 #include "accessibility/access.h"
 #ifndef __ANDROID__
 #include "moi-title.h"
+#if defined(MOI_FILE_APP) && !defined(MOI_MACOS)
+int moi_register_files(bool enable);
+#endif
 #else
 #include <sys/system_properties.h>
 #define MOI_TITLE "moi"
@@ -557,6 +560,14 @@ int main(int argc, char **argv) {
     handled = 0;
 #ifndef __ANDROID__
     if (argc == 3 && !SDL_strcmp(argv[1], "--open")) moi_queue_link(argv[2]);
+#ifdef MOI_FILE_APP
+#ifndef MOI_MACOS
+    if (argc == 2 && !SDL_strcmp(argv[1], "--register")) return moi_register_files(true);
+    if (argc == 2 && !SDL_strcmp(argv[1], "--unregister")) return moi_register_files(false);
+#endif
+    if (argc == 3 && !SDL_strcmp(argv[1], "--open-file")) moi_queue_document(argv[2]);
+    else if (argc == 2 && argv[1][0] != '-') moi_queue_document(argv[1]);
+#endif
 #endif
 #ifdef _WIN32
     SDL_SetHint(SDL_HINT_WINDOWS_INTRESOURCE_ICON, "1");

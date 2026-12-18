@@ -12,3 +12,4 @@ target_link_libraries(main PRIVATE chez PkgConfig::DESKTOP z lz4 m dl pthread rt
 if(MOI_PRODUCTION)
     target_link_options(main PRIVATE -Wl,--strip-debug)
 endif()
+target_sources(main PRIVATE "${adapter}/file-handlers.c")

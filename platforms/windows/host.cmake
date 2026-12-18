@@ -23,3 +23,5 @@ foreach(dep IN ITEMS chez SDL3::SDL3)
     add_custom_command(TARGET main POST_BUILD COMMAND ${CMAKE_COMMAND} -E
         copy_if_different $<TARGET_FILE:${dep}> $<TARGET_FILE_DIR:main>)
 endforeach()
+target_sources(main PRIVATE "${adapter}/file-handlers.c")
+target_link_libraries(main PRIVATE advapi32)

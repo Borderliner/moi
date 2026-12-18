@@ -42,7 +42,8 @@
   (safe! native) (safe! resources)
   (when windows? (save-changed (path resources "moi.ico") (bytes (project-icon "windowsIcon" "assets/moi.ico"))))
   (save-changed (path resources "moi-title.h") (cat "#define MOI_TITLE \"" (apply cat (map (lambda (n) (format "\\x~2,'0x" n))
-                                          (bytevector->u8-list (string->utf8 (cfg "name"))))) "\"\n"))
+                                          (bytevector->u8-list (string->utf8 (cfg "name"))))) "\"\n"
+    (file-header (cfg "fileTypes" empty) (cfg "id"))))
   (if (and windows? cache? (not plugins?) (not (and project (dir? (path project "shaders"))))
            (file? stamp) (equal? signature (text stamp))
            (for-all (lambda (n) (file? (path native n))) (append '("build.ninja" "moi.exe" "SDL3.dll" "csv1041.dll") (opt release? "moi.pdb")))
@@ -114,6 +115,7 @@
                         '("CFBundlePackageType" . "APPL") '("CFBundleIconFile" . "AppIcon")
                         '("NSPrincipalClass" . "NSApplication"))
                   (opt (module? "camera") (cons "NSCameraUsageDescription" (cat (cfg "name") " uses the camera for capture and preview.")))) ))
+        (file-plist (cfg "fileTypes" empty))
         "<key>NSHighResolutionCapable</key><true/>\n</dict></plist>\n"))
       (run "plutil" "-lint" plist)
       (run "codesign" "--force" "--sign" "-" "--timestamp=none" bundle)

@@ -11,7 +11,8 @@ typedef struct {
     char *data;
 } Queue;
 
-static char links[8][MOI_LINK_LENGTH + 1], current_link[MOI_LINK_LENGTH + 1];
+static char links[8][8193], current_link[sizeof(links[0])];
+static int intent_codes[SDL_arraysize(links)];
 static char actions[32][MOI_ACTION_SIZE];
 #define QUEUE(storage) {0, 0, SDL_arraysize(storage), sizeof(storage[0]), (char *)storage}
 static Queue intents = QUEUE(links), commands = QUEUE(actions);
@@ -94,18 +95,27 @@ void moi_finish_wait(int ms) {
 }
 #endif
 
+// Cold intents can arrive before SDL_Init. Keep their type beside the
+// string so Unicode document paths never pass through the Scheme reader.
+static void queue_intent(const char *text, int code) {
+    SDL_LockSpinlock(&lock);
+    unsigned tail = (intents.head + intents.count) % intents.capacity;
+    if (put(&intents, text)) {
+        intent_codes[tail] = code;
+#ifdef __ANDROID__
+        if (running) moi_notify_input();
+#endif
+    }
+    SDL_UnlockSpinlock(&lock);
+}
 void moi_queue_link(const char *uri) {
     if (!uri || !*uri || SDL_strlen(uri) > MOI_LINK_LENGTH) return;
     for (const unsigned char *p = (const unsigned char *)uri; *p; ++p)
         if (*p < 33 || *p > 126) return;
-    SDL_LockSpinlock(&lock);
-    // Cold intents can precede SDL_Init. Desktop links come from argv.
-#ifdef __ANDROID__
-    if (put(&intents, uri) && running) moi_notify_input();
-#else
-    put(&intents, uri);
-#endif
-    SDL_UnlockSpinlock(&lock);
+    queue_intent(uri, 7);
+}
+void moi_queue_document(const char *locator) {
+    if (locator && *locator && SDL_strlen(locator) < sizeof(current_link)) queue_intent(locator, 11);
 }
 const char *moi_link(void) { return current_link; }
 
@@ -163,7 +173,8 @@ bool moi_events_pending(void) {
 
 int moi_events_next(char *action) {
     SDL_LockSpinlock(&lock);
-    int code = take(&intents, current_link) ? 7 : take(&commands, action) ? 8 : 0;
+    int kind = intent_codes[intents.head];
+    int code = take(&intents, current_link) ? kind : take(&commands, action) ? 8 : 0;
 #ifdef MOI_EMBEDDED_VIEWS
     if (!code && take(&views, current_view)) code = 10;
 #endif

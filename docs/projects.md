@@ -64,6 +64,7 @@ The generator writes `moi.json`. This example adds the optional `renderer` setti
 | `id` | Required. The Android application ID. Use at least two dot-separated segments. Each begins with an ASCII letter and may contain letters, digits and underscores. Choose your own ID before distributing an app. |
 | `androidIcon`, `windowsIcon` | Optional PNG and ICO paths relative to `moi.json`. Omit a key to use the framework icon on that platform. |
 | `macosIcon` | Optional square PNG for the app bundle, relative to `moi.json`. Defaults to `androidIcon` or the framework mascot. |
+| `fileTypes` | Optional map of [document MIME types and extensions](#open-files-from-the-operating-system) for an app that accepts files. |
 | `linkScheme` | Optional lowercase custom URI scheme for [Android deep links](navigation.md#platform-delivery), such as `moi-folio`. |
 | `version` | Application SemVer, initially `0.1.0` for a new project. Used as the Android version name. macOS uses the three numeric components as the short version. |
 | `versionCode` | Independent Android integer from 1 to 2100000000. Also used for the macOS bundle build number. New projects start at 1. Increase it on each release. |
@@ -153,13 +154,13 @@ The [Windows installer](../install.ps1) or [Unix installer](../install.sh) reads
 
 Rerun the [installation command](../README.md#installation) to upgrade the launcher. Each launcher uses the SDK location selected during installation. Set `MOI_NO_PATH=1` before installing to manage PATH yourself. On Unix, omit the final `&& . …` or `&& source …` in that case.
 
-Set `MOI_VERSION` to a stable version such as `0.61.0` before running the installer to select an exact release. Fresh Windows x64 installs use `moi-sdk-windows-x64.zip` when listed in the release checksums. The installer checks the SHA-256 digest before extraction. It includes the pinned Chez source, Windows compiler, Android cross-compilers and common release libraries for all three targets. Existing Chez installations stay in place. To compile from source, choose an empty `MOI_SDK` directory and set `MOI_FROM_SOURCE=1`. Linux and macOS build Chez from source.
+Set `MOI_VERSION` to a stable version such as `0.62.0` before running the installer to select an exact release. Fresh Windows x64 installs use `moi-sdk-windows-x64.zip` when listed in the release checksums. The installer checks the SHA-256 digest before extraction. It includes the pinned Chez source, Windows compiler, Android cross-compilers and common release libraries for all three targets. Existing Chez installations stay in place. To compile from source, choose an empty `MOI_SDK` directory and set `MOI_FROM_SOURCE=1`. Linux and macOS build Chez from source.
 
 To warm common libraries from a checkout, run `moi prepare --release --target arm64-v8a`. The [Windows SDK packer](../tools/cli/distribute.ss) runs this step against a clean source release for each target, using a prepared SDK and its verified Chez source archive.
 
 ### Pin a project to an SDK
 
-Commit a file named `.moi-version` alongside `moi.json` containing one stable version, for example `0.61.0`. This is separate from the application version. When you pass the project to the installed CLI, it selects that version from the local SDK directory. The portable CLI selects SDKs from 0.43.0 onward. For earlier projects, use the matching checkout. If a compatible SDK is missing, set `MOI_VERSION` and run the installer once. A source checkout checks the pin and reports a mismatch. Projects without a pin use the active SDK. The editor language server uses the SDK that started it.
+Commit a file named `.moi-version` alongside `moi.json` containing one stable version, for example `0.62.0`. This is separate from the application version. When you pass the project to the installed CLI, it selects that version from the local SDK directory. The portable CLI selects SDKs from 0.43.0 onward. For earlier projects, use the matching checkout. If a compatible SDK is missing, set `MOI_VERSION` and run the installer once. A source checkout checks the pin and reports a mismatch. Projects without a pin use the active SDK. The editor language server uses the SDK that started it.
 
 ## Building from source
 
@@ -192,3 +193,27 @@ For Windows, Ninja checks whether the existing native executable is current befo
 2. For `build` and `run`, [whole-program compilation](../tools/compile.ss) links the app and its Scheme libraries into a target-specific `app.boot`. The package includes `petite.boot`. Only [live development](development.md) needs the full Chez compiler in the app.
 3. [CMake](../native/CMakeLists.txt) builds the Android kernel from the matching Chez source or links the Chez DLL on Windows. The [native entry point](../native/runtime/main.c) registers foreign procedures, loads the boot files and starts Scheme on the SDL thread.
 4. The [event loop](runtime.md) applies updates and effects. The [UI library](ui.md) reconciles keyed controls and draws the current view. Device calls use [platform services](services.md) behind Scheme procedures.
+
+## Open files from the operating system
+
+Declare only types the app can open. In `moi.json`, use concrete lowercase MIME types and lists of lowercase extensions without dots. The same extension can have several MIME aliases. A flavor can replace the whole map or clear it with an empty object.
+
+```json
+{
+  "name": "Viewer",
+  "id": "org.example.viewer",
+  "executable": "Viewer",
+  "fileTypes": {
+    "audio/mpeg": ["mp3"],
+    "video/mp4": ["mp4", "m4v"]
+  }
+}
+```
+
+Handle `(on (open-file locator) => ...)` in your update function. The app receives the message after `start` or upon returning to the foreground. Treat the string as untrusted input. Validate the format, bound reads and keep I/O off the UI thread. The host queues up to eight pending file opens and deep links together. A file locator can contain up to 8,192 UTF-8 bytes. See [Sona](../examples/sona/sona/app.moi) for a player that also accepts drag and drop.
+
+- **Windows and Linux** — Unpack the release into its permanent location. Run `Viewer.exe --register` or `./Viewer --register` once to advertise it to the current user. Choose the default app in the operating system. Run `--unregister` before moving or deleting the folder. Registration adds a Windows ProgID and capabilities, or a Linux desktop entry in the user's applications directory. The Linux host refreshes the desktop database when that utility is installed. Each launch opens a new process. Pass `--open-file "absolute path"` to test delivery without registration.
+- **macOS** — The signed app bundle declares viewer support. Choose the installed app in Finder's **Open With** menu. Finder open events are delivered as `open-file`. Ordinary window drops retain their own event stream.
+- **Android** — The generated manifest advertises `ACTION_VIEW` for declared MIME types on `content://` URIs. Senders must include a read grant. The permission can be temporary. Use a picker when you need persistent access. Incoming file intents cannot directly open arbitrary paths or network URLs.
+
+Omitting `fileTypes` keeps these registration features disabled. Custom URI schemes still use [open-url](navigation.md#platform-delivery).

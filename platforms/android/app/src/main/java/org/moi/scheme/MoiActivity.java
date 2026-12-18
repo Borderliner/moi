@@ -326,10 +326,31 @@ public final class MoiActivity extends SDLActivity {
 
     private static native void queueLink(String uri);
 
+    private static native void queueDocument(byte[] utf8);
+
     private void receiveLink(Intent intent) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return;
+        // Never accept a raw path or network URL from another app.
+        if ("content".equals(intent.getScheme())) {
+            android.net.Uri uri = intent.getData();
+            String allowed = getString(R.string.moi_file_types);
+            String type = intent.getType();
+            if (allowed.isEmpty() || uri == null || uri.getAuthority() == null ||
+                    (intent.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION) == 0 ||
+                    checkUriPermission(uri, android.os.Process.myPid(), android.os.Process.myUid(),
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+                return;
+            if (type == null) {
+                try { type = getContentResolver().getType(uri); }
+                catch (RuntimeException denied) { return; }
+            }
+            if (type != null && java.util.Arrays.asList(allowed.split(",")).contains(type)) {
+                queueDocument(uri.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+            return;
+        }
         String scheme = getString(R.string.moi_link_scheme);
-        if (!scheme.isEmpty() && intent != null && Intent.ACTION_VIEW.equals(intent.getAction())
-                && scheme.equals(intent.getScheme())) {
+        if (!scheme.isEmpty() && scheme.equals(intent.getScheme())) {
             queueLink(intent.getDataString());
         }
     }

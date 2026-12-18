@@ -2,6 +2,9 @@
 #include "runtime/titlebar.h"
 #include "runtime/integration.h"
 #include "runtime/events.h"
+#ifdef MOI_MACOS
+#include "moi-title.h"
+#endif
 #include "rendering/canvas.h"
 #include "rendering/media.h"
 #include "rendering/effects.h"
@@ -290,6 +293,13 @@ static int emit(const char *topic, Uint32 id, const char *kind, int a, int b) {
 
 int moi_windows_event(const SDL_Event *e) {
     if (e->type >= SDL_EVENT_DROP_FILE && e->type <= SDL_EVENT_DROP_COMPLETE) {
+#if defined(MOI_MACOS) && defined(MOI_FILE_APP)
+        // SDL's Cocoa delegate sends Finder Open events without a drop target.
+        if (!e->drop.windowID) {
+            if (e->type == SDL_EVENT_DROP_FILE) moi_queue_document(e->drop.data);
+            return 0;
+        }
+#endif
         if (!drops) return 0;
         const char *kind = e->type == SDL_EVENT_DROP_FILE ? "file" :
                            e->type == SDL_EVENT_DROP_TEXT ? "text" :

@@ -1,6 +1,11 @@
 // Runs in the isolated service probe, with no menus or intent filters.
 int moi_test_events(void) {
     char message[MOI_ACTION_SIZE], expected[MOI_ACTION_SIZE];
+    moi_queue_document("C:/music/Ten % (live).mp3");
+    moi_queue_link("moi://next");
+    moi_queue_document("");
+    if (moi_events_next(message) != 11 || SDL_strcmp(moi_link(), "C:/music/Ten % (live).mp3")) return __LINE__;
+    if (moi_events_next(message) != 7 || SDL_strcmp(moi_link(), "moi://next")) return __LINE__;
     moi_queue_link("");
     moi_queue_link("invalid uri");
     if (moi_events_pending()) return __LINE__;

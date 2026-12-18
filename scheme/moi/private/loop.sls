@@ -87,8 +87,8 @@
         (when event (handle event))))
 
     (define (host-message code)
-      (if (= code 7)
-          (list 'open-url (link-url))
+      (if (memv code '(7 11))
+          (list (if (= code 11) 'open-file 'open-url) (link-url))
           (let ([fields (call-with-port
                           (open-string-input-port ((foreign-procedure "moi_window_event" () string)))
                           read)])
@@ -110,7 +110,7 @@
         (when (preferences-changed? time (= code 4))
           (set! dirty? #t)
           (handle '(system-changed)))
-        (cond [(memv code '(7 8 9))
+        (cond [(memv code '(7 8 9 11))
                (unless (= code 7) (set! dirty? #t))
                (handle (host-message code))]
               [(and input (memv code '(2 6 10))) (route code)]
@@ -174,7 +174,7 @@
                  (begin
                    ;; A pause can race the native poll. Copy a delivered
                    ;; payload before the next poll reuses its buffer.
-                   (when (memv code '(7 8 9)) (send! (host-message code)))
+                   (when (memv code '(7 8 9 11)) (send! (host-message code)))
                    (when (and input (= code 10))
                      (let-values ([(changed? event) (input code now)])
                        (when event (send! event))))

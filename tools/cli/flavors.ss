@@ -1,7 +1,7 @@
 ;; Distribution is orthogonal to target and build mode. Resolve exactly one
 ;; graph, before opening any package or starting child processes.
 (define flavor-fields
-  '("name" "id" "idSuffix" "version" "versionCode" "linkScheme" "renderer" "executable"
+  '("name" "id" "idSuffix" "version" "versionCode" "linkScheme" "fileTypes" "renderer" "executable"
     "windowsIcon" "macosIcon" "androidIcon" "androidReleaseExclude"
     "dependencies" "plugins" "assets" "values" "publicEnv" "signing" "androidRepositories" "androidTargetSdk"))
 (define (validate-flavor! name f)

@@ -139,6 +139,15 @@
                   (open-url "folio://note/32") (stop)))
 (display "PASS initial and resumed link events\n")
 
+(set! events '())
+(mock! 'link-url (lambda () "C:/Local files/سلام (50%).mp4"))
+(set! input '((0 11) (1 3) (2 11) (5 4) (6 1)))
+(moi:run 0 (lambda (m e) (set! events (cons e events)) m) (lambda (_) (void)))
+(expect (zero? ((scheme-start))))
+(expect (reverse events) => '((start) (open-file "C:/Local files/سلام (50%).mp4")
+                              (pause) (resume) (open-file "C:/Local files/سلام (50%).mp4") (stop)))
+(display "PASS Unicode document opens at launch and while suspended\n")
+
 (define amount (r:signal 0))
 (set! views '())
 (set! input '((0 0) (.2 6) (.3 6) (.4 0) (1 1)))

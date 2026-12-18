@@ -16,6 +16,17 @@
       (save dest "bad")
       (reject! (lambda () (cache-archive! part dest verify)))
       (expect (text dest) => "bad")))))
+(test "File handlers accept only concrete MIME types and safe extensions"
+  (define types (obj '("video/webm" . #("webm")) '("audio/ogg" . #("opus" "ogg"))))
+  (validate-file-types! types)
+  (expect (file-extensions types) => '("ogg" "opus" "webm"))
+  (expect (find-at (file-intent types) "android:mimeType=\"audio/ogg\""))
+  (expect (find-at (file-plist types) "<string>Viewer</string>"))
+  (expect (find-at (file-header types "org.example.viewer") "ogg;opus;webm"))
+  (expect (file-header empty "org.example.app") => "")
+  (for-each (lambda (item) (reject! (lambda () (validate-file-types! (obj item)))))
+    '(("audio/*" . #("mp3")) ("video/mp4" . #(".mp4")) ("video" . #("abc"))
+      ("audio/ogg" . #()) ("audio/mp3" . #("x;y")) ("audio/mp3" . #("UP")))))
 (test "Android REPL keeps empty and whitespace-only results"
   (expect (device-reply "Ready\r\n") => "Ready")
   (for-each (lambda (s) (expect (repl-result (device-reply (cat "Result: " s))) => s))
