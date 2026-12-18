@@ -1,0 +1,7 @@
+(import
+  (open moi/test)
+  (open tally/words))
+
+(test-each "Word boundaries" [text total]
+  [["" 0] ["   " 0] ["first\nsecond\tthird" 3] ["سلام دنیا" 2] ["end!" 1]]
+  (expect (count-words text) => total))

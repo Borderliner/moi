@@ -1,0 +1,14 @@
+(library (palette model)
+  (export
+    palette palette-new palette-update palette-hue palette-shade
+    palette-message select-color)
+  (import)
+  (defstruct palette [hue 165] [shade 2] [message #f])
+
+  ;;; Apply a selection or wrap hue in degrees. **Example**  `(select-color m '(rotate -15))`
+  (defevent select-color [m event]
+    (on (pick index)
+      => (palette-update m [shade index] [message #f]))
+    (on (rotate delta)
+      => (palette-update m [hue (modulo (+ m.hue delta) 360)] [message #f]))
+    (else => m)))

@@ -1,0 +1,12 @@
+(import
+  (open moi/test)
+  (open palette/model))
+
+(test "Selection clears clipboard feedback and hue wraps both ways"
+  (def m (palette-new [hue 0] [message "Copied"]))
+  (def chosen (select-color m '(pick 4)))
+  (expect chosen.shade => 4)
+  (expect (not chosen.message))
+  (def rotated (select-color chosen '(rotate -15)))
+  (expect rotated.hue => 345)
+  (expect (palette-hue (select-color rotated '(rotate 15))) => 0))

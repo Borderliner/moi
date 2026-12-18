@@ -1,4 +1,5 @@
 (import
+  (open tally/words)
   moi
   moi/async
   moi/canvas
@@ -11,12 +12,6 @@
 ;; Report two counts without keeping the contents in application state.
 (defstruct report [mode #f] [summary #f] [source #f] [preview #f]
   [status "Choose a text file or a folder"])
-
-(defn count-words [text]
-  (let loop ([i 0] [inside? #f] [words 0])
-    (if (= i (string-length text)) words
-      (let ([word? (not (char-whitespace? (string-ref text i)))])
-        (loop (+ i 1) word? (if (and word? (not inside?)) (+ words 1) words))))))
 
 (defn count-items [doc]
   (if (documents/folder? doc)

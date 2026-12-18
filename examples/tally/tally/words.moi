@@ -1,0 +1,10 @@
+(library (tally words)
+  (export count-words)
+  (import)
+  ;;; Count runs of non-whitespace characters, including the final word.
+  ;;; **Example**  `(count-words "One two")` returns 2.
+  (defn count-words [text]
+    (let loop ([i 0] [inside? #f] [words 0])
+      (if (= i (string-length text)) words
+        (let ([word? (not (char-whitespace? (string-ref text i)))])
+          (loop (+ i 1) word? (if (and word? (not inside?)) (+ words 1) words)))))))
