@@ -4,7 +4,7 @@
             "textDocumentSync" (obj "openClose" #t "change" 1 "save" #t)
             "completionProvider" (obj "triggerCharacters" '#("." "/"))
             "codeActionProvider" (obj "codeActionKinds" '#("refactor.rewrite"))
-            "executeCommandProvider" (obj "commands" '#("moi.replaceLive" "moi.undoLive" "moi.history"))
+            "executeCommandProvider" (obj "commands" '#("moi.replaceLive" "moi.undoLive" "moi.history" "moi.motion"))
             "hoverProvider" #t "definitionProvider" #t "referencesProvider" #t
             "signatureHelpProvider" (obj "triggerCharacters" '#(" " "("))
             "documentFormattingProvider" #t)

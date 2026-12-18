@@ -214,7 +214,7 @@
                    v))))))) 100 '(1 2))))
 ;; Exercise the same UTF-16 range and command used by both language clients.
 ;; The editor buffer differs from disk, including edits outside the selection.
-(define (editor-replacement original)
+(define (editor-replacement original motion?)
   (include "tools/editor/protocol.ss")
   (define uri (path->uri main-file))
   (define chosen "(defview screen [s] (panel s \"Trial\"))")
@@ -240,29 +240,46 @@
           (if (eqv? (get r "id") 2)
               (begin (ensure (not (get r "error")) "Editor action failed ~s" r) (get r "result"))
               (loop (rpc-read p)))))))
-  (define (history-action start title)
+  (define (action! start title)
     (let* ([pos (position-of buffer start)]
            [actions (exchange "textDocument/codeAction"
                       (obj "textDocument" (obj "uri" uri) "context" (obj "diagnostics" '#())
                            "range" (obj "start" pos "end" pos)))]
            [action (find (lambda (a) (starts? (get a "title") title)) (vector->list actions))]
            [cmd (get action "command")])
-      (expect (get cmd "command") => "moi.history")
+      (expect (get cmd "command") => (if motion? "moi.motion" "moi.history"))
       (exchange "workspace/executeCommand" cmd)))
-  (let ([cursor (+ 12 (find-at buffer "(defevent reduce"))])
-    (has (history-action cursor "moi: Record model history") "Recording")
-    (has (history-action cursor "moi: Pause on latest model") "Paused on")
-    (has (history-action cursor "moi: Resume from latest model") "Recording")
-    (has (history-action cursor "moi: Clear history") "Recording is off"))
-  (let* ([actions (exchange "textDocument/codeAction"
-                     (obj "textDocument" (obj "uri" uri) "context" (obj "diagnostics" '#())
-                          "range" (obj "start" (position-of buffer start)
-                                       "end" (position-of buffer (+ start (len chosen))))))]
-         [action (where (vector->list actions) "title" (cat "moi: Try screen in running app (" platform-name ")"))]
-         [cmd (get action "command")])
-    (expect (get cmd "command") => "moi.replaceLive")
-    (expect (vector-ref (get cmd "arguments") 4) => chosen)
-    (has (exchange "workspace/executeCommand" cmd) "Replaced screen")))
+  (if motion?
+      (begin
+        (has (action! start "moi: Inspect live animations") "channel:amount")
+        (has (action! start "moi: Step selected animation") "motion/tween")
+        (has (action! start "moi: Resume selected animation") "motion/tween")
+        (has (action! start "moi: Replay selected animation") "motion/tween")
+        (has (action! start "moi: Pause selected animation") "motion/tween")
+        (has (action! start "moi: Reset motion preview") "No motion preview"))
+      (let ([cursor (+ 12 (find-at buffer "(defevent reduce"))])
+        (has (action! cursor "moi: Record model history") "Recording")
+        (has (action! cursor "moi: Pause on latest model") "Paused on")
+        (has (action! cursor "moi: Resume from latest model") "Recording")
+        (has (action! cursor "moi: Clear history") "Recording is off")
+        (let* ([actions (exchange "textDocument/codeAction"
+                          (obj "textDocument" (obj "uri" uri) "context" (obj "diagnostics" '#())
+                               "range" (obj "start" (position-of buffer start)
+                                            "end" (position-of buffer (+ start (len chosen))))))]
+               [action (where (vector->list actions) "title" (cat "moi: Try screen in running app (" platform-name ")"))]
+               [cmd (get action "command")])
+          (expect (get cmd "command") => "moi.replaceLive")
+          (expect (vector-ref (get cmd "arguments") 4) => chosen)
+          (has (exchange "workspace/executeCommand" cmd) "Replaced screen")))))
+(define (motion-test)
+  (define (motion! args) (car (array (json:parse (command "motion" args "--json")) "tracks")))
+  (expect (ref (motion! "select lane amount") "target") => 14.0)
+  (has (interactive '(",motion pause" ",motion scrub 0.175" ",motion copy"))
+       "paused" "13.5" "(motion/tween 0.35 'linear)")
+  (bad "supported easing" "motion" "tween 1 unknown" "--target" platform-name)
+  (expect (ref (motion! "show") "value") => 13.5)
+  (editor-replacement (text "tests/live-replace.moi") #t)
+  (bad "Select an animation" "motion" "show" "--target" platform-name))
 (define (rewind-test)
   (define (history! . args) (json:parse (apply command "history" "--json" args)))
   (expect (ref (history!) "limit") => 0)
@@ -273,6 +290,7 @@
   (let ([first (ref (history! "--record" "128") "selected")])
     (console "(dispatch! '(increment))")
     (paint "Original 14 " " 37")
+    (motion-test)
     (console "(dispatch! '(increment))")
     (paint "Original 15 " " 37")
     (let* ([result (history! "--back")] [entries (array result "entries")])
@@ -327,7 +345,7 @@
                            (and n (> n 0) fields))))))]
          [tail (cat " " (join (list-tail first 3) " "))])
     (ensure (string->number (list-ref first 4)) "Missing keyboard focus")
-    (editor-replacement original)
+    (editor-replacement original #f)
     (paint "Trial 13 " tail)
     (source-at (ref (where (array (inspect) "nodes") "key" "increment") "source") "view/button")
     (attempt "main.moi" (step 4))

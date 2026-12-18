@@ -37,6 +37,27 @@
            (action (format "Branch from #~a and discard later events" mode) "branch" (string->number mode))))
      (action "Step back one event" "back")
      (action "Clear history and stop recording" "clear")]))
+(define (motion-actions session offer)
+  (define marker (path+ (car session) "motion"))
+  (define mode (guard (e [else #f]) (and (file-regular? marker) (source-text marker))))
+  (offer "moi.motion" "Inspect live animations" '#("list"))
+  (when mode
+    (if (equal? mode "paused")
+        (offer "moi.motion" "Resume selected animation" '#("resume"))
+        (offer "moi.motion" "Pause selected animation" '#("pause")))
+    (offer "moi.motion" "Step selected animation by 1/60 s" '#("step" "1/60"))
+    (offer "moi.motion" "Replay selected animation" '#("replay"))
+    (offer "moi.motion" "Reset motion preview" '#("reset"))))
+(define (motion-result result)
+  (define rows (vector->list (get result "tracks")))
+  (define (describe row)
+    (format "#~a ~a ~a · ~a → ~a · ~a"
+      (get row "id") (get row "key") (get row "slot") (get row "value") (get row "target") (get row "curve")))
+  (cond [(get result "reduced") "Reduced motion is active."]
+        [(null? rows) "No motion preview. Trigger a transition and use ,motion in the REPL."]
+        [(find (lambda (r) (get r "selected")) rows) => describe]
+        [else (format "~a · ~a tracks. Use ,motion select #~a ~a in the REPL."
+                (describe (car rows)) (length rows) (get (car rows) "id") (get (car rows) "slot"))]))
 (define (live-actions path params)
   (define b (hashtable-ref opened path #f))
   (define kinds (get params "context" "only"))
@@ -60,6 +81,7 @@
                 (offer "moi.replaceLive" (format "Try ~a in running app" (id (cadr (children form))))
                        (start form) (substring s (start form) (end form))))
               (offer "moi.undoLive" "Undo last live edit")
+              (when (and form (memq (head form) '(defview defmemo))) (motion-actions session offer))
               (when (and form (eq? (head form) 'defevent)) (history-actions session offer)))))
         live-targets)))
   (list->vector (reverse result)))
@@ -71,7 +93,11 @@
   (define b (hashtable-ref opened path #f))
   (unless (and b session (equal? (cdr session) (vector-ref args 2)))
     (error 'moi "This live session ended. Request code actions again."))
-  (if (equal? cmd "moi.history")
+  (cond
+    [(equal? cmd "moi.motion")
+     (motion-result (json:parse (send-live-command (car session) (cdr session)
+                     (string-append "motion\n" (json:stringify (vector-ref args 3))))))]
+    [(equal? cmd "moi.history")
       (let* ([request (vector-ref args 3)]
              [s (send-live-command (car session) (cdr session)
                   (string-append "history\n" (json:stringify request)))]
@@ -82,7 +108,8 @@
               (format "~a #~a · ~a~a"
                 (if (get result "paused") "Paused on" "Recording") id (get row "event")
                 (if (null? fields) "" (string-append " · changed " (join fields ", ")))))
-            "History cleared. Recording is off."))
+            "History cleared. Recording is off."))]
+    [else
       (send-live-command (car session) (cdr session)
         (cond [(equal? cmd "moi.undoLive") "undo"]
               [(equal? cmd "moi.replaceLive")
@@ -92,4 +119,4 @@
                               (equal? s (substring (buffer-text b) offset (end form))))
                    (error 'moi "The definition changed. Request code actions again."))
                  (string-append "replace\n" (json:stringify (vector path s))))]
-              [else (error 'moi "Unknown editor command")]))))
+              [else (error 'moi "Unknown editor command")]))]))

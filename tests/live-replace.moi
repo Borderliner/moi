@@ -1,5 +1,6 @@
 (import
   moi/view
+  moi/motion
   moi/state
   (open moi/storage)
   (open counter))
@@ -23,16 +24,17 @@
     (fn [tree node]
       (when (not s.extra) (view/scroll-to! tree node 37))
       (view/default-paint tree node)
-      (call-with-output-file path
+      ;; Truncate in place so the Windows probe can keep a shared read handle.
+      (call-with-port (open-file-output-port path (file-options no-fail) (buffer-mode block) (native-transcoder))
         (fn [p]
           (fprintf p "~a ~a ~a ~a ~a ~a" title s.count s.extra (view/node-id node)
             (and (view/focused tree) (view/node-id (view/focused tree)))
-            (exact (round (view/scroll-position node)))))
-        'replace))
-    (view/scroll-view :lane
-      (view/column :content 0 :start
-        (view/size #f 120 (view/autofocus (view/button :increment title '(increment))))
-        (view/size #f 4000 (view/spacer :space))))))
+            (exact (round (view/scroll-position node)))))))
+    (view/animate :amount s.count (motion/tween 0.35 :linear)
+      (view/scroll-view :lane
+        (view/column :content 0 :start
+          (view/size #f 120 (view/autofocus (view/button :increment title '(increment))))
+          (view/size #f 4000 (view/spacer :space)))))))
 
 (defview screen [s] (panel s "Original"))
 (view/run (make-counter) reduce screen)

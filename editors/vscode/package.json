@@ -4,7 +4,7 @@
   "icon": "moi.png",
   "description": "Language support for moi applications and their Scheme dependencies.",
   "publisher": "Borderliner",
-  "version": "0.42.0",
+  "version": "0.43.0",
   "license": "MIT",
   "repository": {
     "type": "git",
