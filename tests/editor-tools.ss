@@ -262,6 +262,18 @@
     (let loop ([i 0])
       (and (<= i limit)
            (or (string=? part (substring s i (+ i (string-length part)))) (loop (+ i 1)))))))
+;; Both clients use the same hover response for runtime behavior.
+(let ([b (parse "(import moi/async moi/view moi/layout moi/reactive)
+                 (async/flush) (async/watch) (view/field)
+                 (layout/grid) (reactive/dependencies)")])
+  (for-each
+    (lambda (item)
+      (let* ([pos (car (identifier-offsets b (car item)))]
+             [info (hover-text b pos)])
+        (expect (and info (contains-text? info (cadr item))))))
+    '(("async/flush" "lane predecessors") ("async/watch" "take turns")
+      ("view/field" "reject the edit") ("layout/grid" "zero size")
+      ("reactive/dependencies" "first-read order"))))
 ;; Record helpers have distinct signatures even when they point to the
 ;; same declaration. Defaults are never run to get a hover example.
 (let ([b (parse (string-append "(import) (defstruct Counter [count (error 'test)]) "

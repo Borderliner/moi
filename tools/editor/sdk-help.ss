@@ -33,9 +33,9 @@
     "A layout indexed by child key." "(@ area 12 :start (%item :title #f 48) (%item :body #f #f))")
    (stack (("bounds" "horizontal" "vertical" "children ...")) "Layer items back to front. Choose `:start`, `:center` or `:end` for each axis."
     "A layout indexed by child key." "(@ area :center :center photo badge)")
-   (grid (("bounds" "columns" "gap" "direction" "children ...")) "Place items in equal cells. Use a positive column count, nonnegative gap and `:ltr`, `:rtl` or `:auto` direction."
+   (grid (("bounds" "columns" "gap" "direction" "children ...")) "Place items in equal cells. Use a positive column count, nonnegative gap and `:ltr`, `:rtl` or `:auto` direction. Gaps shrink on each axis as needed. A cell can reach zero size."
     "A layout indexed by child key." "(@ area 2 12 :ltr first second)")
-   (bounds-of "Look up a child's position and size by key." "A rectangle or `#f` for an unknown key." "(@ layout :title)")
+   (bounds-of "Look up a child's position and size by key. Large layouts index keys, including during interpolation." "A rectangle or `#f` for an unknown key." "(@ layout :title)")
    (hit-test "Find the last item containing the point, so the topmost overlapping item wins."
     "The child's key or `#f` if the point misses every item." "(@ layout 120 80)")
    (interpolate (("from" "to" "progress")) "Blend matching rectangles from one layout to another. Progress runs from 0 to 1. New items use their destination geometry."
@@ -96,7 +96,7 @@
     "(@ (%set-value! x 10) (%set-value! y 20))")
    (watch! (("cell" "callback")) "Subscribe to changes. The callback receives the new value and then the old value. Call the returned function to unsubscribe."
     "A zero-argument cleanup function." "(def stop (@ count (fn [new old] (display new))))\n(stop)")
-   (dependencies (("cell")) "Inspect the direct inputs from the cell's most recent computation."
+   (dependencies (("cell")) "Inspect distinct direct inputs in first-read order from the last successful computation."
     "A list of cells." "(@ twice)")
    (describe (("cell")) "Inspect the cell's identity, name, kind, version, run count, timing and input IDs."
     "An association list." "(@ twice)")))

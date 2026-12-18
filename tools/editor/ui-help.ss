@@ -102,9 +102,9 @@
     "Logical bounds used by the text and keyboard." "(@ field-node)")
    (focus-within? "Check whether a mounted node or one of its descendants owns focus."
     "A boolean." "(@ tree search-field)")
-   (field "Edit a single line. Pass an accessible name, the current string and a procedure that builds an event from the proposed text."
+   (field "Edit a single line. Pass an accessible name, the current string and a procedure that builds an event from the proposed text. Return the unchanged model to reject the edit and restore selection and undo history."
     "A text field element." "(@ :title \"Title\" task.title\n   (fn [s] (list 'rename s)))")
-   (text-area "Edit multiple lines. Pass a label and the current string. The change function receives the proposed text and returns a message."
+   (text-area "Edit multiple lines. Pass a label and the current string. The change function receives the proposed text and returns a message. Return the unchanged model to reject the edit."
     "A multiline text field element." "(@ :notes \"Notes\" notes (fn [s] (list 'edit s)))")
    (spacer "Fill unused space in a layout. Give each spacer its own sibling key."
     "A flexible empty element." "(@ :gap)")
