@@ -1,5 +1,11 @@
 # Release notes
 
+## 0.71.0 · Package-defined forms
+
+- [Teach the editors your package’s forms](https://github.com/moi-meta/moi/blob/v0.71.0/docs/extensions.md) with an optional `moi-editor.json` alongside your Scheme library. Scope, clause and row rules work in VS Code and Zed 0.44.0, `moi fmt` and `moi lint`. The editor reads verified source and data without executing package macros.
+- Restore pins with `moi deps .`. All 17 active packages now carry their own help. These releases require SDK 0.71.0. Earlier archives keep their original hashes and help.
+- Use `moi-forms@0.3.0` to validate ordered fields or `moi-channels@0.1.1` for scoped jobs and receive clauses. Daybreak and the Report test app share the field syntax.
+
 ## 0.70.0 · Tune animations in the running app
 
 - Enter `,motion` in a development REPL to [inspect and tune a transition](https://github.com/moi-meta/moi/blob/v0.70.0/docs/motion.md#tune-a-running-animation). Select a layout axis or named channel by component and key or by node ID. See its value, target, velocity and curve.

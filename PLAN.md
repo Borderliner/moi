@@ -1,6 +1,6 @@
 # moi roadmap
 
-[SDK 0.70.0](https://github.com/moi-meta/moi/releases/tag/v0.70.0) lets you [tune live animations](docs/motion.md#tune-a-running-animation). Windows and Android are the primary targets. [Linux](docs/linux.md) and [macOS](docs/macos.md) are desktop previews. [Next up](#0710--author-declarative-language-extensions) is authoring declarative language extensions. See the [changelog](CHANGELOG.md) for shipped behavior and the [guides](docs/) for current commands.
+[SDK 0.71.0](https://github.com/moi-meta/moi/releases/tag/v0.71.0) lets packages [describe their own forms](docs/extensions.md). Windows and Android are the primary targets. [Linux](docs/linux.md) and [macOS](docs/macos.md) are desktop previews. [Next up](#0720--from-a-live-session-to-a-standalone-native-app) is taking a live session to a standalone native app. See the [changelog](CHANGELOG.md) for shipped behavior and the [guides](docs/) for current commands.
 
 ## Original prototype
 
@@ -564,9 +564,9 @@ The [distribution guide](docs/distribution.md#distribution-flavors) and [native 
 
 ### 0.71.0 · Author declarative language extensions
 
-- [ ] Document how to build and share a small declarative language using hygienic Chez macros, ordinary libraries and the moi frontend. Keep extensions opt-in and preserve the application's vocabulary and reader rules.
-- [ ] Let extension authors describe their forms for completion, formatting and diagnostics. Preserve the user's source location through expansion so the inspector can navigate to the original form.
-- [ ] Publish an example extension as a [package](docs/plugins.md) and use it in two apps without changing the SDK. Test malformed forms, hygiene, single evaluation and equivalent behavior with ordinary Scheme.
+- [x] [Author a hygienic Chez macro](docs/extensions.md) with opt-in imports, a scoped binding and executable examples using the standard reader.
+- [x] Resolve `moi-editor.json` from the pinned archive for hover, signatures, completion, formatting, diagnostics and local definitions in VS Code and Zed. Check inspector navigation through a renamed macro in a separate library.
+- [x] Ship help in all 17 active packages. Use [field validation](https://github.com/moi-meta/moi-forms/releases/tag/v0.3.0) in Daybreak and the Report test app. Exercise channel bindings, hygiene, single evaluation, equivalent procedures and malformed forms in [integration tests](tests/integration/extensions.ss).
 
 ### 0.72.0 · From a live session to a standalone native app
 

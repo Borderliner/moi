@@ -24,7 +24,7 @@ Examples use the installed `moi` command unless they refer to files in the SDK c
 | Follow the OS theme, locale or motion preference | [System preferences and links](system.md) | [Theme studio](../examples/themes.moi) |
 | Notify, share, add menus or use the tray | [Desktop and mobile integration](integration.md) | [Capability checks](capabilities.md) |
 | Play a sound or build a media player | [Sound effects](libraries.md#short-sound-effects), [playback](services.md#audio-and-video) and [Android media sessions](media-session.md) | [Sona](../examples/sona/) |
-| Reuse Scheme or publish a plugin | [Scheme syntax](syntax.md), [library locks](libraries.md) and [package authoring](plugins.md) | [Palette](../examples/palette/) |
+| Reuse Scheme or publish a plugin | [Package-defined forms](extensions.md), [Scheme syntax](syntax.md), [library locks](libraries.md) and [package authoring](plugins.md) | [Palette](../examples/palette/) |
 | Select Android SDKs by edition | [Distribution flavors](distribution.md#distribution-flavors), [manifest fields](libraries.md#android-plugin-fields) and [native views](native-views.md) | [Native tiles](../tests/fixtures/distributions/README.md) |
 
 ## Understand the SDK
