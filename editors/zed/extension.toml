@@ -1,9 +1,9 @@
 id = "moi"
 name = "moi"
-version = "0.43.0"
+version = "0.44.0"
 schema_version = 1
 authors = ["Mohammadreza Hajianpour"]
-description = "moi syntax, navigation and diagnostics using the moi SDK."
+description = "moi syntax, package-defined forms, navigation and diagnostics using the moi SDK."
 repository = "https://github.com/moi-meta/moi"
 languages = ["languages/moi"]
 

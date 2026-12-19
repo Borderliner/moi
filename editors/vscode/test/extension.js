@@ -94,6 +94,11 @@ exports.run = async function () {
     await checkHover(agenda, "(canvas/region 'title", 0, regionHelp);
     await checkHover(agenda, "canvas/region 'category", 6, regionHelp);
     await checkHover(agenda, "(place 54", 3, /place x width el[\s\S]*long press[\s\S]*Returns[\s\S]*Example/);
+    const model = await vscode.workspace.openTextDocument(path.join(path.dirname(agenda.uri.fsPath), "model.moi"));
+    await vscode.window.showTextDocument(model);
+    await checkHover(model, "forms/validate-fields", 7, /declaration order[\s\S]*Returns[\s\S]*forms\/required/);
+    const macro = await run("vscode.executeDefinitionProvider", model.uri, at(model, "forms/validate-fields", 9));
+    assert.ok(macro.some(link => link.uri.path.endsWith("/moi-forms.sls")), "package macro definition");
     const place = await run("vscode.executeDefinitionProvider", agenda.uri, at(agenda, "(place 54", 3));
     assert.ok(place.some(link => link.uri.fsPath === agenda.uri.fsPath &&
         link.range.start.isEqual(at(agenda, "defview place", "defview ".length))), "nested view");

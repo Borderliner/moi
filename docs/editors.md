@@ -4,7 +4,7 @@ Hover over `screen/mount-at`, `screen/render-at!`, `screen/focused?`, `screen/ro
 
 Starting with moi 0.60.0, both clients use the same hover entries for `moi/build` settings and [native view elements](native-views.md). For a [distribution](distribution.md#distribution-flavors), run `moi deps . --flavor ocean`, set `MOI_EDITOR_FLAVOR=ocean` in the editor environment and restart the language server. Set `MOI_EDITOR_MODE=release` for release pins. The default is debug. Omit the flavor for shared pins only.
 
-Install the [moi SDK](../README.md#installation) and run `moi help` in a new terminal. Download `moi-language-0.43.0.vsix` for VS Code or `moi-zed-0.43.0.zip` for Zed from the [SDK 0.70.0 release](https://github.com/moi-meta/moi/releases/tag/v0.70.0). Editor clients have their own version. Both use the installed SDK’s local language server. An Android device is optional.
+Install the [moi SDK](../README.md#installation) and run `moi help` in a new terminal. Download `moi-language-0.44.0.vsix` for VS Code or `moi-zed-0.44.0.zip` for Zed from the [SDK 0.71.0 release](https://github.com/moi-meta/moi/releases/tag/v0.71.0). Editor clients have their own version. Both use the installed SDK’s local language server. An Android device is optional.
 
 ### Try a definition before saving
 
@@ -45,7 +45,7 @@ the name and parameter list are on different lines.
 
 Import `moi/async` to complete `async/flush` and inspect its stop-only contract, deadline and error handling. Both clients use the SDK language server.
 
-With SDK 0.70.0 and clients 0.43.0, try this reducer in either editor.
+With SDK 0.71.0 and clients 0.44.0, try this reducer in either editor.
 
 ```scheme
 (import)
@@ -66,17 +66,17 @@ to see how the button caption is calculated.
 
 ## VS Code
 
-Download [moi-language-0.43.0.vsix](https://github.com/moi-meta/moi/releases/download/v0.70.0/moi-language-0.43.0.vsix). Choose **Extensions → … → Install from VSIX…**, or run the following command.
+Download [moi-language-0.44.0.vsix](https://github.com/moi-meta/moi/releases/download/v0.71.0/moi-language-0.44.0.vsix). Choose **Extensions → … → Install from VSIX…**, or run the following command.
 
 ```sh
-code --install-extension moi-language-0.43.0.vsix
+code --install-extension moi-language-0.44.0.vsix
 ```
 
 Open a trusted folder containing a `.moi` file. To inspect generated code, put the cursor on a macro and run **moi: Show Macro Expansion**. VS Code opens it in a second editor. To change the launcher, set the user setting `moi.server.path` to an absolute path to the executable such as `C:/src/moi/moi.cmd` or `/opt/moi/moi`. Restart VS Code after changing PATH or the setting.
 
 ## Zed
 
-Download and extract [moi-zed-0.43.0.zip](https://github.com/moi-meta/moi/releases/download/v0.70.0/moi-zed-0.43.0.zip) into a directory you can keep. Install [Rust via rustup](https://rustup.rs/). In the command palette, run **zed: install dev extension** and select the inner directory containing `extension.toml`. In a checkout, select [editors/zed](../editors/zed) directly.
+Download and extract [moi-zed-0.44.0.zip](https://github.com/moi-meta/moi/releases/download/v0.71.0/moi-zed-0.44.0.zip) into a directory you can keep. Install [Rust via rustup](https://rustup.rs/). In the command palette, run **zed: install dev extension** and select the inner directory containing `extension.toml`. In a checkout, select [editors/zed](../editors/zed) directly.
 
 Zed builds a WebAssembly adapter and the pinned Tree-sitter Scheme grammar. The first build needs internet access. See [Zed's extension setup](https://zed.dev/docs/extensions/developing-extensions) for the Rust target and WASI SDK. Open a trusted project and choose a `.moi` file. The status bar should show **moi**. The extension also recognizes `.sls` dependencies.
 
@@ -101,7 +101,11 @@ Use **Go to Definition** on a path in `import` (Ctrl+click on Windows). For exam
 
 For a package such as `moi-mpv`, run `moi deps examples/sona` once from this checkout. The editor opens the verified source for the version pinned in `moi.json`. It never downloads dependencies in response to a click. A missing package or a built-in Chez library has no local link.
 
-The SDK provides hover examples for the package versions in its bundled registry, including Sona's `mpv/audio-tracks` and `icons/path`. Help follows the pinned source. A local library with the same name keeps its own documentation.
+## Package-defined forms
+
+Run `moi deps .` after cloning or changing a pin, then reopen the document. Both editors read [package metadata](extensions.md) from the verified archive. A local library with the same name keeps its own documentation. The SDK retains help for older catalog archives by checksum.
+
+Try `forms/validate-fields` in Daybreak. Hover for an example, use Go to Definition to open the macro and repeat a key to see a diagnostic. In Relay, try completion on `receive` in a `channels/select` arm. Go to Definition on a received value should stay inside that arm. Format Document and `moi fmt` use the same layout rules. With missing packages, the reader and local code still work. The server never executes third-party transformers.
 
 ## Hover and signature help
 
@@ -193,7 +197,7 @@ npm ci --prefix editors/test
 node editors/test/highlights.cjs editors/zed/grammars/scheme.wasm
 ```
 
-`moi test` exercises the shared reader, formatter, import index and stdio protocol. To run the VS Code test, install the extension dependencies with `npm ci --prefix editors/vscode` and run the [extension test host](https://code.visualstudio.com/api/working-with-extensions/testing-extension) with `editors/vscode` as its development path and `editors/vscode/test/extension.js` as its test path. Use a fresh profile with the SDK on PATH. To check Zed's diagnostic updates, open a scratch file and enter the following.
+`moi test` exercises the shared reader, formatter, import index and stdio protocol. For the VS Code test, first run `moi deps examples/sona` and `moi deps examples/daybreak`. Then install the extension dependencies with `npm ci --prefix editors/vscode` and run the [extension test host](https://code.visualstudio.com/api/working-with-extensions/testing-extension) with `editors/vscode` as its development path and `editors/vscode/test/extension.js` as its test path. Use a fresh profile with the SDK on PATH. To check Zed's diagnostic updates, open a scratch file and enter the following.
 
 ```scheme
 (import)

@@ -86,6 +86,11 @@ async function run() {
     }
     check("(defcomputed doubled (* 2 @clicks))", [["@clicks", "variable.other.readwrite", "variable"]], "doubled");
     check("(fn [count event] (list count event))", args);
+    // Local aliases stay ordinary calls in both grammars. The SDK supplies
+    // their custom rules only when it resolves the imported package.
+    check("(v/validate-fields [name title (v/required message)])",
+          [["v/validate-fields", "entity.name.function.call", "function"],
+           ["v/required", "entity.name.function.call", "function"]]);
     check("(defn read [{Task [title as label]} count] label)",
           [["label", "variable.parameter", "variable"], args[0]], "read");
     check('(ui/row (ui/spacer) (ui/text "A") (ui/text "B") (ui/spacer))',
