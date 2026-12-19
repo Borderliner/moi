@@ -2,6 +2,8 @@
 
 A project owns its model, views, effects and assets. The SDK supplies a compiler, a Scheme runtime library and a native host. A [package](libraries.md) can add Scheme code, assets or a native plugin. The host for each operating system is shared by all projects built with that SDK.
 
+A [package-defined form](extensions.md) has two readers. Chez expands the imported macro at compile time. The shared editor server reads the pinned library and its optional `moi-editor.json` as data. The CLI validates the document and caches it with the source by archive digest. Formatting and linting use the same binding index. Applications ship without these editing rules.
+
 ## From a tap to a frame
 
 Follow the [starter view](../tools/starter/main.moi) and [model](../tools/starter/app/model.moi) side by side.

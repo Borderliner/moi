@@ -1,248 +1,144 @@
-;; Match only reviewed versions in the SDK's own offline registry. A
-;; project library named mpv or a different pin keeps its own help.
-(define package-catalog
-  (let ([path (path+ sdk-root "registry/registry-v1.json")])
-    (if (file-regular? path)
-        (vector->list (json:ref (json:parse (source-text path)) "packages"))
-        '())))
-(define (document-package! file versions rows)
-  (for-each
-    (lambda (entry)
-      (let ([key (json:ref entry "name")] [version (json:ref entry "version")])
-        (when (and (or (equal? file key) (starts? file (string-append key "/")))
-                   (member version versions))
-          (let ([cached (join (list sdk-root "build/editor-packages" (json:ref entry "sha256")) "/")])
-            (document-source! (path+ cached (string-append file ".sls")) rows)))))
-    package-catalog))
+;; Metadata travels with the exact source archive selected by the resolver.
+;; A different package version, alias or local lookalike cannot claim a guide.
+(include "tools/editor/metadata.ss")
+(define archive-prefix (path+ sdk-root "build/editor-packages/"))
+(define legacy-guides
+  (delay
+    (let ([path (path+ sdk-root "registry/legacy-editor.json")])
+      (if (file-regular? path) (vector->list (json:parse (source-text path))) '()))))
+(define (legacy-metadata sha)
+  (let ([group (find (lambda (item) (member sha (vector->list (json:ref item "archives"))))
+                     (force legacy-guides))])
+    (and group (json:ref group "libraries"))))
+(define metadata-cache (make-hashtable string-hash string=?))
+(define (archive-metadata sha)
+  (let* ([root (path+ archive-prefix sha)] [file (path+ root "moi-editor.json")])
+    (cond
+      [(hashtable-contains? metadata-cache sha) (hashtable-ref metadata-cache sha #f)]
+      [(file-regular? file)
+       ;; Inspections never execute a package or follow a metadata path.
+       ;; A broken cache must not take completion down for other libraries.
+       (let ([libraries
+              (guard (e [else #f])
+                (call-with-port (open-file-input-port file)
+                  (lambda (p)
+                    (read-editor-metadata (get-bytevector-n p 262145) (lambda (id) #t)))))])
+         (hashtable-set! metadata-cache sha libraries)
+         libraries)]
+      [else (legacy-metadata sha)])))
+(define (package-entry d)
+  (let ([path (and d (origin d))])
+    (and path (decl-original d) (starts? path archive-prefix)
+         (let* ([i (string-length archive-prefix)] [j (+ i 64)] [n (string-length path)])
+           (and (> n (+ j 5)) (char=? (string-ref path j) #\/)
+                (equal? (substring path (- n 4) n) ".sls")
+                (let* ([libs (archive-metadata (substring path i j))]
+                       [entries (and libs (json:ref libs (substring path (+ j 1) (- n 4))))])
+                  (and entries (json:ref entries (symbol->string (decl-original d))))))))))
+;; Package prose is plain text in a Markdown hover. Keep image URLs,
+;; command links and HTML in the text, never in the rendered markup.
+(define (package-prose text)
+  (let ([out (open-output-string)])
+    (string-for-each
+      (lambda (c)
+        (when (memv c '(#\\ #\[ #\] #\< #\> #\` #\* #\_ #\#)) (write-char #\\ out))
+        (write-char c out))
+      text)
+    (get-output-string out)))
+(define (package-guide d)
+  (let ([entry (package-entry d)])
+    (and entry
+         (let ([args (json:ref entry "signatures")])
+           (make-guide (and args (map vector->list (vector->list args)))
+                       (package-prose (json:ref entry "summary"))
+                       (package-prose (json:ref entry "returns")) (json:ref entry "example"))))))
+(define (decl-syntax d)
+  (and d (eq? (head (decl-form d)) 'define-syntax)
+       (let ([entry (package-entry d)]) (and entry (json:ref entry "syntax")))))
 
-;; Share the documented bindings with the combined compatibility library.
-(let-values ([(metadata playback)
-              (partition (lambda (row) (memq (car row) '(display-name directory-entries media-tags cover-art cover-rgba)))
-                         media-guides)])
-  (document-package! "moi-playback" '("0.1.0" "0.2.0") playback)
-  (document-package! "moi-metadata" '("0.1.0" "0.2.0") metadata))
-
-(document-package! "moi-mpv" '("3.0.0" "3.1.0" "3.1.1")
- '((player-keys! "Enable mpv keyboard input during fullscreen playback. Disable it when returning to app shortcuts."
-    "No useful value." "(@ #t)")))
-
-(document-package! "moi-mpv" '("3.2.0")
- '((rounded-video! "Draw a fitted frame in an absolute viewport box, clipping video and subtitles to a nonnegative corner radius in logical units. Use zero for square corners."
-    "True when a frame was drawn, otherwise false." "(@ picture 14)")
-   (player-keys! "Use #t for mpv bindings, 'windowed for the F shortcut alone or #f for dialogs. Read the fullscreen request with player-action."
-    "No useful value." "(@ 'windowed)")))
-
-(document-package! "moi-mpv" '("3.0.0" "3.1.0" "3.1.1" "3.2.0")
- '((player-action "Poll the next player action that the application should handle."
-    "An action symbol, or #f when none is queued." "(if-let [action (@)] (handle action) model)")
-   (player-level "Read the current player volume after keyboard or app changes."
-    "A numeric gain level." "(@)")
-   (player-rate "Read the playback speed multiplier."
-    "A number. Normal speed is 1." "(@)")
-   (player-muted? "Check whether player audio is muted."
-    "A boolean." "(@)")
-   (set-player-muted! "Mute or unmute audio while retaining the volume setting."
-    "A success flag." "(@ (not (%player-muted?)))")
-   (toggle-on-top! "Toggle the player window's always-on-top setting where supported."
-    "No useful value." "(@)")
-   (quit! "Request application exit through the native player host."
-    "No useful value." "(@)")
-   (pick! "Open the picker for 'playlist, 'save or 'subtitle. Read the result with playback/selection."
-    "True if the picker started." "(@ 'subtitle)")
-   (read-document "Read up to 4 MiB from a selected document. Use a worker for provider access."
-    "A bytevector or #f on failure." "(@ path)")
-   (write-document! "Write a bytevector of 1 byte to 4 MiB to a selected document."
-    "True when the entire payload was written." "(@ path (string->utf8 playlist))")
-   (movie-hash "Compute a movie file hash for subtitle matching. Use a worker for file access."
-    "A hash string or #f on failure." "(@ movie-path)")
-   (relative-document "Resolve a filename relative to another document, such as a subtitle beside a video."
-    "A path or URI string, or #f when unavailable." "(@ movie-path \"episode.srt\")")
-   (retain-document! "Request persistent access to a selected Android document. Windows paths need no grant."
-    "A success flag." "(@ path)")
-   (choose-folder! "Request Android folder access for resolving nearby files. Poll folder-result afterward."
-    "True if the request started." "(@)")
-   (folder-result "Poll the Android folder permission request."
-    "A string such as \"ready\" or #f when no result is ready." "(@)")
-   (audio-tracks "List audio tracks in the loaded media. Use the ID of an entry to switch tracks."
-    "A list of (id . name) pairs." "(@)")
-   (subtitle-tracks "List subtitle tracks, including external tracks loaded by the player."
-    "A list of (id . name) pairs." "(@)")
-   (audio-track "Read the currently selected audio track ID."
-    "An integer track ID." "(@)")
-   (subtitle-track "Read the currently selected subtitle track ID."
-    "An integer track ID." "(@)")
-   (select-audio! "Select an audio stream by the ID returned by audio-tracks."
-    "A success flag." "(@ (car entry))")
-   (select-subtitle! "Select a subtitle track by ID or pass -1 to turn subtitles off."
-    "A success flag." "(@ -1)")
-   (attach-subtitle! "Load an external subtitle file from an absolute local path."
-    "A success flag." "(@ subtitle-path)")))
-
-(document-package! "moi-icons/catalog" '("0.1.0" "0.2.0")
- '((names "Inspect the bundled icon catalog."
-    "A list of icon symbols." "(memq 'heart @)")
-   (path "Resolve a known icon symbol to its packaged SVG asset. Unknown names raise an error."
-    "An asset path string." "(@ 'heart)")))
-
-(document-package! "moi-icons" '("0.1.0" "0.2.0")
- '((draw "Draw an icon centered at x and y with a positive logical size and a tint color."
-    "Draws into the current canvas." "(@ 'play 32 32 24 #xffffff)")
-   (pulse "Draw a centered icon with a size pulse. Animate progress from 0 to 1."
-    "Draws into the current canvas." "(@ 'heart 32 32 24 #xff7766 progress)")))
-
-(document-package! "moi-spectrum" '("2.0.0" "2.1.0")
- '((hsv->rgb (("hue" "saturation" "value")) "Convert integer hue in degrees and integer saturation and value percentages (0–100) to RGB."
-    "A packed RGB integer." "(@ 165 80 90)")))
-
-(document-package! "moi-swatches" '("3.0.0" "3.1.0" "4.0.0")
- '((ramp "Build five swatches from a hue in degrees."
-    "A list of RGB integers, light to dark." "(@ 165)")
-   (hex-color "Format a packed RGB color using six uppercase hexadecimal digits."
-    "A string beginning with #." "(@ #x00ffaa)")
-   (swatch-button "Make a selectable color sample with a stable key, RGB value, selection flag and event."
-    "A button element." "(@ :mint #x33cc99 #f '(pick mint))")))
-
-(document-package! "moi-forms" '("0.1.0" "0.2.0")
- '((trim (("text")) "Remove surrounding whitespace."
-    "A string." "(@ \"  Reza  \")")
-   (required "Reject empty and whitespace-only strings with a message."
-    "A validation rule." "(@ \"Enter a name\")")
-   (max-length (("limit" "message")) "Limit a string to a nonnegative number of characters."
-    "A validation rule." "(@ 50 \"Too long\")")
-   (satisfies "Apply a predicate and report a message on failure."
-    "A validation rule." "(@ positive? \"Choose a positive amount\")")
-   (optional "Skip a rule for blank strings."
-    "A validation rule." "(@ email-rule)")
-   (validate "Apply rules in order to a value."
-    "The first failure message or #f." "(@ name (%required \"Enter a name\"))")
-   (errors "Check a list of (key value rule ...) field descriptions."
-    "An association list of failing keys and messages." "(@ fields)")
-   (dirty? "Compare the initial and current data with equal?."
-    "True when the data has changed." "(@ original draft)")
-   (submit "Validate the fields, then call valid with no arguments or invalid with the errors."
-    "The chosen callback's result." "(@ fields save show-errors)")))
-
-(document-package! "moi-i18n" '("0.1.0" "0.2.0")
- '((language "Extract the lowercase base language of a locale string or symbol."
-    "A symbol such as fa." "(@ \"fa-IR\")")
-   (direction "Choose reading direction for a locale."
-    "The symbol rtl for Persian, Arabic, Hebrew and Urdu, otherwise ltr." "(@ 'fa)")
-   (orient "Arrange a list for a locale's reading direction."
-    "The reversed list for RTL, otherwise the original list." "(@ 'fa buttons)")
-   (translate "Look up a message in a catalog, falling back to English. Supply arguments for format directives."
-    "The translated message. Unknown keys raise an error." "(@ messages 'en 'welcome name)")
-   (plural "Choose one of two forms for an exact integer count in English or Persian."
-    "The chosen value." "(@ 'en total \"item\" \"items\")")
-   (number-text (("locale" "integer")) "Format an exact integer with digit grouping and locale-specific digits."
-    "A display string." "(@ 'fa 1234)")))
-
-(document-package! "moi-charts/scale" '("0.1.0-preview.1")
- '((series "Scale nonnegative finite values by their maximum and progress from 0 to 1."
-    "A list of normalized heights." "(@ '(2 4 1) 1)")))
-
-(document-package! "moi-charts" '("0.1.0-preview.1")
- '((bars "Paint nonnegative samples as bars inside layout bounds. Animate progress from 0 to 1."
-    "Draws into the current canvas." "(@ samples area #x22aa99 progress)")
-   (line "Draw a line through normalized samples inside layout bounds. Supply at least two values."
-    "Draws into the current canvas." "(@ samples area #x22aa99 1)")
-   (sparkline (("values" "area" "paint" "progress")) "Draw a compact line chart. Progress animates the sample heights from 0 to 1."
-    "Draws into the current canvas." "(@ samples area #x22aa99 progress)")))
-
-(document-package! "moi-markdown" '("0.1.0-preview.1" "0.1.0-preview.2")
- '((blocks "Split Markdown into headings, paragraphs, list items and fenced code blocks."
-    "A list of (kind text) pairs." "(@ \"# Heading\")")
-   (preview "Create a keyed column of styled labels from Markdown text."
-    "A column element." "(@ :preview notes)")))
-
-(document-package! "moi-channels" '("0.1.0")
- '((create "Create a bounded FIFO. With no capacity or zero, a sender and receiver must rendezvous."
-    "A channel." "(@ 16)")
-   (send! (("channel" "value") ("channel" "value" "timeout-ms")) "Send one value, applying backpressure when full. Use a zero timeout on the UI thread."
-    "#t on acceptance, otherwise a closed, timeout or cancellation result." "(@ messages value 0)")
-   (receive! (("channel") ("channel" "timeout-ms")) "Receive the next item. Zero milliseconds makes a nonblocking attempt. Never block the app thread."
-    "A payload, including #f, or a closed, timeout or cancellation result." "(@ messages 0)")
-   (close! "Close the channel and wake waiting tasks. Receivers can still read buffered messages."
-    "No useful value. Repeated calls are safe." "(@ messages)")
-   (select (("[(receive channel value) body ...]" "clauses ...")) "Wait for one distinct receive source, rotating priority. The final timeout clause is optional and uses milliseconds."
-    "The selected body’s result or a cancellation result." "(@ [(receive inbox value) value] [(timeout 0) 'idle])")
-   (closed? "Test whether a channel operation returned its closed result." "A boolean." "(@ result)")
-   (timed-out? "Test whether a channel operation reached its timeout before committing." "A boolean." "(@ result)")
-   (cancelled? "Test a channel result or scope for cancellation. With no arguments check the current task."
-    "A boolean." "(@ jobs)")
-   (make-scope "Create an owner for related tasks. Close the scope with shutdown! when finished."
-    "A fresh task scope." "(@)")
-   (with-scope (("[scope]" "body ...")) "Bind a fresh scope and cancel and join its tasks on exit. Wait for wanted results inside the body."
-    "The body’s values. Task failures propagate on exit." "(@ [jobs] (run-batch jobs))")
-   (spawn (("scope" "body ...")) "Start one supervised Chez thread. Channel operations in its body observe scope cancellation."
-    "A task to pass to join!." "(@ jobs (index-folder folder))")
-   (join! "Wait for one task outside the UI thread and rethrow its failure." "The task result." "(@ job)")
-   (cancel! "Request cooperative cancellation and wake blocked senders and receivers in the scope."
-    "No useful value. This does not wait for cleanup." "(@ jobs)")
-   (shutdown! "Cancel and join all children from their owner and rethrow the first child failure."
-    "No useful value." "(@ jobs)")
-   (pipeline "Transform ordered input with one supervised task per procedure. Set a capacity for each output queue."
-    "The final output channel. It closes as the pipeline drains." "(@ jobs input 8 trim normalize)")
-   (bus "Create a topic broker with independent subscriber buffers." "A message bus." "(@)")
-   (subscribe! "Subscribe to a topic with a positive buffer capacity. Topics compare with equal?."
-    "A new channel." "(@ events 'sync 8)")
-   (unsubscribe! "Detach a channel from the bus, close it and leave buffered messages available."
-    "No useful value." "(@ events inbox)")
-   (publish! "Offer a value to every listener on a topic without blocking. Retry if any buffer is full."
-    "#t on acceptance or #f if nothing was committed due to backpressure." "(@ events 'sync 'done)")
-   (on-ready! "Attach a zero-argument wake procedure that may run on a sender thread. Use listen for app events."
-    "A zero-argument detach procedure." "(@ messages wake!)")))
-
-(document-package! "moi-channels/app" '("0.1.0")
- '((listen "Turn a channel into app events using a nonblocking app-thread event constructor. An optional cleanup runs on completion, cancellation or replacement."
-    "A keyed effect for moi/with-effects." "(@ 'index messages (fn [value] (list 'status value)))")))
-
-(let ([billing
-       '((session "Mount one non-consumable product in a root stack. Pass a stable key, SKU, base64 store public key and #f or a numbered request. Use a new key for another product."
-           "A non-interactive Android anchor. Handle native-view events and verify tokens before granting access."
-           "(@ :store \"upgrade\" public-key #f)")
-         (refresh "Query ownership and localized price. Increase the positive serial across all requests to this session."
-           "A request to pass to session. Inventory also refreshes on resume." "(@ 1)")
-         (purchase "Request checkout in response to a user action after showing the available price. Advance the request serial."
-           "A request for session. Completion arrives through native-view events." "(@ 2)"))]
-      [banners
-       '((banner "Place a 320 × 50 dp Android banner inline. Supply a stable key, vendor unit or zone ID and #f or a numbered request."
-           "A sized view. Removing it destroys the placement." "(@ :inline unit-id #f)")
-         (dock "Place a banner at the bottom of the root stack. Pass a stable key, unit or zone ID and #f or a request."
-           "A dock marker that reserves space after loading. Mount only one dock." "(@ :footer unit-id #f)")
-         (retry "Request a fresh banner after failure. Increase the positive serial on each user retry."
-           "A request to pass to banner or dock." "(@ 1)"))])
-  (document-package! "moi-myket-billing" '("0.1.0" "0.1.1" "0.1.2") billing)
-  (document-package! "moi-google-billing" '("0.1.0" "0.1.1" "0.1.2")
-    (cons '(acknowledge "Confirm the current purchased token only after verification and grant. Skip this when your server acknowledges purchases."
-             "A numbered request for session. Success emits owned." "(@ 3 token)") billing))
-  (document-package! "moi-adivery" '("0.1.0" "0.2.0")
-    '((banner "Place a 320 × 50 dp Adivery banner inline on Android. Pass a stable key, a banner placement ID and #f or a numbered retry. Configure adiveryAppId separately."
-        "A sized native view. Its parent controls spacing while loading." "(@ :inline placement-id #f)")
-      (dock "Mount a single Adivery banner at the bottom of the root stack. Pass the placement ID and #f or a retry. Resolve consent and entitlement before mounting."
-        "A dock marker that reserves space when loaded and detaches on pause." "(@ :footer placement-id #f)")
-      (retry "Request a fresh banner after a failure. Increase the positive integer on each explicit retry."
-        "A request to pass to banner or dock." "(@ 1)")))
-  (document-package! "moi-tapsell" '("0.1.0" "0.1.1") banners)
-  (document-package! "moi-google-ads" '("0.1.0" "0.1.1")
-    (cons '(privacy "Request the UMP privacy options form from a user action. Show the control when the privacy event reports required."
-             "A numbered request for the mounted banner or dock." "(@ 2)") banners)))
-
-(document-package! "moi-sound" '("0.1.0")
- '((load "Preload a short WAV relative to the app assets folder. Call once on the app thread before playback."
-    "A reusable clip, or #f if the audio device, file or a clip slot is unavailable." "(@ \"sounds/complete.wav\")")
-   (play! "Start a voice on the app thread. Options are :volume (0–1), :pitch (0.125–8), :pan (−1 to 1), :loop, :group and :fade-in (milliseconds)."
-    "A voice, or #f when paused, out of voices or the clip was unloaded." "(@ clip :volume 0.6 :pan -0.2)")
-   (playing? "Check whether this particular voice is still active."
-    "#t while active, #f once stopped or finished." "(@ voice)")
-   (stop! "Stop one voice immediately. Other instances of the clip keep playing."
-    "#t if the voice was active." "(@ voice)")
-   (fade-out! "Fade one voice from its current gain and stop it. Use 0 to 60000 whole milliseconds."
-    "#t if the voice was active." "(@ voice 150)")
-   (unload! "Stop every instance of the clip and release the decoded samples."
-    "#t if the clip was loaded." "(@ clip)")
-   (group "Look up or create a group by symbol. Up to 15 named groups are available."
-    "A shared group handle for use with play!, volume! and mute!." "(@ 'effects)")
-   (volume! "Set a voice or group gain from 0 (silent) to 1 (full)."
-    "#t if the voice or group accepted the change." "(@ effects 0.4)")
-   (mute! "Mute a group without interrupting playback. Pass #f to unmute."
-    "#t if the group accepted the change." "(@ effects #f)")))
+;; Use the resolved binding, never the spelling. A local definition shadows
+;; an imported macro for formatting, completion and diagnostics alike.
+(define (extension-binding b tag outer)
+  (let* ([rules (or (hashtable-ref extensions b #f)
+                    (let ([index (make-eq-hashtable)])
+                      (for-each
+                        (lambda (entry)
+                          (let ([rule (decl-syntax (cdr entry))])
+                            (when (and rule (eq? (cdr entry) (lookup (bindings b) (car entry))))
+                              (hashtable-set! index (string->symbol (car entry)) rule))))
+                        (bindings b))
+                      (hashtable-set! extensions b index)
+                      index))]
+         [rule (hashtable-ref rules tag #f)])
+    (and rule (not (lookup outer (symbol->string tag))) rule)))
+(define (extension-rule b form)
+  (let* ([tag (head form)] [rule (and (symbol? tag) (extension-binding b tag '()))])
+    (and rule
+         ;; A binding starts at the identifier, one character past the
+         ;; opening bracket. Look there so [syntax-name value] in a let
+         ;; cannot be mistaken for an invocation of the imported macro.
+         (let* ([pos (start (car (children form)))] [stack (memq form (ancestors b pos))])
+           (and stack (not (exists (lambda (a) (or (literal? a) (memq (head a) '(import export)))) (cdr stack)))
+                (not (lookup (locals b (cdr stack) pos) (symbol->string tag))) rule)))))
+(define (extension-break b form)
+  (let ([rule (and (pair? (children form)) (extension-rule b form))])
+    (and rule (list-tail (children form) (min (length (children form)) (+ 1 (json:ref rule "header" 0)))))))
+(define (extension-locals rule xs pos)
+  (define (bind header spec body-start)
+    (let* ([i (json:ref spec "bind" 0)] [arg (and (> i 0) (nth header i))])
+      (if (and (id arg) (or (inside? arg pos) (> pos body-start))) (list arg) '())))
+  (let ([layout (json:ref rule "layout")])
+    (cond
+      [(equal? layout "body")
+       (let* ([header (nth xs (json:ref rule "header"))] [i (json:ref rule "bind" 0)]
+              [name (and (> i 0) (nth (children (nth xs i)) 0))])
+         (if (and header (id name) (or (inside? name pos) (> pos (end header)))) (list name) '()))]
+      [(equal? layout "clauses")
+       (let* ([arm (find (lambda (a) (inside? a pos)) (cdr xs))]
+              [header (nth (children arm) 0)] [parts (children header)]
+              [clause (and (pair? parts) (json:ref (json:ref rule "clauses") (id (car parts))))])
+         (if clause (bind parts clause (end header)) '()))]
+      [else '()])))
+(define (extension-issues call rule)
+  (define args (cdr (children call)))
+  (define layout (json:ref rule "layout"))
+  (define errors '())
+  (define (issue a text) (set! errors (cons (make-issue (start a) (end a) text) errors)))
+  (cond
+    [(equal? layout "body")
+     (let ([i (json:ref rule "bind" 0)])
+       (when (<= (length args) (json:ref rule "header")) (issue call "Expected a body after the header."))
+       (when (and (> i 0) (nth args (- i 1)))
+         (let* ([header (nth args (- i 1))] [names (children header)])
+           (unless (and (= 1 (length names)) (id (car names))) (issue header "Expected [name].")))))]
+    [(equal? layout "rows")
+     (let ([seen '()] [n (json:ref rule "minItems")])
+       (when (null? args) (issue call "Expected at least one row."))
+       (for-each
+         (lambda (a)
+           (let* ([xs (children a)] [key (id (nth xs 0))])
+             (cond [(< (length xs) n) (issue a (format "Expected at least ~a items per row." n))]
+                   [(json:ref rule "unique")
+                    (cond [(not key) (issue a "Expected an identifier as the row key.")]
+                          [(member key seen) (issue (car xs) (format "Duplicate row key ~a." key))]
+                          [else (set! seen (cons key seen))])])))
+         args))]
+    [else
+     (let ([clauses (json:ref rule "clauses")] [ordinary? #f])
+       (for-each
+         (lambda (a)
+           (let* ([items (children a)] [header (nth items 0)] [parts (children header)]
+                  [op (id (nth parts 0))] [spec (and op (json:ref clauses op))])
+             (cond
+               [(not spec) (issue a (format "Expected a clause starting with ~a." (join (map car (json:members clauses)) " or ")))]
+               [else
+                (if (json:ref spec "last")
+                    (unless (eq? a (car (last-pair args))) (issue a (format "~a must be last." op)))
+                    (set! ordinary? #t))
+                (let ([n (json:ref spec "arguments")] [i (json:ref spec "bind" 0)])
+                  (cond [(not (= (+ n 1) (length parts))) (issue header (format "Expected ~a arguments after ~a." n op))]
+                        [(and (> i 0) (not (id (nth parts i)))) (issue (nth parts i) "Expected a binding name.")]))
+                (when (null? (cdr items)) (issue a "Expected a clause body."))])))
+         args)
+       (unless ordinary? (issue call "Expected at least one non-final clause.")))])
+  (reverse errors))

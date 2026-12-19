@@ -1,3 +1,4 @@
+(include "tools/editor/metadata.ss")
 (define (new-package dir kind)
   (define n (leaf dir))
   (define (expand suffix)
@@ -37,7 +38,7 @@
     (when (has? s "native") (native-spec! (ref s "native")))
     s))
 (define (destination name file)
-  (cond [(member file '("README.md" "LICENSE" "moi-package.json")) (cat name "." file)]
+  (cond [(member file '("README.md" "LICENSE" "moi-package.json" "moi-editor.json")) (cat name "." file)]
         [(starts? file "assets/") (asset! (drop file 7)) (path ".assets" name (drop file 7))]
         [(starts? file "native/") (native-path! (drop file 7)) (path ".native" name (drop file 7))]
         [else
@@ -57,6 +58,9 @@
   (distinct! names)
   (for-each (lambda (file) (destination name file)) names)
   (ensure (exists (lambda (n) (starts? n "src/")) names) "Library has no sources")
+  (cond [(assoc "moi-editor.json" entries)
+         => (lambda (file)
+              (read-editor-metadata (cdr file) (lambda (id) (member (cat "src/" id ".sls") names))))])
   (ensure (equal? (sorted (map (lambda (n) (cat "assets/" n)) (array s "assets")))
                   (sorted (filter (lambda (n) (starts? n "assets/")) names))) "Missing or undeclared assets for ~a" name)
   (if (ref s "native")
@@ -76,6 +80,7 @@
   (define (tree s) (map (lambda (n) (path s n)) (walk (under dir s))))
   (define files
     (sorted (append '("moi-package.json") (tree "src") (opt publish? "README.md")
+              (opt (file? (path dir "moi-editor.json")) "moi-editor.json")
               (opt (file? (path dir "LICENSE")) "LICENSE")
               (if (ref spec "native") (tree "native") '())
               (map (lambda (n) (path "assets" n)) (array spec "assets")))))
@@ -142,7 +147,10 @@
       (let ([editor (under root (path "build/editor-packages" (string-downcase (ref pin "sha256"))))])
         (unless (dir? editor)
           (scratch (parent editor) (lambda (d)
-            (for-each (lambda (e) (when (starts? (car e) "src/") (save (under d (drop (car e) 4)) (cdr e)))) entries)
+            (for-each (lambda (e)
+                        (cond [(starts? (car e) "src/") (save (under d (drop (car e) 4)) (cdr e))]
+                              [(equal? (car e) "moi-editor.json") (save (under d (car e)) (cdr e))]))
+                      entries)
             (guard (e [(dir? editor) (void)]) (rename-file d editor))))))
       (when (and (ref spec "native") (pair? (array (ref spec "native") "permissions")))
         (printf "~a requests ~a\n" n (join (array (ref spec "native") "permissions") ", ")))

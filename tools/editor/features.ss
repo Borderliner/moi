@@ -257,6 +257,24 @@
              (parameterize ([print-gensym #f] [pretty-line-length 80])
                (pretty-print (expand-source a (editor-environment b)) out))
              (get-output-string out))))))
+;; Keywords inside a clause belong to its enclosing macro. The same
+;; spelling in a plain application must still resolve like any other call.
+(define (extension-clauses b forms)
+  (let* ([empty? (and (pair? forms) (null? (raw (car forms))))]
+         [stack (if empty? forms (if (pair? forms) (cdr forms) '()))]
+         [header (nth stack 0)] [arm (nth stack 1)] [call (nth stack 2)]
+         [rule (and call (or empty? (eq? (car forms) (nth (children header) 0)))
+                    (eq? header (nth (children arm) 0)) (memq arm (children call))
+                    (extension-rule b call))])
+    (and rule (json:ref rule "clauses"))))
+(define (clause-label name spec)
+  (label name
+    (map (lambda (i) (if (= i (json:ref spec "bind" 0)) "name" (format "arg~a" i)))
+         (cdr (iota (+ 1 (json:ref spec "arguments")))))))
+(define (clause-description spec)
+  (string-append "Follow the header with one or more expressions."
+                 (if (positive? (json:ref spec "bind" 0)) " The name is local to this clause." "")
+                 (if (json:ref spec "last" #f) " This clause must come last." "")))
 (define (hover b offset)
   ;; Treat the opening parenthesis of a call as part of the hover target.
   ;; The reader supplies the head so strings, comments and data stay inert.
@@ -282,6 +300,8 @@
   (cond
     [(or (not (id (nth forms 0)))
          (exists literal? (if operator? (cddr forms) forms))) 'null]
+    [(let ([clauses (extension-clauses b forms)]) (and clauses (json:ref clauses name)))
+     => (lambda (spec) (show (clause-label name spec) (clause-description spec)))]
     [(clause-marker forms)
      => (lambda (marker)
           (apply show (marker-help marker)))]
@@ -328,6 +348,13 @@
                 "textEdit" (obj "range" range "newText" name)))))
   (cond
     [(exists literal? forms) '#()]
+    [(extension-clauses b forms)
+     => (lambda (clauses)
+          (list->vector
+            (filter-map (lambda (p)
+                          (item (car p) 14 (clause-label (car p) (cdr p))
+                                (markdown (clause-description (cdr p)))))
+                        (json:members clauses))))]
     [(pair? (marker-options forms))
      (list->vector
        (filter-map (lambda (marker)

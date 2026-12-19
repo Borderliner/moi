@@ -1,14 +1,14 @@
 ;; Source maps run with live bindings, but this test needs no native window.
 (import (chezscheme))
 (load "scheme/moi/private/trace.sls")
+(load "tests/fixtures/action.sls")
 (library (picker-test)
   (export check)
   (import (chezscheme) (only (moi test) expect) (prefix (moi view tree) view/) (prefix (moi layout) layout/)
-          (prefix (moi private regions) region/) (prefix (moi ui) ui/) (moi private instrument) (moi syntax) (moi private language))
+          (prefix (moi private regions) region/) (prefix (moi ui) ui/) (moi private instrument) (moi syntax) (moi private language)
+          (rename (action) (edit-button generate)))
   (moi-form (defview badge [title] (ui/text title)))
   (moi-form (defview badges [s] (ui/row (badge s) (badge "B"))))
-  (define-syntax generate
-    (syntax-rules () [(_ k) (view/button k "Edit" 'open)]))
   (moi-form (defview edit [key [active #t]]
               (view/disabled (not active) (generate key))))
   (moi-form (defview place [el] (view/disabled #f el)))

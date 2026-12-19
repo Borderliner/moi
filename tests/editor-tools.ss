@@ -360,20 +360,24 @@
          [d (lookup (bindings b) "mpv/audio-tracks")])
     (expect (get (definition-at b (start token)) "uri") => (path->uri path))
     (expect (detail "mpv/audio-tracks" d) => "(mpv/audio-tracks)")
-    (expect (guide-for d)))
+    (when (file-regular? path) (expect (guide-for d))))
   (hashtable-delete! opened path)
   (reset-index!))
-;; Require registration for every pin even offline. Check every sublibrary
-;; in available verified archives without running package code.
+;; Check every cached package, including sublibraries, offline. Older
+;; immutable archives use the frozen catalog until their pins change.
+(define package-catalog
+  (vector->list (json:ref (json:parse (source-text "registry/registry-v1.json")) "packages")))
 (for-each
   (lambda (entry)
     (let* ([key (json:ref entry "name")] [version (json:ref entry "version")]
            [root (join (list sdk-root "build/editor-packages" (json:ref entry "sha256")) "/")]
            [path (path+ root (string-append key ".sls"))])
-      (unless (hashtable-contains? guides path) (error 'help "undocumented pin" key version))
       (when (file-regular? path)
+        (unless (archive-metadata (json:ref entry "sha256")) (error 'help "undocumented pin" key version))
         (for-each (lambda (file) (check-help root file)) (source-files root '("sls"))))))
   package-catalog)
+(expect (json:ref (legacy-metadata "c905a772cd1b08792db33aa37b73962d1d75980a392c3f5c5186b2f65233e36a") "moi-mpv"))
+(expect (not (legacy-metadata (make-string 64 #\0))))
 (let* ([view (exports-for sdk-root (module-path sdk-root '(moi view)))]
        [tree (lookup view "make-tree")] [direction (lookup view "node-direction")])
   (expect (detail "make-tree" tree) => "(make-tree)")

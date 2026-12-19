@@ -151,6 +151,7 @@
            [arrow (result-marker kind xs guard)]
            [split? (and arrow (or guard (eq? kind 'on)))]
            [body (and split? (cdr (memq arrow xs)))]
+           [lines (and (not (literal? a)) (extension-break b a))]
            [grouped? (or (and split-export? (eq? a exports)) (memq a export-renames))]
            [multiline? (and grouped? (or (> (length xs) (+ exports-per-line 1))
                                          (and (eq? a exports) (pair? export-renames))))])
@@ -173,7 +174,7 @@
                                          (memq item export-renames) (memq previous export-renames)
                                          (not (joinable? k (start item)))))])
                     (cond
-                      [(or wrap? child-kind (and split? (or (eq? item guard) (eq? item arrow))))
+                      [(or wrap? child-kind (memq item (or lines '())) (and split? (or (eq? item guard) (eq? item arrow))))
                        (line-gap k (start item) (+ indent 2))]
                       [(and result? (not (eq? previous arrow)))
                        (line-gap k (start item) (+ indent offset))]

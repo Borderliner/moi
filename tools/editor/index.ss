@@ -5,9 +5,11 @@
 (define opened (make-hashtable string-hash string=?))
 (define files (make-hashtable string-hash string=?))
 (define namespaces (make-eq-hashtable))
+(define extensions (make-eq-hashtable))
 (define public (make-hashtable string-hash string=?))
 (define (reset-index!)
   (hashtable-clear! namespaces)
+  (hashtable-clear! extensions)
   (hashtable-clear! public))
 (define (get-buffer path)
   (or (hashtable-ref opened path #f)
@@ -258,8 +260,9 @@
     (let* ([clause (find (lambda (a) (inside? a pos)) xs)]
            [parts (children clause)] [args (nth parts 0)])
       (append (internal parts args) (params (children args)))))
-  (apply append
-    (map (lambda (form)
+  (fold-right
+    (lambda (form outer)
+      (append
            (let* ([xs (children form)] [tag (head form)]
                   [second (nth xs 1)] [third (nth xs 2)])
              (cond
@@ -316,11 +319,14 @@
                                    (and (eq? tag 'let*-values) (> pos (end pair))))
                                (params (children names)) '())))
                        (reverse (children second))))]
+               [(and (symbol? tag) (extension-binding b tag outer))
+                => (lambda (rule) (params (extension-locals rule xs pos)))]
                [(and (symbol? tag) (let* ([s (symbol->string tag)] [n (string-length s)])
                                      (and (>= n 4) (equal? "each" (substring s (- n 4) n)))))
                 (params (list (nth (children second) 0)))]
-               [else '()])))
-         forms)))
+               [else '()]))
+           outer))
+    '() forms))
 (define (at-bindings b offset)
   (append (locals b (ancestors b offset) offset) (bindings b)))
 
@@ -423,6 +429,10 @@
     (walk-identifiers b
       (lambda (a stack)
         (let* ([s (id a)] [parts (reverse (split-dots s))])
+          (when (and (pair? stack) (eq? a (nth (children (car stack)) 0)))
+            (cond [(extension-rule b (car stack))
+                   => (lambda (rule)
+                        (set! result (append (reverse (extension-issues (car stack) rule)) result)))]))
           (when (and (pair? stack) (eq? a (nth (children (car stack)) 0))
                      (type? (lookup (bindings b) s)))
             (let ([owner (record-call (append (locals b stack (start a)) (bindings b)) (car stack))])

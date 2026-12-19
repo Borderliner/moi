@@ -68,7 +68,7 @@
 (define (guide-for d)
   (and d (if (decl-source d)
              (let ([entry (assq (decl-original d) (hashtable-ref guides (origin d) '()))])
-               (if entry (cdr entry) (record-guide d)))
+               (if entry (cdr entry) (or (package-guide d) (record-guide d))))
              (hashtable-ref core-guides (decl-original d) #f))))
 
 ;; @ stands for the spelling at the call site. % qualifies sibling calls
