@@ -1,9 +1,10 @@
 (with-project (app "Reader")
   (define (install name)
     (let* ([v (case (string->symbol name)
-                [(moi-markdown) "0.1.0-preview.2"]
-                [(moi-charts) "0.1.0-preview.1"]
-                [else "0.2.0"])]
+                [(moi-markdown) "0.1.0-preview.3"]
+                [(moi-charts) "0.1.0-preview.2"]
+                [(moi-forms) "0.3.0"]
+                [else "0.2.1"])]
            [src (if (option 'source) (path (absolute (option 'source)) (cat name "-" v ".zip")) (cat name "@" v))])
       (apply moi "add" src "--project" app
         (if (option 'registry) (list "--registry" (option 'registry)) '()))))
@@ -12,6 +13,8 @@
            [items (entries file)]
            [notice (find (lambda (s) (ends? s "NOTICES.txt")) items)])
       (lacks log "Verified moi-test")
+      (ensure (not (exists (lambda (s) (ends? s "moi-editor.json")) items))
+              "Tooling metadata leaked into an application")
       (expect (length (filter (lambda (s) (and (find-at s "content/packages/moi-icons/") (ends? s ".svg"))) items)) => 32)
       (let ([names (split (replace (utf8->string (entry-bytes file notice)) "\r" "") "\n")])
         (ensure (and (member "moi-icons" names) (not (member "moi-test" names))) "Wrong release notices"))

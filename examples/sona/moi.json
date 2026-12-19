@@ -9,12 +9,12 @@
   "windowsIcon": "icon.ico",
   "dependencies": {
     "moi-mpv": {
-      "version": "3.2.0",
-      "source": "https://github.com/moi-meta/moi-mpv/releases/download/v3.2.0/moi-mpv-3.2.0.zip",
-      "sha256": "c905a772cd1b08792db33aa37b73962d1d75980a392c3f5c5186b2f65233e36a",
+      "version": "3.2.1",
+      "source": "https://github.com/moi-meta/moi-mpv/releases/download/v3.2.1/moi-mpv-3.2.1.zip",
+      "sha256": "bca4ab202273fb4bb54efd8ac68ddec18bb061f1d8f093e01879fe54b4beeaf0",
       "constraints": {
         "sdk": {
-          "min": "0.54.0",
+          "min": "0.71.0",
           "before": "1.0.0"
         },
         "targets": [
@@ -28,12 +28,12 @@
       }
     },
     "moi-icons": {
-      "version": "0.2.0",
-      "source": "https://github.com/Borderliner/moi-icons/releases/download/v0.2.0/moi-icons-0.2.0.zip",
-      "sha256": "f20a85bb8205d61ad16a2483fc65e1d204f4532496455ffc284b69211d8e1429",
+      "version": "0.2.1",
+      "source": "https://github.com/moi-meta/moi-icons/releases/download/v0.2.1/moi-icons-0.2.1.zip",
+      "sha256": "cc6701e283eebf53c9f9dd3d8ac0a4287f989130c6f42883bd9357a39bc71560",
       "constraints": {
         "sdk": {
-          "min": "0.34.0",
+          "min": "0.71.0",
           "before": "1.0.0"
         },
         "targets": [
@@ -47,12 +47,12 @@
       }
     },
     "moi-metadata": {
-      "version": "0.2.0",
-      "source": "https://github.com/moi-meta/moi-metadata/releases/download/v0.2.0/moi-metadata-0.2.0.zip",
-      "sha256": "8f2bdf9d189862552da543ad40c782748124b4651709114f1d233a94be24e1ac",
+      "version": "0.2.1",
+      "source": "https://github.com/moi-meta/moi-metadata/releases/download/v0.2.1/moi-metadata-0.2.1.zip",
+      "sha256": "04559bde5bb4c96bb17aa190516d87d88490024fd5b1f59264a5f084cce6e5f3",
       "constraints": {
         "sdk": {
-          "min": "0.54.0",
+          "min": "0.71.0",
           "before": "1.0.0"
         },
         "targets": [
@@ -66,12 +66,12 @@
       }
     },
     "moi-playback": {
-      "version": "0.2.0",
-      "source": "https://github.com/moi-meta/moi-playback/releases/download/v0.2.0/moi-playback-0.2.0.zip",
-      "sha256": "5792f990fa658b9df9a01b6280f173ca19a8d0e4da7c90253b18a65cb541ae12",
+      "version": "0.2.1",
+      "source": "https://github.com/moi-meta/moi-playback/releases/download/v0.2.1/moi-playback-0.2.1.zip",
+      "sha256": "a17061ad89e22c42d7432460a437ed619b597ff28ad490d6bfcb4d6fc8322cea",
       "constraints": {
         "sdk": {
-          "min": "0.54.0",
+          "min": "0.71.0",
           "before": "1.0.0"
         },
         "targets": [

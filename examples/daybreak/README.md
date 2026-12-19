@@ -10,7 +10,9 @@ Daybreak 0.53.0 uses Android version code 57. Earlier Android builds inherited t
 
 Open **Organize** and turn on **Completion sound**. Daybreak remembers the setting locally. Existing task lists load with sound off. Checking a task plays a short two-note chime. Reopening, starring or deleting a task stays quiet. Turning the option off releases the clip.
 
-The [moi-sound](https://github.com/moi-meta/moi-sound) plugin preloads the [WAV](assets/sounds/complete.wav) when enabled. Each check starts an independent voice, so rapid checks can overlap. Task editing and haptics still work without an audio device. The [Chez generator](https://github.com/moi-meta/moi-sound/blob/v0.1.0/tests/tone.ss) reproduces the chime.
+The [task editor](day/model.moi) uses `forms/validate-fields` from [moi-forms](https://github.com/moi-meta/moi-forms/tree/v0.3.0). It reports the first error in field order and accepts a blank time. Run `moi deps examples/daybreak` from the SDK checkout to restore [editor help](../../docs/extensions.md).
+
+The [moi-sound](https://github.com/moi-meta/moi-sound) plugin preloads the [WAV](assets/sounds/complete.wav) when enabled. Each check starts an independent voice, so rapid checks can overlap. Task editing and haptics still work without an audio device. The [Chez generator](https://github.com/moi-meta/moi-sound/blob/v0.1.1/tests/tone.ss) reproduces the chime.
 
 ## Inspect a task
 

@@ -1,6 +1,6 @@
 # Palette
 
-Choose a hue in 15° steps, pick a shade, then copy its hex value. The app combines the [moi-spectrum native package](https://github.com/moi-meta/moi-spectrum/tree/v2.1.0) and the [moi-swatches UI package](https://github.com/moi-meta/moi-swatches/tree/v4.0.0). The app owns the selection and clipboard action.
+Choose a hue in 15° steps, pick a shade, then copy its hex value. The app combines the [moi-spectrum native package](https://github.com/moi-meta/moi-spectrum/tree/v2.1.1) and the [moi-swatches UI package](https://github.com/moi-meta/moi-swatches/tree/v4.0.1). The app owns the selection and clipboard action.
 
 ```sh
 moi run examples/palette --target windows

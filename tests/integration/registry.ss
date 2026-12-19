@@ -61,7 +61,8 @@
   (unpin (ref e "name"))
   (expect (keys (pins)) => '())) catalog)
 (expect (map coordinate (vector->list (json:parse (moi "search" "color" "--target" test-target "--json")))) =>
-      '("moi-spectrum@2.1.0" "moi-spectrum@2.0.0" "moi-swatches@4.0.0" "moi-swatches@3.1.0" "moi-swatches@3.0.0"))
+      '("moi-spectrum@2.1.1" "moi-spectrum@2.1.0" "moi-spectrum@2.0.0"
+        "moi-swatches@4.0.1" "moi-swatches@4.0.0" "moi-swatches@3.1.0" "moi-swatches@3.0.0"))
 (expect (at (json:parse (moi "info" "moi-swatches@3.0.0" "--json")) "requires" "moi-spectrum") => "2.0.0")
 (apply moi "add" "moi-swatches@3.0.0" flags)
 (let* ([main (path app "main.moi")] [starter (bytes main)])
@@ -70,8 +71,8 @@
   (expect (pin "moi-spectrum" "version") => "2.0.0")
   (apply moi "update" "moi-swatches" flags)
   (expect (pin "moi-spectrum" "indirect") => #t)
-  (expect (pin "moi-spectrum" "version") => "2.1.0")
-  (expect (pin "moi-swatches" "version") => "4.0.0")
+  (expect (pin "moi-spectrum" "version") => "2.1.1")
+  (expect (pin "moi-swatches" "version") => "4.0.1")
   (offline "main.moi")
   (save main starter))
 (moi "add" "moi-spectrum" "--project" app)

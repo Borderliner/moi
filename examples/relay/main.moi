@@ -19,8 +19,10 @@
           (state/event-fn :partial run)
           (fn [] (channels/shutdown! jobs)))
         send!)
-      (channels/spawn jobs (count/count-range results 0))
-      (channels/spawn jobs (count/count-range results 1)))))
+      (channels/spawn jobs
+        (count/count-range results 0))
+      (channels/spawn jobs
+        (count/count-range results 1)))))
 
 (defevent update [p event]
   (on (count)

@@ -13,12 +13,17 @@
     (charts/line sales b #x125341 1)
     (icons/draw 'heart (+ (layout/x b) 20) (+ (layout/y b) 20) 28 #xe55673)))
 
+(defn report-title [value]
+  (let ([issues (forms/validate-fields
+          [store value (forms/required "Missing")])])
+    (if (null? issues) value (cdar issues))))
+
 (defview view [value]
   (view/inset :page 18
     (view/column :report 8 'center
       (markdown/preview :headline "# Weekly report\n- Orders received")
       (view/size #f 120 (view/canvas :plot plot))
       (view/label :number (i18n/number-text 'fa 12345))
-      (view/label :name (or (forms/validate value (forms/required "Missing")) value)))))
+      (view/label :name (report-title value)))))
 
 (view/run "Store" (fn [m e] m) view)

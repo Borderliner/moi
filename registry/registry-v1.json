@@ -766,6 +766,375 @@
         "android-x86_64"
       ],
       "requires": {}
+    },
+    {
+      "name": "moi-metadata",
+      "version": "0.2.1",
+      "summary": "Read media tags, directory entries and embedded artwork independently of playback.",
+      "license": "MIT",
+      "repository": "https://github.com/moi-meta/moi-metadata",
+      "documentation": "https://github.com/moi-meta/moi-metadata/blob/v0.2.1/README.md",
+      "source": "https://github.com/moi-meta/moi-metadata/releases/download/v0.2.1/moi-metadata-0.2.1.zip",
+      "sha256": "04559bde5bb4c96bb17aa190516d87d88490024fd5b1f59264a5f084cce6e5f3",
+      "sdk": {
+        "min": "0.71.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "windows-x64",
+        "linux-x64",
+        "macos-arm64",
+        "macos-x64",
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
+    },
+    {
+      "name": "moi-playback",
+      "version": "0.2.1",
+      "summary": "Play audio and video using platform engines or a decoder provider.",
+      "license": "MIT",
+      "repository": "https://github.com/moi-meta/moi-playback",
+      "documentation": "https://github.com/moi-meta/moi-playback/blob/v0.2.1/README.md",
+      "source": "https://github.com/moi-meta/moi-playback/releases/download/v0.2.1/moi-playback-0.2.1.zip",
+      "sha256": "a17061ad89e22c42d7432460a437ed619b597ff28ad490d6bfcb4d6fc8322cea",
+      "sdk": {
+        "min": "0.71.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "windows-x64",
+        "linux-x64",
+        "macos-arm64",
+        "macos-x64",
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
+    },
+    {
+      "name": "moi-forms",
+      "version": "0.3.0",
+      "summary": "Validate fields, track edits and route submission errors in immutable forms.",
+      "license": "MIT",
+      "repository": "https://github.com/moi-meta/moi-forms/tree/v0.1.0",
+      "documentation": "https://github.com/moi-meta/moi-forms/blob/v0.3.0/README.md",
+      "source": "https://github.com/moi-meta/moi-forms/releases/download/v0.3.0/moi-forms-0.3.0.zip",
+      "sha256": "c6632454b0fde716dde64ec0dfa7aeb8c66fe85d416b88d1320084c13fd32196",
+      "sdk": {
+        "min": "0.71.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "windows-x64",
+        "linux-x64",
+        "macos-arm64",
+        "macos-x64",
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
+    },
+    {
+      "name": "moi-i18n",
+      "version": "0.2.1",
+      "summary": "Translate messages, choose English and Persian plurals and mirror layout direction.",
+      "license": "MIT",
+      "repository": "https://github.com/moi-meta/moi-i18n/tree/v0.1.0",
+      "documentation": "https://github.com/moi-meta/moi-i18n/blob/v0.2.1/README.md",
+      "source": "https://github.com/moi-meta/moi-i18n/releases/download/v0.2.1/moi-i18n-0.2.1.zip",
+      "sha256": "5a625f26bdf36684ff678aeb9d215652560c35872a4426ca34299da0c9ae1864",
+      "sdk": {
+        "min": "0.71.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "windows-x64",
+        "linux-x64",
+        "macos-arm64",
+        "macos-x64",
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
+    },
+    {
+      "name": "moi-icons",
+      "version": "0.2.1",
+      "summary": "Tint and animate pixel-aligned vector icons for navigation, actions and playback.",
+      "license": "MIT",
+      "repository": "https://github.com/moi-meta/moi-icons/tree/v0.1.0",
+      "documentation": "https://github.com/moi-meta/moi-icons/blob/v0.2.1/README.md",
+      "source": "https://github.com/moi-meta/moi-icons/releases/download/v0.2.1/moi-icons-0.2.1.zip",
+      "sha256": "cc6701e283eebf53c9f9dd3d8ac0a4287f989130c6f42883bd9357a39bc71560",
+      "sdk": {
+        "min": "0.71.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "windows-x64",
+        "linux-x64",
+        "macos-arm64",
+        "macos-x64",
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
+    },
+    {
+      "name": "moi-charts",
+      "version": "0.1.0-preview.2",
+      "summary": "Animate bar, line and sparkline charts with a shared numeric scale.",
+      "license": "MIT",
+      "repository": "https://github.com/moi-meta/moi-charts/tree/v0.1.0-preview.1",
+      "documentation": "https://github.com/moi-meta/moi-charts/blob/v0.1.0-preview.2/README.md",
+      "source": "https://github.com/moi-meta/moi-charts/releases/download/v0.1.0-preview.2/moi-charts-0.1.0-preview.2.zip",
+      "sha256": "7512572d123d682cb62c5597bf1e1d0adb1eab534adf9c87ba14de2b91b11540",
+      "sdk": {
+        "min": "0.71.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "windows-x64",
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
+    },
+    {
+      "name": "moi-markdown",
+      "version": "0.1.0-preview.3",
+      "summary": "Parse headings, paragraphs, lists and fenced code for rich text previews.",
+      "license": "MIT",
+      "repository": "https://github.com/moi-meta/moi-markdown/tree/v0.1.0-preview.2",
+      "documentation": "https://github.com/moi-meta/moi-markdown/blob/v0.1.0-preview.3/README.md",
+      "source": "https://github.com/moi-meta/moi-markdown/releases/download/v0.1.0-preview.3/moi-markdown-0.1.0-preview.3.zip",
+      "sha256": "15605aed1089c097fdae0c302e16203b9d52899b636f2cdedf839e82f18a1c71",
+      "sdk": {
+        "min": "0.71.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "windows-x64",
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
+    },
+    {
+      "name": "moi-channels",
+      "version": "0.1.1",
+      "summary": "Supervise Chez tasks, coordinate bounded channels and publish messages to app subscriptions.",
+      "license": "MIT",
+      "repository": "https://github.com/moi-meta/moi-channels",
+      "documentation": "https://github.com/moi-meta/moi-channels/blob/v0.1.1/README.md",
+      "source": "https://github.com/moi-meta/moi-channels/releases/download/v0.1.1/moi-channels-0.1.1.zip",
+      "sha256": "0bcee7c7fe36aeee507b2bbeef12a6515be66142e435047d558874df753a2312",
+      "sdk": {
+        "min": "0.71.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "windows-x64",
+        "linux-x64",
+        "macos-arm64",
+        "macos-x64",
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
+    },
+    {
+      "name": "moi-spectrum",
+      "version": "2.1.1",
+      "summary": "Native HSV to RGB color conversion without external libraries.",
+      "license": "LicenseRef-moi (all rights reserved)",
+      "repository": "https://github.com/moi-meta/moi-spectrum",
+      "documentation": "https://github.com/moi-meta/moi-spectrum/blob/v2.1.1/README.md",
+      "source": "https://github.com/moi-meta/moi-spectrum/releases/download/v2.1.1/moi-spectrum-2.1.1.zip",
+      "sha256": "c09660456e38f476cb9b12d41012d1a6c658e5b9af636c5c4527fa2a9efda888",
+      "sdk": {
+        "min": "0.71.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "windows-x64",
+        "linux-x64",
+        "macos-arm64",
+        "macos-x64",
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
+    },
+    {
+      "name": "moi-swatches",
+      "version": "4.0.1",
+      "summary": "Accessible color buttons and five-shade ramps for moi UI.",
+      "license": "LicenseRef-moi (all rights reserved)",
+      "repository": "https://github.com/moi-meta/moi-swatches/tree/v4.0.0",
+      "documentation": "https://github.com/moi-meta/moi-swatches/blob/v4.0.1/README.md",
+      "source": "https://github.com/moi-meta/moi-swatches/releases/download/v4.0.1/moi-swatches-4.0.1.zip",
+      "sha256": "97a10ef2f1d31fb3fd8d3b5f218af2208a7ffb5e377793a68121e00acca7df63",
+      "sdk": {
+        "min": "0.71.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "windows-x64",
+        "linux-x64",
+        "macos-arm64",
+        "macos-x64",
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {
+        "moi-spectrum": "2.1.1"
+      }
+    },
+    {
+      "name": "moi-mpv",
+      "version": "3.2.1",
+      "summary": "Local music and video playback with libmpv, track selection and subtitles.",
+      "license": "LicenseRef-moi (all rights reserved) and separate upstream terms",
+      "repository": "https://github.com/moi-meta/moi-mpv",
+      "documentation": "https://github.com/moi-meta/moi-mpv/blob/v3.2.1/README.md",
+      "source": "https://github.com/moi-meta/moi-mpv/releases/download/v3.2.1/moi-mpv-3.2.1.zip",
+      "sha256": "bca4ab202273fb4bb54efd8ac68ddec18bb061f1d8f093e01879fe54b4beeaf0",
+      "sdk": {
+        "min": "0.71.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "windows-x64",
+        "linux-x64",
+        "macos-arm64",
+        "macos-x64",
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {
+        "moi-playback": "0.2.1"
+      }
+    },
+    {
+      "name": "moi-sound",
+      "version": "0.1.1",
+      "summary": "Preload short WAV effects and mix overlapping voices, stereo panning, pitch, groups and fades.",
+      "license": "MIT",
+      "repository": "https://github.com/moi-meta/moi-sound",
+      "documentation": "https://github.com/moi-meta/moi-sound/blob/v0.1.1/README.md",
+      "source": "https://github.com/moi-meta/moi-sound/releases/download/v0.1.1/moi-sound-0.1.1.zip",
+      "sha256": "9b1e4682a634001887ab3ba97137eea323c15ea128a5abee7ab4ee3c62765cd0",
+      "sdk": {
+        "min": "0.71.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "windows-x64",
+        "linux-x64",
+        "macos-arm64",
+        "macos-x64",
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
+    },
+    {
+      "name": "moi-google-ads",
+      "version": "0.1.2",
+      "summary": "AdMob banners with Google UMP consent and privacy options for moi Android apps.",
+      "license": "MIT",
+      "repository": "https://github.com/moi-meta/moi-google-ads",
+      "documentation": "https://github.com/moi-meta/moi-google-ads/blob/v0.1.2/README.md",
+      "source": "https://github.com/moi-meta/moi-google-ads/releases/download/v0.1.2/moi-google-ads-0.1.2.zip",
+      "sha256": "4e673e767cc014ef170aa46c94ee2a5e70565456933b15741be0996d5b0f4b2c",
+      "sdk": {
+        "min": "0.71.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
+    },
+    {
+      "name": "moi-google-billing",
+      "version": "0.1.3",
+      "summary": "One-time Google Play purchases, restoration and explicit acknowledgement for moi Android apps.",
+      "license": "MIT",
+      "repository": "https://github.com/moi-meta/moi-google-billing",
+      "documentation": "https://github.com/moi-meta/moi-google-billing/blob/v0.1.3/README.md",
+      "source": "https://github.com/moi-meta/moi-google-billing/releases/download/v0.1.3/moi-google-billing-0.1.3.zip",
+      "sha256": "8c78aeebe7ee35e6e3a82187b435e6be2803d84857ba8e028a9ba9017a08617d",
+      "sdk": {
+        "min": "0.71.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
+    },
+    {
+      "name": "moi-myket-billing",
+      "version": "0.1.3",
+      "summary": "One-time Myket purchases and inventory restoration for moi Android apps.",
+      "license": "MIT",
+      "repository": "https://github.com/moi-meta/moi-myket-billing",
+      "documentation": "https://github.com/moi-meta/moi-myket-billing/blob/v0.1.3/README.md",
+      "source": "https://github.com/moi-meta/moi-myket-billing/releases/download/v0.1.3/moi-myket-billing-0.1.3.zip",
+      "sha256": "ad1870e909f1f20d3d6b4d6171b677f68ffb7f373adcf803148c6a70426c2bde",
+      "sdk": {
+        "min": "0.71.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
+    },
+    {
+      "name": "moi-tapsell",
+      "version": "0.1.2",
+      "summary": "Tapsell mediation banners for inline and docked placements in moi Android apps.",
+      "license": "MIT",
+      "repository": "https://github.com/moi-meta/moi-tapsell",
+      "documentation": "https://github.com/moi-meta/moi-tapsell/blob/v0.1.2/README.md",
+      "source": "https://github.com/moi-meta/moi-tapsell/releases/download/v0.1.2/moi-tapsell-0.1.2.zip",
+      "sha256": "b009e4983574a95d47e49e88bc9a5885b0232ef1c18287d93f1b0b0b46f639a0",
+      "sdk": {
+        "min": "0.71.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
+    },
+    {
+      "name": "moi-adivery",
+      "version": "0.2.1",
+      "summary": "Inline and bottom-docked Adivery banners for Android with lifecycle handling and explicit retries.",
+      "license": "MIT",
+      "repository": "https://github.com/moi-meta/moi-adivery",
+      "documentation": "https://github.com/moi-meta/moi-adivery/blob/v0.2.1/README.md",
+      "source": "https://github.com/moi-meta/moi-adivery/releases/download/v0.2.1/moi-adivery-0.2.1.zip",
+      "sha256": "f637be70059039736f0c49adc1a178abbd73e03c0b7b3911fa041e7153d78533",
+      "sdk": {
+        "min": "0.71.0",
+        "before": "1.0.0"
+      },
+      "targets": [
+        "android-arm64-v8a",
+        "android-x86_64"
+      ],
+      "requires": {}
     }
   ]
 }

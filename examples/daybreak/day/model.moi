@@ -147,10 +147,10 @@
   (defn save [s]
     (let* ([t s.draft] [text (trim t.title)] [time (trim s.clock)]
         [clock (parse-clock time)]
-        [issue (or (forms/validate text
-              (forms/required "Give your task a name")
-              title-limit)
-            (and (not (equal? time "")) (not clock) "Use 24-hour time, e.g. 16:30"))])
+        [issues (forms/validate-fields
+            [title text (forms/required "Give your task a name") title-limit]
+            [time time (forms/optional (forms/satisfies (fn [_] clock) "Use 24-hour time, e.g. 16:30"))])]
+        [issue (and (pair? issues) (cdar issues))])
       (cond [issue (plan-update s [error issue])]
         [else
           (let* ([new (update-task (update-task t 'title text) 'minutes clock)]
