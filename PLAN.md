@@ -1,6 +1,28 @@
 # moi roadmap
 
-[SDK 0.71.0](https://github.com/moi-meta/moi/releases/tag/v0.71.0) lets packages [describe their own forms](docs/extensions.md). Windows and Android are the primary targets. [Linux](docs/linux.md) and [macOS](docs/macos.md) are desktop previews. [Next up](#0720--from-a-live-session-to-a-standalone-native-app) is taking a live session to a standalone native app. See the [changelog](CHANGELOG.md) for shipped behavior and the [guides](docs/) for current commands.
+[SDK 0.71.0](https://github.com/moi-meta/moi/releases/tag/v0.71.0) lets packages [describe their own forms](docs/extensions.md). See the [changelog](CHANGELOG.md) for shipped behavior and the [guides](docs/) for current commands. Unchecked items are planned work.
+
+## Next milestones
+
+The goal for **1.0.0** is a framework that a new developer can learn, use to ship an application and upgrade with confidence. Windows and Android are the planned stable targets. [Linux](docs/linux.md) and [macOS](docs/macos.md) can graduate from preview independently after validation on native hardware.
+
+The language, reactive model, renderer, animation system and live tools already work together. The biggest risks are the SDK version boundary, the gap between small declarative examples and large applications, and the behavior of controls under real input, accessibility and lifecycle conditions.
+
+| Version | Focus | Evidence of completion |
+| --- | --- | --- |
+| [0.72.0](#0720--sdk-identity-and-package-compatibility) | SDK identity and package compatibility | Rehearse a 1.0 upgrade and rollback with representative packages. |
+| [0.73.0](#0730--unified-declarative-ui) | Unified declarative UI | Express real screens with named properties and preserve behavior. |
+| [0.74.0](#0740--complete-application-controls) | Everyday controls and forms | Complete a responsive form by touch, mouse and keyboard. |
+| [0.75.0](#0750--text-and-internationalization) | Text and internationalization | Edit mixed scripts and compose text with real input methods. |
+| [0.76.0](#0760--accessibility-and-interaction) | Accessibility and interaction | Complete core workflows with Narrator and TalkBack. |
+| [0.77.0](#0770--runtime-resilience) | Runtime resilience | Recover from interruption, failed storage and late work. |
+| [0.78.0](#0780--performance-and-build-speed) | Performance and build speed | Establish repeatable release budgets on reference hardware. |
+| [0.79.0](#0790--developer-experience-and-distribution) | Developer experience and distribution | Take a new project from installation to an independently runnable release. |
+| [0.80.0](#0800--api-stabilization-and-ecosystem-migration) | API stabilization and ecosystem migration | Freeze the feature set and rehearse the full ecosystem upgrade. |
+| [Release candidates](#phase-3--release-candidates) | Production validation | Exercise clean installs, upgrades and real devices with the frozen API. |
+| [1.0.0](#100--stable-release) | Stable release | Meet the published acceptance criteria and begin the 1.x compatibility commitment. |
+
+Use the [application validation plan](#application-validation) throughout these milestones. After 0.80.0, move directly to release candidates, allowing extra fixes and candidates as needed. [Deferred work](#work-deferred-beyond-10) stays off the critical path to 1.0.
 
 ## Original prototype
 
@@ -89,7 +111,7 @@ The public [Scheme libraries](scheme/moi.sls) link at build time. [State, events
 - [x] [Expose peripherals](docs/services.md#clipboard-and-controllers) through portable modules, including gamepads, clipboard access, battery, sensors and haptics.
 - [x] [Exercise the services](docs/services.md#verification) on Windows and Android, including lifecycle changes, cleanup and error handling.
 
-## Next milestones
+## Milestone history from 0.12.0 through 0.71.0
 
 Exercise each feature in an application and in focused tests. Keep Scheme in control of the model, preserve the current APIs where possible and keep app projects free of platform glue. Match [test suites](docs/testing.md) to affected targets. Record release results separately for native hardware, emulators, translated runs and hosted runners.
 
@@ -320,11 +342,7 @@ Build-time measurements continue in [0.39.0](#0390--windows-and-android-performa
 - [x] Publish charts and Markdown as explicit previews. Use existing canvas drawing and UI tree primitives. Keep the existing image decoder, texture cache, mpv playback and glass rendering available through their current interfaces.
 - [x] Publish a searchable [package explorer](https://moi-meta.github.io/moi-registry/) and [independent static registry](https://github.com/moi-meta/moi-registry) on GitHub Pages. Publish versioned, checksummed ZIPs on GitHub Releases. Support contributions from independent authors.
 
-Future packages, scheduled separately from the platform roadmap
-
-- [ ] Prototype optional `moi-material`, `moi-glass`, `moi-cupertino` and `moi-fluent` styles with existing controls and accessibility fallbacks. Keep the default theme independent.
-- [ ] Review remote image loading and disk caching for `moi-image`, recording and signal processing for `moi-audio`, and richer chart and Markdown rendering. Keep media downloads opt-in.
-- [ ] Evaluate `moi-routing`, `moi-notifications`, `moi-pdf`, `moi-maps`, `moi-qr`, `moi-calendar`, `moi-editor` and `moi-crypto` against real applications, existing APIs and platform support. Prefer separate versioned packages.
+See [optional packages](#optional-packages) for future work outside the 1.0 release criteria.
 
 ### 0.35.0 · Reusable UI primitives
 
@@ -568,26 +586,174 @@ The [distribution guide](docs/distribution.md#distribution-flavors) and [native 
 - [x] Resolve `moi-editor.json` from the pinned archive for hover, signatures, completion, formatting, diagnostics and local definitions in VS Code and Zed. Check inspector navigation through a renamed macro in a separate library.
 - [x] Ship help in all 17 active packages. Use [field validation](https://github.com/moi-meta/moi-forms/releases/tag/v0.3.0) in Daybreak and the Report test app. Exercise channel bindings, hygiene, single evaluation, equivalent procedures and malformed forms in [integration tests](tests/integration/extensions.ss).
 
-### 0.72.0 · From a live session to a standalone native app
+## Phase 1 · Finish the framework design
 
-- [ ] Build on the existing [native release process](docs/distribution.md). Show which live function and animation edits are temporary. Let developers review and save the changes they want to ship.
-- [ ] Compile the saved moi program and its Scheme dependencies from a clean checkout using pinned versions. Package the runtime, assets, native libraries and notices needed on each target. Exclude the development compiler, REPL, inspector, session data and recorded history.
-- [ ] Complete the full workflow on Windows and Android. Select a control, edit its behavior, rewind an event, tune its animation and build the app. Launch the release without an SDK or development host and verify the saved behavior survives a cold start.
+### 0.72.0 · SDK identity and package compatibility
+
+The [0.71.0 registry](https://github.com/moi-meta/moi/blob/v0.71.0/registry/registry-v1.json) contains 53 releases across 17 packages. All specify an exclusive SDK upper bound of `1.0.0`. A probe of the [resolver](tools/cli/registry.ss) accepted 53 of 53 by SDK range at 0.71.0, accepted zero at 1.0.0 and raised a comparison error at `1.0.0-rc.1`. All ten current native manifests also exclude 1.0. Changing the catalog alone cannot fix those archives.
+
+- [ ] Give the SDK one platform-independent version source. [SDK selection](tools/cli/project.ss) currently reads Android's Gradle file. Keep app versions, Android version codes, editor versions and native ABI revisions independent. Preserve selection of older installed SDKs.
+- [ ] Apply SemVer precedence consistently to SDK selection, package ranges, installation, project pins and release tooling. Test numeric prerelease identifiers, stable versus prerelease ordering, build metadata, invalid versions and both ends of a range. Keep stable installs the default and require explicit selection of candidates.
+- [ ] Fix the [plugin generator](tools/cli/libraries.ss) so it cannot produce an empty SDK range at 1.0. Check native manifests, advertised targets, exact transitive requirements, flavor pins and [legacy media dependencies](tools/cli/artifacts.ss) together. Explain which pin prevents an upgrade and how to resolve it.
+- [ ] Rehearse the upgrade from `0.71.0` through `1.0.0-rc.1`, `1.0.0` and `1.0.1` in an isolated catalog with Scheme-only, native, dependent and Android flavor packages. Include a deliberately incompatible plugin. Test a fresh install, offline restore, failed update, rollback and reopening the original project with its pinned SDK.
+- [ ] Preserve every published tag, ZIP and checksum. Use new package versions for revised manifests. Record which packages need migration in 0.80.0 and which SDK and ABI combinations need testing before widening their supported ranges.
+
+### 0.73.0 · Unified declarative UI
+
+The [named-property library](scheme/moi/ui.sls) exports 11 forms in 0.71.0, while [moi/view](scheme/moi/view.sls) exports 128 bindings. A scan of Daybreak, Folio, Sona and Electronics Toolbox found no direct `ui/` calls in their application code. They rely heavily on `view/`, tree operations and custom painting. Distinguish intentional artwork from boilerplate by migrating ordinary screens first.
+
+- [ ] Make `moi/ui` the natural entry point for composing screens. Document how `moi/view` runs and modifies them, how `moi/view/tree` supports low-level inspection and tests, and when [canvas](docs/canvas.md) painting is appropriate. Keep one element tree and one event model.
+- [ ] Extend named properties to stacks, scrolling, lazy lists, common controls, fields, overlays and reusable components. Make sizing, alignment, spacing, styling, focus, gestures, accessibility, motion and event callbacks consistent. Preserve automatic identity for static children and stable keys for dynamic collections.
+- [ ] Compare equivalent screens expressed both ways. Test single evaluation, macro hygiene, useful source locations, duplicate properties, focus across reorders and fine-grained invalidation. Measure compile time, allocations and rendering cost.
+- [ ] Migrate representative settings, task editing, search and library screens. Keep Sona's media surfaces, Daybreak's illustration and Electronics Toolbox's diagrams customizable. Publish before-and-after examples, update the starter and check hover, completion, formatting and diagnostics in both editors.
+
+### 0.74.0 · Complete application controls
+
+A developer should be able to build a data-entry screen without implementing basic interaction, validation and keyboard behavior repeatedly. Review [existing controls](docs/controls.md) and real app workarounds before adding new public names.
+
+- [ ] Cover segmented controls, chips, list tiles, selectable lists, autocomplete, searchable comboboxes, anchored menus, popovers, expandable sections and accordions.
+- [ ] Support number fields and steppers, dividers, badges, avatars, wrapping layouts and consistent empty, loading and error states. Prefer composition when existing elements already supply the behavior.
+- [ ] Coordinate validation, submission, pending state, error messages, focus and scrolling to the first invalid field. Reuse the optional [forms package](https://github.com/moi-meta/moi-forms) for validation rules. Keep application policy in the app.
+- [ ] Test a complete form on narrow and wide layouts with touch, keyboard and mouse. Check interrupted transitions, dismissal, disabled controls and focus restoration. Preserve overlay scrollbars without reserving layout space.
+- [ ] Keep default styling distinctively moi and replaceable. Exercise custom themes, light and dark modes, high contrast, large type, reduced motion and reduced transparency.
+
+### 0.75.0 · Text and internationalization
+
+Grapheme handling, shaping and composition already exist. The remaining risk is disagreement between what users see, where the caret moves and what the platform input method edits.
+
+- [ ] Exercise Persian and Arabic mixed with English, punctuation and numbers. Verify soft wrapping, bidirectional selection, caret hit testing, deletion, clipboard operations and undo across direction changes.
+- [ ] Test Chinese, Japanese and Korean input methods on real hosts. Cover preedit, candidate placement, commit, cancellation, focus changes and software keyboard insets. Check touch selection handles, desktop shortcuts, emoji sequences, fallback fonts and system font scaling.
+- [ ] Keep shaping, layout direction and editing in the framework. Expand [moi-i18n](https://github.com/moi-meta/moi-i18n) independently for locale fallback, plural rules and number and date formatting. Document supported locales and fallback behavior.
+- [ ] Run reference strings through unit tests and native editing sessions. Verify that Folio and bilingual forms preserve text through editing, saving, reopening, resizing and switching locales.
+
+### 0.76.0 · Accessibility and interaction
+
+The current [accessibility bridges](docs/ui.md#accessibility) expose a flat reading order. Windows uses MSAA and Android exposes virtual nodes. The [native interface](native/accessibility/access.h) needs richer semantics for groups, text editing and assistive actions.
+
+- [ ] Represent semantic groups, labels, descriptions, values, validation errors, selection, text ranges and announcements. Keep identities stable across lazy list reuse, modal changes and layout updates. Hide decorative and inactive content.
+- [ ] Improve Windows UI Automation support and Android accessibility actions. Support direct field editing, selection, scrolling and value changes where the host permits them. Preserve password masking and ignore stale actions.
+- [ ] Define keyboard traversal, visible focus, shortcuts, activation, dismissal and focus return for dialogs, menus, sheets and nested controls. Respect contrast, motion and text-size preferences.
+- [ ] Pair automated platform checks with actual Narrator and TalkBack sessions. Complete a form, correct an error, navigate a long list and dismiss a modal with each reader. Repeat the desktop workflow using only the keyboard.
+
+## Phase 2 · Production engineering
+
+### 0.77.0 · Runtime resilience
+
+Bounded queues, cancellation, transactional migrations and [navigation restoration](docs/navigation.md#restoration) give us a foundation. Test how they behave together when the OS interrupts an operation or storage fails.
+
+- [ ] Exercise Android backgrounding, process reclamation, rotation, permission revocation and foreground redraw while idle. Restore the last committed state without replaying purchases, saves or network writes.
+- [ ] Interrupt database transactions, migrations and preference writes. Simulate full storage, corrupt settings and unavailable documents. Preserve recoverable data, report the failure and offer a deliberate recovery path.
+- [ ] Stress worker saturation, cancellation, blocked I/O, shutdown deadlines, late results after navigation and repeated subscription replacement. Check fairness, bounded memory, cleanup and duplicate delivery.
+- [ ] Exercise renderer reset, GPU resource recreation, rapid resize and display changes. Track memory, threads, handles, textures and subscriptions during sustained use and repeated open/close cycles.
+- [ ] Review [callback failure handling](docs/runtime.md#failures). Define where a failed operation can safely return an error to the model. Keep termination and diagnostics for unsafe partial frames. Test cleanup and preserve the original failure when cleanup also fails.
+
+### 0.78.0 · Performance and build speed
+
+Use [release workloads](docs/performance.md#release-workloads) and [build measurements](docs/build-speed.md#windows-and-android-build-times) to establish fresh baselines. The targets below are proposed engineering goals. Publish actual results and explain misses before adopting thresholds for CI.
+
+| Workload | Proposed target |
+| --- | --- |
+| Unchanged incremental build with prepared tools | Under 500 ms |
+| Small edit to a Windows build | Under 2 seconds |
+| Small edit to an Android build | Under 5 seconds |
+| Save to a visible live update | Under 300 ms |
+| Simple scrolling at 60 Hz | 95th percentile frame time within 16.67 ms |
+| High-refresh scrolling on 120 Hz reference hardware | 95th percentile approaching 8.33 ms |
+| Idle screen | No unnecessary continuous rendering |
+
+- [ ] Separate process launch, Chez initialization, renderer setup, first presentation and first usable interaction. Recheck Daybreak's Windows SDL GPU launch and Folio's search latency under matched conditions without competing GPU workloads.
+- [x] [Sona's earlier A34 Library fix](docs/performance.md#sona-052-on-the-galaxy-a34) reduced opening p95 from 49.26 to 14.91 ms. Median title scrolling reached 7.96 ms. These are historical measurements.
+- [ ] Remeasure opening and dismissal, artwork-heavy scrolling, flicks and active video decoding. Report median and tail latency, missed display deadlines where available, memory, allocations, GPU resources, package size and idle energy. Distinguish app frame cadence from displayed frames.
+- [ ] Profile unchanged Android builds, Gradle work, native setup, Scheme compilation, cache reuse and packaging independently. Verify that changed dependencies invalidate cached outputs and offline rebuilds still work.
+- [ ] Automate regression checks on repeatable workloads. Record CPU, device, refresh rate, renderer, profile, sample counts and cache state. Keep debug probes, translated emulator runs, hosted runners and physical release measurements separate.
+
+### 0.79.0 · Developer experience and distribution
+
+A developer new to Scheme should be able to install moi, correct a mistake, upgrade an app and ship it using the documentation alone.
+
+- [ ] Improve compiler and macro errors with source spans, expected forms and suggested corrections. Make VS Code and Zed honor project SDK selection. Add safe rename, import assistance and missing-package suggestions through the shared server.
+- [ ] Expand project templates and onboarding. Generate a searchable API reference from the same signatures, examples, limitations and package metadata used for hover. Check the published examples against their implementations.
+- [ ] Explore `moi doctor --project .`, `moi upgrade --dry-run`, `moi api diff` and `moi release check`. These are proposed interfaces. Reuse existing CLI checks and preview file changes, dependency conflicts and rollback options before applying an upgrade.
+- [ ] Check application identity, version codes, signing and certificate continuity, selected flavors, permissions, shrinker outputs, diagnostic symbols, assets, native libraries and notices. Explain what each [distribution artifact](docs/distribution.md) contains and how to install or update it.
+- [ ] Reproduce a release from saved sources in a clean checkout with pinned dependencies. Verify the standalone workflow in [ongoing quality and compatibility](#ongoing-quality-and-compatibility).
+
+### 0.80.0 · API stabilization and ecosystem migration
+
+The [public API policy](README.md#versioning) makes an incompatible change a major release after 1.0. Resolve redundant interfaces and ambiguous behavior while changes are still practical.
+
+- [ ] Classify the 47 non-private libraries present in 0.71.0 and subsequent additions as stable, experimental or compatibility-only. Explicitly decide the future of `moi/container`, `moi/container/tree` and `moi/ui/tree` alongside `moi/view` and `moi/view/tree`. Keep private libraries internal.
+- [ ] Document deprecation windows, replacements and migration steps. Review [native plugin ABI](native/include/moi_plugin.h) versions 1 and 2, provider revisions, callback lifetimes and advertised target ranges. Retire only approved redundancies after proving a migration path.
+- [ ] Generate a versioned API manifest covering exports, arities, macros and grammar, records and constructors, events and effects, CLI commands and flags, `moi.json` settings, package schemas, native contracts and platform guarantees. Compare it in CI and pair signature checks with behavioral regressions.
+- [ ] Rehearse migration of every active package, including previews and transitive dependencies, against candidate and stable SDK versions. Verify all advertised targets, scope and flavor rules, legacy pins, rollback and offline builds. Prepare new immutable releases and registry entries for the candidate.
+- [ ] Migrate the SDK examples, starter, Electronics Toolbox, documentation and both editors. Publish an upgrade guide from supported 0.x releases. Freeze the 1.0 feature set once the migration and API review pass.
+
+## Phase 3 · Release candidates
+
+### 1.0.0-rc.1 · Feature freeze
+
+- [ ] Publish an opt-in SDK candidate, compatible package releases and a matching registry. Keep stable installations on the stable channel. Freeze public syntax, API and ABI contracts and accept only fixes and necessary compatibility corrections.
+- [ ] Exercise clean SDK installation on Windows, Linux and both Mac architectures. Set up Android development from a clean host and install the resulting app on a device. Check both editors and follow the onboarding and upgrade guides from start to finish.
+- [ ] Run the migration matrix against real published archives. Build representative applications from clean checkouts, verify release isolation and cold-start them without development tools. Use disposable fixtures by default and run example builds only on explicit request.
+
+### 1.0.0-rc.2 · Production validation
+
+- [ ] Complete sustained use, accessibility, input, performance and lifecycle sessions on Windows and physical ARM64 Android hardware. Retest reported failures with representative application data.
+- [ ] Verify signing, distribution, updates over earlier installs, preservation of app data and diagnostics from the shipped artifacts. Repeat the compatibility and regression suites after each release-blocking fix.
+- [ ] Record known limitations, target-specific evidence and unresolved issues. Issue additional candidates when a fix needs another validation cycle.
+
+### 1.0.0 · Stable release
+
+Ship when the following conditions hold. Adopt the [1.x versioning rules](README.md#versioning) and use the accepted API manifest as the baseline for future releases.
+
+- [ ] **Public contract.** The application language, public APIs and native contracts are documented, reviewed and protected by compatibility tests. No fundamental syntax redesign is pending.
+- [ ] **Ecosystem.** Every active package has a compatible release verified on its advertised targets. Existing applications have a documented, tested migration path. Previous SDKs can still restore their original pins.
+- [ ] **Platforms.** Windows and Android pass the production workflows, including physical ARM64 testing. Linux and macOS have current preview evidence and explicit limitations or have independently met their promotion criteria.
+- [ ] **Usability.** Primary workflows pass keyboard and screen reader checks. The onboarding guide, API reference, examples, migration instructions and both editor integrations agree with the release.
+- [ ] **Reliability and performance.** No release-blocking correctness or stability defects remain. Reference hardware has documented release budgets and automated regression checks.
+- [ ] **Distribution.** Clean builds produce independently runnable applications. Verify signing where applicable, the signed SDK tag, checksums, archive contents, notices and published downloads using the [release checklist](docs/testing.md#release-packages).
+
+## Application validation
+
+Use real applications to find gaps before freezing an API. Keep application-specific policy and assets in the app. A new framework primitive should solve the same problem in another context and have tests outside its original consumer.
+
+| Application | Workflows to preserve and test |
+| --- | --- |
+| [Daybreak](examples/daybreak) | Task editing, validation, calendar animation, theme changes and startup |
+| [Sona](examples/sona) | Large libraries, gestures, media playback, custom drawing, sheets and fullscreen transitions |
+| [Folio](examples/folio) | Offline editing, typography, folders, search, SQLite migrations, navigation and recovery |
+| Electronics Toolbox | Bilingual input, responsive forms, native Android views, store flavors, billing, ads and signed updates |
+
+### Proposed inventory and invoicing application
+
+An offline-first business application would exercise connected records, dense data and long keyboard workflows that the existing media and productivity examples cover less thoroughly. Build it incrementally as a validation project. Its product feature list can evolve independently of the SDK release.
+
+- [ ] During 0.73–0.76, create and edit customers, products and invoices. Exercise line-item validation, searchable tables, large datasets, desktop shortcuts, responsive mobile layouts, Persian and English, and accessible navigation.
+- [ ] During 0.77–0.78, model SQLite relationships and migrations. Interrupt writes, restore drafts, measure long lists and test import and export with realistic datasets. Try network synchronization with retries and conflicting edits while keeping local work available offline.
+- [ ] During 0.79–0.80, test printing and PDF export through optional integrations. Package and upgrade the app from a clean checkout. Feed reusable findings into the framework or independent packages.
 
 ### Ongoing quality and compatibility
 
-- [ ] Check the Linux preview on a native desktop. Measure hardware performance and verify screen readers, input methods and scaling before promoting Linux support beyond preview.
-- [ ] Reduce renderer setup and Chez startup toward the launch targets. Recheck Daybreak's slower Windows SDL GPU launch under matched load.
-- [x] [Fix Sona's recurring Library hitch on the A34](docs/performance.md#sona-052-on-the-galaxy-a34). Opening p95 fell from 49.26 to 14.91 ms and median title scrolling reached 7.96 ms.
-- [ ] Improve Sona's sheet dismissal and tail frame times toward 8.33 ms. Check immediate opening, artwork-heavy libraries and active video decoding. Measure display deadlines where supported.
-- [ ] Reduce unchanged Android build time and repeat the [edit and rebuild comparisons](docs/build-speed.md#windows-and-android-build-times).
+- [ ] Keep [package discovery, installation, upgrades, conflict rollback and removal](tests/integration/registry.ss) in CI. Extend coverage to the SDK version boundary, offline restoration and [package-defined forms](tests/integration/extensions.ss). Check the [MIT notice](LICENSE) and separate dependency notices in packaged apps.
+- [ ] Expand visual and interaction regressions across themes, scaling, screen sizes, renderers, keyboard navigation, screen readers, input methods and mixed scripts. Test platform fallbacks and the absence of unused modules. Keep release workloads separate from development diagnostics.
+- [ ] Carry forward the standalone release check from the earlier live tooling plan. On Windows and Android, select a control, edit behavior, rewind an event and tune a transition. Save the intended source changes, leave a temporary change unsaved and rebuild from a clean checkout. Verify that only saved behavior survives a cold start.
+- [ ] Inspect releases for the correct runtime, boot images, assets, native libraries and notices. Exclude the development compiler, REPL, inspector, session data and recorded history. Keep example compilation and publication manual and explicitly requested.
+- [ ] Validate Linux and macOS on native desktops before promoting each preview. Record hardware acceleration, performance, scaling, input methods, screen reader behavior, packaging and installation on each supported architecture. Document any remaining gaps in the [capability matrix](docs/capabilities.md).
 
-- [ ] Exercise changes in [Daybreak](examples/daybreak), [Sona](examples/sona) and [Folio](examples/folio). Keep Folio's offline typography, folders, search, SQLite and navigation working as synchronization is explored.
-- [ ] Run package discovery, installation, upgrades, conflict rollback, offline builds and removal in CI. Check the [MIT notice](LICENSE) and separate dependency notices in packaged apps.
-- [ ] Expand visual regression coverage across themes, scaling, screen sizes and renderers. Test keyboard navigation, screen readers, input methods, bidirectional text and mixed scripts.
-- [ ] Document compatibility, deprecation and migration rules for the [native plugin ABI](native/include/moi_plugin.h) alongside the [public API policy](README.md#versioning). Test plugins against their advertised SDK and target ranges.
+## Work deferred beyond 1.0
 
-## Other platform investigations
+Keep these investigations independent of the stable release. Revisit them when a real application demonstrates the need and the underlying platform or API is ready.
+
+- [ ] Revisit a visual drag-and-drop designer and advanced live-edit persistence, including selective multi-file review and automatic animation rewrites. Existing [live editing](docs/development.md) and [motion previews](docs/motion.md) already let developers try changes and save source.
+- [ ] Explore advanced data grids, spreadsheet controls, rich text editing and integrated cloud synchronization separately. Use the business application's findings to decide which parts belong in packages.
+- [ ] Evaluate additional specialized native services and new first-party packages individually. Keep the default SDK usable without optional dependencies.
+
+### Optional packages
+
+- [ ] Prototype optional `moi-material`, `moi-glass`, `moi-cupertino` and `moi-fluent` styles with existing controls and accessibility fallbacks. Keep the default theme independent.
+- [ ] Review remote image loading and disk caching for `moi-image`, recording and signal processing for `moi-audio`, and richer chart and Markdown rendering. Keep media downloads opt-in.
+- [ ] Evaluate `moi-routing`, `moi-notifications`, `moi-pdf`, `moi-maps`, `moi-qr`, `moi-calendar`, `moi-editor` and `moi-crypto` against real applications, existing APIs and platform support. Prefer separate versioned packages.
+
+### Other platform investigations
 
 - [ ] Investigate iOS with a small compiled Chez and SDL3 application. Validate runtime and executable-memory requirements, signing, device deployment and distribution before committing to a port.
 - [ ] Evaluate the web separately. Prototype the compilation, rendering and browser integration needed to run a shared Scheme view, then measure download size, startup and interaction latency.
